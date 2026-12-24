@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { RequireAuth } from "../auth/RequireAuth";
+import { DirectoryFrame } from "../features/directory/DirectoryFrame";
 import { MemberLayout } from "../features/member/MemberLayout";
 import { lazyScreen } from "./lazyScreen";
 import { memberScreens } from "./memberScreens";
@@ -53,13 +54,19 @@ export const routes: RouteObject[] = [
   // signed in is asked to sign in or sign up first, and the link's secret waits in sessionStorage.
   { path: "/invite", ...lazyScreen(() => import("../features/invitations/InvitePage"), "InvitePage") },
   { path: "/join", ...lazyScreen(() => import("../features/join/JoinPage"), "JoinPage") },
-  // A business's public page (docs/51 section 3, task M-2): open to anyone, a published page only.
-  { path: "/p/:slug", ...lazyScreen(() => import("../features/business/BusinessPage"), "BusinessPage") },
-  // Contacting it (task M-5): anyone fills the form; signing in is asked for only on send (docs/51 journey 2.1).
-  { path: "/p/:slug/contact", ...lazyScreen(() => import("../features/inquiries/ContactPage"), "ContactPage") },
-  // A review link, <app>/r#<token> (docs/55 section 3, task M-8): public; writing asks to sign in first, and the token
-  // waits in sessionStorage.
-  { path: "/r", ...lazyScreen(() => import("../features/reviews/ReviewLinkPage"), "ReviewLinkPage") },
+  {
+    // Under the directory's top bar (home and sign-in).
+    element: <DirectoryFrame />,
+    children: [
+      // A business's public page (docs/51 section 3, task M-2): open to anyone, a published page only.
+      { path: "/p/:slug", ...lazyScreen(() => import("../features/business/BusinessPage"), "BusinessPage") },
+      // Contacting it (task M-5): anyone fills the form; signing in is asked for only on send (docs/51 journey 2.1).
+      { path: "/p/:slug/contact", ...lazyScreen(() => import("../features/inquiries/ContactPage"), "ContactPage") },
+      // A review link, <app>/r#<token> (docs/55 section 3, task M-8): public; writing asks to sign in first, and the token
+      // waits in sessionStorage.
+      { path: "/r", ...lazyScreen(() => import("../features/reviews/ReviewLinkPage"), "ReviewLinkPage") },
+    ],
+  },
   // The directory (docs/51 section 3.1, task M-3), open to anyone: a search without a trade, a trade's landing list
   // and the trade and city list. Static paths above (`/login`, `/inbox`, `/p/...`) rank before these.
   { path: "/search", ...lazyScreen(() => import("../features/directory/ResultsPage"), "ResultsPage") },
