@@ -58,3 +58,63 @@ public sealed record PublicBusinessResponse(
     IReadOnlyList<CityResponse> Cities,
     IReadOnlyList<PriceLineResponse> PriceLines,
     IReadOnlyList<PublicBusinessPictureResponse> Pictures);
+
+/// <summary>`CreateInquiryRequest`: what a customer sends from `/p/&lt;slug&gt;/contact` (docs/56 section 1, task M-5).</summary>
+public sealed record CreateInquiryRequest(
+    string? BusinessSlug,
+    Guid? TradeId,
+    Guid? CityId,
+    string? Description,
+    string? Urgency,
+    string? PreferredTime,
+    string? Neighbourhood);
+
+/// <summary>`InquiryMessageRequest`.</summary>
+public sealed record InquiryMessageRequest(string? Body);
+
+/// <summary>`InquiryStatusRequest`: contacted, quoted, won, lost or closed.</summary>
+public sealed record InquiryStatusRequest(string? Status);
+
+/// <summary>`InquiryBusiness`: the business's public name and page slug.</summary>
+public sealed record InquiryBusinessResponse(string Slug, string DisplayName);
+
+/// <summary>`InquiryCustomer`: who wrote, for the business only (rule R-6).</summary>
+public sealed record InquiryCustomerResponse(string DisplayName, string? Email, string? Phone);
+
+/// <summary>`InquiryMessage`.</summary>
+public sealed record InquiryMessageResponse(Guid Id, string Author, string? Body, Uri? PhotoUrl, DateTimeOffset CreatedAt);
+
+/// <summary>`InquirySummary`: one row of "My inquiries" or of the business's inbox.</summary>
+public sealed record InquirySummaryResponse(
+    Guid Id,
+    string Status,
+    string Urgency,
+    TradeResponse Trade,
+    CityResponse City,
+    string Preview,
+    string LastAuthor,
+    DateTimeOffset LastMessageAt,
+    DateTimeOffset CreatedAt,
+    int Unread,
+    InquiryBusinessResponse? Business,
+    string? CustomerName);
+
+/// <summary>`InquiryList`: <c>UnreadConversations</c> drives the badges; <c>NewCount</c> is the business's untouched inquiries.</summary>
+public sealed record InquiryListResponse(IReadOnlyList<InquirySummaryResponse> Items, int UnreadConversations, int NewCount);
+
+/// <summary>`Inquiry`: a whole conversation; <c>OtherSideReadAt</c> is the read receipt.</summary>
+public sealed record InquiryResponse(
+    Guid Id,
+    string Status,
+    string Urgency,
+    string? PreferredTime,
+    string? Neighbourhood,
+    TradeResponse Trade,
+    CityResponse City,
+    string Description,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? FirstReplyAt,
+    DateTimeOffset? OtherSideReadAt,
+    IReadOnlyList<InquiryMessageResponse> Messages,
+    InquiryBusinessResponse? Business,
+    InquiryCustomerResponse? Customer);

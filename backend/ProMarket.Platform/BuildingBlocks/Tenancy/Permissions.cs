@@ -57,6 +57,9 @@ public static class Permissions
     // The business page in the marketplace (docs/52 section 4), seeded by migration 0045 for the owner role only.
     public const string MarketplacePageEdit = "marketplace.page.edit";
 
+    // The business's inquiries and their chat (docs/56 section 1), seeded by migration 0105 for owner, admin and staff.
+    public const string InquiriesManage = "inquiries.manage";
+
     /// <summary>Every key with what it allows, for the role screen (`GET /permissions`).</summary>
     public static readonly IReadOnlyDictionary<string, string> Catalog = new Dictionary<string, string>
     {
@@ -92,7 +95,8 @@ public static class Permissions
         [PeopleNotesModerate] = "Delete anyone's staff note",
         [MarketingPublish] = "Make stories and links for any class",
         [MarketingPublishOwn] = "Make stories and links for your own classes",
-        [MarketplacePageEdit] = "Edit the business page, its trades and service cities"
+        [MarketplacePageEdit] = "Edit the business page, its trades and service cities",
+        [InquiriesManage] = "Read and answer the business's inquiries, and set their status"
     };
 }
 
@@ -121,7 +125,8 @@ public static class SystemRoles
             Permissions.ScheduleView, Permissions.ScheduleManage, Permissions.BookingsManage, Permissions.AttendanceMark,
             Permissions.PassesView, Permissions.PassesManage, Permissions.BillingView, Permissions.ReportsView,
             Permissions.PeopleImport, Permissions.PeopleTagsManage, Permissions.PeopleNotesView, Permissions.PeopleNotesManage,
-            Permissions.PeopleNotesModerate, Permissions.MarketingPublish, Permissions.MarketingPublishOwn
+            Permissions.PeopleNotesModerate, Permissions.MarketingPublish, Permissions.MarketingPublishOwn,
+            Permissions.InquiriesManage
         });
 
     public static readonly SystemRole Staff = new(
@@ -133,7 +138,8 @@ public static class SystemRoles
         {
             Permissions.OrganizationView, Permissions.MembersView, Permissions.PeopleView, Permissions.PeopleManage,
             Permissions.ScheduleView, Permissions.BookingsManage, Permissions.AttendanceMark, Permissions.PassesView,
-            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.MarketingPublishOwn
+            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.MarketingPublishOwn,
+            Permissions.InquiriesManage
         });
 
     public static readonly SystemRole Client = new(

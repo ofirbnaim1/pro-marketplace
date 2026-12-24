@@ -60,6 +60,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMarketplaceReferenceData, MarketplaceReferenceData>();
         services.AddSingleton<IMarketplaceService, MarketplaceService>();
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();
+        services.AddSingleton<InquiryService>();
+        services.AddSingleton<IInquiryService>(sp => sp.GetRequiredService<InquiryService>());
+        services.AddSingleton<IInquiryFacts>(sp => sp.GetRequiredService<InquiryService>());
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<IMediaService, MediaService>();
         services.AddSingleton<IInboxService, InboxService>();
