@@ -22,8 +22,6 @@ export { EmptyState } from "./EmptyState";
 export type { EmptyStateProps } from "./EmptyState";
 export { Field, Input, Select, Textarea, useFieldControl } from "./Field";
 export type { FieldProps, InputProps } from "./Field";
-export { HealthStatusChip } from "./HealthStatusChip";
-export type { HealthDeclarationStatus, HealthStatusChipProps } from "./HealthStatusChip";
 export { Icon } from "./Icon";
 export type { IconName, IconProps } from "./Icon";
 export { KpiTile } from "./KpiTile";
@@ -32,16 +30,6 @@ export { LinkRows } from "./LinkRows";
 export type { LinkRowItem, LinkRowsProps } from "./LinkRows";
 export { ProgressBar, ProgressRing } from "./Progress";
 export type { ProgressBarProps, ProgressRingProps } from "./Progress";
-export { ClassRow, EventCard, FilterChips, shortDate, TabBar, TimeSlot, WeekStrip } from "./Schedule";
-export type {
-  ClassColor,
-  ClassRowProps,
-  EventCardProps,
-  FilterChipsProps,
-  TabBarLink,
-  TabBarProps,
-  WeekStripProps,
-} from "./Schedule";
 export { Segmented } from "./Segmented";
 export type { SegmentedOption, SegmentedProps } from "./Segmented";
 export { Skeleton } from "./Skeleton";
@@ -60,5 +48,3 @@ export type { TimeRangeProps, TimeWindow } from "./TimeRange";
 export { Checkbox, Radio, Toggle } from "./Toggle";
 export { niceMax, niceScale, WeeklyBarChart } from "./WeeklyBarChart";
 export type { WeeklyBar, WeeklyBarChartProps } from "./WeeklyBarChart";
-export { allAnswered, YesNoQuestions } from "./YesNoQuestions";
-export type { YesNoAnswers, YesNoQuestion, YesNoQuestionsProps } from "./YesNoQuestions";

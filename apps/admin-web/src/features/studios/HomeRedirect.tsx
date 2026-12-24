@@ -2,8 +2,8 @@ import { Navigate, useLocation } from "react-router";
 import { consoleStudios, studioHome, useAccount } from "../../account/account";
 
 /**
- * `/`: straight into the only studio (its day, `studioHome`), or to the list when there are none or several. The
- * query goes along, so the installed app's shortcuts (`/?open=scan`, manifest.webmanifest) reach the day.
+ * `/`: straight into the only studio (its dashboard, `studioHome`), or to the list when there are none or several.
+ * The query goes along, so a link with one reaches the dashboard unchanged.
  */
 export function HomeRedirect() {
   const studios = consoleStudios(useAccount());

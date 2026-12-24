@@ -46,7 +46,7 @@ describe("choosing a studio", () => {
     renderAt("/select-organization", { "POST /api/v1/session": { ...sampleMe, memberships: [studio, asClient] } });
     const list = await screen.findByRole("navigation", { name: "בחירת סטודיו" });
     expect(within(list).getAllByRole("link")).toHaveLength(1);
-    expect(within(list).getByRole("link")).toHaveAttribute("href", "/o/neshima");
+    expect(within(list).getByRole("link")).toHaveAttribute("href", "/o/neshima/today");
     expect(within(list).getByRole("link")).toHaveTextContent("בעלים");
   });
 
@@ -146,5 +146,53 @@ describe("the console", () => {
       .map((request) => new URL(request.url));
     expect(urls[0]!.searchParams.get("limit")).toBe("50");
     expect(urls[1]!.searchParams.get("before")).toBe(member(2).id);
+  });
+});
+
+describe("the command palette (P8)", () => {
+  const peoplePath = `GET /api/v1/organizations/${studio.organization.id}/people`;
+  const personId = "0199e5a1-0000-7000-8000-000000000061";
+
+  it("opens on Ctrl K, finds people by name and opens the chosen one", async () => {
+    const { router, api } = renderAt("/o/neshima/today", {
+      [peoplePath]: (request: Request) =>
+        json({
+          items:
+            new URL(request.url).searchParams.get("query") === "מא" ? [{ id: personId, displayName: "מאיה כהן" }] : [],
+          nextBefore: null,
+        }),
+    });
+    await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" });
+    await userEvent.keyboard("{Control>}k{/Control}");
+    const box = await screen.findByRole("combobox", { name: "חיפוש אנשים ומסכים" });
+    await userEvent.type(box, "מא");
+    expect(await screen.findByRole("option", { name: /מאיה כהן/ })).toHaveAttribute("aria-selected", "true");
+    const search = api.requests.map((request) => new URL(request.url)).find((url) => url.pathname.endsWith("/people"));
+    expect(search?.searchParams.get("status")).toBe("active");
+
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/o/neshima/people/${personId}`));
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("jumps to a section by its name, and keeps Tab inside the palette", async () => {
+    const { router } = renderAt("/o/neshima/today", { [peoplePath]: { items: [], nextBefore: null } });
+    await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" });
+    await userEvent.keyboard("{Control>}k{/Control}");
+    const box = await screen.findByRole("combobox", { name: "חיפוש אנשים ומסכים" });
+    await userEvent.type(box, "הגדרות");
+    await userEvent.tab();
+    expect(box).toHaveFocus();
+    await userEvent.click(await screen.findByRole("option", { name: "הגדרות" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/o/neshima/settings"));
+  });
+
+  it("says the search failed instead of showing an empty result", async () => {
+    renderAt("/o/neshima/today", { [peoplePath]: json({ title: "error" }, 500) });
+    await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" });
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(await screen.findByRole("combobox", { name: "חיפוש אנשים ומסכים" }), "מא");
+    // The search retries once before it gives up.
+    expect(await screen.findByText("החיפוש לא הצליח. נסו שוב.", {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });

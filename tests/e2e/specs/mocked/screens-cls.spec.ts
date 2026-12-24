@@ -15,7 +15,7 @@ import { mockedData, type MockedPath } from "../../support/mocked-data";
 // W-1 (board #686): #682 went unseen for a month because nothing measured Today's layout between two perf runs. Every
 // other screen that #684 measures gets the same guard here: its reads answer one after another, in one order and then
 // in the reverse one, so whatever arrives late arrives after the rest is on screen, and the page must not move by more
-// than 0.1 while it loads. Today has its own spec (today-cls.spec.ts), with its class-starting-soon case.
+// than 0.1 while it loads. The studio screens (Today, the timetable, passes, reports) went with docs/57 SR-2.
 
 interface Screen {
   app: MockedApp;
@@ -31,15 +31,7 @@ const screens: Screen[] = [
   { app: "client-web", name: "member/home", path: "/", reads: ["/me/profile", "/me/notifications"] },
   { app: "client-web", name: "member/profile", path: "/profile", reads: ["/me/profile"] },
   { app: "client-web", name: "member/inbox", path: "/inbox", reads: ["/me/notifications"] },
-  { app: "admin-web", name: "console/schedule", path: `/o/${mockedSlug}/schedule`, reads: ["/sessions"] },
   { app: "admin-web", name: "console/people", path: `/o/${mockedSlug}/people`, reads: ["/people", "/tags"] },
-  { app: "admin-web", name: "console/passes", path: `/o/${mockedSlug}/passes`, reads: ["/pass-products"] },
-  {
-    app: "admin-web",
-    name: "console/reports",
-    path: `/o/${mockedSlug}/reports`,
-    reads: ["/reports/summary", "/reports/members-at-risk", "/reports/passes-ending", "/reports/sources"],
-  },
 ];
 
 // The first read answers after the shell has painted (about 0.5 s here), so late content always meets a painted page.

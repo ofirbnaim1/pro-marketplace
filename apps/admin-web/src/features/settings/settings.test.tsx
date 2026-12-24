@@ -65,7 +65,7 @@ describe("studio settings", () => {
     const index = screen.getByRole("navigation", { name: "חלקי ההגדרות" });
     const links = within(index).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual(
-      expect.arrayContaining(["פרטי הסטודיו", "מיתוג", "עמוד ציבורי", "התראות ותזכורות", "המנוי ל־ProMarket"]),
+      expect.arrayContaining(["פרטי הסטודיו", "מיתוג", "התראות ותזכורות", "המנוי ל־ProMarket"]),
     );
     for (const link of links) {
       const target = document.getElementById(link.getAttribute("href")!.slice(1));

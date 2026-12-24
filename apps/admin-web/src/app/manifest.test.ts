@@ -59,11 +59,8 @@ describe("the console's manifest", () => {
     for (const shot of manifest.screenshots) expect(pngSize(shot.src), shot.src).toEqual(declared(shot));
   });
 
-  it("offers today and the door scan as shortcuts, inside the app's scope", () => {
-    expect(manifest.shortcuts.map((shortcut) => [shortcut.name, shortcut.url])).toEqual([
-      ["היום בסטודיו", "/"],
-      ["סריקת כניסה", "/?open=scan"],
-    ]);
+  it("offers the dashboard as a shortcut, inside the app's scope", () => {
+    expect(manifest.shortcuts.map((shortcut) => [shortcut.name, shortcut.url])).toEqual([["לוח הבקרה", "/"]]);
     for (const shortcut of manifest.shortcuts)
       for (const icon of shortcut.icons ?? []) expect(pngSize(icon.src), icon.src).toEqual(declared(icon));
   });

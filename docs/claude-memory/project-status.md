@@ -26,4 +26,7 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 
 ## Next
 
+- SR-2 (2026-12-24): the console's studio screens (timetable, classes, rooms, passes, publishing, reports, health
+  declaration, booking policy) are gone from `apps/admin-web`; `/o/:slug/today` is a Hebrew placeholder dashboard.
+
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

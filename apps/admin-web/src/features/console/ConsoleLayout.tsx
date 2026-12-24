@@ -23,25 +23,19 @@ interface Section {
 }
 
 const sections: Section[] = [
-  { to: "today", label: "היום בסטודיו", icon: "calendar-day", permission: "schedule.view", quick: "היום" },
+  // A placeholder until the professional's own screens (docs/51 section 3.2); every console member opens it.
+  { to: "today", label: "לוח הבקרה", icon: "home", permission: "members.view", quick: "לוח" },
   { to: "", label: "חברי הסטודיו", icon: "users", permission: "members.view" },
-  { to: "reports", label: "דוחות", icon: "bar-chart", permission: "reports.view", quick: "דוחות" },
-  { to: "schedule", label: "מערכת שבועית", icon: "calendar", permission: "schedule.view", quick: "מערכת" },
-  { to: "weekly-classes", label: "שיעורים קבועים", icon: "clock", permission: "schedule.manage" },
-  { to: "class-types", label: "סוגי שיעורים", icon: "list", permission: "schedule.view" },
-  { to: "rooms", label: "חדרים", icon: "home", permission: "schedule.view" },
-  { to: "passes", label: "כרטיסיות ומנויים", icon: "credit-card", permission: "passes.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
   { to: "duplicates", label: "כפילויות", icon: "users", permission: "people.merge" },
-  { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff" },
+  { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
   { to: "roles", label: "תפקידים", icon: "shield", permission: "members.view" },
   { to: "audit", label: "יומן פעולות", icon: "list", permission: "audit.view" },
-  { to: "publish", label: "פרסום", icon: "share", permission: ["marketing.publish", "marketing.publish.own"] },
-  { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage" },
+  { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
 ];
 
-/** The bottom bar's order: what a coach or an owner opens most on the studio floor. */
-const quickOrder = ["today", "schedule", "people", "reports"];
+/** The bottom bar's order: what the professional opens most from a phone. */
+const quickOrder = ["today", "people", "invitations", "settings"];
 
 /** `/o/:slug/*`: the studio from the URL, its navigation, and the page. */
 export function ConsoleLayout() {
@@ -190,14 +184,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         )}
         <nav className="tp-nav" aria-label="ניהול הסטודיו">
           {visible.map((section) => (
-            // The timetable stays current on a class's own page (schedule/sessions/...).
-            <NavLink
-              key={section.to}
-              to={section.to}
-              end={section.to !== "schedule"}
-              className="tp-nav__item"
-              onClick={() => setMenuOpen(false)}
-            >
+            <NavLink key={section.to} to={section.to} end className="tp-nav__item" onClick={() => setMenuOpen(false)}>
               <Icon name={section.icon} />
               {section.label}
             </NavLink>
@@ -236,7 +223,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
       {!wide && (
         <nav className={cx("tp-tabbar tp-tabbar--fixed", styles.tabbar)} aria-label="קיצורי דרך" inert={open}>
           {quick.map((section) => (
-            <NavLink key={section.to} to={section.to} end={section.to !== "schedule"} className="tp-tabbar__item">
+            <NavLink key={section.to} to={section.to} end className="tp-tabbar__item">
               <Icon name={section.icon} />
               {section.quick}
             </NavLink>
