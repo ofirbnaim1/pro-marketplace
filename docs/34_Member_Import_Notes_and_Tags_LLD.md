@@ -1,8 +1,14 @@
 # Member Import, Notes and Tags LLD (import from a file, staff notes, tags)
 
+> **Inherited from Tempo.** Written for Tempo, a studio-management product, and copied into ProMarket on
+> 2026-12-24. The platform-core technical content still applies. Studio features and examples (classes, passes,
+> members of a studio) and decisions credited to Tempo's team (for example Kris) do not: the studio vertical is being
+> removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
+> [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
+
 > **Status:** Proposed defaults I-1 to I-8 and N-1 to N-7 of day board #321 (DAY-PLAN-7, 2026-10-17). They apply
 > unless Kris changes them on the board. One choice is this document's own reading and is marked **(reading)**.
-> **Audience:** Kris, Ofir, the agents.
+> **Audience:** Engineering, AI coding agents (written for Tempo's team).
 > **Related:** ADR-0021 ($0 until revenue), docs/27 (people, contact points, duplicates, erase, export, merge),
 > docs/31 (health data stays in the declaration), docs/32 section 10 (studio removal walks the catalog),
 > docs/12 (CRM: this is its smallest useful piece), D15 (every screen on a phone and a computer).
