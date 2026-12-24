@@ -25,7 +25,7 @@ public sealed class LocalCodeSender(Serilog.ILogger log) : IOneTimeCodeSender
     {
         last[message.PhoneE164] = message.Code;
         // Deliberately the code itself: this sender exists so a developer can sign in without WhatsApp.
-        log.Warning("LOCAL PHONE SIGN-IN CODE for {Phone}: {Code} (valid until {ExpiresAt:HH:mm:ss} UTC; local development only)",
+        log.Warning("LOCAL PHONE SIGN-IN CODE for {Phone:l}: {Code:l} (valid until {ExpiresAt:HH:mm:ss} UTC; local development only)",
             IsraeliMobile.National(message.PhoneE164), message.Code, message.ExpiresAt);
         return Task.CompletedTask;
     }
