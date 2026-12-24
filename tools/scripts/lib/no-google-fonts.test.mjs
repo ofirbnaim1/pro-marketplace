@@ -45,7 +45,7 @@ test("every face fonts.css declares is a file in the design system's fonts folde
     [],
   );
   assert.ok(present.has("OFL.txt"), "the fonts' licence goes with them");
-  for (const family of ["Frank Ruhl Libre", "IBM Plex Sans Hebrew", "IBM Plex Mono", "Karantina"])
+  for (const family of ["Rubik", "IBM Plex Mono", "Karantina"])
     assert.match(css, new RegExp(`font-family: "${family}"`), family);
 });
 
