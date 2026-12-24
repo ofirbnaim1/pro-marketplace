@@ -117,3 +117,13 @@
   gap: 8px;
   align-items: center;
 }
+
+/* The operator's six state filters: wider than a phone, so they scroll sideways inside their own pill (D15). */
+.filters {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filters > button {
+  flex: none;
+}

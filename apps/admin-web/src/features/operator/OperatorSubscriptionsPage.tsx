@@ -85,7 +85,13 @@ export function OperatorSubscriptionsPage() {
           הרצת החיוב היומי
         </Button>
       </header>
-      <Segmented label="סינון לפי מצב" options={filters} value={filter} onChange={setFilter} />
+      <Segmented
+        label="סינון לפי מצב"
+        options={filters}
+        value={filter}
+        onChange={setFilter}
+        className={styles.filters}
+      />
       {list.isError ? (
         <Banner tone="danger" icon="info">
           {errorMessage(list.error, "לא הצלחנו לטעון את המנויים. המסך הזה פתוח רק לצוות ProMarket.")}
