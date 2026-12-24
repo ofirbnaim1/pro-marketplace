@@ -43,7 +43,12 @@ public sealed class ArchitectureTests
         // Published reviews (docs/55, M-8): a first name and an initial, never an account or a phone.
         "/api/v1/public/businesses/{slug}/reviews",
         // A review link's business and state, from the token in the link (M-8); no person.
-        "/api/v1/public/review-links/preview"
+        "/api/v1/public/review-links/preview",
+        // Phone sign-in (docs/56 section 3, M-6): sending and checking a code and renewing the session happen before
+        // there is a token. Limited per address and per phone; the answers never say whether a phone has an account.
+        "/api/v1/auth/phone/start",
+        "/api/v1/auth/phone/verify",
+        "/api/v1/auth/phone/refresh"
     ];
 
     [Fact]
