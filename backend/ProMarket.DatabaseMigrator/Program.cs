@@ -49,6 +49,11 @@ try
     // Local development only (tools/local/dev-all.mjs): create the database on a fresh PostgreSQL.
     if (string.Equals(Environment.GetEnvironmentVariable("DATABASE_CREATE_IF_MISSING"), "true", StringComparison.OrdinalIgnoreCase))
     {
+        if (string.Equals(Environment.GetEnvironmentVariable("DATABASE_DROP_FIRST"), "true", StringComparison.OrdinalIgnoreCase))
+        {
+            await LocalDatabase.DropAsync(endpoint, masterCredentials, CancellationToken.None);
+        }
+
         await LocalDatabase.CreateIfMissingAsync(endpoint, masterCredentials, CancellationToken.None);
     }
 

@@ -38,6 +38,7 @@ public static class LocalSignIn
         new("local-demo-pro", "avi.demo@example.com", "אבי – בעל מקצוע", "בעלים של \"קור השרון מיזוג אוויר\": פניות, ביקורות, דף העסק"),
         new("local-demo-operator", "operator.demo@example.com", "צוות ProMarket – מפעיל", "תורי אימות עסקים ודיווחים על ביקורות (/operator)"),
         new("local-demo-customer-2", "yossi.demo@example.com", "יוסי – לקוח נוסף", "לקוח שני, לבדיקות בין שני משתמשים"),
+        new("local-demo-pro-2", "ronit.demo@example.com", "רונית – בעלת עסק בהמתנה לאימות", "בעלים של \"קשר חשמל\", שעדיין לא אושר"),
     ];
 
     /// <summary>Registers local sign-in when <see cref="LocalDevelopmentMode.SignInEnabled"/>; otherwise nothing.</summary>
@@ -55,14 +56,15 @@ public static class LocalSignIn
 
         foreach (var scheme in new[] { CognitoAuthentication.CustomerScheme, CognitoAuthentication.OperatorScheme })
         {
-            services.PostConfigure<CognitoOptions>(scheme, options =>
+            services.Configure<CognitoOptions>(scheme, options =>
             {
                 options.Issuer = Issuer;
                 options.ClientIds = [ClientWebClientId, AdminWebClientId];
             });
-            services.PostConfigure<JwtBearerOptions>(scheme, jwt =>
+            services.Configure<JwtBearerOptions>(scheme, jwt =>
             {
-                // The key is in this process: no JWKS to fetch.
+                // Configure, not PostConfigure: runs after CognitoAuthentication's and before JwtBearer's own
+                // post-configure, which would refuse a non-HTTPS authority. The key is in this process: no JWKS.
                 jwt.Authority = null;
                 jwt.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
                 jwt.Configuration.SigningKeys.Add(issuer.Key);

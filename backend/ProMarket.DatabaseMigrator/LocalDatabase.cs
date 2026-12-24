@@ -25,6 +25,21 @@ public static class LocalDatabase
         Console.WriteLine($"Created database '{endpoint.DatabaseName}'.");
     }
 
+    /// <summary>`pnpm dev:all --reset` without Docker: drops the local database (its name only, never another).</summary>
+    public static async Task DropAsync(DatabaseEndpoint endpoint, (string Username, string Password) master, CancellationToken cancellationToken)
+    {
+        if (endpoint.Host is not ("localhost" or "127.0.0.1" or "::1"))
+        {
+            throw new InvalidOperationException("Refusing to drop a database that is not on this machine.");
+        }
+
+        await using var connection = new NpgsqlConnection(ConnectionString(endpoint, master, "postgres"));
+        await connection.OpenAsync(cancellationToken);
+        await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {new NpgsqlCommandBuilder().QuoteIdentifier(endpoint.DatabaseName)} WITH (FORCE)", connection);
+        await drop.ExecuteNonQueryAsync(cancellationToken);
+        Console.WriteLine($"Dropped database '{endpoint.DatabaseName}'.");
+    }
+
     public static async Task SeedAsync(DatabaseEndpoint endpoint, (string Username, string Password) master, IEnumerable<string> files, CancellationToken cancellationToken)
     {
         await using var connection = new NpgsqlConnection(ConnectionString(endpoint, master, endpoint.DatabaseName));
