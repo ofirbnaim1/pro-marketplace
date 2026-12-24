@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { RequireAuth } from "../auth/RequireAuth";
@@ -13,6 +13,23 @@ export const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
+      {
+        // The operator's marketplace queues (docs/55, task M-8); the platform routes decide who may use them.
+        // Outside RequireAccount: an operator signs in with the operator pool and has no customer account.
+        path: "/operator",
+        ...lazyScreen(() => import("../features/operator/OperatorLayout"), "OperatorLayout"),
+        children: [
+          { index: true, element: <Navigate to="/operator/verifications" replace /> },
+          {
+            path: "verifications",
+            ...lazyScreen(() => import("../features/operator/OperatorVerificationsPage"), "OperatorVerificationsPage"),
+          },
+          {
+            path: "reviews",
+            ...lazyScreen(() => import("../features/operator/OperatorReviewsPage"), "OperatorReviewsPage"),
+          },
+        ],
+      },
       {
         // POST /api/v1/session first: it creates the account on the first sign-in (docs/26 section 2.3).
         element: <RequireAccount />,
@@ -52,6 +69,12 @@ export const routes: RouteObject[] = [
                 ...lazyScreen(() => import("../features/settings/TemplatePage"), "TemplatePage"),
               },
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
+              // Reviews, review requests and verification (docs/55, task M-8).
+              { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
+              {
+                path: "verification",
+                ...lazyScreen(() => import("../features/reviews/VerificationPage"), "VerificationPage"),
+              },
             ],
           },
         ],

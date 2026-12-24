@@ -27,6 +27,9 @@ const sections: Section[] = [
   { to: "today", label: "לוח הבקרה", icon: "home", permission: "members.view", quick: "לוח" },
   { to: "", label: "חברי הסטודיו", icon: "users", permission: "members.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
+  // Reviews and verification (docs/55, task M-8): the owner's.
+  { to: "reviews", label: "ביקורות", icon: "star", permission: "marketplace.reviews.reply" },
+  { to: "verification", label: "אימות העסק", icon: "shield", permission: "marketplace.page.edit" },
   { to: "duplicates", label: "כפילויות", icon: "users", permission: "people.merge" },
   { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
   { to: "roles", label: "תפקידים", icon: "shield", permission: "members.view" },
