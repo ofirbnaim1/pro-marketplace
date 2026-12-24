@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 200" role="img" aria-label="ProMarket">
+  <rect x="10" y="10" width="180" height="180" rx="48" fill="#24185c"/>
+  <g transform="translate(28 28) scale(0.72)">
+    <path fill="none" stroke="#ffd43b" stroke-width="36" stroke-linecap="round" stroke-linejoin="round" d="M61 50V150M61 50H101A38 38 0 0 1 101 126H61"/>
+    <circle cx="139" cy="160" r="13" fill="#f06bb0"/>
+  </g>
+  <text x="222" y="128" font-family="Rubik, Heebo, 'Segoe UI', Arial, sans-serif" font-size="84" font-weight="800" fill="#24185c" letter-spacing="-1">ProMarket</text>
+</svg>

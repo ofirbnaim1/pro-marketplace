@@ -23,7 +23,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, #18130f52 0%, #18130f00 30%, #18130f00 45%, var(--scrim-photo) 100%);
+  background: linear-gradient(180deg, #140c3a52 0%, #140c3a00 30%, #140c3a00 45%, var(--scrim-photo) 100%);
 }
 
 /* The studio's pill: its mark and name on dark glass, at the top of the photo. */

@@ -47,7 +47,7 @@ export function LoginPage() {
     <main className="tp-page tp-page--center">
       <div className="tp-card tp-stack">
         <span className="tp-rail__logo" aria-hidden="true">
-          T
+          P
         </span>
         <h1>ברוכים הבאים ל־ProMarket</h1>
         <p className="tp-muted">התחברו כדי לראות את הפניות שלכם לבעלי מקצוע ואת ההודעות מהם.</p>
