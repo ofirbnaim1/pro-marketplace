@@ -51,7 +51,7 @@ export function LoginPage() {
         </span>
         <h1>ברוכים הבאים ל־ProMarket</h1>
         <p className="tp-muted">התחברו כדי לראות את הפניות שלכם לבעלי מקצוע ואת ההודעות מהם.</p>
-        <SignInButtons returnTo={returnTo} />
+        <SignInButtons returnTo={returnTo} email={params.get("method") === "email"} />
       </div>
     </main>
   );

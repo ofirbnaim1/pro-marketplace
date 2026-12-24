@@ -33,8 +33,8 @@ export function LoginPage() {
         <h1>
           ניהול העסק ב־<bdi>ProMarket</bdi>
         </h1>
-        <p className="tp-muted">התחברו כדי לנהל את העסק: החברים, ההזמנות וההגדרות.</p>
-        <SignInButtons returnTo={returnTo} />
+        <p className="tp-muted">התחברו כדי לנהל את העסק: הפניות, דף העסק והביקורות.</p>
+        <SignInButtons returnTo={returnTo} email={params.get("method") === "email"} />
       </div>
     </main>
   );
