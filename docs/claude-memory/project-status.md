@@ -29,6 +29,8 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 
 - C-4 (2026-12-24, branch `feat/c-4-hebrew-copy-routes` on `integration/local-stack`, not merged: CI is down): Hebrew copy of both apps says עסק/לקוחות/בעלי מקצוע instead of studio words, the organization switcher is "החלפת עסק", the customer account moved to `/me` and `/me/notifications` (`/profile` paths redirect), the console's FAQ is ProMarket's (`apps/admin-web/src/features/help/faq.md`), and the studio reminder switches and audit labels are gone from the UI; notification template kinds and variables (class, pass) stay until SR-7 removes them from the API, and `/s/<slug>` stays until the public API drops `studios`.
 
+- M-5 (2026-12-24, branch `feat/m-5-inquiries-chat`): inquiries and chat (migration `0105_inquiries.sql`, permission `inquiries.manage`): `POST/GET /api/v1/me/inquiries...` for the customer, `/api/v1/organizations/{id}/inquiries...` for the business, notifications `inquiry.new`/`inquiry.message`/`inquiry.reply`; client-web `/p/<slug>/contact`, `/me/inquiries`, `/me/inquiries/<id>`; console `/o/<slug>/inquiries`. Chat pictures, R-7's Worker job and R-3 (verified phone, M-6) are still open (docs/56 section 1.1).
+
 ## Next
 
 - SR-3 (2026-12-24): the studio API endpoints (booking, check-in, class, instructor, pass and pass import, progress,

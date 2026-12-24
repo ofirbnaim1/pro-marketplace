@@ -49,6 +49,9 @@ public static class Permissions
     // reply once, report one, and send review requests.
     public const string MarketplaceReviewsReply = "marketplace.reviews.reply";
 
+    // The business's inquiries and their chat (docs/56 section 1), seeded by migration 0105 for owner, admin and staff.
+    public const string InquiriesManage = "inquiries.manage";
+
     /// <summary>Every key with what it allows, for the role screen (`GET /permissions`).</summary>
     public static readonly IReadOnlyDictionary<string, string> Catalog = new Dictionary<string, string>
     {
@@ -77,7 +80,8 @@ public static class Permissions
         [PeopleNotesModerate] = "Delete anyone's staff note",
         [MarketingPublish] = "Make the studio's share links",
         [MarketplacePageEdit] = "Edit the business page, its trades and service cities",
-        [MarketplaceReviewsReply] = "Read the business's reviews, reply, report one and send review requests"
+        [MarketplaceReviewsReply] = "Read the business's reviews, reply, report one and send review requests",
+        [InquiriesManage] = "Read and answer the business's inquiries, and set their status"
     };
 }
 
@@ -104,7 +108,8 @@ public static class SystemRoles
             Permissions.MembersInviteStaff, Permissions.MembersManage, Permissions.AuditView, Permissions.PeopleView,
             Permissions.PeopleManage, Permissions.PeopleMerge, Permissions.PeopleExport, Permissions.ConsentManage,
             Permissions.BillingView, Permissions.ReportsView, Permissions.PeopleImport, Permissions.PeopleTagsManage,
-            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.PeopleNotesModerate, Permissions.MarketingPublish
+            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.PeopleNotesModerate, Permissions.MarketingPublish,
+            Permissions.InquiriesManage
         });
 
     public static readonly SystemRole Staff = new(
@@ -115,7 +120,7 @@ public static class SystemRoles
         new HashSet<string>
         {
             Permissions.OrganizationView, Permissions.MembersView, Permissions.PeopleView, Permissions.PeopleManage,
-            Permissions.PeopleNotesView, Permissions.PeopleNotesManage
+            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.InquiriesManage
         });
 
     public static readonly SystemRole Client = new(

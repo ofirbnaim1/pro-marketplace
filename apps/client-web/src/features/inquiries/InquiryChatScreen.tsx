@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import {
+  Banner,
+  Button,
+  ButtonLink,
+  Chip,
+  EmptyState,
+  IconButton,
+  Skeleton,
+  Textarea,
+} from "../../shared/design-system";
+import {
+  clockText,
+  inquiryError,
+  statusLabels,
+  statusTones,
+  urgencyLabels,
+  useCloseInquiry,
+  useMarkInquiryRead,
+  useMyInquiry,
+  useSendMessage,
+  type Inquiry,
+} from "./inquiries";
+import styles from "./inquiries.module.css";
+
+/**
+ * `/me/inquiries/<id>` (docs/51 section 3.1, task M-5): the chat with the business, oldest first, the read receipt under
+ * the customer's last message, and closing the inquiry. Every text is a React text node; nothing is rendered as HTML.
+ */
+export function InquiryChatScreen() {
+  const { inquiryId = "" } = useParams();
+  const inquiry = useMyInquiry(inquiryId);
+
+  if (inquiry.isPending) {
+    return (
+      <main className={`tp-page tp-page--tabbar ${styles.chatPage}`} aria-busy="true" aria-label="טוען את השיחה">
+        <Skeleton height={48} />
+        <Skeleton height={80} />
+        <Skeleton height={80} />
+      </main>
+    );
+  }
+  if (inquiry.isError) {
+    return (
+      <main className="tp-page tp-page--center">
+        <EmptyState
+          icon="info"
+          title="הפנייה לא נמצאה"
+          titleAs="h1"
+          action={
+            <ButtonLink to="/me/inquiries" variant="secondary">
+              להפניות שלי
+            </ButtonLink>
+          }
+        >
+          {inquiryError(inquiry.error, "בדקו את החיבור לאינטרנט ונסו שוב.")}
+        </EmptyState>
+      </main>
+    );
+  }
+  return <Chat inquiry={inquiry.data} />;
+}
+
+function Chat({ inquiry }: { inquiry: Inquiry }) {
+  const navigate = useNavigate();
+  const send = useSendMessage(inquiry.id);
+  const close = useCloseInquiry(inquiry.id);
+  const { mutate: markRead } = useMarkInquiryRead(inquiry.id);
+  const [text, setText] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const lastBusiness = [...inquiry.messages].reverse().find((m) => m.author === "business")?.id;
+  const lastMine = [...inquiry.messages].reverse().find((m) => m.author === "customer");
+  const seen = lastMine && inquiry.otherSideReadAt !== null && inquiry.otherSideReadAt >= lastMine.createdAt;
+  const closed = inquiry.status === "closed";
+
+  // Opening the chat, or a new answer arriving while it is open, reads it.
+  useEffect(() => {
+    markRead();
+  }, [lastBusiness, markRead]);
+
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "end" });
+  }, [inquiry.messages.length]);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const body = text.trim();
+    if (!body) return;
+    setFailure(null);
+    try {
+      await send.mutateAsync(body);
+      setText("");
+    } catch (error) {
+      setFailure(inquiryError(error));
+    }
+  };
+
+  const business = inquiry.business;
+  return (
+    <main className={`tp-page tp-page--tabbar ${styles.chatPage}`}>
+      <header className={styles.chatHead}>
+        <IconButton icon="chevron-right" label="חזרה להפניות שלי" onClick={() => void navigate("/me/inquiries")} />
+        <div className={styles.chatTitle}>
+          <h1 className={styles.title}>
+            {business?.slug ? (
+              <Link to={`/p/${business.slug}`}>
+                <bdi>{business.displayName}</bdi>
+              </Link>
+            ) : (
+              <bdi>{business?.displayName ?? "עסק"}</bdi>
+            )}
+          </h1>
+          <span className={styles.rowMeta}>
+            <Chip tone={statusTones[inquiry.status]}>{statusLabels[inquiry.status]}</Chip>
+            <span className="tp-caption tp-muted">
+              {inquiry.trade.name} · {inquiry.city.name}
+              {inquiry.neighbourhood && (
+                <>
+                  {" · "}
+                  <bdi>{inquiry.neighbourhood}</bdi>
+                </>
+              )}
+              {" · "}
+              {urgencyLabels[inquiry.urgency]}
+            </span>
+          </span>
+        </div>
+      </header>
+
+      <ol className={styles.messages} aria-label="ההודעות בפנייה">
+        {inquiry.messages.map((message) => (
+          <li key={message.id} className={styles.message} data-mine={message.author === "customer" || undefined}>
+            <span className="tp-sr-only">
+              {message.author === "customer" ? "את/ה:" : `${business?.displayName ?? "העסק"}:`}
+            </span>
+            {message.photoUrl && (
+              <img className={styles.photo} src={message.photoUrl} alt="תמונה מהשיחה" loading="lazy" />
+            )}
+            {message.body && <p className={styles.body}>{message.body}</p>}
+            <time className={styles.time} dateTime={message.createdAt}>
+              {clockText(message.createdAt)}
+            </time>
+          </li>
+        ))}
+      </ol>
+      {seen && <p className={`tp-caption tp-muted ${styles.receipt}`}>העסק קרא</p>}
+      <div ref={end} />
+
+      {closed ? (
+        <Banner tone="info" icon="info">
+          הפנייה סגורה. כדי לחדש אותה, פנו לעסק דרך העמוד שלו.
+        </Banner>
+      ) : (
+        <form className={styles.composer} onSubmit={(event) => void submit(event)}>
+          {failure && (
+            <Banner tone="danger" icon="info">
+              {failure}
+            </Banner>
+          )}
+          <label className="tp-sr-only" htmlFor="inquiry-message">
+            הודעה לעסק
+          </label>
+          <Textarea
+            id="inquiry-message"
+            rows={2}
+            maxLength={2000}
+            placeholder="כתבו הודעה…"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+          <div className={styles.composerActions}>
+            <Button type="submit" disabled={send.isPending || text.trim() === ""}>
+              שליחה
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={close.isPending}
+              onClick={() => close.mutate(undefined, { onError: (error) => setFailure(inquiryError(error)) })}
+            >
+              סגירת הפנייה
+            </Button>
+          </div>
+        </form>
+      )}
+    </main>
+  );
+}

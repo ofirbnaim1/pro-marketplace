@@ -29,6 +29,32 @@ create table marketplace.inquiry_messages (
 - Rate limits: at most 5 inquiries per customer per day and 2 per business per customer per week.
 - Rule R-7 (pause after three unanswered in 24 hours) is evaluated by the Worker.
 
+### 1.1 As built (task M-5, migration `0105_inquiries.sql`)
+
+- The tables carry `organization_id` (the tenancy column), not `tenant_id`, and add what the chat needs:
+  `customer_person_id` (the customer as a person of the business, source `inquiry`, made on the first inquiry with
+  the account's name and email: what rule R-6 lets the business see), `preferred_time`, `last_message_at`,
+  `customer_read_at` and `business_read_at` (the read receipts; unread = the other side's messages after them),
+  `done_at` (set when the business marks `won`, for the review request seven days later) and `closed_at`. Messages
+  have `author_account_id`. Account deletion sets the account columns to NULL; organization removal deletes the rows.
+- The description is also the chat's first message, so both sides read one thread.
+- Customer-side reads use the app role with row-level security on `customer_account_id = app.user_account_id`
+  (as `people.people` does), instead of a dedicated database role; every write runs inside the business's tenant as
+  the customer's account. The business side always names its tenant in its statements as well.
+- Statuses: `new` until the first answer, which sets `contacted` and `first_reply_at`; the business sets
+  `contacted`, `quoted`, `won`, `lost` or `closed` (`inquiries.manage`: owner, admin, staff); the customer may close.
+  A closed inquiry takes no messages until the business sets another status.
+- Limits: 5 inquiries per customer per day and 2 per business per customer per week, counted from the rows under an
+  advisory lock per customer (429 `inquiry.daily_limit`, `inquiry.business_limit`); 20 new inquiries an hour per
+  address and 120 messages an hour per account (`identity.rate_counters`). No inquiry to one's own business.
+- Notifications through the docs/30 pipeline (inbox and push): `inquiry.new` to every active owner, admin and staff
+  member; `inquiry.message` to them for the first customer message they have not read; `inquiry.reply` to the
+  customer's person for the first answer they have not read. WhatsApp (M-7) and email (D-1) are not routed yet.
+- For reviews (M-8): `IInquiryFacts.HasInquiredAsync` and `LatestInquiryAsync` (organization, customer account).
+- Not built yet: pictures in the chat (the `media_id` column and `photoUrl` field exist; uploads need a customer
+  path in the Media module), rule R-7's Worker job, R-3's verified phone (until M-6 any signed-in account may send),
+  and the 24-month retention and export/erase of messages.
+
 ## 2. Notifications
 
 The docs/30 router is reused: inbox, web push, quiet hours, preferences and templates. New kinds:

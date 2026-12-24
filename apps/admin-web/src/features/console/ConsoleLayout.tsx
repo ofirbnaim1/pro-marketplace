@@ -3,8 +3,18 @@ import { NavLink, Outlet, useParams } from "react-router";
 import { consoleStudios, membershipRoleName, permissionsOf, useAccount } from "../../account/account";
 import { useAuth } from "../../auth/AuthProvider";
 import { ScreenSkeleton } from "../../app/lazyScreen";
-import { Button, ButtonLink, EmptyState, Icon, IconButton, cx, type IconName } from "../../shared/design-system";
+import {
+  Button,
+  ButtonLink,
+  CountBadge,
+  EmptyState,
+  Icon,
+  IconButton,
+  cx,
+  type IconName,
+} from "../../shared/design-system";
 import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
+import { inquiriesPermission, useBusinessInquiries } from "../inquiries/inquiries";
 import { IncomingTransferBanner } from "../ownership/Ownership";
 import { securityPath } from "../security/securityPath";
 import { CommandPalette, CommandPaletteProvider, useCommandPalette } from "./CommandPalette";
@@ -20,11 +30,21 @@ interface Section {
   permission: string | readonly string[];
   /** On the bottom bar of a phone or an upright tablet, under this shorter name. */
   quick?: string;
+  /** Shows the inbox's unread conversations beside the link (task M-5). */
+  counted?: boolean;
 }
 
 const sections: Section[] = [
   // A placeholder until the professional's own screens (docs/51 section 3.2); every console member opens it.
   { to: "today", label: "לוח הבקרה", icon: "home", permission: "members.view", quick: "לוח" },
+  {
+    to: "inquiries",
+    label: "פניות מלקוחות",
+    icon: "mail",
+    permission: "inquiries.manage",
+    quick: "פניות",
+    counted: true,
+  },
   { to: "", label: "חברי העסק", icon: "users", permission: "members.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
   // Reviews and verification (docs/55, task M-8): the owner's.
@@ -37,8 +57,8 @@ const sections: Section[] = [
   { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
 ];
 
-/** The bottom bar's order: what the professional opens most from a phone. */
-const quickOrder = ["today", "people", "invitations", "settings"];
+/** The bottom bar's order: what the professional opens most from a phone; the first four the member may open. */
+const quickOrder = ["today", "inquiries", "people", "invitations", "settings"];
 
 /** `/o/:slug/*`: the studio from the URL, its navigation, and the page. */
 export function ConsoleLayout() {
@@ -133,9 +153,16 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
       ? studio.can(section.permission)
       : section.permission.some((permission) => studio.can(permission)),
   );
+  const unread =
+    useBusinessInquiries(studio.organizationId, studio.can(inquiriesPermission)).data?.unreadConversations ?? 0;
+  const count = (section: Section) =>
+    section.counted && unread > 0 ? (
+      <CountBadge count={unread} label={unread === 1 ? "פנייה אחת עם הודעה חדשה" : `${unread} פניות עם הודעות חדשות`} />
+    ) : null;
   const quick = quickOrder
     .map((to) => visible.find((section) => section.to === to))
-    .filter((section): section is Section => section !== undefined);
+    .filter((section): section is Section => section !== undefined)
+    .slice(0, 4);
 
   return (
     <div className={styles.frame}>
@@ -190,6 +217,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             <NavLink key={section.to} to={section.to} end className="tp-nav__item" onClick={() => setMenuOpen(false)}>
               <Icon name={section.icon} />
               {section.label}
+              {count(section)}
             </NavLink>
           ))}
         </nav>
@@ -228,7 +256,8 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
           {quick.map((section) => (
             <NavLink key={section.to} to={section.to} end className="tp-tabbar__item">
               <Icon name={section.icon} />
-              {section.quick}
+              <span>{section.quick}</span>
+              {count(section)}
             </NavLink>
           ))}
           <button

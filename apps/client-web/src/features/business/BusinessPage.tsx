@@ -70,6 +70,12 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
         </div>
         {years && <p className="tp-muted">{years}</p>}
         <RatingLine rating={business.rating} />
+        {/* docs/51 journey 2.1 step 4: the customer contacts this one business (task M-5). */}
+        <div className={styles.contact}>
+          <ButtonLink to={`/p/${business.slug}/contact`} icon="edit" block>
+            שליחת פנייה לעסק
+          </ButtonLink>
+        </div>
       </header>
 
       {!hasDetails && (
