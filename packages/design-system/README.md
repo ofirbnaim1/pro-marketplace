@@ -37,6 +37,14 @@ which the app persists.
 React components in `src/shared/design-system/` of each app are thin wrappers that render these classes and own
 behaviour (focus management, aria, keyboard). They never restyle a primitive; a visual change goes here, once.
 
+## Brand
+
+Since C-3 (2026-12-24) the look is ProMarket's own: navy `brand`, sunny yellow `rose` (fills only, navy text on it),
+hot pink `taupe`, green `sage`/`success`, white cards on a lavender-white `canvas`, Rubik for all text. The token
+names below are historical and kept so components need no change. Logo, icons and the full palette:
+`docs/design/brand/README.md`; a visual board: `docs/design/brand/preview.html`. Where the rules below say sage,
+rose or taupe, read brand, yellow and pink.
+
 ## Rules that keep the system one system
 
 1. **Every color comes from a token.** No hex in app code or in component wrappers. Need a new color: add a token

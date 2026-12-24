@@ -1,40 +1,79 @@
-# ProMarket brand: the logo and the mark
+# ProMarket brand: the logo, the mark and the style
 
-> **Inherited from Tempo.** These files are Tempo's logo (drawn by Kris, 2026-10-18, Tempo board #347), renamed by
-> the copy. ProMarket has no logo of its own yet; task C-3 in [docs/58](../../58_Roadmap_and_Build_Plan.md) replaces
-> them. The notes below on safe areas and the SVG redraw still apply to any mark.
+> **Task C-3, 2026-12-24.** Replaces the logo and the "Warm Glass" colours copied from Tempo. The owner asked for the
+> style of the Israeli investing app Blink (decision P-8 in `docs/claude-memory/decisions.md`). The identity is
+> original: it borrows the feel (navy, sunny yellow, playful accents, bold type, round shapes), never Blink's logo,
+> name, icon or artwork.
 
-Tempo's logo: three leaves above the word mark.
+Open [`preview.html`](preview.html) in a browser to see everything below drawn with the design system's real CSS:
+palette, type scale, buttons, chips, fields, cards, and two sample screens (customer search, business page) at 360 px
+and at 1280 px, in light and dark. It works offline (Rubik is inlined). Rebuild it after a token or component change:
+
+```sh
+node docs/design/brand/build-preview.mjs   # preview.src.html + packages/design-system/css -> preview.html
+```
+
+## The mark
+
+A rounded **P** with a **pink dot**: the P is drawn as one thick round stroke, the dot sits at its foot. Simple enough
+to read at 16 px, friendly, and it stands for "Pro".
 
 | File | What it is |
 |---|---|
-| `promarket-logo-original.png` | Kris's original, 855 x 583 px, off-white background. The source of truth for the look; too small to scale up (the mark is about 200 px tall). |
-| `promarket-mark.svg` | The mark only, redrawn as vectors: two dark leaves `#262626` and the sage top leaf `#828a81`, both sampled from the PNG. Transparent background, `viewBox="0 0 200 200"`, the mark centred. |
-| `promarket-mark-on-brand.svg` | The same mark for a sage-deep background: the dark leaves in white `#ffffff`, the top leaf in `--brand-glow` `#cfe1d4` (the PNG's sage nearly disappears on `#56735b`). |
-| `preview.png` | The redraw next to the original (with the SVG's outline over the PNG) and the icon backgrounds below. |
+| `promarket-mark.svg` | Navy P (`#24185c`) and pink dot (`#f06bb0`), transparent. For light and yellow grounds. |
+| `promarket-mark-on-brand.svg` | Yellow P (`#ffd43b`) and pink dot, transparent. For navy grounds. |
+| `promarket-logo.svg` | The full logo: the navy tile with the yellow P, then the word "ProMarket" in Rubik 800. The word is live text (not outlined), so it needs Rubik or falls back to a bold sans. For sign-in pages, documents, slides. |
 
-## Where it is used
+`viewBox="0 0 200 200"` with the mark centred. In the apps, the letter tile (`.tp-rail__logo`) is navy with a yellow
+letter in light mode and yellow with a navy letter in dark mode, from tokens.
 
-- **App icons and favicons** (P-1 on board #347): the **mark only**, never the word. "PROMARKET" is unreadable at 48 px and
-  a maskable circle cuts it.
-  - Member app (`apps/client-web`): `promarket-mark.svg` on paper `#fbfaf8` (`--paper`).
-  - Console (`apps/admin-web`): `promarket-mark-on-brand.svg` on sage-deep `#56735b` (`--brand`), so the two icons are told
-    apart on one phone.
-- The full logo with the word (the PNG) is for places with room: a sign-in page, a document, a slide. Not redrawn yet.
+## App icons
 
-## Safe area for a maskable icon
+The **mark only**, never the word. Drawn by `tests/e2e/scripts/pwa-icons.mjs` (librsvg's `rsvg-convert` when
+installed, otherwise Playwright's Chromium); the PNGs are committed.
 
-A maskable icon may be cropped to any shape that contains the centred circle of 80% of its width (radius 40%). The
-mark's furthest point is 105.3 units from the centre of its 200-unit box, so:
+| App | Icon |
+|---|---|
+| Customer app (`apps/client-web`) | Yellow P on navy `#24185c` |
+| Professional console (`apps/admin-web`) | Navy P on sunny yellow `#ffd43b` |
 
-- **Maskable:** draw the 200-unit box at **at most 75%** of the icon's width, centred (0.75 x 105.3 / 200 = 0.395 of the
-  width, inside the 0.40 radius). The background colour fills the whole square.
-- **`any` icons, `apple-touch-icon` and favicons:** the box can take 72% to 80% of the width; iOS rounds the corners of
-  the apple-touch-icon itself, so give it a solid background, not transparency.
+The two are told apart at a glance on one phone. Both manifests and `<meta name="theme-color">` use the page colour
+`#f4f2fb` for `theme_color` and `background_color`.
 
-## How the SVG was made
+**Safe area.** The mark's furthest point (the dot) is 85 units from the centre of its 200-unit box. A maskable icon
+keeps everything inside the centred circle of 80% of its width when the box is at most 94% of the width; the script
+uses 72% for maskable, 80% for `any` icons and the apple-touch-icon, 90% for favicons.
 
-Each leaf is fitted with cubic Béziers to the PNG's edges (the right dark leaf mirrors the left one around the mark's
-centre line), then the control points were tuned to the PNG's pixels: the drawn shapes overlap the original's at 99.4%
-(intersection over union, dark leaves and sage leaf each). Edit the SVGs by hand if the logo changes; there is no
-generator to keep in step.
+## Colour
+
+All colours are tokens in `packages/design-system/tokens/tokens.json` (v5); the contrast check
+(`pnpm --filter @promarket/design-system lint`) holds every text pair to WCAG AA in light and dark.
+
+| Role | Token | Light | Notes |
+|---|---|---|---|
+| Brand, primary action | `brand` | `#24185c` navy | White on it 15:1. In dark mode the action turns yellow with navy text. |
+| Accent | `rose` (name kept) | `#ffd43b` sunny yellow | Fills only: the highlight CTA (`tp-btn--rose`), stickers, blobs. **Never text on white**; navy text on it. |
+| Playful secondary | `taupe` (name kept) | `#f06bb0` hot pink | Blobs, category dots, the pink card; navy text on it. |
+| Fresh green | `sage`, `success` | `#1fa35b` | Open now, verified, progress. Text in green uses `success-ink` `#0c6a36`. |
+| Page | `canvas` | `#f4f2fb` lavender-white | White cards stand out on it. |
+| Cards | `surface`, `paper` | `#ffffff` | Large radius, soft navy-tinted shadow. |
+| Ink | `ink`, `ink-muted` | `#1e1450`, `#514a78` | |
+| Status | `success`, `warning`, `danger`, `info` | green, amber, red, blue | Always a word with the colour. |
+
+The token **names** are the ones Tempo's components already use, so every component restyled without code changes.
+The studio accents (`data-accent`) still exist for the white-label code being removed; the id `sage` now carries the
+navy brand.
+
+## Type
+
+**Rubik** (SIL OFL, free) for all text and headings, weights 400, 500, 700 and 800, Hebrew and Latin, served with
+the apps from `packages/design-system/fonts` (no Google Fonts request). Headings and display type are 700 to 800;
+numbers (prices, ratings, counts) are bold and tabular. IBM Plex Mono stays for codes.
+
+## Shapes and decoration
+
+- Buttons and chips are pills; cards are 24 px radius (26 px from 768 px); fields are white with a soft line, 16 px radius.
+- `.tp-band`: a navy section with white text; `<em>` inside turns yellow. For heroes and promos.
+- `.tp-blob` (`--pink`, `--green`, `--soft`): large round shapes behind content, decorative only (`aria-hidden`). Keep
+  them away from text of the same colour (yellow text never sits on a yellow blob).
+- `.tp-sticker` (`--pink`, `--green`): a small tilted label ("new", "verified") on a card corner.

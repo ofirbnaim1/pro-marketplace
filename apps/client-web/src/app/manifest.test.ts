@@ -39,8 +39,8 @@ describe("the member app's manifest", () => {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      background_color: "#fbfaf8",
-      theme_color: "#fbfaf8",
+      background_color: "#f4f2fb",
+      theme_color: "#f4f2fb",
     });
     expect(manifest.description).toMatch(/[א-ת]/);
   });
@@ -71,7 +71,7 @@ describe("index.html icons", () => {
     expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />');
     expect(html).toContain('<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />');
     expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />');
-    expect(html).toContain('<meta name="theme-color" content="#fbfaf8" />');
+    expect(html).toContain('<meta name="theme-color" content="#f4f2fb" />');
     expect(pngSize("/favicon-32.png")).toEqual([32, 32]);
     expect(pngSize("/apple-touch-icon.png")).toEqual([180, 180]);
     expect(existsSync(new URL("favicon.svg", publicDir))).toBe(true);
