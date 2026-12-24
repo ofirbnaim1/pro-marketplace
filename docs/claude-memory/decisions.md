@@ -21,11 +21,12 @@ The owner made these. Don't re-open them without a new reason; record any change
 - The Tempo stack is kept: .NET 10 on Lambda, Neon Postgres with RLS, Cognito Essentials with our own sign-in screen,
   React 19 + Vite PWAs on Cloudflare Pages, AWS CDK in TypeScript, GitHub Actions with OIDC (ADRs 0001 to 0028).
 - Each professional's business is an organization (tenant). Customers are global accounts. The directory is the only
-  cross-tenant read model (docs/54).
+  cross-tenant read model (docs/54).- D-4 (owner, 2026-12-24): the payment adapter is built now with a fake (simulated) provider; Grow or PayPlus is
+  connected later. `PROMARKET_PAYMENT_PROVIDER` picks it (`fake` locally/dev/tests, `manual` elsewhere).
 
 ## Open
 
-D-1 name and domain, D-2 phone sign-in, D-3 launch trades, D-4 payment provider, D-5 WhatsApp cost
+D-1 name and domain, D-2 phone sign-in, D-3 launch trades, D-4 which real payment provider (Grow or PayPlus), D-5 WhatsApp cost
 (`docs/58_Roadmap_and_Build_Plan.md`).
 
 ## Process
