@@ -29,6 +29,7 @@ import {
   type Inquiry,
   type SettableStatus,
 } from "./inquiries";
+import { displayPhone } from "../../shared/utilities/phones";
 import styles from "./inquiries.module.css";
 
 /**
@@ -187,7 +188,7 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
                   <dt>טלפון</dt>
                   <dd>
                     <a href={`tel:${customer.phone}`} dir="ltr">
-                      {customer.phone}
+                      {displayPhone(customer.phone)}
                     </a>
                   </dd>
                 </>

@@ -85,7 +85,14 @@ export function useAnswer(organizationId: string, id: string) {
       ),
     onSuccess: (message) => {
       queryClient.setQueryData<Inquiry>(inquiryKey(organizationId, id), (inquiry) =>
-        inquiry ? { ...inquiry, messages: [...inquiry.messages, message] } : inquiry,
+        // The first answer moves a new inquiry to "contacted" on the server (docs/56 section 1.1); show it at once.
+        inquiry
+          ? {
+              ...inquiry,
+              status: inquiry.status === "new" ? "contacted" : inquiry.status,
+              messages: [...inquiry.messages, message],
+            }
+          : inquiry,
       );
       void queryClient.invalidateQueries({ queryKey: listKey(organizationId), exact: true });
     },
