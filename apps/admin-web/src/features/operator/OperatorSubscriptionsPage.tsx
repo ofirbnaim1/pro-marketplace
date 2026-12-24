@@ -45,7 +45,7 @@ const filters: { value: Filter; label: string }[] = [
  * `/operator/subscriptions`: every business's subscription for the ProMarket team (docs/51 section 2.3, docs/53, task
  * M-9): record a manual payment (phase 1 takes payments by hand), grant a free month (the lead guarantee by hand),
  * move a business to a plan, run the daily billing job, and with the fake provider simulate a renewal or a payment
- * event. It calls `/api/v1/platform/*`, which answers only a registered operator. Cards in one column on a phone and
+ * event, inside the operator's frame (OperatorLayout). It calls `/api/v1/platform/*`, which answers only a registered operator. Cards in one column on a phone and
  * in two on a computer, the same actions on both (D15).
  */
 export function OperatorSubscriptionsPage() {
@@ -76,10 +76,9 @@ export function OperatorSubscriptionsPage() {
   });
 
   return (
-    <main className="tp-page tp-stack" style={{ maxWidth: 1040, marginInline: "auto", width: "100%" }}>
+    <div className="tp-stack">
       <header className={styles.currentHead}>
         <div className="tp-stack" style={{ gap: 4 }}>
-          <span className="tp-eyebrow">צוות ProMarket</span>
           <h1>מנויים</h1>
         </div>
         <Button variant="secondary" icon="clock" loading={job.isPending} onClick={() => job.mutate()}>
@@ -102,7 +101,7 @@ export function OperatorSubscriptionsPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }
 

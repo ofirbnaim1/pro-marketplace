@@ -65,7 +65,8 @@ describe("protected routes", () => {
   );
 
   it("explains a missing sign-in configuration instead of offering a dead button", async () => {
-    renderAt("/", null);
+    // `/` is the public search (M-3); a member screen still sends a visitor to sign in.
+    renderAt("/inbox", null);
     expect(await screen.findByRole("status")).toHaveTextContent("ההתחברות לא מוגדרת");
     expect(screen.queryByRole("button", { name: "התחברות" })).not.toBeInTheDocument();
   });

@@ -124,6 +124,8 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 person uuid := gen_random_uuid();
                 other_person uuid := gen_random_uuid();
                 custom_role uuid := gen_random_uuid();
+                review_request uuid := gen_random_uuid();
+                review uuid := gen_random_uuid();
                 request uuid := gen_random_uuid();
                 admin_account uuid := gen_random_uuid();
                 admin_membership uuid := gen_random_uuid();
@@ -182,6 +184,13 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO marketplace.business_cities (organization_id, city_id) VALUES (org, '00000000-0000-7000-8000-00000000d001');
                 INSERT INTO marketplace.price_lines (organization_id, id, label, price_from_ils, position) VALUES (org, gen_random_uuid(), 'ביקור טכנאי', 250, 0);
                 INSERT INTO marketplace.business_pictures (organization_id, media_id, position) VALUES (org, picture, 0);
+                INSERT INTO marketplace.directory_entries (organization_id, slug, display_name, verified, rank_score, listed_since, updated_at) VALUES (org, 'gone-' || org::text, 'מיזוג', true, 0.5, now(), now());
+                INSERT INTO marketplace.directory_trade_city (organization_id, trade_id, city_id) VALUES (org, '00000000-0000-7000-8000-00000000c001', '00000000-0000-7000-8000-00000000d001');
+                INSERT INTO marketplace.review_requests (organization_id, id, source, token_hash, phone_hash, phone_last4, sent_at, expires_at)
+                    VALUES (org, review_request, 'review_request', decode(md5(org::text), 'hex'), '\x01', '1234', now(), now() + interval '30 days');
+                INSERT INTO marketplace.reviews (organization_id, id, reviewer_name, source, request_id, score_quality, score_price, score_time, score_attitude, created_at, created_on, updated_at)
+                    VALUES (org, review, 'דנה כ׳', 'review_request', review_request, 5, 4, 5, 5, now(), current_date, now());
+                INSERT INTO marketplace.review_reports (organization_id, id, review_id, reason, reported_by, created_at) VALUES (org, gen_random_uuid(), review, 'abuse', 'business', now());
             END
             $seed$;
             """.Replace("__ORG__", studio.OrganizationId.ToString(), StringComparison.Ordinal).Replace("__MEMBERSHIP__", studio.MembershipId.ToString(), StringComparison.Ordinal));

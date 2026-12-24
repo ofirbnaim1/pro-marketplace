@@ -46,7 +46,7 @@ public interface IMarketplaceService
     Task<BusinessPageView> SetCitiesAsync(TenantContext tenant, IReadOnlyList<Guid>? cityIds, CancellationToken cancellationToken);
 }
 
-public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarketplaceService
+public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProvider clock) : IMarketplaceService
 {
     private static readonly Selection Trades = new(
         "SELECT count(*) FROM marketplace.trades WHERE active AND id = ANY($1::uuid[])",
@@ -185,18 +185,20 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
         return after;
     }
 
-    /// <summary>Stores rule R-1's result when it differs from the stored flag, with an audit entry naming what is missing.</summary>
-    private static async Task<BusinessPageView> RefreshListingAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken) =>
-        (await StoreListingAsync(unitOfWork, tenant.OrganizationId, "user", tenant.UserAccountId, tenant.CorrelationId, cancellationToken)).Page;
+    /// <summary>
+    /// Stores rule R-1's result when it differs from the stored flag, with an audit entry naming what is missing, and
+    /// brings the business's directory row (docs/54, M-3) in line in the same transaction.
+    /// </summary>
+    private async Task<BusinessPageView> RefreshListingAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken) =>
+        (await StoreListingAsync(unitOfWork, tenant.OrganizationId, "user", tenant.UserAccountId, tenant.CorrelationId, clock.GetUtcNow(), cancellationToken)).Page;
 
     /// <summary>
-    /// Rule R-1 evaluated now and stored on the business, inside the caller's transaction, by either role: the owner's
-    /// page edits (app role) and subscription changes from billing, webhooks and the daily job (platform role,
-    /// docs/53 section 3). A change of the flag writes `business.listing.changed`. Nothing happens for an organization
-    /// that has no business row yet.
+    /// Rule R-1 evaluated now and stored on the business, and its directory row refreshed, inside the caller's
+    /// transaction, by either role: the owner's page edits (app role) and subscription changes from billing, webhooks
+    /// and the daily job (platform role, docs/53 section 3). A change of the flag writes `business.listing.changed`.
     /// </summary>
     public static async Task<(BusinessPageView Page, bool Changed)> StoreListingAsync(
-        UnitOfWork unitOfWork, Guid organizationId, string actorType, Guid? actorId, string correlationId, CancellationToken cancellationToken)
+        UnitOfWork unitOfWork, Guid organizationId, string actorType, Guid? actorId, string correlationId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var page = await ReadPageAsync(unitOfWork, organizationId, cancellationToken);
         int changed;
@@ -216,6 +218,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
                 cancellationToken);
         }
 
+        await DirectoryIndex.RefreshAsync(unitOfWork, organizationId, now, cancellationToken);
         return (page, changed > 0);
     }
 

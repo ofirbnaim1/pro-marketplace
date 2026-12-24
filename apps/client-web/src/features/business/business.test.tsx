@@ -28,7 +28,10 @@ const business: Schemas["PublicBusiness"] = {
     { id: "0199e5a1-0000-7000-8000-000000000a02", label: "התקנת מזגן", priceFromIls: 900, priceToIls: 1500 },
   ],
   pictures: [{ url: "https://media.test/large/1.webp?signed", caption: "מזגן בסלון" }],
+  rating: { count: 0, overall: null, quality: null, price: null, time: null, attitude: null },
 };
+
+const noReviews = { rating: business.rating, items: [], nextBefore: null };
 
 function renderPage(url: string, routesOfApi: Record<string, unknown>) {
   const stub = apiStub(routesOfApi);
@@ -54,7 +57,7 @@ afterEach(() => {
 describe("the public business page /p/<slug> (M-2)", () => {
   it.each([360, 1280])("shows a published page to a visitor who is not signed in, at %i px", async (width) => {
     restoreWidth = screenWidth(width);
-    const stub = renderPage("/p/mizug-hasharon", { [`GET ${path}`]: business });
+    const stub = renderPage("/p/mizug-hasharon", { [`GET ${path}`]: business, [`GET ${path}/reviews`]: noReviews });
 
     expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
     expect(screen.getByText("עסק מאומת")).toBeInTheDocument();
@@ -74,9 +77,10 @@ describe("the public business page /p/<slug> (M-2)", () => {
 
     expect(screen.getByRole("img", { name: "מזגן בסלון" })).toHaveAttribute("src", business.pictures[0]!.url);
     expect(document.title).toBe("מיזוג השרון | ProMarket");
-    // One public read, without a token.
-    expect(stub.requests.map((r) => new URL(r.url).pathname)).toEqual([path]);
-    expect(stub.requests[0]!.headers.has("Authorization")).toBe(false);
+    // Public reads only, without a token: the page, then its reviews.
+    expect(await screen.findByText("רק לקוחות שהעסק עבד איתם יכולים לכתוב ביקורת.")).toBeInTheDocument();
+    expect(stub.requests.map((r) => new URL(r.url).pathname)).toEqual([path, `${path}/reviews`]);
+    expect(stub.requests.every((r) => !r.headers.has("Authorization"))).toBe(true);
   });
 
   it("says when the business has not filled its page yet", async () => {

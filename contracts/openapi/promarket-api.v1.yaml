@@ -29,7 +29,9 @@ info:
 
     The marketplace's first slice (docs/52_Marketplace_Domain_and_Data_LLD.md, task M-1) adds the trades and
     cities under `/api/v1/public`, and the owner's business page, trades and service cities; task M-2 adds the
-    published business page for anyone at `/api/v1/public/businesses/{slug}`.
+    published business page for anyone at `/api/v1/public/businesses/{slug}`. Task M-8 (docs/55) adds reviews,
+    review links and requests, reports, the business's verification, and the operator's verification and moderation
+    queues.
 
     **Planned operations.** An operation marked `x-promarket-planned: true` is agreed but not deployed yet; the
     backend PR that adds its endpoint removes the mark (a conformance test checks both directions). Apps may
@@ -75,6 +77,8 @@ tags:
     description: A studio's public face by its slug, no authentication (docs/35 W-6, docs/37).
   - name: Marketplace
     description: Trades and cities for anyone, and the owner's business page, trades and service cities (docs/52).
+  - name: Reviews
+    description: Reviews, review links and requests, reports and the business's verification (docs/55).
   - name: Marketing
     description: The public page settings, links with source codes and the source report (docs/37).
   - name: Account
@@ -364,6 +368,65 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PublicBusiness" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/public/directory:
+    get:
+      tags: [Marketplace]
+      operationId: searchDirectory
+      summary: Listed businesses by trade and city, ranked, a page at a time (anyone)
+      description: >-
+        The directory (docs/54, task M-3): businesses that are public now (rule R-1, organization active, approved,
+        live subscription), ordered by ranking v1 (docs/54 section 4) with keyset paging. Trade and city are optional
+        (a trade's or a city's landing list); an unknown one is 404 `trade.not_found` or `city.not_found`. `q`
+        matches the name or the start of the about text. Public fields only, never a person or the organization's
+        id. `Cache-Control: public, max-age=60`. 429 `rate_limited` above 120 requests a minute from one address.
+      security: []
+      parameters:
+        - name: trade
+          in: query
+          schema: { type: string, maxLength: 40, description: "A trade's slug, e.g. mizug-avir." }
+        - name: city
+          in: query
+          schema: { type: string, maxLength: 40, description: "A city's slug, e.g. raanana." }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 60 }
+        - name: minRating
+          in: query
+          schema: { type: number, minimum: 1, maximum: 5 }
+        - name: cursor
+          in: query
+          description: The previous page's `nextCursor`, as it was.
+          schema: { type: string, maxLength: 200 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DirectoryPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/public/directory/counts:
+    get:
+      tags: [Marketplace]
+      operationId: listDirectoryCounts
+      summary: How many listed businesses serve each trade in each city (anyone)
+      description: >-
+        Every trade and city pair with at least one listed business, in the reference order: the home page's
+        tiles, the landing pages and the sitemap (M-4). `Cache-Control: public, max-age=60`.
+      security: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DirectoryCountList" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/me:
@@ -2905,6 +2968,433 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/public/businesses/{slug}/reviews:
+    get:
+      tags: [Reviews]
+      operationId: listPublicBusinessReviews
+      summary: A published business's rating and published reviews, newest first (anyone)
+      description: >-
+        docs/55 section 4, task M-8. The writer is a first name and an initial only, null for a former customer;
+        `invited` marks a review from a review request ("invited by the business"). Held and hidden reviews are not
+        listed and do not count in `rating`. An unknown or unpublished business is 404 `business.not_found`.
+        `Cache-Control: public, max-age=60`. 429 `rate_limited` above 120 requests a minute from one address.
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 40, pattern: "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$" }
+        - $ref: "#/components/parameters/Before"
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicReviewPage" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/public/review-links/preview:
+    post:
+      tags: [Reviews]
+      operationId: previewReviewLink
+      summary: What a review link opens on, before signing in (anyone)
+      description: >-
+        The token is the fragment of `<client app>/r#<token>` (docs/55 section 3). 404 `review_request.not_found`;
+        410 `review_request.used` or `review_request.expired` (30 days). `needsPhone` is true for a link the business
+        sent to a phone: the customer types that phone when writing. 429 `rate_limited` above 120 requests a minute
+        from one address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewLinkRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewLinkPreview" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: "`review_request.used` or `review_request.expired`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/reviews:
+    post:
+      tags: [Reviews]
+      operationId: writeReview
+      summary: Write a review from a review link (signed-in customer)
+      description: >-
+        Rules R-3 and R-4 (docs/51): only through a review link, which is single use; a phone link only with the phone
+        it was sent to (403 `review_request.phone_mismatch`), an inquiry link only by its customer's account (403
+        `review_request.wrong_account`). One review per customer per business per 90 days (409 `review.too_soon`). A
+        member of the business's team cannot review it (403 `review.own_business`). The account needs a name (400
+        `review.name_required`; set it with `PATCH /me`). 400 `review.score_invalid` (each 1 to 5),
+        `review.text_too_long` (over 2000), `phone.invalid`; 404 `review_request.not_found`; 410
+        `review_request.used` or `review_request.expired`; 429 above 10 reviews and reports an hour. Audit
+        `review.published` without the text.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WriteReviewRequest" }
+      responses:
+        "201":
+          description: Published.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WrittenReview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "410":
+          description: "`review_request.used` or `review_request.expired`."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/businesses/{slug}/reviews/{reviewId}/reports:
+    post:
+      tags: [Reviews]
+      operationId: reportReview
+      summary: Report a published review (signed-in customer)
+      description: >-
+        docs/55 section 6. 400 `review.reason_invalid`, `review.note_too_long` (over 500); 404 `review.not_found`; 409
+        `review.already_reported` while this account's report is open. A report for `personal_data` holds the review
+        (hidden) until an operator decides; any other reason leaves it visible.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 40 }
+        - name: reviewId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReportReviewRequest" }
+      responses:
+        "204": { description: Reported. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/organizations/{organizationId}/business/reviews:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Reviews]
+      operationId: listBusinessReviews
+      summary: "The business's reviews in every state, newest first, with its rating (`marketplace.reviews.reply`)"
+      parameters:
+        - $ref: "#/components/parameters/Before"
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessReviewPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/reviews/{reviewId}/reply:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - name: reviewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Reviews]
+      operationId: replyToReview
+      summary: "Reply once, publicly (`marketplace.reviews.reply`)"
+      description: >-
+        Rule R-5: one reply, never edited; the review itself cannot be changed or deleted. 400 `review.reply_required`,
+        `review.reply_too_long` (over 1000); 404 `review.not_found`; 409 `review.already_replied`. Audit
+        `review.replied` without the text.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplyToReviewRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessReview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/business/reviews/{reviewId}/reports:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - name: reviewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Reviews]
+      operationId: reportBusinessReview
+      summary: "Report a review to the operators (`marketplace.reviews.reply`)"
+      description: >-
+        docs/55 section 6: operators decide within 3 days; the review stays visible meanwhile unless the reason is
+        `personal_data`. 400 `review.reason_invalid`, `review.note_too_long`; 404 `review.not_found`; 409
+        `review.already_reported` (one open report from the business) or `review.already_hidden`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReportReviewRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessReview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/business/review-requests:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Reviews]
+      operationId: listReviewRequests
+      summary: "The review requests sent, newest first, with the 30-day count (`marketplace.reviews.reply`)"
+      parameters:
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewRequestPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Reviews]
+      operationId: createReviewRequest
+      summary: "Make a review link for a past customer's phone (`marketplace.reviews.reply`)"
+      description: >-
+        docs/55 section 3.2. The link `<client app>/r#<token>` is returned once and lives 30 days; the console shares
+        it by WhatsApp, SMS or copy from the professional's own phone (no message is sent by ProMarket until the
+        WhatsApp channel, M-7). The phone is kept only as a keyed hash and its last four digits. 400 `phone.invalid`
+        (an Israeli number), `review_request.label_too_long` (over 40); 409 `review_request.already_open` or
+        `review_request.recently_reviewed` (90 days); 429 `review_request.limit_reached` (20 in 30 days).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateReviewRequestRequest" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedReviewRequest" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/organizations/{organizationId}/business/verification:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Reviews]
+      operationId: getBusinessVerification
+      summary: "The business's verification state; numbers on file are masked (`marketplace.page.edit`)"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessVerification" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Reviews]
+      operationId: submitBusinessVerification
+      summary: "Submit the registration number and, for a licensed trade, the licence number (`marketplace.page.edit`)"
+      description: >-
+        docs/55 section 5. The numbers are encrypted in the application and sent to the operators' queue; the status
+        goes back to `pending`. 400 `verification.registration_required`, `verification.registration_invalid` (8 or 9
+        digits), `verification.licence_invalid` (4 to 12 digits), `verification.licence_required`; 409
+        `verification.already_approved` or `verification.already_suspended`; 503 `verification.key_unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitVerificationRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessVerification" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/platform/marketplace/verifications:
+    get:
+      tags: [Platform]
+      operationId: platformListVerifications
+      summary: The verification queue, oldest submission first (operator)
+      description: >-
+        `status` defaults to `pending`, which lists only businesses that submitted their numbers. No numbers here;
+        open one case to read them. 400 `verification.status_invalid`.
+      security:
+        - operatorToken: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [pending, approved, rejected, suspended] }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationQueue" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/platform/marketplace/verifications/{organizationId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Platform]
+      operationId: platformGetVerification
+      summary: One business's numbers in full, to check against the registries (operator, audited)
+      description: "Audit `business.verification.viewed_by_operator`. `Cache-Control: no-store`. 503 `verification.key_unavailable`."
+      security:
+        - operatorToken: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationCase" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/platform/marketplace/verifications/{organizationId}/decision:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Platform]
+      operationId: platformDecideVerification
+      summary: Approve, reject or suspend a business (operator, audited)
+      description: >-
+        `approve` needs the numbers its trades require (409 `verification.incomplete`); `reject` and `suspend` need a
+        reason of 5 to 500 characters (400 `reason.length`), which the owner sees. Rule R-1's listing is recomputed at
+        once: a suspended or rejected business leaves the directory. Audit `business.verification.<status>`.
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerificationDecisionRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationQueueItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/platform/marketplace/review-reports:
+    get:
+      tags: [Platform]
+      operationId: platformListReportedReviews
+      summary: Reviews with an open report, oldest report first (operator)
+      description: docs/55 section 6; operators decide within 3 days.
+      security:
+        - operatorToken: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModerationQueue" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/platform/marketplace/reviews/{reviewId}/decision:
+    parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Platform]
+      operationId: platformModerateReview
+      summary: Keep a review published or hide it; closes its open reports (operator, audited)
+      description: 400 `moderation.decision_invalid`; 404 `review.not_found`. Audit `review.moderated` without the text.
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ModerationDecisionRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModerationItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   securitySchemes:
     customerToken:
@@ -5061,7 +5551,7 @@ components:
 
     PublicBusiness:
       type: object
-      required: [slug, displayName, about, yearsInBusiness, verified, trades, cities, priceLines, pictures]
+      required: [slug, displayName, about, yearsInBusiness, verified, trades, cities, priceLines, pictures, rating]
       description: A published business page as anyone sees it (task M-2). Public fields only.
       properties:
         slug: { type: string, description: The page is /p/<slug>. }
@@ -5082,3 +5572,326 @@ components:
           type: array
           description: Pictures of work, in the owner's order.
           items: { $ref: "#/components/schemas/PublicBusinessPicture" }
+        rating: { $ref: "#/components/schemas/Rating" }
+
+    DirectoryEntry:
+      type: object
+      required: [slug, displayName, summary, coverUrl, ratingAverage, ratingCount, yearsInBusiness, verified, priceFromIls, responseMinutes, trades, cities]
+      description: One listed business in the directory (task M-3). Public fields only.
+      properties:
+        slug: { type: string, description: The page is /p/<slug>. }
+        displayName: { type: string }
+        summary: { type: [string, "null"], maxLength: 161, description: The start of the about text. }
+        coverUrl: { type: [string, "null"], format: uri, description: The first picture of work; signed, lives an hour. }
+        ratingAverage: { type: [number, "null"], minimum: 1, maximum: 5, description: Null until the business has reviews (M-8). }
+        ratingCount: { type: integer, minimum: 0 }
+        yearsInBusiness: { type: [integer, "null"], minimum: 0, maximum: 80 }
+        verified: { type: boolean }
+        priceFromIls: { type: [integer, "null"], description: The lowest price on the price list, ILS including VAT (R-8). }
+        responseMinutes: { type: [integer, "null"], description: Median minutes to the first reply; null until inquiries (M-5). }
+        trades:
+          type: array
+          items: { $ref: "#/components/schemas/Trade" }
+        cities:
+          type: array
+          items: { $ref: "#/components/schemas/City" }
+    DirectoryPage:
+      type: object
+      required: [trade, city, items, nextCursor]
+      properties:
+        trade:
+          description: The trade searched, or null for every trade.
+          oneOf:
+            - { $ref: "#/components/schemas/Trade" }
+            - { type: "null" }
+        city:
+          description: The city searched, or null for every city.
+          oneOf:
+            - { $ref: "#/components/schemas/City" }
+            - { type: "null" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DirectoryEntry" }
+        nextCursor: { type: [string, "null"], description: Pass as `cursor` for the next page; null on the last page. }
+    DirectoryCount:
+      type: object
+      required: [trade, city, businesses]
+      properties:
+        trade: { type: string, description: The trade's slug. }
+        city: { type: string, description: The city's slug. }
+        businesses: { type: integer, minimum: 1 }
+    DirectoryCountList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DirectoryCount" }
+
+    ReviewScores:
+      type: object
+      required: [quality, price, time, attitude, overall]
+      properties:
+        quality: { type: integer, minimum: 1, maximum: 5 }
+        price: { type: integer, minimum: 1, maximum: 5 }
+        time: { type: integer, minimum: 1, maximum: 5 }
+        attitude: { type: integer, minimum: 1, maximum: 5 }
+        overall: { type: number, description: The mean of the four to two decimals. }
+
+    Rating:
+      type: object
+      required: [count, overall, quality, price, time, attitude]
+      description: From published reviews only; the scores are null while there are none (docs/55 section 4).
+      properties:
+        count: { type: integer, minimum: 0 }
+        overall: { type: [number, "null"] }
+        quality: { type: [number, "null"] }
+        price: { type: [number, "null"] }
+        time: { type: [number, "null"] }
+        attitude: { type: [number, "null"] }
+
+    ReviewReply:
+      type: object
+      required: [text, repliedAt]
+      properties:
+        text: { type: string, maxLength: 1000 }
+        repliedAt: { type: string, format: date-time }
+
+    PublicReview:
+      type: object
+      required: [id, reviewerName, invited, scores, text, createdAt, reply]
+      properties:
+        id: { type: string, format: uuid }
+        reviewerName: { type: [string, "null"], description: First name and initial; null is a former customer. }
+        invited: { type: boolean, description: Written from a review request the business sent. }
+        scores: { $ref: "#/components/schemas/ReviewScores" }
+        text: { type: [string, "null"], maxLength: 2000 }
+        createdAt: { type: string, format: date-time }
+        reply:
+          oneOf:
+            - { $ref: "#/components/schemas/ReviewReply" }
+            - { type: "null" }
+
+    PublicReviewPage:
+      type: object
+      required: [rating, items, nextBefore]
+      properties:
+        rating: { $ref: "#/components/schemas/Rating" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/PublicReview" }
+        nextBefore: { type: [string, "null"], format: uuid }
+
+    ReviewLinkRequest:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 20, maxLength: 100 }
+
+    ReviewLinkPreview:
+      type: object
+      required: [businessSlug, businessName, needsPhone, expiresAt]
+      properties:
+        businessSlug: { type: string }
+        businessName: { type: string }
+        needsPhone: { type: boolean }
+        expiresAt: { type: string, format: date-time }
+
+    WriteReviewRequest:
+      type: object
+      required: [token, scoreQuality, scorePrice, scoreTime, scoreAttitude]
+      properties:
+        token: { type: string, minLength: 20, maxLength: 100 }
+        phone: { type: [string, "null"], description: The phone the link was sent to; needed when the preview says so. }
+        scoreQuality: { type: integer, minimum: 1, maximum: 5 }
+        scorePrice: { type: integer, minimum: 1, maximum: 5 }
+        scoreTime: { type: integer, minimum: 1, maximum: 5 }
+        scoreAttitude: { type: integer, minimum: 1, maximum: 5 }
+        text: { type: [string, "null"], maxLength: 2000 }
+
+    WrittenReview:
+      type: object
+      required: [reviewId, businessSlug, businessName]
+      properties:
+        reviewId: { type: string, format: uuid }
+        businessSlug: { type: string }
+        businessName: { type: string }
+
+    ReportReviewRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, enum: [abuse, not_a_customer, personal_data, other] }
+        note: { type: [string, "null"], maxLength: 500 }
+
+    ReplyToReviewRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000 }
+
+    BusinessReview:
+      type: object
+      required: [id, reviewerName, source, scores, text, status, createdAt, reply, openReports, reportedByBusiness]
+      properties:
+        id: { type: string, format: uuid }
+        reviewerName: { type: [string, "null"] }
+        source: { type: string, enum: [review_request, inquiry] }
+        scores: { $ref: "#/components/schemas/ReviewScores" }
+        text: { type: [string, "null"] }
+        status: { type: string, enum: [published, held, hidden_by_operator] }
+        createdAt: { type: string, format: date-time }
+        reply:
+          oneOf:
+            - { $ref: "#/components/schemas/ReviewReply" }
+            - { type: "null" }
+        openReports: { type: integer, minimum: 0 }
+        reportedByBusiness: { type: boolean, description: The business's own report is open. }
+
+    BusinessReviewPage:
+      type: object
+      required: [rating, items, nextBefore]
+      properties:
+        rating: { $ref: "#/components/schemas/Rating" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/BusinessReview" }
+        nextBefore: { type: [string, "null"], format: uuid }
+
+    ReviewRequest:
+      type: object
+      required: [id, source, customerName, phoneLast4, sentAt, expiresAt, usedAt]
+      properties:
+        id: { type: string, format: uuid }
+        source: { type: string, enum: [review_request, inquiry] }
+        customerName: { type: [string, "null"], description: The business's own label for the customer; never public. }
+        phoneLast4: { type: [string, "null"] }
+        sentAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        usedAt: { type: [string, "null"], format: date-time }
+
+    ReviewRequestPage:
+      type: object
+      required: [items, nextBefore, sentInWindow, windowLimit]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ReviewRequest" }
+        nextBefore: { type: [string, "null"], format: uuid }
+        sentInWindow: { type: integer, minimum: 0, description: Requests sent in the last 30 days. }
+        windowLimit: { type: integer, minimum: 1 }
+
+    CreateReviewRequestRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone: { type: string, description: An Israeli phone number in any common spelling. }
+        customerName: { type: [string, "null"], maxLength: 40 }
+
+    CreatedReviewRequest:
+      type: object
+      required: [request, link]
+      properties:
+        request: { $ref: "#/components/schemas/ReviewRequest" }
+        link: { type: string, format: uri, description: "Shown once: <client app>/r#<token>." }
+
+    BusinessVerification:
+      type: object
+      required: [status, licenceRequired, registrationNumberMasked, licenceNumberMasked, submittedAt, decidedAt, note]
+      properties:
+        status: { type: string, enum: [pending, approved, rejected, suspended] }
+        licenceRequired: { type: boolean, description: One of the business's trades is licensed. }
+        registrationNumberMasked: { type: [string, "null"] }
+        licenceNumberMasked: { type: [string, "null"] }
+        submittedAt: { type: [string, "null"], format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        note: { type: [string, "null"], description: The operator's reason when rejected or suspended. }
+
+    SubmitVerificationRequest:
+      type: object
+      required: [registrationNumber]
+      properties:
+        registrationNumber: { type: string }
+        licenceNumber: { type: [string, "null"] }
+
+    VerificationQueueItem:
+      type: object
+      required: [organizationId, slug, displayName, status, trades, licenceRequired, hasLicence, submittedAt, decidedAt]
+      properties:
+        organizationId: { type: string, format: uuid }
+        slug: { type: string }
+        displayName: { type: string }
+        status: { type: string, enum: [pending, approved, rejected, suspended] }
+        trades:
+          type: array
+          items: { $ref: "#/components/schemas/Trade" }
+        licenceRequired: { type: boolean }
+        hasLicence: { type: boolean }
+        submittedAt: { type: [string, "null"], format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+
+    VerificationQueue:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/VerificationQueueItem" }
+
+    VerificationCase:
+      type: object
+      required: [business, registrationNumber, licenceNumber, note]
+      properties:
+        business: { $ref: "#/components/schemas/VerificationQueueItem" }
+        registrationNumber: { type: [string, "null"] }
+        licenceNumber: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+
+    VerificationDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject, suspend] }
+        reason: { type: [string, "null"], maxLength: 500 }
+
+    ReviewReport:
+      type: object
+      required: [id, reason, note, reportedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        reason: { type: string, enum: [abuse, not_a_customer, personal_data, other] }
+        note: { type: [string, "null"] }
+        reportedBy: { type: string, enum: [business, customer] }
+        createdAt: { type: string, format: date-time }
+
+    ModerationItem:
+      type: object
+      required: [reviewId, organizationId, businessSlug, businessName, reviewerName, scores, text, status, createdAt, reply, reports]
+      properties:
+        reviewId: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        businessSlug: { type: string }
+        businessName: { type: string }
+        reviewerName: { type: [string, "null"] }
+        scores: { $ref: "#/components/schemas/ReviewScores" }
+        text: { type: [string, "null"] }
+        status: { type: string, enum: [published, held, hidden_by_operator] }
+        createdAt: { type: string, format: date-time }
+        reply: { type: [string, "null"] }
+        reports:
+          type: array
+          items: { $ref: "#/components/schemas/ReviewReport" }
+
+    ModerationQueue:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ModerationItem" }
+
+    ModerationDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [publish, hide] }

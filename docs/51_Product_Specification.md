@@ -53,7 +53,7 @@ grants a free month (lead guarantee, docs/53 section 4).
 | Contact form | `/p/<slug>/contact` | Sign-in step only on send |
 | My inquiries | `/me/inquiries` | Status, chat, call button |
 | Inquiry chat | `/me/inquiries/<id>` | Text and pictures |
-| Write a review | `/r/<token>` | From the review request; also from My inquiries |
+| Write a review | `/r#<token>` | From the review request; also from My inquiries. The token is in the fragment (M-8) |
 | Account | `/me` | Name, phone, notification preferences, delete account (Tempo) |
 
 ### 3.2 Professional console (`apps/admin-web`)

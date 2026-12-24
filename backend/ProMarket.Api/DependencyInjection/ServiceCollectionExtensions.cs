@@ -15,6 +15,7 @@ using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Billing.Providers;
 using ProMarket.Platform.Modules.Marketing;
 using ProMarket.Platform.Modules.Marketplace.Application;
+using ProMarket.Platform.Modules.Marketplace.Infrastructure;
 using ProMarket.Platform.Modules.Media;
 using ProMarket.Platform.Modules.People.Application;
 using ProMarket.Platform.Modules.Organizations.Infrastructure;
@@ -60,7 +61,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPeopleTagsAndNotesService, PeopleTagsAndNotesService>();
         services.AddSingleton<IMarketplaceReferenceData, MarketplaceReferenceData>();
         services.AddSingleton<IMarketplaceService, MarketplaceService>();
+        services.AddSingleton<IReviewService>(sp => new ReviewService(sp.GetRequiredService<IDataSourceProvider>()));
+        services.AddSingleton<IReviewModerationService>(sp => new ReviewModerationService(sp.GetRequiredService<IDataSourceProvider>()));
+        services.AddSingleton<IVerificationDataKeys>(sp => new VerificationDataKeys(key => sp.GetRequiredService<IConfiguration>()[key]));
+        services.AddSingleton<IVerificationService>(sp => new VerificationService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>()));
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();
+        services.AddSingleton<IPublicDirectory, PublicDirectory>();
         // Payments (docs/53 section 5, D-4): the fake provider locally and on dev, Grow and PayPlus written but off.
         services.AddSingleton(sp => PaymentProviders.FromConfiguration(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IBillingService>(sp => new BillingService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<TimeProvider>()));

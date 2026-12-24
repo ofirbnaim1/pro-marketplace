@@ -134,7 +134,7 @@ describe("a business's public page (/s/<slug>/)", () => {
     const sheet = await screen.findByRole("dialog", { name: "הצטרפות לנשימה מיזוג אוויר" });
     await userEvent.click(within(sheet).getByRole("button", { name: "הצטרפות והמשך" }));
 
-    expect(await screen.findByText("ProMarket — בקרוב: חיפוש בעלי מקצוע")).toBeInTheDocument();
+    expect(await screen.findByRole("search", { name: "חיפוש בעל מקצוע" })).toBeInTheDocument();
     const joinCall = stub.requests.findIndex((request) => request.url.endsWith("/join"));
     expect(stub.bodies[joinCall]).toEqual({ src: "story7k2" });
     expect(window.localStorage.getItem("promarket.client-web.studio")).toBe(organizationId);
@@ -214,7 +214,7 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     await userEvent.type(within(sheet).getByLabelText("קוד בן שש ספרות"), "123456");
     await userEvent.click(within(sheet).getByRole("button", { name: "אישור והצטרפות" }));
 
-    expect(await screen.findByText("ProMarket — בקרוב: חיפוש בעלי מקצוע")).toBeInTheDocument();
+    expect(await screen.findByRole("search", { name: "חיפוש בעל מקצוע" })).toBeInTheDocument();
     expect(cognito.map((call) => call.target)).toEqual(["SignUp", "ConfirmSignUp", "InitiateAuth"]);
     expect(cognito[1]!.body).toMatchObject({ ConfirmationCode: "123456", Session: "SignUp-session" });
     const order = stub.requests.map((request) => `${request.method} ${new URL(request.url).pathname}`);

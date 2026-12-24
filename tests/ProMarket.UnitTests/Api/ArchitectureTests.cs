@@ -41,7 +41,14 @@ public sealed class ArchitectureTests
         "/api/v1/webhooks/billing/{provider}",
         // The fake provider's hosted page (D-4, M-9): the token is the page's secret; the plan, its price and the
         // business's name only. 404 unless the fake provider is enabled.
-        "/api/v1/public/fake-payments/{token}"
+        "/api/v1/public/fake-payments/{token}",
+        // The directory (docs/54, M-3): the read model's public fields of listed businesses, no person.
+        "/api/v1/public/directory",
+        "/api/v1/public/directory/counts",
+        // Published reviews (docs/55, M-8): a first name and an initial, never an account or a phone.
+        "/api/v1/public/businesses/{slug}/reviews",
+        // A review link's business and state, from the token in the link (M-8); no person.
+        "/api/v1/public/review-links/preview"
     ];
 
     [Fact]

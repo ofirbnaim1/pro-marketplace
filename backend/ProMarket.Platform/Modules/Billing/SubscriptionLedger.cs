@@ -160,7 +160,7 @@ public static class SubscriptionLedger
 
         if (before is null || before.State != after.State || before.PlanVersionId != after.PlanVersionId)
         {
-            await MarketplaceService.StoreListingAsync(unitOfWork, after.OrganizationId, actor.Type, actor.Id, actor.CorrelationId, cancellationToken);
+            await MarketplaceService.StoreListingAsync(unitOfWork, after.OrganizationId, actor.Type, actor.Id, actor.CorrelationId, DateTimeOffset.UtcNow, cancellationToken);
         }
     }
 

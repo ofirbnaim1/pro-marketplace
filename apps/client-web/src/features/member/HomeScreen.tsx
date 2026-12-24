@@ -1,7 +1,8 @@
 import { Link } from "react-router";
-import { Avatar, EmptyState, IconButtonLink, initials } from "../../shared/design-system";
+import { Avatar, IconButtonLink, initials } from "../../shared/design-system";
 import { nameOf, useAccount } from "../../account/account";
 import { useStudioPath } from "../../app/studioPath";
+import { SearchPanel } from "../directory/SearchPanel";
 import { PublicStudioPage } from "../public/lazyPages";
 import { useNow } from "./clock";
 import { knownNotices } from "./InboxScreen";
@@ -23,8 +24,8 @@ function greeting(now: Date): string {
 }
 
 /**
- * The customer's home: a placeholder until the search for professionals lands (docs/51). A business's own app
- * (`/s/<slug>/`) shows a visitor who has not joined it the business's public page, with the join button.
+ * The signed-in customer's home: a greeting, then the search for a professional (docs/51 section 3.1, M-3). A
+ * business's own app (`/s/<slug>/`) shows a visitor who has not joined it the business's public page, with the join button.
  */
 export function HomeScreen() {
   const studio = useStudio();
@@ -57,9 +58,7 @@ function Home({ studio }: { studio: Studio | null }) {
         {studio && <Bell studio={studio} />}
       </header>
       <StudioNotices />
-      <EmptyState icon="wrench" title="ProMarket — בקרוב: חיפוש בעלי מקצוע">
-        כאן יהיה אפשר לחפש בעלי מקצוע לפי תחום ועיר, לראות דירוגים של לקוחות ולפנות אליהם ישירות.
-      </EmptyState>
+      <SearchPanel />
     </main>
   );
 }
