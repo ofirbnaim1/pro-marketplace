@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Banner, Button } from "../shared/design-system";
 import { useAuth } from "./AuthProvider";
-import { brandedLoginEnabled } from "./config";
+import { brandedLoginEnabled, phoneSignInEnabled } from "./config";
 
 /**
  * Sign-in and sign-up, through the Cognito Hosted UI, or through our own screen on `/login` when `branded_login` is
@@ -18,6 +18,22 @@ export function SignInButtons({ returnTo, beforeLeave }: { returnTo: string; bef
       <Banner tone="warning" icon="info">
         ההתחברות לא מוגדרת בסביבה הזו (VITE_COGNITO_DOMAIN, VITE_COGNITO_CLIENT_ID).
       </Banner>
+    );
+  }
+
+  if (phoneSignInEnabled()) {
+    // One door for both: the first right code makes the account (M-6).
+    const query = new URLSearchParams({ returnTo });
+    return (
+      <Button
+        block
+        onClick={() => {
+          beforeLeave?.();
+          void navigate(`/login?${query.toString()}`);
+        }}
+      >
+        כניסה או הרשמה עם הטלפון
+      </Button>
     );
   }
 

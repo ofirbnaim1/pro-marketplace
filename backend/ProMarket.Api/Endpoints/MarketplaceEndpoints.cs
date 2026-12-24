@@ -39,6 +39,11 @@ public static class MarketplaceEndpoints
         tenant.MapPut("/business/page", UpdatePageAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("updateBusinessPage").Produces<BusinessPageResponse>();
         tenant.MapPut("/business/trades", SetTradesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessTrades").Produces<BusinessPageResponse>();
         tenant.MapPut("/business/cities", SetCitiesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessCities").Produces<BusinessPageResponse>();
+        // The console's page editor (task M-2): the owner's publish switch and the pictures of work.
+        tenant.MapPut("/business/publication", SetPublicationAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessPublication").Produces<BusinessPageResponse>();
+        tenant.MapGet("/business/pictures", ListPicturesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("listBusinessPictures").Produces<BusinessPictureListResponse>();
+        tenant.MapPut("/business/pictures", ArrangePicturesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("arrangeBusinessPictures").Produces<BusinessPictureListResponse>();
+        tenant.MapDelete("/business/pictures/{mediaId:guid}", RemovePictureAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("removeBusinessPicture").Produces(StatusCodes.Status204NoContent);
 
         return endpoints;
     }
@@ -150,6 +155,33 @@ public static class MarketplaceEndpoints
     private static async Task<IResult> SetCitiesAsync(HttpContext httpContext, SetBusinessCitiesRequest request, IMarketplaceService marketplace) =>
         Results.Ok(ToResponse(await marketplace.SetCitiesAsync(TenantRouteFilter.Current(httpContext), request.CityIds, httpContext.RequestAborted)));
 
+    private static async Task<IResult> SetPublicationAsync(HttpContext httpContext, SetBusinessPublicationRequest request, IMarketplaceService marketplace)
+    {
+        var published = request.Published
+            ?? throw new DomainRuleViolationException(ViolationKind.Validation, "published.required", "Say whether the page is published.", "published");
+        return Results.Ok(ToResponse(await marketplace.SetPublishedAsync(TenantRouteFilter.Current(httpContext), published, httpContext.RequestAborted)));
+    }
+
+    private static async Task<IResult> ListPicturesAsync(HttpContext httpContext, IMarketplaceService marketplace) =>
+        Results.Ok(ToResponse(await marketplace.ListPicturesAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted)));
+
+    private static async Task<IResult> ArrangePicturesAsync(HttpContext httpContext, ArrangeBusinessPicturesRequest request, IMarketplaceService marketplace)
+    {
+        var pictures = request.Pictures?.Select(p => p is null ? null : new PictureInput(p.MediaId, p.Caption)).ToList();
+        return Results.Ok(ToResponse(await marketplace.ArrangePicturesAsync(TenantRouteFilter.Current(httpContext), pictures, httpContext.RequestAborted)));
+    }
+
+    private static async Task<IResult> RemovePictureAsync(HttpContext httpContext, Guid mediaId, IMarketplaceService marketplace)
+    {
+        await marketplace.RemovePictureAsync(TenantRouteFilter.Current(httpContext), mediaId, httpContext.RequestAborted);
+        return Results.NoContent();
+    }
+
+    private static BusinessPictureListResponse ToResponse(IReadOnlyList<BusinessPictureView> pictures) =>
+        new(
+            [.. pictures.Select(p => new BusinessPictureResponse(p.MediaId, MediaLinks.Url(p.MediaId), MediaLinks.Url(p.MediaId, small: true), p.Caption, p.Width, p.Height))],
+            BusinessPageRules.MaxPictures);
+
     private static TradeResponse ToResponse(TradeView t) => new(t.Id, t.Slug, t.Name, t.Licensed);
 
     private static CityResponse ToResponse(CityView c) => new(c.Id, c.Slug, c.Name, c.Area);
@@ -166,5 +198,6 @@ public static class MarketplaceEndpoints
             [.. p.Cities.Select(ToResponse)],
             [.. p.PriceLines.Select(l => new PriceLineResponse(l.Id, l.Label, l.PriceFromIls, l.PriceToIls))],
             p.PictureCount,
-            p.Version.ToString(CultureInfo.InvariantCulture));
+            p.Version.ToString(CultureInfo.InvariantCulture),
+            p.Published);
 }

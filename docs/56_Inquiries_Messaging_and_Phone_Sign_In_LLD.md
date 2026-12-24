@@ -1,6 +1,7 @@
 # Inquiries, Messaging and Phone Sign-In LLD
 
-> **Status:** Draft, 2026-12-24. Builds on docs/30 (communications) and docs/36 (own sign-in screen).
+> **Status:** Draft, 2026-12-24; section 3 decided (D-2) and built (M-6) on 2026-12-24. Builds on docs/30
+> (communications) and docs/36 (own sign-in screen).
 
 ## 1. Inquiry
 
@@ -29,6 +30,32 @@ create table marketplace.inquiry_messages (
 - Rate limits: at most 5 inquiries per customer per day and 2 per business per customer per week.
 - Rule R-7 (pause after three unanswered in 24 hours) is evaluated by the Worker.
 
+### 1.1 As built (task M-5, migration `0105_inquiries.sql`)
+
+- The tables carry `organization_id` (the tenancy column), not `tenant_id`, and add what the chat needs:
+  `customer_person_id` (the customer as a person of the business, source `inquiry`, made on the first inquiry with
+  the account's name and email: what rule R-6 lets the business see), `preferred_time`, `last_message_at`,
+  `customer_read_at` and `business_read_at` (the read receipts; unread = the other side's messages after them),
+  `done_at` (set when the business marks `won`, for the review request seven days later) and `closed_at`. Messages
+  have `author_account_id`. Account deletion sets the account columns to NULL; organization removal deletes the rows.
+- The description is also the chat's first message, so both sides read one thread.
+- Customer-side reads use the app role with row-level security on `customer_account_id = app.user_account_id`
+  (as `people.people` does), instead of a dedicated database role; every write runs inside the business's tenant as
+  the customer's account. The business side always names its tenant in its statements as well.
+- Statuses: `new` until the first answer, which sets `contacted` and `first_reply_at`; the business sets
+  `contacted`, `quoted`, `won`, `lost` or `closed` (`inquiries.manage`: owner, admin, staff); the customer may close.
+  A closed inquiry takes no messages until the business sets another status.
+- Limits: 5 inquiries per customer per day and 2 per business per customer per week, counted from the rows under an
+  advisory lock per customer (429 `inquiry.daily_limit`, `inquiry.business_limit`); 20 new inquiries an hour per
+  address and 120 messages an hour per account (`identity.rate_counters`). No inquiry to one's own business.
+- Notifications through the docs/30 pipeline (inbox and push): `inquiry.new` to every active owner, admin and staff
+  member; `inquiry.message` to them for the first customer message they have not read; `inquiry.reply` to the
+  customer's person for the first answer they have not read. WhatsApp (M-7) and email (D-1) are not routed yet.
+- For reviews (M-8): `IInquiryFacts.HasInquiredAsync` and `LatestInquiryAsync` (organization, customer account).
+- Not built yet: pictures in the chat (the `media_id` column and `photoUrl` field exist; uploads need a customer
+  path in the Media module), rule R-7's Worker job, R-3's verified phone (until M-6 any signed-in account may send),
+  and the 24-month retention and export/erase of messages.
+
 ## 2. Notifications
 
 The docs/30 router is reused: inbox, web push, quiet hours, preferences and templates. New kinds:
@@ -43,19 +70,103 @@ approved Utility templates (new inquiry, reply, review request). Per Meta's Isra
 authentication template costs about $0.0053, and service replies are free up to 1,000 a month. This is the first
 running cost; it starts in phase 1 only with the owner's approval (P-5).
 
-## 3. Phone sign-in (open decision D-2)
+## 3. Phone sign-in (decision D-2: a code by WhatsApp; built in M-6)
 
 Tempo signs in with email and password or passkey through Cognito (docs/36) and decided "no SMS". ProMarket customers
-and professionals expect a phone number and a code. Options:
+and professionals expect a phone number and a code. The options were:
 
 | Option | How | Cost | Notes |
 |---|---|---|---|
 | A. Cognito SMS OTP | Cognito `USER_AUTH` with `SMS_OTP`, phone as username | SMS price per message through SNS | Fewest moving parts; uses the existing sign-in screen |
-| B. WhatsApp code | Custom auth challenge (Cognito Lambda triggers) sending an authentication template | About $0.0053 a code | Cheaper, but needs the custom challenge Lambdas |
+| B. WhatsApp code | A code we make and check, sent as a WhatsApp authentication template | About $0.0053 a code | Cheaper; professionals live in WhatsApp |
 | C. Email code first | Keep docs/36 as is, add phone later | $0 after SES domain | Slower start for customers |
 
-Recommendation: B for customers and professionals, with A as fallback when WhatsApp delivery fails. The owner decides
-before phase 2.
+**Decided 2026-12-24 by the owner: B**, for customers and professionals. Email and passkey sign-in (docs/36) stay.
+
+### 3.1 Flow
+
+1. The person types a mobile number (`050-1234567`, `0501234567`, `+972 50 123 4567` or `972501234567`). The API
+   accepts Israeli mobile numbers only (libphonenumber, region IL, type mobile) and stores them in E.164
+   (`+972501234567`).
+2. `POST /api/v1/auth/phone/start` makes a six-digit code, stores only its HMAC, sends it, and answers the challenge id,
+   the masked number (`050-***-4567`), the channel, the expiry and the resend wait. The answer is the same whether or
+   not the phone has an account (no enumeration).
+3. `POST /api/v1/auth/phone/verify` checks the code. The first right code for a new phone makes the account (no email,
+   phone verified); later right codes reach the same account. The answer is an access token (1 hour) and a refresh
+   token (30 days) shaped like Cognito's (`iss`, `sub`, `token_use=access`, `client_id`, `auth_time`, `username`).
+4. The app keeps them in `authClient` (`adoptPhone`) and calls `POST /api/v1/session` as after any sign-in. Refresh is
+   `POST /api/v1/auth/phone/refresh`.
+5. A signed-in account (for example one that signed up by email) adds its phone with `POST /api/v1/me/phone` and
+   `POST /api/v1/me/phone/verify`; the phone then signs in to that account (409 `phone.in_use` if another account has
+   it).
+
+Every account route (inquiries M-5, reviews M-8, opening a business) takes a phone token the same way as a Cognito
+token: the API's `account` scheme forwards a token whose issuer is the phone issuer to the `phone` JWT scheme and any
+other to the Cognito `customer` scheme; the account is found by issuer and subject (`identity.external_identities`).
+Opening a business needs a verified email **or** a verified phone.
+
+### 3.2 Rules
+
+| Rule | Value (configuration `PhoneSignIn:<name>`) |
+|---|---|
+| Code | 6 digits, cryptographically random |
+| Lifetime | 300 s (`CodeLifetimeSeconds`) |
+| Wrong tries per code | 5 (`MaxAttempts`); the fifth wrong try ends the code (429 `phone_sign_in.too_many_attempts`) |
+| Resend wait | 60 s per phone (`ResendCooldownSeconds`), 429 `phone_sign_in.resend_too_soon` with `Retry-After`; a new code replaces the old one |
+| Codes per phone | 5 an hour (`SendsPerPhonePerHour`), 429 `rate_limited` |
+| Codes per address | 20 an hour (`SendsPerIpPerHour`) |
+| Code checks per address | 60 an hour (`VerifiesPerIpPerHour`) |
+| Refreshes per address | 240 an hour |
+| At rest | `identity.phone_sign_in_challenges` keeps HMAC-SHA256(key, challenge id, code), never the code; rows are deleted after a day. The rate counters keep a SHA-256 of the phone or address. |
+| Audit | `phone_sign_in.code_sent`, `phone_sign_in.delivery_failed`, `phone_sign_in.locked`, `phone_sign_in.succeeded`, `account.created`, `account.phone_linked`; never the code or the number |
+
+The HMAC key is a SecureString named by `PHONE_SIGN_IN_KEY_PARAMETER` (32+ random bytes, base64, written by a person);
+`PHONE_SIGN_IN_KEY` for tests. Without a key or a sender phone sign-in answers 503 `phone_sign_in.unavailable`.
+
+### 3.3 Delivery (`IOneTimeCodeSender`)
+
+| Sender | When | Notes |
+|---|---|---|
+| `WhatsAppCloudCodeSender` | `PHONE_CODE_SENDER=whatsapp` | `POST https://graph.facebook.com/<version>/<WHATSAPP_PHONE_NUMBER_ID>/messages`, an approved **Authentication** template (`WHATSAPP_AUTH_TEMPLATE`, default `promarket_sign_in_code`, language `he`) with the code in the body and the copy-code button. Token: SSM SecureString named by `WHATSAPP_ACCESS_TOKEN_PARAMETER`. **Off by default.** |
+| `LocalCodeSender` | `PROMARKET_LOCAL_PHONE_SIGN_IN=true` (or `PHONE_CODE_SENDER=local`) | Writes the code to the API's log. The API refuses to start with it on Lambda or with `PROMARKET_ENVIRONMENT` other than `local`. |
+| `DisabledCodeSender` | otherwise | 503 `phone_sign_in.unavailable` |
+
+**Cost (for decision D-5, owner's approval before any environment turns WhatsApp on):** Meta bills each delivered
+authentication template. Per Meta's rate card for Israel (checked October 2026) an authentication message costs about
+**$0.0053**; there is no monthly fee and no free tier for authentication templates. Examples: 1,000 sign-ins a month
+≈ $5.30; 10,000 ≈ $53. A resent code is billed again; the limits in 3.2 cap one phone at 5 codes an hour. Nothing else
+in M-6 bills (no new AWS resource).
+
+### 3.4 Sessions (`IPhoneSessionIssuer`)
+
+| Issuer | When | Notes |
+|---|---|---|
+| `LocalPhoneSessionIssuer` | `PROMARKET_LOCAL_PHONE_SIGN_IN=true` | The API signs RS256 tokens with issuer `urn:promarket:local-phone-sign-in`, client `promarket-local-phone`. The key is a PEM outside the repository (`PHONE_SIGN_IN_LOCAL_KEY_FILE`, default `<LocalApplicationData>/promarket/local-phone-sign-in-key.pem`, `none` = in memory), so a restart keeps the developer signed in. Development only. |
+| `UnavailablePhoneSessionIssuer` | otherwise (every deployed environment today) | Phone sign-in answers 503 before any code is sent. |
+
+### 3.5 Deployed environments (not built yet; needs the owner)
+
+The customer pool signs in by email (`signInAliases: email`, email required), which can't change on an existing pool,
+so phone accounts can't live in it. The plan: a second Cognito pool for phone accounts (username = E.164, no self
+sign-up, no password, Essentials or Lite: no fixed cost, free up to 10,000 monthly active users) with a custom
+authentication challenge: the API, after checking the code itself (3.1, unchanged), calls `AdminInitiateAuth`
+`CUSTOM_AUTH` and answers the challenge with a short-lived assertion signed with a key in SSM; a small Lambda trigger
+(Define, Create and Verify Auth Challenge) checks the assertion. A `CognitoPhoneSessionIssuer` then replaces the local
+issuer, and the `phone` JWT scheme validates that pool's tokens by JWKS. It adds IAM permissions and a pool, so it
+waits for the owner's approval together with the WhatsApp cost (D-5) and an environment (E-1).
+
+### 3.6 Developer sign-in, locally
+
+```bash
+# API (PostgreSQL migrated; see README)
+PROMARKET_LOCAL_PHONE_SIGN_IN=true dotnet run --project backend/ProMarket.Api   # listens on http://localhost:5000
+# Apps: VITE_API_URL empty (Vite sends /api to localhost:5000), VITE_PHONE_SIGN_IN=true in apps/*/.env.local
+pnpm --filter @promarket/client-web dev    # http://localhost:5174/login
+```
+
+Type any Israeli mobile number (for example `050-2345678`), press "שליחת קוד", read the six digits in the API's
+terminal (`LOCAL PHONE SIGN-IN CODE for 050-2345678: 123456`) and type them. The console (`admin-web`, port 5173)
+signs in the same way.
 
 ## 4. Privacy
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Avatar, Button, Card, Icon, IconButton, useToast } from "../../shared/design-system";
-import { activeMemberships, membershipRoleName, nameOf, useAccount } from "../../account/account";
+import { activeMemberships, contactOf, membershipRoleName, nameOf, useAccount } from "../../account/account";
 import { hasCode } from "../../api/errors";
 import { useSignOut } from "../../account/signOut";
 import { useStudioProfile } from "../../account/studioProfile";
@@ -75,7 +75,7 @@ export function ProfileScreen() {
         <div className={styles.heading}>
           <h1 className={styles.title}>{name}</h1>
           <span className="tp-ltr tp-muted" dir="ltr">
-            {me.email}
+            {contactOf(me)}
           </span>
         </div>
         <IconButton icon="edit" label="עריכת פרטים" onClick={() => setEditing(true)} />

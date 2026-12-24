@@ -4,6 +4,7 @@
   "packageManager": "pnpm@11.5.0",
   "scripts": {
     "dev": "pnpm --recursive --parallel run dev",
+    "dev:all": "node tools/local/dev-all.mjs",
     "build": "pnpm --recursive run build",
     "lint": "pnpm --recursive run lint",
     "test": "pnpm --recursive run test",

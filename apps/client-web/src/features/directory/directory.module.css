@@ -28,15 +28,6 @@
   color: var(--ink);
   text-decoration: none;
 }
-.brandMark {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--brand);
-  color: var(--on-brand);
-}
 .page {
   display: flex;
   flex-direction: column;

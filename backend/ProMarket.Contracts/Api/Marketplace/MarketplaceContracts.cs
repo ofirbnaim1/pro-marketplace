@@ -30,7 +30,23 @@ public sealed record BusinessPageResponse(
     IReadOnlyList<CityResponse> Cities,
     IReadOnlyList<PriceLineResponse> PriceLines,
     int PictureCount,
-    string Version);
+    string Version,
+    bool Published);
+
+/// <summary>`SetBusinessPublicationRequest`: put a complete page in the directory, or take it out.</summary>
+public sealed record SetBusinessPublicationRequest(bool? Published);
+
+/// <summary>`BusinessPicture`: a picture of work as its owner sees it; the URLs are signed (null where storage is off).</summary>
+public sealed record BusinessPictureResponse(Guid MediaId, Uri? Url, Uri? SmallUrl, string? Caption, int? Width, int? Height);
+
+/// <summary>`BusinessPictureList`: the page's pictures in display order and how many a page may have.</summary>
+public sealed record BusinessPictureListResponse(IReadOnlyList<BusinessPictureResponse> Items, int MaxPictures);
+
+/// <summary>`BusinessPictureInput`.</summary>
+public sealed record BusinessPictureInput(Guid? MediaId, string? Caption);
+
+/// <summary>`ArrangeBusinessPicturesRequest`: every picture of the page once, in display order, with its caption.</summary>
+public sealed record ArrangeBusinessPicturesRequest(IReadOnlyList<BusinessPictureInput?>? Pictures);
 
 /// <summary>`PriceLineInput`.</summary>
 public sealed record PriceLineRequest(string? Label, int? PriceFromIls, int? PriceToIls);
@@ -87,3 +103,67 @@ public sealed record DirectoryCountResponse(string Trade, string City, int Busin
 
 /// <summary>`DirectoryCountList`.</summary>
 public sealed record DirectoryCountListResponse(IReadOnlyList<DirectoryCountResponse> Items);
+
+/// <summary>`CreateInquiryRequest`: what a customer sends from `/p/&lt;slug&gt;/contact` (docs/56 section 1, task M-5).</summary>
+public sealed record CreateInquiryRequest(
+    string? BusinessSlug,
+    Guid? TradeId,
+    Guid? CityId,
+    string? Description,
+    string? Urgency,
+    string? PreferredTime,
+    string? Neighbourhood);
+
+/// <summary>`InquiryMessageRequest`.</summary>
+public sealed record InquiryMessageRequest(string? Body);
+
+/// <summary>`InquiryStatusRequest`: contacted, quoted, won, lost or closed.</summary>
+public sealed record InquiryStatusRequest(string? Status);
+
+/// <summary>`InquiryBusiness`: the business's public name and page slug.</summary>
+public sealed record InquiryBusinessResponse(string Slug, string DisplayName);
+
+/// <summary>`InquiryCustomer`: who wrote, for the business only (rule R-6).</summary>
+public sealed record InquiryCustomerResponse(string DisplayName, string? Email, string? Phone);
+
+/// <summary>`InquiryMessage`.</summary>
+public sealed record InquiryMessageResponse(Guid Id, string Author, string? Body, Uri? PhotoUrl, DateTimeOffset CreatedAt);
+
+/// <summary>`InquirySummary`: one row of "My inquiries" or of the business's inbox.</summary>
+public sealed record InquirySummaryResponse(
+    Guid Id,
+    string Status,
+    string Urgency,
+    TradeResponse Trade,
+    CityResponse City,
+    string Preview,
+    string LastAuthor,
+    DateTimeOffset LastMessageAt,
+    DateTimeOffset CreatedAt,
+    int Unread,
+    InquiryBusinessResponse? Business,
+    string? CustomerName);
+
+/// <summary>`InquiryList`: <c>UnreadConversations</c> drives the badges; <c>NewCount</c> is the business's untouched inquiries.</summary>
+public sealed record InquiryListResponse(IReadOnlyList<InquirySummaryResponse> Items, int UnreadConversations, int NewCount);
+
+/// <summary>`Inquiry`: a whole conversation; <c>OtherSideReadAt</c> is the read receipt.</summary>
+public sealed record InquiryResponse(
+    Guid Id,
+    string Status,
+    string Urgency,
+    string? PreferredTime,
+    string? Neighbourhood,
+    TradeResponse Trade,
+    CityResponse City,
+    string Description,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? FirstReplyAt,
+    DateTimeOffset? OtherSideReadAt,
+    IReadOnlyList<InquiryMessageResponse> Messages,
+    InquiryBusinessResponse? Business,
+    InquiryCustomerResponse? Customer,
+    bool ReviewAvailable);
+
+/// <summary>`InquiryReviewLink`: a fresh token for `/r#&lt;token&gt;`, for the inquiry's customer only (docs/55 section 3.1).</summary>
+public sealed record InquiryReviewLinkResponse(string Token);

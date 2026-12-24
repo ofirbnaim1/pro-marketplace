@@ -4047,3 +4047,25 @@ h1,
     transform: none;
   }
 }
+
+/* A count on a bottom-bar link (unread conversations, task M-5): in the icon's corner, and kept in view while the bar
+   is compact. */
+.tp-tabbar__item {
+  position: relative;
+}
+.tp-tabbar__item .tp-chip--count,
+.tp-tabbar--compact .tp-tabbar__item > .tp-chip--count {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: calc(50% - 26px);
+  width: auto;
+  height: auto;
+  min-width: 18px;
+  min-height: 18px;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  font-size: 10px;
+  padding-inline: 4px;
+  white-space: nowrap;
+}

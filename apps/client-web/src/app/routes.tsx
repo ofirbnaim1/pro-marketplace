@@ -26,6 +26,12 @@ export const routes: RouteObject[] = [
               { path: "/inbox", ...lazyScreen(memberScreens.inbox, "InboxScreen") },
               // docs/51 section 3.1: the account is `/me`.
               { path: "/me", ...lazyScreen(memberScreens.profile, "ProfileScreen") },
+              // "My inquiries" and the chat with one business (docs/51 section 3.1, task M-5).
+              { path: "/me/inquiries", ...lazyScreen(memberScreens.inquiries, "MyInquiriesScreen") },
+              {
+                path: "/me/inquiries/:inquiryId",
+                ...lazyScreen(() => import("../features/inquiries/InquiryChatScreen"), "InquiryChatScreen"),
+              },
               {
                 path: "/me/notifications",
                 ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),
@@ -49,6 +55,8 @@ export const routes: RouteObject[] = [
   { path: "/join", ...lazyScreen(() => import("../features/join/JoinPage"), "JoinPage") },
   // A business's public page (docs/51 section 3, task M-2): open to anyone, a published page only.
   { path: "/p/:slug", ...lazyScreen(() => import("../features/business/BusinessPage"), "BusinessPage") },
+  // Contacting it (task M-5): anyone fills the form; signing in is asked for only on send (docs/51 journey 2.1).
+  { path: "/p/:slug/contact", ...lazyScreen(() => import("../features/inquiries/ContactPage"), "ContactPage") },
   // A review link, <app>/r#<token> (docs/55 section 3, task M-8): public; writing asks to sign in first, and the token
   // waits in sessionStorage.
   { path: "/r", ...lazyScreen(() => import("../features/reviews/ReviewLinkPage"), "ReviewLinkPage") },

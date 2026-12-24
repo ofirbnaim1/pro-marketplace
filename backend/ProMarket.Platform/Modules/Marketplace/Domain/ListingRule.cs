@@ -7,7 +7,8 @@ public sealed record ListingFacts(
     string? DisplayName,
     int TradeCount,
     int CityCount,
-    int PictureCount);
+    int PictureCount,
+    bool Published = true);
 
 /// <summary>Whether the business is listed and, when it is not, which conditions are missing, in a fixed order.</summary>
 public sealed record ListingDecision(bool Listed, IReadOnlyList<string> Missing);
@@ -15,7 +16,8 @@ public sealed record ListingDecision(bool Listed, IReadOnlyList<string> Missing)
 /// <summary>
 /// Rule R-1 (docs/51 section 4): a business appears in the directory only when it is approved, its subscription is
 /// `trialing` or `active`, and its page has a name, a trade, a city and at least one picture. The service stores the
-/// result in `marketplace.businesses.listed` after every change of the page; the client never sets it.
+/// result in `marketplace.businesses.listed` after every change of the page; the client never sets it. The owner may
+/// also take a complete page out of the directory (task M-2 console, `published` false); that is listed last.
 /// </summary>
 public static class ListingRule
 {
@@ -25,6 +27,7 @@ public static class ListingRule
     public const string Trade = "trade";
     public const string City = "city";
     public const string Picture = "picture";
+    public const string Published = "published";
 
     public static ListingDecision Evaluate(ListingFacts facts)
     {
@@ -57,6 +60,11 @@ public static class ListingRule
         if (facts.PictureCount < 1)
         {
             missing.Add(Picture);
+        }
+
+        if (!facts.Published)
+        {
+            missing.Add(Published);
         }
 
         return new ListingDecision(missing.Count == 0, missing);

@@ -72,7 +72,10 @@ production).
 
 - `bayesian_rating`: the average pulled toward a prior of 4.2 stars weighted as 5 reviews, over 5. With no reviews
   (until M-8) it is the prior.
-- `response_score`: `60 / (60 + median minutes to the first reply)`, 0.5 while there is no reply data (until M-5).
+- `response_score`: `60 / (60 + median minutes to the first reply)`, 0.5 while there is no reply data. The median
+  is over the business's inquiries of the last 90 days with a reply; `DirectoryIndex` computes it, and the rating
+  from `marketplace.business_ratings`, on every refresh (no stored hooks), so the daily rebuild and the incremental
+  writes agree. A business's first reply to an inquiry refreshes its row.
 - `completeness`: a third each for an about text, a price list and pictures of work (full marks at six).
 - `newcomer`: 1 for the first 30 days after the business is first listed, so new pages are seen.
 

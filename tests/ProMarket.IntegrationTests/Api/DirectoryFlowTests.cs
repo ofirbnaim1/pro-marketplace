@@ -129,7 +129,7 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
     }
 
     [Fact]
-    public async Task TheRebuild_EqualsTheIncrementalWrites_AndKeepsTheRatingHooks()
+    public async Task TheRebuild_EqualsTheIncrementalWrites_AndTakesTheRatingFromTheReviews()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
@@ -150,12 +150,23 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
         (await DirectoryIndex.RebuildAsync(db, TimeProvider.System, CancellationToken.None)).Should().Be(2);
         (await db.AsMasterAsync(Snapshot)).Should().Be(incremental, "and is idempotent");
 
-        // The hook for reviews (M-8): ratings written on the row survive a refresh and raise the rank.
+        // Reviews (M-8): the rating comes from the published reviews themselves, so a refresh writes it and it raises the rank.
         var before = (decimal)(await db.AsMasterAsync("SELECT rank_score FROM marketplace.directory_entries WHERE organization_id = $1", a.Id))!;
-        await db.AsMasterAsync("UPDATE marketplace.directory_entries SET rating_avg = 4.9, rating_count = 30 WHERE organization_id = $1", a.Id);
+        await db.AsMasterAsync(
+            """
+            WITH requests AS (
+                INSERT INTO marketplace.review_requests (organization_id, id, source, token_hash, phone_hash, phone_last4, sent_at, expires_at, used_at)
+                SELECT $1, gen_random_uuid(), 'review_request', decode(md5(n::text || $1::text), 'hex'), '\x01', '1234', now(), now() + interval '30 days', now()
+                FROM generate_series(1, 30) n
+                RETURNING id)
+            INSERT INTO marketplace.reviews (organization_id, id, reviewer_name, source, request_id, score_quality, score_price, score_time, score_attitude, created_at, created_on, updated_at)
+            SELECT $1, gen_random_uuid(), 'דנה כ׳', 'review_request', id, 5, 5, 5, 5, now(), current_date, now() FROM requests
+            """,
+            a.Id);
         await DirectoryIndex.RebuildAsync(db, TimeProvider.System, CancellationToken.None);
         ((decimal)(await db.AsMasterAsync("SELECT rank_score FROM marketplace.directory_entries WHERE organization_id = $1", a.Id))!).Should().BeGreaterThan(before);
         (await db.AsMasterAsync("SELECT rating_count FROM marketplace.directory_entries WHERE organization_id = $1", a.Id)).Should().Be(30);
+        (await db.AsMasterAsync("SELECT rating_avg FROM marketplace.directory_entries WHERE organization_id = $1", a.Id)).Should().Be(5m);
         Slugs(await SearchAsync(client, "/api/v1/public/directory?minRating=4.5")).Should().Equal(a.Slug);
     }
 

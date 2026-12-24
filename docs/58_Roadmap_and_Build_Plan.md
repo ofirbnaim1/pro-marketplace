@@ -54,7 +54,7 @@ Monthly report for professionals, quotes and reminders, referral program, paid e
 | # | Question | Needed by |
 |---|---|---|
 | D-1 | Final product name and domain | Before E-1 |
-| D-2 | Phone sign-in: WhatsApp code, SMS, or email first | Before M-6 |
+| D-2 | Phone sign-in: WhatsApp code, SMS, or email first (decided 2026-12-24: WhatsApp code) | Before M-6 |
 | D-3 | Launch trades | End of phase 0 |
 | D-4 | Payment provider: Grow or PayPlus | Before M-9 |
 | D-5 | WhatsApp Cloud API cost approval | Before M-7 |

@@ -66,6 +66,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IVerificationService>(sp => new VerificationService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>()));
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();
         services.AddSingleton<IPublicDirectory, PublicDirectory>();
+        services.AddSingleton<InquiryService>();
+        services.AddSingleton<IInquiryService>(sp => sp.GetRequiredService<InquiryService>());
+        services.AddSingleton<IInquiryFacts>(sp => sp.GetRequiredService<InquiryService>());
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<IMediaService, MediaService>();
         services.AddSingleton<IInboxService, InboxService>();

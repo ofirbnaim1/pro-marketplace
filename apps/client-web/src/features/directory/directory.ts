@@ -133,6 +133,15 @@ export function priceFromText(priceFromIls: number | null): string | null {
 }
 
 /** "4.8 (23 ביקורות)", "5.0 (ביקורת אחת)"; null until the business has reviews (M-8). */
+/** The median time to the first answer (docs/54 section 4), rounded for reading; null without data. */
+export function responseText(minutes: number | null): string | null {
+  if (minutes === null) return null;
+  if (minutes < 60) return `עונה בדרך כלל תוך ${Math.max(5, Math.ceil(minutes / 5) * 5)} דקות`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return hours === 1 ? "עונה בדרך כלל תוך שעה" : `עונה בדרך כלל תוך ${hours} שעות`;
+  return "עונה בדרך כלל תוך יום או יותר";
+}
+
 export function ratingText(entry: Pick<DirectoryEntry, "ratingAverage" | "ratingCount">): string | null {
   if (entry.ratingAverage === null || entry.ratingCount < 1) return null;
   const count = entry.ratingCount === 1 ? "ביקורת אחת" : `${entry.ratingCount} ביקורות`;

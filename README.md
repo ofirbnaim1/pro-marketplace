@@ -50,6 +50,10 @@ docker compose -f docker-compose.local.yml up -d
 # Run the API (Kestrel locally; auto-detects Lambda when deployed)
 dotnet run --project backend/ProMarket.Api
 
+# Sign in locally by phone (M-6, docs/56 section 3.6): the code is printed in this terminal, no WhatsApp.
+# Set VITE_PHONE_SIGN_IN=true (and VITE_API_URL empty) in apps/client-web/.env.local and apps/admin-web/.env.local.
+PROMARKET_LOCAL_PHONE_SIGN_IN=true dotnet run --project backend/ProMarket.Api
+
 # Run the database migrator locally (see backend/ProMarket.DatabaseMigrator).
 # SSL is off by default here because the docker-compose PostgreSQL has no TLS;
 # set DATABASE_SSL_MODE=Require for a database that needs it. The deployed

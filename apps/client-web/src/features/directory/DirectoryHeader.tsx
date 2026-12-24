@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { ButtonLink } from "../../shared/design-system";
 import { useAuth } from "../../auth/AuthProvider";
+import { BrandMark } from "../../shared/BrandMark";
 import styles from "./directory.module.css";
 
 /** The public pages' top bar: the name home, and sign-in for a visitor or the account for a signed-in customer. */
@@ -9,9 +10,7 @@ export function DirectoryHeader() {
   return (
     <header className={styles.topBar}>
       <Link to="/" className={styles.brand} aria-label="ProMarket, לדף הבית">
-        <span className={styles.brandMark} aria-hidden="true">
-          P
-        </span>
+        <BrandMark />
         <span>ProMarket</span>
       </Link>
       {isSignedIn ? (

@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using ProMarket.Api.ErrorHandling;
+using ProMarket.Api.Identity.PhoneSignIn;
 
 namespace ProMarket.Api.DependencyInjection;
 
@@ -39,6 +42,16 @@ public static class CognitoAuthentication
     public const string CustomerScheme = "customer";
     public const string OperatorScheme = "operator";
 
+    /// <summary>Access tokens of phone sign-in (docs/56 section 3.4), from <see cref="IPhoneSessionIssuer"/>.</summary>
+    public const string PhoneScheme = "phone";
+
+    /// <summary>
+    /// The scheme of every account route: forwards to <see cref="PhoneScheme"/> when the token's (not yet validated)
+    /// issuer is the phone sign-in issuer, and to <see cref="CustomerScheme"/> otherwise. The chosen scheme then
+    /// validates everything, so the peek decides nothing about trust.
+    /// </summary>
+    public const string AccountScheme = "account";
+
     /// <summary>The policy for `/api/v1/platform/*`. Every other route uses the default (customer) policy.</summary>
     public const string OperatorPolicy = "operator";
 
@@ -47,16 +60,73 @@ public static class CognitoAuthentication
         AddPool(services, configuration, CustomerScheme, "COGNITO_ISSUER", "COGNITO_CLIENT_IDS");
         AddPool(services, configuration, OperatorScheme, "COGNITO_OPERATOR_ISSUER", "COGNITO_OPERATOR_CLIENT_IDS");
 
-        services.AddAuthentication(CustomerScheme)
+        services.AddOptions<CognitoOptions>(PhoneScheme).Configure<IPhoneSessionIssuer>((options, phone) =>
+        {
+            options.Issuer = phone.Validation?.Issuer;
+            options.ClientIds = phone.Validation?.ClientIds ?? [];
+        });
+        services.AddOptions<JwtBearerOptions>(PhoneScheme)
+            .Configure<IOptionsMonitor<CognitoOptions>, IPhoneSessionIssuer>((jwt, cognito, phone) =>
+            {
+                Configure(jwt, cognito.Get(PhoneScheme));
+                if (phone.Validation is { SigningKey: { } key } validation)
+                {
+                    // The API's own local issuer: no JWKS to fetch, the key is in this process.
+                    jwt.Authority = validation.Authority;
+                    jwt.Configuration = new OpenIdConnectConfiguration { Issuer = validation.Issuer };
+                    jwt.Configuration.SigningKeys.Add(key);
+                    jwt.TokenValidationParameters.IssuerSigningKey = key;
+                }
+            });
+
+        services.AddAuthentication(AccountScheme)
+            .AddPolicyScheme(AccountScheme, "Customer or phone sign-in", options => options.ForwardDefaultSelector = SelectAccountScheme)
             .AddJwtBearer(CustomerScheme)
+            .AddJwtBearer(PhoneScheme)
             .AddJwtBearer(OperatorScheme);
 
         services.AddAuthorizationBuilder()
-            .SetDefaultPolicy(new AuthorizationPolicyBuilder(CustomerScheme).RequireAuthenticatedUser().Build())
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder(CustomerScheme).RequireAuthenticatedUser().Build())
+            .SetDefaultPolicy(new AuthorizationPolicyBuilder(AccountScheme).RequireAuthenticatedUser().Build())
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder(AccountScheme).RequireAuthenticatedUser().Build())
             .AddPolicy(OperatorPolicy, policy => policy.AddAuthenticationSchemes(OperatorScheme).RequireAuthenticatedUser());
 
         return services;
+    }
+
+    private static string SelectAccountScheme(HttpContext context)
+    {
+        var phoneIssuer = context.RequestServices.GetRequiredService<IPhoneSessionIssuer>().Validation?.Issuer;
+        if (phoneIssuer is null)
+        {
+            return CustomerScheme;
+        }
+
+        var header = context.Request.Headers[TokenHeader].ToString();
+        if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            header = context.Request.Headers.Authorization.ToString();
+        }
+
+        if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            return CustomerScheme;
+        }
+
+        var handler = new JsonWebTokenHandler();
+        var token = header["Bearer ".Length..].Trim();
+        if (!handler.CanReadToken(token))
+        {
+            return CustomerScheme;
+        }
+
+        try
+        {
+            return string.Equals(handler.ReadJsonWebToken(token).Issuer, phoneIssuer, StringComparison.Ordinal) ? PhoneScheme : CustomerScheme;
+        }
+        catch (ArgumentException)
+        {
+            return CustomerScheme;
+        }
     }
 
     private static void AddPool(IServiceCollection services, IConfiguration configuration, string scheme, string issuerKey, string clientIdsKey)

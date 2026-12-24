@@ -30,10 +30,9 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         var (endpoint, result) = await MigrateFreshDatabaseAsync();
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().HaveCount(3);
-        result.AppliedScripts[0].Should().EndWith("0001_baseline.sql", "the ProMarket baseline replaced Tempo's 0001 to 0045 (docs/57 SR-6)");
-        result.AppliedScripts[1].Should().EndWith("0103_directory.sql");
-        result.AppliedScripts[2].Should().EndWith("0108_reviews.sql");
+        // The ProMarket baseline replaced Tempo's 0001 to 0045 (docs/57 SR-6); each task's script follows it (0101 and up).
+        result.AppliedScripts.Should().Equal(EmbeddedScripts());
+        result.AppliedScripts[0].Should().EndWith("0001_baseline.sql");
 
         await using var connection = postgres.ConnectAsMaster(endpoint.DatabaseName);
         await connection.OpenAsync();
@@ -41,7 +40,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         (await ScalarAsync<string>(connection, "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = 'platform'"))
             .Should().Be("promarket_migrator", "the migrator owns the schema that holds its journal");
         (await ScalarAsync<long>(connection, "SELECT count(*) FROM platform.schema_versions"))
-            .Should().Be(2);
+            .Should().Be(EmbeddedScripts().Length);
         (await ScalarAsync<string>(connection, "SELECT to_regclass('public.schemaversions')::text"))
             .Should().BeNull("DbUp's default journal in public is not used");
         (await ScalarAsync<string>(connection, "SELECT to_regnamespace('scheduling')::text"))
@@ -76,7 +75,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
             endpoint, master, Role($"promarket_app_{suffix}"), Role($"promarket_platform_{suffix}"), Role($"promarket_migrator_{suffix}"), new NullUpgradeLog(), CancellationToken.None);
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().HaveCount(3);
+        result.AppliedScripts.Should().Equal(EmbeddedScripts());
 
         await using var connection = postgres.ConnectAsMaster(database);
         await connection.OpenAsync();
@@ -104,4 +103,10 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         var value = await command.ExecuteScalarAsync();
         return value is null or DBNull ? default : (T)value;
     }
+
+    /// <summary>Every migration script in the migrator, in the order DbUp applies them (by name).</summary>
+    private static string[] EmbeddedScripts() =>
+        [.. typeof(ProMarket.DatabaseMigrator.MigrationRunner).Assembly.GetManifestResourceNames()
+            .Where(name => name.EndsWith(".sql", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)];
 }

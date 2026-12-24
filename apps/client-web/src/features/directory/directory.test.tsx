@@ -8,7 +8,7 @@ import { routes } from "../../app/routes";
 import { apiStub, json, problem } from "../../test/api";
 import { signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
-import { priceFromText, ratingText, resultsTitle, searchPath } from "./directory";
+import { priceFromText, ratingText, responseText, resultsTitle, searchPath } from "./directory";
 
 const airConditioning = {
   id: "00000000-0000-7000-8000-00000000c001",
@@ -244,6 +244,9 @@ describe("directory helpers", () => {
     expect(resultsTitle(plumbing, null)).toBe("אינסטלציה באזור השרון");
     expect(ratingText({ ratingAverage: 5, ratingCount: 1 })).toBe("5.0 (ביקורת אחת)");
     expect(ratingText({ ratingAverage: null, ratingCount: 0 })).toBeNull();
+    expect(responseText(null)).toBeNull();
+    expect(responseText(12)).toBe("עונה בדרך כלל תוך 15 דקות");
+    expect(responseText(130)).toBe("עונה בדרך כלל תוך 2 שעות");
     expect(priceFromText(null)).toBeNull();
   });
 });

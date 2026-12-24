@@ -131,6 +131,7 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 admin_membership uuid := gen_random_uuid();
                 tag uuid := gen_random_uuid();
                 picture uuid := gen_random_uuid();
+                inquiry uuid := gen_random_uuid();
                 subscription uuid;
             BEGIN
                 INSERT INTO people.people (organization_id, id, display_name, status, source, created_at, updated_at) VALUES
@@ -186,6 +187,9 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO marketplace.reviews (organization_id, id, reviewer_name, source, request_id, score_quality, score_price, score_time, score_attitude, created_at, created_on, updated_at)
                     VALUES (org, review, 'דנה כ׳', 'review_request', review_request, 5, 4, 5, 5, now(), current_date, now());
                 INSERT INTO marketplace.review_reports (organization_id, id, review_id, reason, reported_by, created_at) VALUES (org, gen_random_uuid(), review, 'abuse', 'business', now());
+                INSERT INTO marketplace.inquiries (organization_id, id, customer_person_id, trade_id, city_id, description, urgency, last_message_at, customer_read_at, created_at, updated_at)
+                VALUES (org, inquiry, person, '00000000-0000-7000-8000-00000000c001', '00000000-0000-7000-8000-00000000d001', 'המזגן מטפטף מים', 'today', now(), now(), now(), now());
+                INSERT INTO marketplace.inquiry_messages (organization_id, inquiry_id, id, author, body, created_at) VALUES (org, inquiry, gen_random_uuid(), 'customer', 'המזגן מטפטף מים', now());
             END
             $seed$;
             """.Replace("__ORG__", studio.OrganizationId.ToString(), StringComparison.Ordinal).Replace("__MEMBERSHIP__", studio.MembershipId.ToString(), StringComparison.Ordinal));

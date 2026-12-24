@@ -31,7 +31,8 @@ function memoryStorage(entries: Record<string, string> = {}): Storage {
   };
 }
 
-const sessionStorageWith = (session: Session) => memoryStorage({ "promarket.client-web.session": JSON.stringify(session) });
+const sessionStorageWith = (session: Session) =>
+  memoryStorage({ "promarket.client-web.session": JSON.stringify(session) });
 
 function signedInAuth(overrides: Partial<AuthClientOptions> = {}): AuthClient {
   return new AuthClient({

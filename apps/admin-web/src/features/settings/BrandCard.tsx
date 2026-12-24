@@ -26,7 +26,7 @@ type IconBackground = Brand["iconBackground"];
 
 const APP_NAME_MAX = 12;
 // The icon's light ground (StudioIcons.Paper); an accent ground is the accent's light `--brand`.
-const PAPER = "#fbfaf8";
+const PAPER = "#ffffff";
 
 const backgrounds: { value: IconBackground; label: string }[] = [
   { value: "paper", label: "בהיר" },
