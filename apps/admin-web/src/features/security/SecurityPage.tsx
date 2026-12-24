@@ -10,7 +10,7 @@ import {
   type AuthClient,
 } from "@promarket/api-client/auth";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useAccount } from "../../account/account";
+import { contactOf, useAccount } from "../../account/account";
 import { useAuth } from "../../auth/AuthProvider";
 import {
   Banner,
@@ -184,7 +184,7 @@ function TotpSetup({ cognito }: { cognito: CognitoAccount }) {
   }
 
   if (secret) {
-    return <Enroll cognito={cognito} secret={secret} account={me.email} onClose={close} />;
+    return <Enroll cognito={cognito} secret={secret} account={contactOf(me)} onClose={close} />;
   }
 
   const enabled = status.data.enabled;
