@@ -364,6 +364,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/businesses/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A published business page by its slug, public fields only (anyone)
+         * @description The page behind `/p/<slug>` (docs/52 section 5, task M-2). Published means rule R-1 (docs/51 section 4) as stored, checked again at read time: the organization is active, the business approved and its subscription live. An unknown slug and a page that is not published answer the same 404 `business.not_found`. No person's data, no phone number, no verification numbers. `Cache-Control: public, max-age=300`; picture URLs are signed and live an hour. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        get: operations["getPublicBusiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -6126,6 +6146,29 @@ export interface components {
         SetBusinessCitiesRequest: {
             cityIds: string[];
         };
+        PublicBusinessPicture: {
+            /**
+             * Format: uri
+             * @description Signed; lives an hour.
+             */
+            url: string;
+            caption: string | null;
+        };
+        /** @description A published business page as anyone sees it (task M-2). Public fields only. */
+        PublicBusiness: {
+            /** @description The page is /p/<slug>. */
+            slug: string;
+            displayName: string;
+            about: string | null;
+            yearsInBusiness: number | null;
+            /** @description The operator approved the business (docs/55). */
+            verified: boolean;
+            trades: components["schemas"]["Trade"][];
+            cities: components["schemas"]["City"][];
+            priceLines: components["schemas"]["PriceLine"][];
+            /** @description Pictures of work, in the owner's order. */
+            pictures: components["schemas"]["PublicBusinessPicture"][];
+        };
     };
     responses: {
         /** @description Unexpected error. */
@@ -6674,6 +6717,30 @@ export interface operations {
                     "application/json": components["schemas"]["CityList"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBusiness"];
+                };
+            };
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };

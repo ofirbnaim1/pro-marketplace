@@ -28,7 +28,8 @@ info:
     report of where sign-ups came from.
 
     The marketplace's first slice (docs/52_Marketplace_Domain_and_Data_LLD.md, task M-1) adds the trades and
-    cities under `/api/v1/public`, and the owner's business page, trades and service cities.
+    cities under `/api/v1/public`, and the owner's business page, trades and service cities; task M-2 adds the
+    published business page for anyone at `/api/v1/public/businesses/{slug}`.
 
     **Planned operations.** An operation marked `x-promarket-planned: true` is agreed but not deployed yet; the
     backend PR that adds its endpoint removes the mark (a conformance test checks both directions). Apps may
@@ -467,6 +468,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CityList" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/public/businesses/{slug}:
+    get:
+      tags: [Marketplace]
+      operationId: getPublicBusiness
+      summary: A published business page by its slug, public fields only (anyone)
+      description: >-
+        The page behind `/p/<slug>` (docs/52 section 5, task M-2). Published means rule R-1 (docs/51 section 4) as
+        stored, checked again at read time: the organization is active, the business approved and its subscription
+        live. An unknown slug and a page that is not published answer the same 404 `business.not_found`. No person's
+        data, no phone number, no verification numbers. `Cache-Control: public, max-age=300`; picture URLs are signed
+        and live an hour. 429 `rate_limited` above 120 requests a minute from one address.
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 40, pattern: "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicBusiness" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/me:
@@ -7863,3 +7890,34 @@ components:
           type: array
           maxItems: 20
           items: { type: string, format: uuid }
+
+    PublicBusinessPicture:
+      type: object
+      required: [url, caption]
+      properties:
+        url: { type: string, format: uri, description: Signed; lives an hour. }
+        caption: { type: [string, "null"], maxLength: 120 }
+
+    PublicBusiness:
+      type: object
+      required: [slug, displayName, about, yearsInBusiness, verified, trades, cities, priceLines, pictures]
+      description: A published business page as anyone sees it (task M-2). Public fields only.
+      properties:
+        slug: { type: string, description: The page is /p/<slug>. }
+        displayName: { type: string }
+        about: { type: [string, "null"], maxLength: 1500 }
+        yearsInBusiness: { type: [integer, "null"], minimum: 0, maximum: 80 }
+        verified: { type: boolean, description: The operator approved the business (docs/55). }
+        trades:
+          type: array
+          items: { $ref: "#/components/schemas/Trade" }
+        cities:
+          type: array
+          items: { $ref: "#/components/schemas/City" }
+        priceLines:
+          type: array
+          items: { $ref: "#/components/schemas/PriceLine" }
+        pictures:
+          type: array
+          description: Pictures of work, in the owner's order.
+          items: { $ref: "#/components/schemas/PublicBusinessPicture" }

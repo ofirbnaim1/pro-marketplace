@@ -95,13 +95,19 @@ In the table, `/business/...` is short for `/api/v1/organizations/{organizationI
 |---|---|---|
 | `GET /api/v1/public/trades`, `/public/cities` | anyone | Reference data, cached 1 h (M-1) |
 | `GET /api/v1/public/directory?trade=&city=&cursor=` | anyone | docs/54 |
-| `GET /api/v1/public/businesses/{slug}` | anyone | Business page, public fields only, cached 5 min |
+| `GET /api/v1/public/businesses/{slug}` | anyone | Business page, public fields only, cached 5 min (M-2) |
 | `GET /api/v1/public/businesses/{slug}/reviews?cursor=` | anyone | docs/55 |
 | `GET/PUT /business/page` | owner | Edit the page (M-1) |
 | `PUT /business/trades`, `/business/cities` | owner | Trades and service areas (M-1) |
 | `POST /business/verification` | owner | Submit numbers |
 | `GET /business/insights?month=` | owner | Monthly report |
 | `GET/POST /operator/verifications` | operator | Approval queue |
+
+The public business page (M-2) serves a published page only: rule R-1's stored `listed`, checked again at read time
+(organization active, business `approved`, subscription `trialing`, `active`, `past_due` or `grace`). An unknown slug
+and an unpublished page answer the same 404 `business.not_found`. It returns the slug, display name, about text, years
+in business, `verified`, trades, cities, price lines and signed picture URLs with captions; never the organization id,
+a person, a phone number, verification numbers or the subscription.
 
 Public routes follow the protections of Tempo D24: rate limits per IP at the edge and in the API, a dedicated read
 model read as the platform role (no new database role), and a test that asserts the JSON keys so no person data leaks.

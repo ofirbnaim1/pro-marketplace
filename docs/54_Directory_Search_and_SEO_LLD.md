@@ -12,7 +12,7 @@ written by the Worker. It is the only cross-tenant read path in the system.
 
 ```sql
 create table marketplace.directory_entries (
-  tenant_id uuid primary key,       -- the business; not a tenant scope here
+  organization_id uuid primary key, -- the business (its organization), as in every tenant table
   slug text not null, display_name text not null,
   logo_media_id uuid, cover_media_id uuid,
   rating_avg numeric(3,2), rating_count int not null default 0,
@@ -21,20 +21,21 @@ create table marketplace.directory_entries (
   updated_at timestamptz not null);
 
 create table marketplace.directory_trade_city (
-  tenant_id uuid not null, trade_id uuid not null, city_id uuid not null,
+  organization_id uuid not null, trade_id uuid not null, city_id uuid not null,
   rank_score numeric not null,
-  primary key (trade_id, city_id, tenant_id));
+  primary key (trade_id, city_id, organization_id));
 create index on marketplace.directory_trade_city (trade_id, city_id, rank_score desc);
 ```
 
 Rows exist only for listed businesses (rule R-1). The Worker upserts or deletes them on
 `marketplace.business.listed_changed`, `marketplace.review.published`, and a nightly full rebuild that also repairs
-drift. The role `app_public_reader` may select these two tables and the reference tables, nothing else; a test asserts it.
+drift. As in docs/52 section 3 there is no separate public database role: the anonymous routes read these tables as
+the platform role (`DatabaseRole.Platform`), and the integration tests assert the JSON keys so no person data leaks.
 
 ## 3. API
 
 `GET /api/v1/public/directory?trade=<slug>&city=<slug>&cursor=` returns up to 20 entries with keyset paging on
-`(rank_score, tenant_id)`. Cache: `public, max-age=60`. Rate limits as Tempo D24.
+`(rank_score, organization_id)`. Cache: `public, max-age=60`. Rate limits as Tempo D24.
 
 ## 4. Ranking (v1, simple and explainable)
 
@@ -49,7 +50,8 @@ The customer app is a Vite SPA, which search engines index poorly. Trade and cit
 rendered on the edge by the Cloudflare Pages worker that the client app already has (`apps/client-web/public/_worker.js`,
 used by Tempo for link previews):
 
-- `GET /<trade>/<city>` and `/p/<slug>`: the worker fetches the public API, returns full HTML with the list or page,
+- `GET /<trade>/<city>` and `/p/<slug>`: the worker fetches the public API (`/p/<slug>` reads
+  `GET /api/v1/public/businesses/{slug}`, built in M-2), returns full HTML with the list or page,
   `<title>`, meta description, canonical URL, Open Graph tags and JSON-LD (`LocalBusiness`, `AggregateRating`), then
   the SPA hydrates.
 - `GET /sitemap.xml` lists every trade and city pair with at least one listed business, and every business page.

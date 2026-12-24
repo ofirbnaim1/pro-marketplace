@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Marketplace.Application;
+using ProMarket.Platform.Modules.Media;
 using Xunit;
 
 namespace ProMarket.UnitTests.Api;
@@ -22,6 +23,8 @@ public sealed class MarketplaceEndpointTests : IDisposable
 
     private readonly IMarketplaceService service = Substitute.For<IMarketplaceService>();
     private readonly IMarketplaceReferenceData reference = Substitute.For<IMarketplaceReferenceData>();
+    private readonly IPublicBusinessPages pages = Substitute.For<IPublicBusinessPages>();
+    private readonly IMediaStore media = Substitute.For<IMediaStore>();
     private readonly TestApi api;
 
     public MarketplaceEndpointTests()
@@ -30,7 +33,11 @@ public sealed class MarketplaceEndpointTests : IDisposable
         {
             services.AddSingleton(service);
             services.AddSingleton(reference);
+            services.AddSingleton(pages);
+            services.AddSingleton(media);
         });
+        media.Available.Returns(true);
+        media.PresignGet(Arg.Any<string>(), Arg.Any<TimeSpan>()).Returns(call => new Uri($"https://media.test/{call.ArgAt<string>(0)}?signed"));
         api.Accounts.FindByExternalIdentityAsync(TestApi.CustomerIssuer, "user-123", Arg.Any<CancellationToken>())
             .Returns(new AccountSnapshot(AccountId, AccountStatus.Active, EmailVerified: true));
     }
@@ -101,6 +108,47 @@ public sealed class MarketplaceEndpointTests : IDisposable
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.CacheControl!.ToString().Should().Be("public, max-age=3600");
         (await response.Content.ReadAsStringAsync()).Should().Contain("\"slug\":");
+    }
+
+    [Fact]
+    public async Task APublishedBusinessPage_NeedsNoSignIn_IsCachedFiveMinutes_AndCarriesPublicFieldsOnly()
+    {
+        var picture = Guid.CreateVersion7();
+        pages.FindAsync("mizug-hasharon", Arg.Any<CancellationToken>()).Returns(new PublicBusinessView(
+            BusinessId,
+            "mizug-hasharon",
+            "מיזוג השרון",
+            "מתקינים מזגנים",
+            12,
+            true,
+            [new TradeView(Guid.CreateVersion7(), "mizug-avir", "מיזוג אוויר", false)],
+            [new CityView(Guid.CreateVersion7(), "raanana", "רעננה", "sharon")],
+            [new PriceLineView(Guid.CreateVersion7(), "ביקור טכנאי", 250, null)],
+            [new PublicPictureView(picture, "מזגן בסלון")]));
+
+        var response = await api.CreateClient().GetAsync("/api/v1/public/businesses/mizug-hasharon");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.CacheControl!.ToString().Should().Be("public, max-age=300");
+        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        body.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
+            "slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures");
+        var pictures = body.GetProperty("pictures").EnumerateArray().ToList();
+        pictures.Should().ContainSingle();
+        pictures[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("url", "caption");
+        pictures[0].GetProperty("url").GetString().Should().StartWith("https://media.test/").And.Contain(picture.ToString());
+        pictures[0].GetProperty("caption").GetString().Should().Be("מזגן בסלון");
+    }
+
+    [Fact]
+    public async Task AnUnknownOrUnpublishedBusiness_Is404_WithOneCode()
+    {
+        pages.FindAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((PublicBusinessView?)null);
+
+        var response = await api.CreateClient().GetAsync("/api/v1/public/businesses/no-such-business");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("\"code\":\"business.not_found\"");
     }
 
     private static BusinessPageView Page() =>
