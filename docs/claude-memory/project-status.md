@@ -24,6 +24,7 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 
 - M-1 (PR #7, merged 2026-12-24): migration `0045_marketplace.sql` (trades, cities, businesses keyed by `organization_id` with RLS; launch trades and Sharon cities seeded), public trades/cities routes and the owner's business page, trades and cities routes; public page by slug is M-2.
 - M-2 (2026-12-24): `GET /api/v1/public/businesses/{slug}` (anonymous, platform role; published = stored R-1 `listed` rechecked at read time: organization active, approved, live subscription; unknown and unpublished are the same 404 `business.not_found`) and the client-web page `/p/<slug>` in `src/features/business`; console editing of the page, the SEO worker (M-4) and contact (`/p/<slug>/contact`) are still open.
+- M-3 (2026-12-24): migration `0103_directory.sql` (directory read model, refreshed in the owner's transaction and rebuilt in the daily retention run), `GET /api/v1/public/directory` (trade, city, `q`, `minRating`, keyset cursor, ranking v1 of docs/54 section 4) and `/directory/counts`; client-web `/` is the public search for visitors (the signed-in home shows the same panel), results at `/<trade>/<city>`, `/<trade>` and `/search?city=`; local demo data `tools/database/seed-local-directory.sql` (20 fictional businesses, guarded by `promarket.allow_demo_seed`).
 
 ## Next
 

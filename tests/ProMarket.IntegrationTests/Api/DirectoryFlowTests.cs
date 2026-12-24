@@ -159,6 +159,57 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
         Slugs(await SearchAsync(client, "/api/v1/public/directory?minRating=4.5")).Should().Equal(a.Slug);
     }
 
+    [Fact]
+    public async Task TheLocalDemoSeed_ListsTwentyBusinesses_AsTheRebuildWould_AndRefusesWithoutTheSwitch()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var seed = await File.ReadAllTextAsync(Path.Combine(RepositoryRoot(), "tools", "database", "seed-local-directory.sql"));
+
+        // Without the switch it changes nothing: never on production by accident.
+        var refused = () => db.AsMasterAsync(seed);
+        (await refused.Should().ThrowAsync<Npgsql.PostgresException>()).Which.MessageText.Should().Contain("demo seed refused");
+        (await db.AsMasterAsync("SELECT count(*) FROM marketplace.businesses")).Should().Be(0L);
+
+        // With it: twenty listed businesses, every trade in every city, idempotent.
+        await db.AsMasterAsync("SET promarket.allow_demo_seed = 'on';\n" + seed);
+        await db.AsMasterAsync("SET promarket.allow_demo_seed = 'on';\n" + seed);
+        var all = await SearchAsync(client, "/api/v1/public/directory?limit=50");
+        all.GetProperty("items").GetArrayLength().Should().Be(20);
+        var counts = (await SearchAsync(client, "/api/v1/public/directory/counts")).GetProperty("items").GetArrayLength();
+        counts.Should().Be(12, "three trades in four cities");
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&city=raanana")).Should().NotBeEmpty();
+
+        // The seed's directory rows are what DirectoryIndex writes: the rebuild changes nothing.
+        const string Snapshot =
+            """
+            SELECT string_agg(format('%s %s %s %s %s %s %s', e.slug, e.summary, e.cover_media_id, e.price_from_ils, e.years_in_business, e.rank_score,
+                   (SELECT string_agg(tc.trade_id::text || tc.city_id::text, ',' ORDER BY tc.trade_id, tc.city_id)
+                    FROM marketplace.directory_trade_city tc WHERE tc.organization_id = e.organization_id)), ' | ' ORDER BY e.slug)
+            FROM marketplace.directory_entries e
+            """;
+        var seeded = await db.AsMasterAsync(Snapshot);
+        (await DirectoryIndex.RebuildAsync(db, TimeProvider.System, CancellationToken.None)).Should().Be(20);
+        (await db.AsMasterAsync(Snapshot)).Should().Be(seeded);
+
+        // Every seeded page is public, and no seeded text names a person: no emails, no phone numbers.
+        var page = await SearchAsync(client, "/api/v1/public/businesses/demo-kor-hasharon");
+        page.GetProperty("displayName").GetString().Should().Be("קור השרון מיזוג אוויר");
+        seed.Should().NotContain("@").And.NotMatchRegex(@"05\d-?\d{7}");
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "ProMarket.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("ProMarket.sln not found above the test binaries.");
+    }
+
     private static List<string?> Slugs(JsonElement page) =>
         [.. page.GetProperty("items").EnumerateArray().Select(e => e.GetProperty("slug").GetString())];
 

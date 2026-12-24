@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { Chip, Icon } from "../../shared/design-system";
 import { yearsText } from "../business/publicBusiness";
@@ -13,12 +14,14 @@ export function BusinessCard({ entry }: { entry: DirectoryEntry }) {
   const rating = ratingText(entry);
   const years = yearsText(entry.yearsInBusiness);
   const price = priceFromText(entry.priceFromIls);
+  // A picture that fails to load (an expired link, a local store without the bytes) falls back to the initial.
+  const [broken, setBroken] = useState(false);
 
   return (
     <article className={styles.card}>
       <div className={styles.cover} aria-hidden="true">
-        {entry.coverUrl ? (
-          <img src={entry.coverUrl} alt="" loading="lazy" decoding="async" />
+        {entry.coverUrl && !broken ? (
+          <img src={entry.coverUrl} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
         ) : (
           <span className={styles.coverInitial}>{entry.displayName.charAt(0)}</span>
         )}
