@@ -242,7 +242,7 @@ function CurrentPlan({ billing }: { billing: Schemas["BillingOverview"] }) {
       {billing.state === "trialing" && (
         <Banner tone="info" icon="clock">
           כל מה שבמסלול המקצועי, חינם עד {day(billing.trialEndsAt)}. כדי להישאר בחיפוש אחרי הניסיון, בחרו מסלול למטה.
-          התשלום מתחיל רק כשהניסיון נגמר.
+          ימי הניסיון לא הולכים לאיבוד: החודש הראשון בתשלום מתחיל כשהניסיון נגמר.
         </Banner>
       )}
       {billing.state === "past_due" && (
