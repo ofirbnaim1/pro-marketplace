@@ -40,6 +40,12 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - SR-5 (2026-12-24): tests of the removed code are gone (unit Scheduling, health, pass import, report; integration
   flows and scheduling service tests; e2e sync2/3/5/6/8/9, pilot-p3, pilot-n24, pass import, health preview). Flows
   that still need class, pass or booking rows write them in SQL (`tests/ProMarket.IntegrationTests/Api/StudioRows.cs`).
+- SR-6 (2026-12-24): one migration, `0001_baseline.sql`, replaces Tempo's 0001 to 0045 (platform schemas + M-1
+  marketplace; no scheduling, buddies, check-in, health, session messages, referral rewards, staff profiles, studio
+  permissions). Code no longer reads removed tables (class/pass reminders gone; inbox, link targets, public page product
+  fields, source report bookings and media class/instructor pictures read as empty). Never edit the baseline; new
+  migrations are numbered 0101 and up. Left for SR-7: the contract still carries those empty fields, the notification
+  catalog still has booking/reminder kinds, and studio_settings/reminder_switches still hold reminder settings.
 - SR-2 (2026-12-24): the console's studio screens (timetable, classes, rooms, passes, publishing, reports, health
   declaration, booking policy) are gone from `apps/admin-web`; `/o/:slug/today` is a Hebrew placeholder dashboard.
 

@@ -112,10 +112,10 @@ public sealed class PermissionTests : IDisposable
             Permissions.OrganizationView, Permissions.MembersView, Permissions.PeopleView, Permissions.PeopleManage,
             Permissions.PeopleNotesView, Permissions.PeopleNotesManage
         ];
-        SystemRoles.Admin.Permissions.Should().HaveCount(20).And.NotContain(ownerOnly).And.Contain(Permissions.ReportsView).And.Contain(Permissions.PeopleImport)
+        SystemRoles.Admin.Permissions.Should().HaveCount(19).And.NotContain(ownerOnly).And.Contain(Permissions.ReportsView).And.Contain(Permissions.PeopleImport)
             .And.Contain(Permissions.MarketingPublish);
         SystemRoles.Staff.Permissions.Should().BeEquivalentTo(staff);
-        SystemRoles.Client.Permissions.Should().BeEquivalentTo(new[] { Permissions.OrganizationView });
+        SystemRoles.Client.Permissions.Should().ContainSingle().Which.Should().Be(Permissions.OrganizationView);
     }
 
     private static string Probe(string name) => $"/api/v1/organizations/{StudioId}/{name}";
