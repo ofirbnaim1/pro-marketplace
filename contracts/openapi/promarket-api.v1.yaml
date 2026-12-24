@@ -365,6 +365,130 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /api/v1/auth/phone/start:
+    post:
+      tags: [Account]
+      operationId: startPhoneSignIn
+      summary: Send a sign-in code to an Israeli mobile number (anyone)
+      description: |
+        Phone sign-in (docs/56 section 3, decision D-2): a six-digit code by WhatsApp, valid five minutes. Accepts
+        `050-1234567`, `0501234567`, `+972501234567` and `972501234567`; only Israeli mobile numbers (400
+        `phone.invalid`). The answer is the same whether or not the phone has an account. A new code replaces the
+        previous one. Limits: one code a minute per phone (429 `phone_sign_in.resend_too_soon` with `Retry-After`),
+        5 codes per phone and 20 per address an hour (429 `rate_limited`). 503 `phone_sign_in.unavailable` where phone
+        sign-in is off; 503 `phone_sign_in.delivery_failed` when WhatsApp refused.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneCodeRequest" }
+      responses:
+        "202":
+          description: A code was sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneChallenge" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/auth/phone/verify:
+    post:
+      tags: [Account]
+      operationId: verifyPhoneSignIn
+      summary: Check the code and sign in (anyone)
+      description: |
+        A right code signs in: the first right code for a new phone makes the account (`accountCreated`). Then call
+        `POST /api/v1/session` with the access token, as after any sign-in. Wrong: 400 `phone_sign_in.code_mismatch`;
+        the fifth wrong try ends the code (429 `phone_sign_in.too_many_attempts`). Expired, used or replaced: 400
+        `phone_sign_in.code_expired`. Not six digits: 400 `phone_sign_in.code_invalid`. 60 tries per address an hour.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneVerifyRequest" }
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneSession" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/auth/phone/refresh:
+    post:
+      tags: [Account]
+      operationId: refreshPhoneSession
+      summary: A new access token for a phone sign-in's refresh token (anyone)
+      description: 401 `auth.unauthorized` when the refresh token is not valid any more (sign in again).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneRefreshRequest" }
+      responses:
+        "200":
+          description: Renewed; `refreshToken` is the same one.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneSession" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/me/phone:
+    post:
+      tags: [Account]
+      operationId: startPhoneLink
+      summary: Send a code to add a verified phone to the caller's account
+      description: |
+        The same code and limits as `startPhoneSignIn`. Once verified, the phone signs in to this account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneCodeRequest" }
+      responses:
+        "202":
+          description: A code was sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneChallenge" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/me/phone/verify:
+    post:
+      tags: [Account]
+      operationId: verifyPhoneLink
+      summary: Check the code and add the phone to the caller's account
+      description: 409 `phone.in_use` when the phone already signs in to another account. Other errors as `verifyPhoneSignIn`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneVerifyRequest" }
+      responses:
+        "200":
+          description: The account, with its verified phone.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /api/v1/me:
     get:
       tags: [Account]
@@ -2623,7 +2747,9 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Access token from the customer pool `promarket-{env}-users`.
+      description: |
+        Access token from the customer pool `promarket-{env}-users`, or from phone sign-in
+        (`POST /api/v1/auth/phone/verify`, docs/56 section 3); the account routes take either.
     operatorToken:
       type: http
       scheme: bearer
@@ -2773,6 +2899,48 @@ components:
           schema: { $ref: "#/components/schemas/Problem" }
 
   schemas:
+    PhoneCodeRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone: { type: string, maxLength: 32, examples: ["050-1234567"] }
+
+    PhoneChallenge:
+      type: object
+      required: [challengeId, maskedPhone, channel, expiresAt, resendAfterSeconds, codeLength]
+      properties:
+        challengeId: { type: string, format: uuid }
+        maskedPhone: { type: string, examples: ["050-***-4567"] }
+        channel:
+          type: string
+          description: "`whatsapp`; `local` in local development (the code is in the API's log)."
+        expiresAt: { type: string, format: date-time }
+        resendAfterSeconds: { type: integer, minimum: 1 }
+        codeLength: { type: integer, examples: [6] }
+
+    PhoneVerifyRequest:
+      type: object
+      required: [challengeId, code]
+      properties:
+        challengeId: { type: string, format: uuid }
+        code: { type: string, pattern: "^[0-9]{6}$" }
+
+    PhoneRefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+
+    PhoneSession:
+      type: object
+      required: [accessToken, refreshToken, expiresIn, tokenType, accountCreated]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, description: Seconds the access token lives. }
+        tokenType: { type: string, enum: [Bearer] }
+        accountCreated: { type: boolean }
+
     Problem:
       type: object
       required: [type, title, status, code, correlationId]
@@ -2839,8 +3007,15 @@ components:
       required: [id, email, emailVerified, locale, status, memberships]
       properties:
         id: { type: string, format: uuid }
-        email: { type: string, format: email }
+        email:
+          type: [string, "null"]
+          format: email
+          description: Null for an account made by phone sign-in until the person adds an email.
         emailVerified: { type: boolean }
+        phone:
+          type: [string, "null"]
+          description: The verified sign-in phone in E.164 (`+972501234567`), or null.
+        phoneVerified: { type: boolean }
         displayName: { type: [string, "null"] }
         locale: { type: string, examples: [he-IL] }
         status:
