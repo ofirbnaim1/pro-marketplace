@@ -25,7 +25,7 @@ interface Section {
 const sections: Section[] = [
   // A placeholder until the professional's own screens (docs/51 section 3.2); every console member opens it.
   { to: "today", label: "לוח הבקרה", icon: "home", permission: "members.view", quick: "לוח" },
-  { to: "", label: "חברי הסטודיו", icon: "users", permission: "members.view" },
+  { to: "", label: "חברי העסק", icon: "users", permission: "members.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
   // Reviews and verification (docs/55, task M-8): the owner's.
   { to: "reviews", label: "ביקורות", icon: "star", permission: "marketplace.reviews.reply" },
@@ -51,16 +51,16 @@ export function ConsoleLayout() {
     return (
       <main className="tp-page">
         <EmptyState
-          title="הסטודיו לא נמצא"
+          title="העסק לא נמצא"
           titleAs="h1"
           icon="info"
           action={
             <ButtonLink to="/select-organization" variant="secondary">
-              לרשימת הסטודיואים
+              לרשימת העסקים
             </ButtonLink>
           }
         >
-          ייתכן שהכתובת שגויה, או שאין לך גישה לניהול הסטודיו הזה.
+          ייתכן שהכתובת שגויה, או שאין לך גישה לניהול העסק הזה.
         </EmptyState>
       </main>
     );
@@ -143,7 +143,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         <header className="tp-appbar" inert={open}>
           <IconButton
             icon="menu"
-            label="התפריט של הסטודיו"
+            label="התפריט של העסק"
             aria-expanded={open}
             aria-controls="console-menu"
             onClick={openMenu}
@@ -163,7 +163,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         ref={menu}
         className={cx(styles.side, !wide && "tp-drawer")}
         data-open={open || undefined}
-        aria-label={wide ? undefined : "התפריט של הסטודיו"}
+        aria-label={wide ? undefined : "התפריט של העסק"}
         tabIndex={wide ? undefined : -1}
       >
         <div className={styles.sideHead}>
@@ -185,7 +185,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             </kbd>
           </button>
         )}
-        <nav className="tp-nav" aria-label="ניהול הסטודיו">
+        <nav className="tp-nav" aria-label="ניהול העסק">
           {visible.map((section) => (
             <NavLink key={section.to} to={section.to} end className="tp-nav__item" onClick={() => setMenuOpen(false)}>
               <Icon name={section.icon} />
@@ -196,7 +196,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         <div className="tp-stack" style={{ gap: 4 }}>
           {switchable && (
             <ButtonLink to="/select-organization" variant="ghost" size="sm" icon="home">
-              החלפת סטודיו
+              החלפת עסק
             </ButtonLink>
           )}
           <ButtonLink to="help" variant="ghost" size="sm" icon="info" onClick={() => setMenuOpen(false)}>
@@ -250,7 +250,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
 function StudioLogo({ studio }: { studio: Studio }) {
   return (
     <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-      {studio.displayName.replace(/^סטודיו\s+/, "").charAt(0)}
+      {studio.displayName.charAt(0)}
     </span>
   );
 }

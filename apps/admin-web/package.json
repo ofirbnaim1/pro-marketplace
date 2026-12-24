@@ -2,7 +2,7 @@
   "name": "@promarket/admin-web",
   "version": "0.1.0",
   "private": true,
-  "description": "ProMarket business admin web for studio owners, admins and staff (Hebrew, RTL). ADR-0024.",
+  "description": "ProMarket business admin web for professionals (business owners, admins and staff) and the operator (Hebrew, RTL). ADR-0024.",
   "type": "module",
   "sideEffects": [
     "**/*.css"

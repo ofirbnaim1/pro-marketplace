@@ -41,7 +41,7 @@ describe("the member app on every screen (D15)", () => {
     renderAt("/", 1280);
     const nav = await screen.findByRole("navigation", { name: "ניווט" });
     expect(nav).toHaveClass("tp-sidenav");
-    expect(nav).toHaveTextContent("סטודיו נשימה");
+    expect(nav).toHaveTextContent("נשימה מיזוג אוויר");
     expect(
       within(nav)
         .getAllByRole("link")

@@ -16,7 +16,7 @@ test("the folded tab bar keeps the names of its links", async ({ browser }, test
   const context = await openScreen(browser, phone, sessionStatePath);
   try {
     const page = await context.newPage();
-    await page.goto(`${clientUrl}/profile`);
+    await page.goto(`${clientUrl}/me`);
     await settle(page);
     const bar = page.getByRole("navigation", { name: "ניווט" });
 

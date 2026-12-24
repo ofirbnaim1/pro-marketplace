@@ -2,25 +2,25 @@ import { ProMarketApiError } from "@promarket/api-client";
 
 /** Messages for the Problem codes a member can meet (contract, `components.responses`). */
 const messages: Record<string, string> = {
-  "account.disabled": "החשבון הזה הושבת. לפרטים פנו לסטודיו.",
+  "account.disabled": "החשבון הזה הושבת. לפרטים פנו לעסק.",
   "account.email_not_verified": "צריך לאמת את כתובת המייל לפני שממשיכים. חפשו את קוד האימות בתיבת המייל.",
-  "membership.suspended": "החברות שלך בסטודיו מושעית. לפרטים פנו לסטודיו.",
-  "organization.suspended": "הסטודיו לא פעיל כרגע.",
-  "invitation.not_found": "ההזמנה לא נמצאה. ייתכן שפג תוקפה או שבוטלה. בקשו מהסטודיו הזמנה חדשה.",
-  "invitation.expired": "פג התוקף של ההזמנה. בקשו מהסטודיו הזמנה חדשה.",
+  "membership.suspended": "החברות שלך בעסק מושעית. לפרטים פנו לעסק.",
+  "organization.suspended": "העסק לא פעיל כרגע.",
+  "invitation.not_found": "ההזמנה לא נמצאה. ייתכן שפג תוקפה או שבוטלה. בקשו מהעסק הזמנה חדשה.",
+  "invitation.expired": "פג התוקף של ההזמנה. בקשו מהעסק הזמנה חדשה.",
   "invitation.email_mismatch": "ההזמנה נשלחה לכתובת מייל אחרת. התחברו עם הכתובת שאליה נשלחה.",
-  "person.not_found": "לא מצאנו את הרשומה שלך בסטודיו. פנו לסטודיו.",
-  "person.read_only": "הרשומה שלך בסטודיו לא פעילה. פנו לסטודיו.",
+  "person.not_found": "לא מצאנו את הרשומה שלך בעסק. פנו לעסק.",
+  "person.read_only": "הרשומה שלך בעסק לא פעילה. פנו לעסק.",
   // Deleting the login (docs/32 section 9).
   "auth.step_up_required": "לפעולה הזו צריך לאמת שוב את הזהות: התחברו מחדש, ואחר כך נסו שוב.",
   "account.confirmation_mismatch": "כתובת המייל לא תואמת לחשבון. כתבו אותה בדיוק כפי שהיא מופיעה.",
   "permission.denied": "אין לך הרשאה לפעולה הזו.",
   "auth.mfa_required":
-    "לחשבון שלך יש תפקיד ניהול בסטודיו, ולכן צריך להפעיל בו אימות דו־שלבי. הפעילו אותו במסוף הניהול, בעמוד אבטחת החשבון, ואז חזרו לכאן.",
+    "לחשבון שלך יש תפקיד ניהול בעסק, ולכן צריך להפעיל בו אימות דו־שלבי. הפעילו אותו במסוף הניהול, בעמוד אבטחת החשבון, ואז חזרו לכאן.",
   // Notification preferences (docs/30 section 7).
   "preferences.inbox_required": "תיבת ההודעות באפליקציה תמיד פעילה, ואי אפשר לכבות אותה.",
   "quietHours.invalid": "שעת הסיום של השעות השקטות צריכה להיות שונה משעת ההתחלה.",
-  "join.closed": "הסטודיו מצרף מתאמנים בהזמנה בלבד. בקשו מהסטודיו קישור הצטרפות.",
+  "join.closed": "העסק מצרף לקוחות בהזמנה בלבד. בקשו מהעסק קישור הצטרפות.",
   "billing.restricted": "הפעילות של העסק מושהית כרגע. אפשר עדיין לראות את מה שכבר קיים.",
 };
 

@@ -276,7 +276,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
             autoComplete="off"
           />
         </Field>
-        <Field label="תפקיד" help={role === "client" ? "מתאמנים מצטרפים בדרך כלל בקישור ההצטרפות." : undefined}>
+        <Field label="תפקיד" help={role === "client" ? "לקוחות מצטרפים בדרך כלל בקישור ההצטרפות." : undefined}>
           <Select value={role} onChange={(event) => setRole(event.target.value as InvitableRole)}>
             {roles.map((option) => (
               <option key={option} value={option}>
@@ -337,10 +337,8 @@ function JoinLinkCard() {
 
   return (
     <Card as="section" aria-labelledby="join-link" className="tp-stack">
-      <h2 id="join-link">קישור הצטרפות למתאמנים</h2>
-      <p className="tp-muted">
-        מי שפותח את הקישור מצטרף לסטודיו כמתאמן, בלי הזמנה אישית. החלפת הקישור מבטלת את הקודם מיד.
-      </p>
+      <h2 id="join-link">קישור הצטרפות ללקוחות</h2>
+      <p className="tp-muted">מי שפותח את הקישור מצטרף לעסק כלקוח, בלי הזמנה אישית. החלפת הקישור מבטלת את הקודם מיד.</p>
       {!organization.data && !organization.isError ? (
         <Skeleton height={40} />
       ) : (
@@ -361,7 +359,7 @@ function JoinLinkCard() {
                       icon="share"
                       onClick={() =>
                         void navigator
-                          .share({ title: organization.data?.displayName, text: "הצטרפות לסטודיו", url: link })
+                          .share({ title: organization.data?.displayName, text: "הצטרפות לעסק", url: link })
                           .catch(() => {})
                       }
                     >
@@ -404,7 +402,7 @@ function JoinLinkCard() {
         open={confirming}
         onClose={() => setConfirming(false)}
         title="להחליף את קישור ההצטרפות?"
-        description="הקישור הנוכחי יפסיק לעבוד מיד, גם אצל מי שכבר קיבל אותו. מי שכבר הצטרף נשאר בסטודיו."
+        description="הקישור הנוכחי יפסיק לעבוד מיד, גם אצל מי שכבר קיבל אותו. מי שכבר הצטרף נשאר בעסק."
         actions={
           <>
             <Button variant="secondary" onClick={() => setConfirming(false)}>

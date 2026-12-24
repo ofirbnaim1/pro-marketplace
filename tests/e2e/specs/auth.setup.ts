@@ -33,7 +33,7 @@ setup(
 
     // admin-web: our sign-in page, then the Hosted UI with the password.
     await page.goto(`${adminUrl}/login`);
-    await expect(page.getByRole("heading", { level: 1, name: /ניהול הסטודיו/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /ניהול העסק/ })).toBeVisible();
     await expectNoSeriousA11yViolations(page, testInfo, "admin-web /login");
     await page.getByRole("button", { name: "התחברות" }).click();
     await signInOnHostedUi(page, user);

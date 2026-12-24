@@ -40,20 +40,20 @@ describe("studio settings", () => {
   it("sends only what changed, with If-Match, and refreshes the account", async () => {
     const api = renderAt("/o/neshima/settings", {
       [`GET ${base}`]: organization(),
-      [`PATCH ${base}`]: () => json(organization({ displayName: "סטודיו נשימה עמוקה", version: "4" })),
+      [`PATCH ${base}`]: () => json(organization({ displayName: "נשימה מיזוג אוויר עמוקה", version: "4" })),
     });
-    const name = await screen.findByRole("textbox", { name: /שם הסטודיו/ });
+    const name = await screen.findByRole("textbox", { name: /שם העסק/ });
     expect(screen.getByRole("button", { name: "שמירה" })).toBeDisabled();
-    expect(screen.getByRole("region", { name: "הגדרות הסטודיו" })).toHaveTextContent("neshima");
+    expect(screen.getByRole("region", { name: "הגדרות העסק" })).toHaveTextContent("neshima");
 
     await userEvent.clear(name);
-    await userEvent.type(name, "סטודיו נשימה עמוקה");
+    await userEvent.type(name, "נשימה מיזוג אוויר עמוקה");
     await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
 
     expect(await screen.findByText("ההגדרות נשמרו")).toBeInTheDocument();
     const patch = api.requests.findIndex((request) => request.method === "PATCH");
     expect(api.requests[patch]!.headers.get("If-Match")).toBe("3");
-    expect(api.bodies[patch]).toEqual({ displayName: "סטודיו נשימה עמוקה" });
+    expect(api.bodies[patch]).toEqual({ displayName: "נשימה מיזוג אוויר עמוקה" });
     await waitFor(() =>
       expect(api.requests.filter((request) => request.url.endsWith("/api/v1/session")).length).toBe(2),
     );
@@ -61,20 +61,20 @@ describe("studio settings", () => {
 
   it("indexes its sections, each link leading to its own section (#488)", async () => {
     renderAt("/o/neshima/settings", { [`GET ${base}`]: organization() });
-    await screen.findByRole("textbox", { name: /שם הסטודיו/ });
+    await screen.findByRole("textbox", { name: /שם העסק/ });
     const index = screen.getByRole("navigation", { name: "חלקי ההגדרות" });
     const links = within(index).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual(
-      expect.arrayContaining(["פרטי הסטודיו", "מיתוג", "התראות ותזכורות", "המנוי ל־ProMarket"]),
+      expect.arrayContaining(["פרטי העסק", "מיתוג", "התראות", "המנוי ל־ProMarket"]),
     );
     for (const link of links) {
       const target = document.getElementById(link.getAttribute("href")!.slice(1));
       expect(target, link.textContent!).not.toBeNull();
       expect(target!.children.length, link.textContent!).toBeGreaterThan(0);
     }
-    expect(within(index).getByRole("link", { name: "פרטי הסטודיו" })).toHaveAttribute("aria-current", "location");
+    expect(within(index).getByRole("link", { name: "פרטי העסק" })).toHaveAttribute("aria-current", "location");
     expect(document.getElementById("settings-studio")).toContainElement(
-      screen.getByRole("region", { name: "הגדרות הסטודיו" }),
+      screen.getByRole("region", { name: "הגדרות העסק" }),
     );
   });
 
@@ -84,7 +84,7 @@ describe("studio settings", () => {
     const labels = within(index)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toContain("פרטי הסטודיו");
+    expect(labels).toContain("פרטי העסק");
     expect(labels).not.toContain("נוסחי ההודעות");
     expect(labels).not.toContain("המנוי ל־ProMarket");
     for (const link of within(index).getAllByRole("link")) {
@@ -97,7 +97,7 @@ describe("studio settings", () => {
       [`GET ${base}`]: organization(),
       [`PATCH ${base}`]: problem(409, "concurrency.conflict"),
     });
-    const name = await screen.findByRole("textbox", { name: /שם הסטודיו/ });
+    const name = await screen.findByRole("textbox", { name: /שם העסק/ });
     await userEvent.type(name, "!");
     await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("מישהו אחר שינה את הנתונים בינתיים");
@@ -105,7 +105,7 @@ describe("studio settings", () => {
 
   it("is not in the navigation for staff", async () => {
     renderAt("/o/neshima", { [`GET ${base}/members`]: { items: [], nextBefore: null } }, "staff");
-    const nav = await screen.findByRole("navigation", { name: "ניהול הסטודיו" });
+    const nav = await screen.findByRole("navigation", { name: "ניהול העסק" });
     expect(within(nav).queryByRole("link", { name: "הגדרות" })).not.toBeInTheDocument();
     expect(within(nav).queryByRole("link", { name: "יומן פעולות" })).not.toBeInTheDocument();
   });
@@ -149,7 +149,7 @@ describe("the ProMarket plan", () => {
 
   it("is not shown to staff, who cannot see billing", async () => {
     renderAt("/o/neshima/settings", {}, "staff");
-    expect(await screen.findByRole("heading", { level: 1, name: "הגדרות הסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "הגדרות העסק" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "המנוי ל־ProMarket" })).not.toBeInTheDocument();
   });
 });

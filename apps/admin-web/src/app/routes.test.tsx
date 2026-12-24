@@ -27,7 +27,7 @@ describe("admin-web routes", () => {
 
   it("sends a signed-out visitor to /login", async () => {
     const router = renderAt("/", signedOutAuth());
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("ניהול הסטודיו ב־ProMarket");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("ניהול העסק ב־ProMarket");
     expect(router.state.location.pathname).toBe("/login");
   });
 
@@ -48,7 +48,7 @@ describe("admin-web routes", () => {
 
   it("asks a signed-out visitor to sign in for a staff invitation, then drops the fragment", async () => {
     const router = renderAt(`/invite#${token}`, signedOutAuth());
-    expect(await screen.findByRole("heading", { name: "הוזמנת לצוות הסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנת לצוות העסק" })).toBeInTheDocument();
     expect(router.state.location.hash).toBe("");
   });
 

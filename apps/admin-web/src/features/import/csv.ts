@@ -188,7 +188,7 @@ function startsWith(bytes: Uint8Array, prefix: number[]): boolean {
 
 /** Column names the console recognises, in Hebrew and English (I-3), compared without spaces or punctuation. */
 const HEADER_NAMES: Record<ImportField, string[]> = {
-  displayName: ["שם", "שם מלא", "שם המתאמן", "שם מתאמן", "name", "full name", "display name"],
+  displayName: ["שם", "שם מלא", "שם הלקוח", "שם לקוח", "name", "full name", "display name"],
   givenName: ["שם פרטי", "first name", "given name"],
   familyName: ["שם משפחה", "last name", "family name", "surname"],
   phone: [

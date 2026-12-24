@@ -177,8 +177,8 @@ export function IncomingTransferBanner() {
     <Banner tone="warning" icon="info">
       <div className="tp-stack" style={{ gap: 8 }}>
         <span>
-          הוצעה לך הבעלות על {displayName}. ההצעה בתוקף עד {day(pending.expiresAt)}. אם תקבלו אותה, תהיו הבעלים של
-          הסטודיו, ובעלי הסטודיו הנוכחיים יהיו מנהלים.
+          הוצעה לך הבעלות על {displayName}. ההצעה בתוקף עד {day(pending.expiresAt)}. אם תקבלו אותה, תהיו הבעלים של העסק,
+          ובעלי העסק הנוכחיים יהיו מנהלים.
         </span>
         <div className="tp-row">
           <Button size="sm" loading={answer.isPending && answer.variables} onClick={() => answer.mutate(true)}>

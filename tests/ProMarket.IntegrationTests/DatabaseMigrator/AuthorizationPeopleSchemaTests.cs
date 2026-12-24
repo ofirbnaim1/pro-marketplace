@@ -7,10 +7,8 @@ using Xunit;
 namespace ProMarket.IntegrationTests.DatabaseMigrator;
 
 /// <summary>
-/// Migration 0005 on PostgreSQL 18 (docs/27_Authorization_and_People_LLD.md
-/// sections 5 and 11): the backfill from Phase 1 data, the seeded system
-/// roles, tenant isolation and the self clause, the append-only consent table
-/// and the one-owner rule.
+/// The authorization and people schema on PostgreSQL 18 (docs/27_Authorization_and_People_LLD.md sections 5 and 11):
+/// the seeded system roles, tenant isolation and the self clause, the append-only consent table and the one-owner rule.
 /// </summary>
 public sealed class AuthorizationPeopleSchemaTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
@@ -32,7 +30,6 @@ public sealed class AuthorizationPeopleSchemaTests(PostgresFixture postgres) : I
     private readonly Guid clientUser = Guid.CreateVersion7();
     private readonly Guid staffUser = Guid.CreateVersion7();
     private readonly Guid goneUser = Guid.CreateVersion7();
-    private readonly Guid clientUserForRepair = Guid.CreateVersion7();
     private readonly Guid tenantA = Guid.CreateVersion7();
     private readonly Guid tenantB = Guid.CreateVersion7();
     private readonly Guid ownerA = Guid.CreateVersion7();
@@ -43,50 +40,6 @@ public sealed class AuthorizationPeopleSchemaTests(PostgresFixture postgres) : I
     private readonly Guid clientB = Guid.CreateVersion7();
 
     private sealed record Database(string Name, (string Username, string Password) App, (string Username, string Password) Platform);
-
-    [Fact]
-    public async Task Backfill_GivesEveryLiveMembershipOneAssignmentForItsPhaseOneRole()
-    {
-        var db = await MigrateWithPhaseOneDataAsync();
-
-        await using var connection = postgres.ConnectAsMaster(db.Name);
-        await connection.OpenAsync();
-        var assignments = await RowsAsync(
-            connection,
-            "SELECT membership_id, role_id FROM authz.role_assignments WHERE status = 'active'",
-            reader => (reader.GetGuid(0), reader.GetGuid(1)));
-
-        assignments.Should().BeEquivalentTo(new[]
-        {
-            (ownerA, OwnerRole), (clientA, ClientRole), (ownerB, OwnerRole), (staffB, StaffRole), (clientB, ClientRole)
-        }, "a removed membership gets nothing");
-    }
-
-    [Fact]
-    public async Task Backfill_GivesEveryLiveMembershipAPersonWithItsVerifiedEmail()
-    {
-        var db = await MigrateWithPhaseOneDataAsync();
-
-        await using var connection = postgres.ConnectAsMaster(db.Name);
-        await connection.OpenAsync();
-        var people = await RowsAsync(
-            connection,
-            """
-            SELECT p.membership_id, p.source, p.display_name, c.value, c.is_primary, c.verified
-            FROM people.people p
-            JOIN people.contact_points c ON c.organization_id = p.organization_id AND c.person_id = p.id
-            """,
-            reader => (reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4), reader.GetBoolean(5)));
-
-        people.Should().BeEquivalentTo(new[]
-        {
-            (ownerA, "organization_created", "Owner", "owner@example.com", true, true),
-            (clientA, "join_link", "client", "client@example.com", true, false),
-            (ownerB, "organization_created", "Owner", "owner@example.com", true, true),
-            (staffB, "invitation", "Staff", "staff@example.com", true, true),
-            (clientB, "join_link", "client", "client@example.com", true, false)
-        }, "a missing display name falls back to the email's local part, and the email is lowercased");
-    }
 
     [Fact]
     public async Task SystemRoles_CarryThePhaseOneMatrix()
@@ -100,7 +53,7 @@ public sealed class AuthorizationPeopleSchemaTests(PostgresFixture postgres) : I
             "SELECT r.key, p.permission_key FROM authz.roles r JOIN authz.role_permissions p ON p.role_id = r.id WHERE r.is_system",
             reader => (reader.GetString(0), reader.GetString(1)));
 
-        // Migrations 0005 and 0010 seed exactly the sets the code evaluates with.
+        // The baseline seeds exactly the sets the code evaluates with.
         seeded.Should().BeEquivalentTo(SystemRoles.All.SelectMany(role => role.Permissions.Select(key => (role.Key, key))));
     }
 
@@ -230,57 +183,21 @@ public sealed class AuthorizationPeopleSchemaTests(PostgresFixture postgres) : I
         (await edit.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(InsufficientPrivilege);
     }
 
-    [Fact]
-    public async Task Repair0006_GivesAMembershipWithoutAssignmentItsSystemRole()
-    {
-        var name = await postgres.CreateDatabaseAsync();
-        var app = ("promarket_app", Guid.NewGuid().ToString("N"));
-        var platform = ("promarket_platform", Guid.NewGuid().ToString("N"));
-        var migrator = ("promarket_migrator", Guid.NewGuid().ToString("N"));
-        var endpoint = new DatabaseEndpoint(postgres.Host, postgres.Port, name, SslMode.Disable);
-        await MigrationRunner.RunAsync(
-            endpoint, postgres.Master, app, platform, migrator, new NullUpgradeLog(), CancellationToken.None,
-            Before(6));
-
-        await using (var connection = postgres.ConnectAsMaster(name))
-        {
-            await connection.OpenAsync();
-            await ExecuteAsync(connection, "INSERT INTO identity.user_accounts (id, status, email, email_verified, identity_synced_at, created_at, updated_at) VALUES ($1, 'active', 'late@example.com', true, now(), now(), now())", ownerUser);
-            await ExecuteAsync(connection, "INSERT INTO identity.user_accounts (id, status, email, email_verified, identity_synced_at, created_at, updated_at) VALUES ($1, 'active', 'staff-late@example.com', true, now(), now(), now())", clientUserForRepair);
-            await ExecuteAsync(connection, "INSERT INTO organizations.organizations (id, slug, display_name, status, created_by_user_id, created_at, updated_at) VALUES ($1, 'late-studio', 'Late', 'active', $2, now(), now())", tenantA, ownerUser);
-            await ExecuteAsync(connection, "INSERT INTO organizations.memberships (organization_id, id, user_account_id, role, status, created_at, updated_at) VALUES ($1, $2, $3, 'owner', 'active', now(), now())", tenantA, ownerA, ownerUser);
-            await ExecuteAsync(connection, "INSERT INTO organizations.memberships (organization_id, id, user_account_id, role, status, created_at, updated_at) VALUES ($1, $2, $3, 'staff', 'active', now(), now())", tenantA, clientA, clientUserForRepair);
-            await ExecuteAsync(connection, "INSERT INTO authz.role_assignments (organization_id, id, membership_id, role_id, status, created_at, updated_at) VALUES ($1, $2, $3, $4, 'active', now(), now())", tenantA, Guid.CreateVersion7(), ownerA, OwnerRole);
-        }
-
-        await MigrationRunner.RunAsync(endpoint, postgres.Master, app, platform, migrator, new NullUpgradeLog(), CancellationToken.None);
-
-        await using var check = postgres.ConnectAsMaster(name);
-        await check.OpenAsync();
-        var assignments = await RowsAsync(
-            check,
-            "SELECT membership_id, role_id FROM authz.role_assignments WHERE status = 'active'",
-            reader => (reader.GetGuid(0), reader.GetGuid(1)));
-        assignments.Should().BeEquivalentTo(new[] { (ownerA, OwnerRole), (clientA, StaffRole) }, "the owner keeps its one assignment and the staff member gets one");
-    }
-
     /// <summary>
-    /// Migrates to 0004, seeds Phase 1 data the way the API wrote it, then runs
-    /// 0005 so its backfill sees real rows. Tenant A: an owner, a client who
-    /// joined by link and a removed member. Tenant B: the same owner account,
-    /// a staff member who accepted an invitation, and the same client.
+    /// Migrates, then seeds the rows the API writes: accounts, studios, memberships, and for every live membership
+    /// its system role assignment, its person and the person's email. Tenant A: an owner, a client who joined by link
+    /// and a removed member. Tenant B: the same owner account, a staff member who accepted an invitation, and the same
+    /// client.
     /// </summary>
     private async Task<Database> MigrateWithPhaseOneDataAsync()
     {
         var name = await postgres.CreateDatabaseAsync();
-        var app = ("promarket_app", Guid.NewGuid().ToString("N"));
-        var platform = ("promarket_platform", Guid.NewGuid().ToString("N"));
-        var migrator = ("promarket_migrator", Guid.NewGuid().ToString("N"));
+        var app = ("promarket_app", PostgresFixture.RolePassword());
+        var platform = ("promarket_platform", PostgresFixture.RolePassword());
+        var migrator = ("promarket_migrator", PostgresFixture.RolePassword());
         var endpoint = new DatabaseEndpoint(postgres.Host, postgres.Port, name, SslMode.Disable);
 
-        await MigrationRunner.RunAsync(
-            endpoint, postgres.Master, app, platform, migrator, new NullUpgradeLog(), CancellationToken.None,
-            Before(5));
+        await MigrationRunner.RunAsync(endpoint, postgres.Master, app, platform, migrator, new NullUpgradeLog(), CancellationToken.None);
 
         await using (var connection = postgres.ConnectAsMaster(name))
         {
@@ -327,20 +244,38 @@ public sealed class AuthorizationPeopleSchemaTests(PostgresFixture postgres) : I
                 connection,
                 "INSERT INTO organizations.invitations (organization_id, id, email, role, token_hash, status, expires_at, invited_by_membership_id, accepted_membership_id, created_at, updated_at) VALUES ($1, $2, 'staff@example.com', 'staff', $3, 'accepted', now(), $4, $5, now(), now())",
                 tenantB, Guid.CreateVersion7(), new byte[] { 7, 7, 7 }, ownerB, staffB);
-        }
 
-        await MigrationRunner.RunAsync(endpoint, postgres.Master, app, platform, migrator, new NullUpgradeLog(), CancellationToken.None);
+            // What the API writes for every live membership: its system role, its person and the person's email.
+            await ExecuteAsync(
+                connection,
+                """
+                INSERT INTO authz.role_assignments (organization_id, id, membership_id, role_id, status, created_at, updated_at)
+                SELECT m.organization_id, gen_random_uuid(), m.id,
+                       CASE m.role WHEN 'owner' THEN $1 WHEN 'admin' THEN $2 WHEN 'staff' THEN $3 ELSE $4 END,
+                       'active', now(), now()
+                FROM organizations.memberships m WHERE m.status <> 'removed'
+                """,
+                OwnerRole, AdminRole, StaffRole, ClientRole);
+            await ExecuteAsync(
+                connection,
+                """
+                INSERT INTO people.people (organization_id, id, display_name, status, user_account_id, membership_id, source, created_at, updated_at)
+                SELECT m.organization_id, gen_random_uuid(), coalesce(nullif(btrim(u.display_name), ''), split_part(u.email, '@', 1)), 'active',
+                       u.id, m.id, CASE WHEN m.role = 'owner' THEN 'organization_created' ELSE 'join_link' END, now(), now()
+                FROM organizations.memberships m JOIN identity.user_accounts u ON u.id = m.user_account_id
+                WHERE m.status <> 'removed'
+                """);
+            await ExecuteAsync(
+                connection,
+                """
+                INSERT INTO people.contact_points (organization_id, id, person_id, type, value, is_primary, verified, created_at, updated_at)
+                SELECT p.organization_id, gen_random_uuid(), p.id, 'email', lower(u.email), true, u.email_verified, now(), now()
+                FROM people.people p JOIN identity.user_accounts u ON u.id = p.user_account_id
+                """);
+        }
 
         return new Database(name, app, platform);
     }
-
-    /// <summary>Keeps the scripts numbered below <paramref name="number"/>, e.g. Before(5) stops after 0004.</summary>
-    private static Func<string, bool> Before(int number) =>
-        script =>
-        {
-            var file = script.Split('.')[^2];
-            return int.Parse(file[..4], System.Globalization.CultureInfo.InvariantCulture) < number;
-        };
 
     /// <summary>One transaction as the given runtime role, with the two RLS settings, as the API runs.</summary>
     private async Task AsAsync(

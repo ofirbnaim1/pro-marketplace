@@ -20,7 +20,7 @@ for (const width of [360, 1280]) {
     });
 
     await page.goto(`/o/${studioSlug}/invitations`);
-    const card = page.getByRole("region", { name: "קישור הצטרפות למתאמנים" });
+    const card = page.getByRole("region", { name: "קישור הצטרפות ללקוחות" });
     await expect(card.getByText("פעיל")).toBeVisible();
     await card.screenshot({ path: testInfo.outputPath(`live-${width}.png`) });
 

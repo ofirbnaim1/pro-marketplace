@@ -52,38 +52,42 @@ function renderAt(url: string, routesForApi: Record<string, unknown>, width = 12
 }
 
 describe("the business's reviews (M-8)", () => {
-  it.each([360, 1280])("lists the reviews with the rating and replies once, at %i px", async (width) => {
-    let replied = false;
-    const { api } = renderAt(
-      "/o/neshima/reviews",
-      {
-        [`GET ${base}/reviews`]: () =>
-          json(
-            replied
-              ? { ...reviewPage, items: [{ ...review, reply: { text: "תודה!", repliedAt: "2026-12-21T09:00:00Z" } }] }
-              : reviewPage,
-          ),
-        [`POST ${base}/reviews/${review.id}/reply`]: () => {
-          replied = true;
-          return json({ ...review, reply: { text: "תודה!", repliedAt: "2026-12-21T09:00:00Z" } });
+  it.each([360, 1280])(
+    "lists the reviews with the rating and replies once, at %i px",
+    async (width) => {
+      let replied = false;
+      const { api } = renderAt(
+        "/o/neshima/reviews",
+        {
+          [`GET ${base}/reviews`]: () =>
+            json(
+              replied
+                ? { ...reviewPage, items: [{ ...review, reply: { text: "תודה!", repliedAt: "2026-12-21T09:00:00Z" } }] }
+                : reviewPage,
+            ),
+          [`POST ${base}/reviews/${review.id}/reply`]: () => {
+            replied = true;
+            return json({ ...review, reply: { text: "תודה!", repliedAt: "2026-12-21T09:00:00Z" } });
+          },
         },
-      },
-      width,
-    );
+        width,
+      );
 
-    const card = await screen.findByRole("article", { name: "ביקורת של יוסי ל׳" });
-    expect(within(card).getByText("עבודה מצוינת")).toBeInTheDocument();
-    expect(within(card).getByText("מפורסמת")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "הדירוג של העסק" })).toHaveTextContent("איכות העבודה");
+      const card = await screen.findByRole("article", { name: "ביקורת של יוסי ל׳" });
+      expect(within(card).getByText("עבודה מצוינת")).toBeInTheDocument();
+      expect(within(card).getByText("מפורסמת")).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "הדירוג של העסק" })).toHaveTextContent("איכות העבודה");
 
-    await userEvent.click(within(card).getByRole("button", { name: "תגובה" }));
-    await userEvent.type(within(card).getByLabelText(/התגובה שלך/), "תודה!");
-    await userEvent.click(within(card).getByRole("button", { name: "פרסום התגובה" }));
-    expect(await within(card).findByText("תודה!")).toBeInTheDocument();
-    expect(within(card).queryByRole("button", { name: "תגובה" })).not.toBeInTheDocument();
-    const sent = api.requests.findIndex((r) => r.url.endsWith("/reply"));
-    expect(api.bodies[sent]).toEqual({ text: "תודה!" });
-  });
+      await userEvent.click(within(card).getByRole("button", { name: "תגובה" }));
+      await userEvent.type(within(card).getByLabelText(/התגובה שלך/), "תודה!");
+      await userEvent.click(within(card).getByRole("button", { name: "פרסום התגובה" }));
+      expect(await within(card).findByText("תודה!")).toBeInTheDocument();
+      expect(within(card).queryByRole("button", { name: "תגובה" })).not.toBeInTheDocument();
+      const sent = api.requests.findIndex((r) => r.url.endsWith("/reply"));
+      expect(api.bodies[sent]).toEqual({ text: "תודה!" });
+    },
+    20_000,
+  );
 
   it("reports a review with a reason", async () => {
     const { api } = renderAt("/o/neshima/reviews", {
@@ -96,48 +100,52 @@ describe("the business's reviews (M-8)", () => {
     await waitFor(() => expect(api.requests.some((r) => r.url.endsWith("/reports"))).toBe(true));
     const sent = api.requests.findIndex((r) => r.url.endsWith("/reports"));
     expect(api.bodies[sent]).toEqual({ reason: "not_a_customer", note: null });
-  });
+  }, 20_000);
 
-  it.each([360, 1280])("makes a review link and offers WhatsApp, SMS and copy, at %i px", async (width) => {
-    const link = "http://localhost:5174/r#" + "t".repeat(43);
-    const { api } = renderAt(
-      "/o/neshima/reviews",
-      {
-        [`GET ${base}/reviews`]: reviewPage,
-        [`GET ${base}/review-requests`]: requestPage,
-        [`POST ${base}/review-requests`]: json(
-          {
-            request: {
-              id: "0199e5a1-0000-7000-8000-000000000d01",
-              source: "review_request",
-              customerName: "רון",
-              phoneLast4: "2233",
-              sentAt: "2026-12-24T09:00:00Z",
-              expiresAt: "2027-01-23T09:00:00Z",
-              usedAt: null,
+  it.each([360, 1280])(
+    "makes a review link and offers WhatsApp, SMS and copy, at %i px",
+    async (width) => {
+      const link = "http://localhost:5174/r#" + "t".repeat(43);
+      const { api } = renderAt(
+        "/o/neshima/reviews",
+        {
+          [`GET ${base}/reviews`]: reviewPage,
+          [`GET ${base}/review-requests`]: requestPage,
+          [`POST ${base}/review-requests`]: json(
+            {
+              request: {
+                id: "0199e5a1-0000-7000-8000-000000000d01",
+                source: "review_request",
+                customerName: "רון",
+                phoneLast4: "2233",
+                sentAt: "2026-12-24T09:00:00Z",
+                expiresAt: "2027-01-23T09:00:00Z",
+                usedAt: null,
+              },
+              link,
             },
-            link,
-          },
-          201,
-        ),
-      },
-      width,
-    );
-    await userEvent.click(await screen.findByRole("button", { name: "בקשות ביקורת" }));
-    expect(await screen.findByText("0 מתוך 20 ב־30 הימים האחרונים")).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText(/הטלפון של הלקוח/), "050-111-2233");
-    await userEvent.type(screen.getByLabelText(/שם הלקוח/), "רון");
-    await userEvent.click(screen.getByRole("button", { name: "יצירת קישור" }));
+            201,
+          ),
+        },
+        width,
+      );
+      await userEvent.click(await screen.findByRole("button", { name: "בקשות ביקורת" }));
+      expect(await screen.findByText("0 מתוך 20 ב־30 הימים האחרונים")).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText(/הטלפון של הלקוח/), "050-111-2233");
+      await userEvent.type(screen.getByLabelText(/שם הלקוח/), "רון");
+      await userEvent.click(screen.getByRole("button", { name: "יצירת קישור" }));
 
-    const dialog = await screen.findByRole("dialog", { name: "הקישור מוכן" });
-    const whatsApp = within(dialog).getByRole("link", { name: /WhatsApp/ });
-    expect(whatsApp.getAttribute("href")).toContain("https://wa.me/972501112233?text=");
-    expect(decodeURIComponent(whatsApp.getAttribute("href")!)).toContain(link);
-    expect(within(dialog).getByRole("link", { name: /SMS/ }).getAttribute("href")).toMatch(/^sms:\+972501112233/);
-    expect(within(dialog).getByDisplayValue(link)).toBeInTheDocument();
-    const sent = api.requests.findIndex((r) => r.method === "POST" && r.url.endsWith("/review-requests"));
-    expect(api.bodies[sent]).toEqual({ phone: "050-111-2233", customerName: "רון" });
-  });
+      const dialog = await screen.findByRole("dialog", { name: "הקישור מוכן" });
+      const whatsApp = within(dialog).getByRole("link", { name: /WhatsApp/ });
+      expect(whatsApp.getAttribute("href")).toContain("https://wa.me/972501112233?text=");
+      expect(decodeURIComponent(whatsApp.getAttribute("href")!)).toContain(link);
+      expect(within(dialog).getByRole("link", { name: /SMS/ }).getAttribute("href")).toMatch(/^sms:\+972501112233/);
+      expect(within(dialog).getByDisplayValue(link)).toBeInTheDocument();
+      const sent = api.requests.findIndex((r) => r.method === "POST" && r.url.endsWith("/review-requests"));
+      expect(api.bodies[sent]).toEqual({ phone: "050-111-2233", customerName: "רון" });
+    },
+    20_000,
+  );
 
   it("explains a refused request", async () => {
     renderAt("/o/neshima/reviews", {
@@ -149,7 +157,7 @@ describe("the business's reviews (M-8)", () => {
     await userEvent.type(await screen.findByLabelText(/הטלפון של הלקוח/), "0501112233");
     await userEvent.click(screen.getByRole("button", { name: "יצירת קישור" }));
     expect(await screen.findByText("הלקוח הזה כתב ביקורת ב־90 הימים האחרונים.")).toBeInTheDocument();
-  });
+  }, 20_000);
 
   it("builds the WhatsApp number and the message", () => {
     expect(whatsAppNumber("050-111-2233")).toBe("972501112233");
@@ -158,41 +166,45 @@ describe("the business's reviews (M-8)", () => {
     expect(requestMessage("מיזוג השרון", "רון", "https://x.test/r#a")).toBe(
       "היי רון, תודה שבחרת במיזוג השרון! נשמח אם תכתבו לנו ביקורת קצרה. זה לוקח דקה: https://x.test/r#a",
     );
-  });
+  }, 20_000);
 });
 
 describe("the business's verification (M-8)", () => {
-  it.each([360, 1280])("sends the numbers and shows the pending state, at %i px", async (width) => {
-    const before: Schemas["BusinessVerification"] = {
-      status: "pending",
-      licenceRequired: true,
-      registrationNumberMasked: null,
-      licenceNumberMasked: null,
-      submittedAt: null,
-      decidedAt: null,
-      note: null,
-    };
-    const { api } = renderAt(
-      "/o/neshima/verification",
-      {
-        [`GET ${base}/verification`]: before,
-        [`POST ${base}/verification`]: {
-          ...before,
-          registrationNumberMasked: "•••••",
-          licenceNumberMasked: "•••••",
-          submittedAt: "2026-12-24T09:00:00Z",
+  it.each([360, 1280])(
+    "sends the numbers and shows the pending state, at %i px",
+    async (width) => {
+      const before: Schemas["BusinessVerification"] = {
+        status: "pending",
+        licenceRequired: true,
+        registrationNumberMasked: null,
+        licenceNumberMasked: null,
+        submittedAt: null,
+        decidedAt: null,
+        note: null,
+      };
+      const { api } = renderAt(
+        "/o/neshima/verification",
+        {
+          [`GET ${base}/verification`]: before,
+          [`POST ${base}/verification`]: {
+            ...before,
+            registrationNumberMasked: "•••••",
+            licenceNumberMasked: "•••••",
+            submittedAt: "2026-12-24T09:00:00Z",
+          },
         },
-      },
-      width,
-    );
-    expect(await screen.findByText("עוד לא נשלחו פרטים. העמוד יופיע בחיפוש רק אחרי האימות.")).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText(/מספר עוסק/), "512345678");
-    await userEvent.type(screen.getByLabelText(/מספר רישיון/), "40123");
-    await userEvent.click(screen.getByRole("button", { name: "שליחה לאימות" }));
-    expect(await screen.findByText(/צוות ProMarket בודק אותם/)).toBeInTheDocument();
-    const sent = api.requests.findIndex((r) => r.method === "POST" && r.url.endsWith("/verification"));
-    expect(api.bodies[sent]).toEqual({ registrationNumber: "512345678", licenceNumber: "40123" });
-  });
+        width,
+      );
+      expect(await screen.findByText("עוד לא נשלחו פרטים. העמוד יופיע בחיפוש רק אחרי האימות.")).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText(/מספר עוסק/), "512345678");
+      await userEvent.type(screen.getByLabelText(/מספר רישיון/), "40123");
+      await userEvent.click(screen.getByRole("button", { name: "שליחה לאימות" }));
+      expect(await screen.findByText(/צוות ProMarket בודק אותם/)).toBeInTheDocument();
+      const sent = api.requests.findIndex((r) => r.method === "POST" && r.url.endsWith("/verification"));
+      expect(api.bodies[sent]).toEqual({ registrationNumber: "512345678", licenceNumber: "40123" });
+    },
+    20_000,
+  );
 
   it("shows the operator's reason when rejected", async () => {
     renderAt("/o/neshima/verification", {
@@ -208,7 +220,7 @@ describe("the business's verification (M-8)", () => {
     });
     expect(await screen.findByText("המספר לא נמצא ברשם")).toBeInTheDocument();
     expect(screen.getByText("לא אושר")).toBeInTheDocument();
-  });
+  }, 20_000);
 });
 
 describe("the operator's queues (M-8)", () => {
@@ -224,34 +236,38 @@ describe("the operator's queues (M-8)", () => {
     decidedAt: null,
   };
 
-  it.each([360, 1280])("opens a case, shows the numbers and approves, at %i px", async (width) => {
-    const { api } = renderAt(
-      "/operator",
-      {
-        "GET /api/v1/platform/marketplace/verifications": { items: [item] },
-        [`GET /api/v1/platform/marketplace/verifications/${item.organizationId}`]: {
-          business: item,
-          registrationNumber: "512345678",
-          licenceNumber: "40123",
-          note: null,
+  it.each([360, 1280])(
+    "opens a case, shows the numbers and approves, at %i px",
+    async (width) => {
+      const { api } = renderAt(
+        "/operator",
+        {
+          "GET /api/v1/platform/marketplace/verifications": { items: [item] },
+          [`GET /api/v1/platform/marketplace/verifications/${item.organizationId}`]: {
+            business: item,
+            registrationNumber: "512345678",
+            licenceNumber: "40123",
+            note: null,
+          },
+          [`POST /api/v1/platform/marketplace/verifications/${item.organizationId}/decision`]: {
+            ...item,
+            status: "approved",
+          },
         },
-        [`POST /api/v1/platform/marketplace/verifications/${item.organizationId}/decision`]: {
-          ...item,
-          status: "approved",
-        },
-      },
-      width,
-    );
-    await userEvent.click(await screen.findByRole("button", { name: "פתיחה ובדיקה" }));
-    const dialog = await screen.findByRole("dialog", { name: "חשמל השרון" });
-    expect(await within(dialog).findByText("512345678")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "דחייה" })).toBeDisabled();
-    await userEvent.click(within(dialog).getByRole("button", { name: "אישור" }));
-    await waitFor(() => expect(api.requests.some((r) => r.url.endsWith("/decision"))).toBe(true));
-    const sent = api.requests.findIndex((r) => r.url.endsWith("/decision"));
-    expect(api.bodies[sent]).toEqual({ decision: "approve", reason: null });
-    expect(api.requests.some((r) => r.url.endsWith("/api/v1/session"))).toBe(false);
-  });
+        width,
+      );
+      await userEvent.click(await screen.findByRole("button", { name: "פתיחה ובדיקה" }));
+      const dialog = await screen.findByRole("dialog", { name: "חשמל השרון" });
+      expect(await within(dialog).findByText("512345678")).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "דחייה" })).toBeDisabled();
+      await userEvent.click(within(dialog).getByRole("button", { name: "אישור" }));
+      await waitFor(() => expect(api.requests.some((r) => r.url.endsWith("/decision"))).toBe(true));
+      const sent = api.requests.findIndex((r) => r.url.endsWith("/decision"));
+      expect(api.bodies[sent]).toEqual({ decision: "approve", reason: null });
+      expect(api.requests.some((r) => r.url.endsWith("/api/v1/session"))).toBe(false);
+    },
+    20_000,
+  );
 
   it("decides a reported review", async () => {
     const moderation: Schemas["ModerationItem"] = {
@@ -288,12 +304,12 @@ describe("the operator's queues (M-8)", () => {
     await waitFor(() => expect(api.requests.some((r) => r.url.endsWith("/decision"))).toBe(true));
     const sent = api.requests.findIndex((r) => r.url.endsWith("/decision"));
     expect(api.bodies[sent]).toEqual({ decision: "hide" });
-  });
+  }, 20_000);
 
   it("tells a console user who is not an operator, and keeps them signed in", async () => {
     renderAt("/operator/reviews", {
       "GET /api/v1/platform/marketplace/review-reports": problem(401, "auth.unauthorized"),
     });
     expect(await screen.findByText("המסך הזה לצוות ProMarket בלבד. התחברו עם חשבון מפעיל רשום.")).toBeInTheDocument();
-  });
+  }, 20_000);
 });

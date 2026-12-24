@@ -17,7 +17,7 @@ for (const width of [360, 1280]) {
     });
     await page.route("**/api/v1/join/preview", (route) =>
       route.fulfill({
-        json: { organization: { id: "0199e5a1-0000-7000-8000-00000000e2e0", displayName: "סטודיו לדוגמה" } },
+        json: { organization: { id: "0199e5a1-0000-7000-8000-00000000e2e0", displayName: "עסק לדוגמה" } },
       }),
     );
     let joined = false;
@@ -27,14 +27,14 @@ for (const width of [360, 1280]) {
     });
 
     await page.goto(`/join#${code}`);
-    await expect(page.getByRole("heading", { name: "הצטרפות לסטודיו לדוגמה" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "הצטרפות לעסק לדוגמה" })).toBeVisible();
     const name = page.getByRole("textbox", { name: /איך קוראים לך/ });
     await expect(name).toBeVisible();
     await expectNoSeriousA11yViolations(page, testInfo, `join page, ${width} px`);
     await page.screenshot({ path: testInfo.outputPath(`join-${width}.png`) });
 
     await page.getByRole("button", { name: "הצטרפות" }).click();
-    await expect(name).toHaveAccessibleDescription("כתבו את השם שלכם, כך הסטודיו יידע מי הצטרף.");
+    await expect(name).toHaveAccessibleDescription("כתבו את השם שלכם, כך העסק יידע מי הצטרף.");
     await page.screenshot({ path: testInfo.outputPath(`join-empty-${width}.png`) });
     expect(joined).toBe(false);
   });

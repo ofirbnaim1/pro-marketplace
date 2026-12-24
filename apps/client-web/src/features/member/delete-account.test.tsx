@@ -16,7 +16,7 @@ function renderProfile(deleteMe: unknown = () => new Response(null, { status: 20
   const auth = signedInAuth({ redirect });
   const studio = createStudio();
   const api = apiStub({ ...studio.routes, "DELETE /api/v1/me": deleteMe });
-  const router = createMemoryRouter(routes, { initialEntries: ["/profile"] });
+  const router = createMemoryRouter(routes, { initialEntries: ["/me"] });
   render(
     <div dir="rtl">
       <App router={router} auth={auth} apiUrl="https://api.test" fetch={api.fetch} now={testNow} />
@@ -42,9 +42,7 @@ describe("deleting my account (A-1, A-2)", () => {
     expect(dialog).toHaveTextContent("ההתחברות שלך: לא תוכלו להיכנס עם החשבון הזה.");
     expect(dialog).toHaveTextContent("ההתראות בטלפון: המכשירים שלך לא יקבלו עוד התראות.");
     // A-2 as A1 built it (docs/32 section 9): the inbox and the preferences stay with the studio's record.
-    expect(dialog).toHaveTextContent(
-      "הרשומה שלך בסטודיו: השם, השיעורים, הנוכחות, הכרטיסיות והמנויים, וגם ההודעות שהסטודיו שלח.",
-    );
+    expect(dialog).toHaveTextContent("הרשומה שלך בעסק: השם, הפניות וההודעות שהעסק שלח.");
     expect(dialog).not.toHaveTextContent("העדפות ההתראות");
     expect(dialog).toHaveTextContent("כדי לאשר, כתבו noga@example.com");
   });
@@ -88,7 +86,7 @@ describe("deleting my account (A-1, A-2)", () => {
     await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת המייל של החשבון/ }), "noga@example.com");
     await userEvent.click(within(dialog).getByRole("button", { name: "מחיקת החשבון" }));
     const banner = await within(dialog).findByText(/אין בעלים נוסף מלבדך/);
-    expect(banner).toHaveTextContent("לסטודיו סטודיו נשימה אין בעלים נוסף מלבדך.");
+    expect(banner).toHaveTextContent("לעסק נשימה מיזוג אוויר אין בעלים נוסף מלבדך.");
     expect(banner).toHaveTextContent('בחרו "העברת הבעלות"');
     expect(redirect).not.toHaveBeenCalled();
   });

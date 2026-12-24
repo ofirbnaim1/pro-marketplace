@@ -13,7 +13,7 @@ function renderProfile(routesForApi: Record<string, unknown> = {}) {
   const api = apiStub({ ...signedInRoutes, ...routesForApi });
   render(
     <App
-      router={createMemoryRouter(routes, { initialEntries: ["/profile"] })}
+      router={createMemoryRouter(routes, { initialEntries: ["/me"] })}
       auth={signedInAuth()}
       apiUrl="https://api.test"
       fetch={api.fetch}
@@ -40,7 +40,7 @@ describe("notification consent", () => {
     expect(await screen.findByRole("switch", { name: "התראות בדחיפה" })).toBeChecked();
     expect(screen.getByRole("switch", { name: "תזכורות במייל" })).toBeChecked();
     expect(screen.getByRole("switch", { name: "עדכונים ומבצעים במייל" })).not.toBeChecked();
-    expect(screen.getByText("ההגדרות נשמרות בסטודיו נשימה.")).toBeInTheDocument();
+    expect(screen.getByText("ההגדרות נשמרות בנשימה מיזוג אוויר.")).toBeInTheDocument();
   });
 
   it("records a withdrawal as a new choice with the text version", async () => {
@@ -73,7 +73,7 @@ describe("notification consent", () => {
 
   it("has nothing to choose before the member joins a studio", async () => {
     renderProfile({ "POST /api/v1/session": { ...sampleMe, memberships: [] } });
-    expect(await screen.findByText("ההגדרות יופיעו אחרי ההצטרפות לסטודיו.")).toBeInTheDocument();
+    expect(await screen.findByText("ההגדרות יופיעו אחרי ההצטרפות לעסק.")).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "התראות בדחיפה" })).not.toBeInTheDocument();
   });
 });
@@ -87,7 +87,7 @@ describe("my details in the studio", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "הפרטים שלי" }));
     const dialog = screen.getByRole("dialog", { name: "הפרטים שלי" });
-    expect(dialog).toHaveTextContent("מה שסטודיו נשימה רואה עליך");
+    expect(dialog).toHaveTextContent("מה שנשימה מיזוג אוויר רואה עליך");
     await userEvent.clear(within(dialog).getByRole("textbox", { name: "שם משפחה" }));
     await userEvent.type(within(dialog).getByRole("textbox", { name: "תאריך לידה" }), "02.04.1990");
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));

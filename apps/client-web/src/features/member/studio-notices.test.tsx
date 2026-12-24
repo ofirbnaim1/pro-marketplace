@@ -42,7 +42,7 @@ describe("studio states", () => {
   });
 
   it("tells an owner or admin without MFA where to turn it on", async () => {
-    renderAt("/profile", { [profilePath]: problem(403, "auth.mfa_required") });
+    renderAt("/me", { [profilePath]: problem(403, "auth.mfa_required") });
     // The frame says it once under the heading (the consent section shows its own error too).
     await waitFor(
       () => {

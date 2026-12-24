@@ -3,7 +3,7 @@ import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { RequireAuth } from "../auth/RequireAuth";
 import { ConsoleLayout } from "../features/console/ConsoleLayout";
-import { HomeRedirect } from "../features/studios/HomeRedirect";
+import { HomeRedirect } from "../features/businesses/HomeRedirect";
 import { lazyScreen } from "./lazyScreen";
 import { NotFoundPage } from "./NotFoundPage";
 
@@ -37,7 +37,7 @@ export const routes: RouteObject[] = [
           { path: "/", element: <HomeRedirect /> },
           {
             path: "/select-organization",
-            ...lazyScreen(() => import("../features/studios/SelectStudioPage"), "SelectStudioPage"),
+            ...lazyScreen(() => import("../features/businesses/SelectBusinessPage"), "SelectBusinessPage"),
           },
           // The account, not a studio: two-step sign-in setup (docs/27 section 3.6).
           {

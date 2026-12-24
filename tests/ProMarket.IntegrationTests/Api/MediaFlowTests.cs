@@ -79,10 +79,9 @@ public sealed class MediaFlowTests(PostgresFixture postgres) : IClassFixture<Pos
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         store.Keys.Should().NotContain(MediaKeys.Incoming(studioId, bogus));
 
-        // 3. Dana, on the staff, sets her own photo; a member can't.
-        (await UploadAsync(client, studioPath, "dana", "instructor_photo", dana, Png(600, 800))).GetProperty("purpose").GetString().Should().Be("instructor_photo");
-        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("noga"), new { purpose = "instructor_photo", ownerId = dana, contentType = "image/png", bytes = 100 }))
-            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        // 3. The class cover and the instructor photo went with the scheduling module (docs/57 SR-6).
+        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("dana"), new { purpose = "instructor_photo", ownerId = dana, contentType = "image/png", bytes = 100 }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         // 4. Noga sets her avatar and sees it on her profile.
         var nogaId = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/profile", Customer("noga"))).GetProperty("id").GetGuid();

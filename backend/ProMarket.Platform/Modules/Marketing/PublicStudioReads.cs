@@ -4,7 +4,10 @@ using ProMarket.Platform.Modules.Organizations.Application;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-/// <summary>A public studio's page (docs/37 section 4.2): its face, the intro offer and whether anyone may join.</summary>
+/// <summary>
+/// A public studio's page (docs/37 section 4.2): its face and whether anyone may join. The intro offer was a pass product
+/// and went with the scheduling module (docs/57 SR-6): its fields are always empty until the contract drops them.
+/// </summary>
 public sealed record PublicStudioView(
     PublicStudio Studio,
     Guid? CoverMediaId,
@@ -43,11 +46,9 @@ public sealed class PublicStudioReads(IDataSourceProvider dataSources) : IPublic
         await using var unitOfWork = await BeginAsync(studio, cancellationToken);
         await using var read = unitOfWork.Command(
             """
-            SELECT pp.enabled, pp.open_join, o.cover_media_id, o.time_zone, pr.name, pr.price_agorot, pr.id IS NOT NULL
+            SELECT pp.enabled, pp.open_join, o.cover_media_id, o.time_zone
             FROM organizations.organizations o
             LEFT JOIN organizations.public_pages pp ON pp.organization_id = o.id
-            LEFT JOIN scheduling.pass_products pr
-                   ON pr.organization_id = o.id AND pr.id = pp.intro_product_id AND pr.status = 'active'
             WHERE o.id = $1
             """,
             studio.Id);
@@ -58,9 +59,7 @@ public sealed class PublicStudioReads(IDataSourceProvider dataSources) : IPublic
         }
 
         Guid? cover = reader.IsDBNull(2) ? null : reader.GetGuid(2);
-        string? introName = reader.IsDBNull(4) ? null : reader.GetString(4);
-        int? introPrice = reader.IsDBNull(5) ? null : reader.GetInt32(5);
-        return new PublicStudioView(studio, cover, reader.GetString(3), introName, introPrice, reader.GetBoolean(6), reader.GetBoolean(1));
+        return new PublicStudioView(studio, cover, reader.GetString(3), null, null, false, reader.GetBoolean(1));
     }
 
     public async Task<string?> GetInstagramHandleAsync(PublicStudio studio, CancellationToken cancellationToken)
@@ -90,23 +89,18 @@ public sealed class PublicStudioReads(IDataSourceProvider dataSources) : IPublic
         // The inviter's first name only: the first word of the name the studio holds for her, never a surname, and only
         // on a member's own link while "להציג את השם שלי" is on (SL-8). A name the studio made from her email (she never
         // typed one) is the start of her address, not a name, so it is never shown (#445, [O]'s O1 request).
-        // The reward (R-1) only on a member's referral link, the referrer still an active member, and an active product
-        // the studio picked. Its name only.
+        // The bring-a-friend reward (R-1) was a pass product and went with the scheduling module (docs/57 SR-6).
         await using var read = unitOfWork.Command(
             """
-            SELECT l.target_kind, l.target_id,
+            SELECT l.target_kind,
                    CASE WHEN l.channel IN ('member_card', 'referral') AND l.show_name
                          AND NOT EXISTS (
                              SELECT 1 FROM people.contact_points c
                              WHERE c.organization_id = p.organization_id AND c.person_id = p.id AND c.type = 'email'
                                AND lower(split_part(c.value, '@', 1)) = lower(btrim(p.display_name)))
-                        THEN nullif(split_part(btrim(p.display_name), ' ', 1), '') END,
-                   CASE WHEN l.channel = 'referral' AND m.id IS NOT NULL THEN pr.name END
+                        THEN nullif(split_part(btrim(p.display_name), ' ', 1), '') END
             FROM marketing.links l
             LEFT JOIN people.people p ON p.organization_id = l.organization_id AND p.membership_id = l.created_by AND p.status = 'active'
-            LEFT JOIN organizations.memberships m ON m.organization_id = l.organization_id AND m.id = l.created_by AND m.status = 'active'
-            LEFT JOIN organizations.public_pages pp ON pp.organization_id = l.organization_id
-            LEFT JOIN scheduling.pass_products pr ON pr.organization_id = pp.organization_id AND pr.id = pp.referral_reward_product_id AND pr.status = 'active'
             WHERE l.organization_id = $1 AND l.code = $2
             """,
             studio.Id, code);
@@ -116,10 +110,8 @@ public sealed class PublicStudioReads(IDataSourceProvider dataSources) : IPublic
             throw notFound;
         }
 
-        Guid? target = reader.IsDBNull(1) ? null : reader.GetGuid(1);
-        string? inviter = reader.IsDBNull(2) ? null : reader.GetString(2);
-        string? reward = reader.IsDBNull(3) ? null : reader.GetString(3);
-        return new PublicLinkView(reader.GetString(0), target, inviter, reward);
+        string? inviter = reader.IsDBNull(1) ? null : reader.GetString(1);
+        return new PublicLinkView(reader.GetString(0), null, inviter);
     }
 
     private static async Task<(bool Enabled, string TimeZone)> PageAsync(UnitOfWork unitOfWork, PublicStudio studio, CancellationToken cancellationToken)

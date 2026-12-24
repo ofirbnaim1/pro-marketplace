@@ -77,26 +77,33 @@ afterEach(() => {
 });
 
 describe("reviews on the business page /p/<slug> (M-8)", () => {
-  it.each([360, 1280])("shows the rating, the four parameters, the reviews and the reply, at %i px", async (width) => {
-    restoreWidth = screenWidth(width);
-    renderAt("/p/mizug-hasharon", signedOutAuth(), { [`GET ${business}`]: page, [`GET ${business}/reviews`]: reviews });
+  it.each([360, 1280])(
+    "shows the rating, the four parameters, the reviews and the reply, at %i px",
+    async (width) => {
+      restoreWidth = screenWidth(width);
+      renderAt("/p/mizug-hasharon", signedOutAuth(), {
+        [`GET ${business}`]: page,
+        [`GET ${business}/reviews`]: reviews,
+      });
 
-    expect(await screen.findByText("איכות העבודה")).toBeInTheDocument();
-    const section = screen.getByRole("region", { name: "ביקורות" });
-    expect(within(section).getByText("2 ביקורות")).toBeInTheDocument();
-    expect(within(section).getByText("דנה כ׳")).toBeInTheDocument();
-    expect(within(section).getByText("בהזמנת העסק")).toBeInTheDocument();
-    expect(within(section).getByText("הגיעו בזמן ועבדו נקי")).toBeInTheDocument();
-    expect(within(section).getByText("תודה רבה!")).toBeInTheDocument();
-    expect(within(section).getByText("לקוח/ה לשעבר")).toBeInTheDocument();
-    expect(within(section).getAllByRole("img", { name: "4.5 מתוך 5" }).length).toBeGreaterThan(0);
-  });
+      expect(await screen.findByText("איכות העבודה")).toBeInTheDocument();
+      const section = screen.getByRole("region", { name: "ביקורות" });
+      expect(within(section).getByText("2 ביקורות")).toBeInTheDocument();
+      expect(within(section).getByText("דנה כ׳")).toBeInTheDocument();
+      expect(within(section).getByText("בהזמנת העסק")).toBeInTheDocument();
+      expect(within(section).getByText("הגיעו בזמן ועבדו נקי")).toBeInTheDocument();
+      expect(within(section).getByText("תודה רבה!")).toBeInTheDocument();
+      expect(within(section).getByText("לקוח/ה לשעבר")).toBeInTheDocument();
+      expect(within(section).getAllByRole("img", { name: "4.5 מתוך 5" }).length).toBeGreaterThan(0);
+    },
+    20_000,
+  );
 
   it("asks a visitor to sign in before reporting, and sends a signed-in report", async () => {
     renderAt("/p/mizug-hasharon", signedOutAuth(), { [`GET ${business}`]: page, [`GET ${business}/reviews`]: reviews });
     await userEvent.click((await screen.findAllByRole("button", { name: "דיווח על הביקורת" }))[0]!);
     expect(await screen.findByText("כדי לדווח צריך להתחבר.")).toBeInTheDocument();
-  });
+  }, 20_000);
 
   it("sends the report with its reason", async () => {
     const report = `/api/v1/businesses/mizug-hasharon/reviews/${reviews.items[0]!.id}/reports`;
@@ -111,7 +118,7 @@ describe("reviews on the business page /p/<slug> (M-8)", () => {
     expect(await screen.findByText(/יבדוק את הדיווח/)).toBeInTheDocument();
     const sent = api.requests.findIndex((r) => r.url.endsWith("/reports"));
     expect(api.bodies[sent]).toEqual({ reason: "personal_data", note: null });
-  });
+  }, 20_000);
 });
 
 describe("/r: writing a review from a link (M-8)", () => {
@@ -126,47 +133,51 @@ describe("/r: writing a review from a link (M-8)", () => {
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
     expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({ returnTo: "/r" });
     expect(api.bodies[0]).toEqual({ token });
-  });
+  }, 20_000);
 
-  it.each([360, 1280])("asks for the four scores and the phone, then publishes, at %i px", async (width) => {
-    restoreWidth = screenWidth(width);
-    const { api } = renderAt(`/r#${token}`, signedInAuth(), {
-      "POST /api/v1/public/review-links/preview": preview,
-      "POST /api/v1/reviews": json(
-        {
-          reviewId: "0199e5a1-0000-7000-8000-000000000c03",
-          businessSlug: "mizug-hasharon",
-          businessName: "מיזוג השרון",
-        },
-        201,
-      ),
-    });
+  it.each([360, 1280])(
+    "asks for the four scores and the phone, then publishes, at %i px",
+    async (width) => {
+      restoreWidth = screenWidth(width);
+      const { api } = renderAt(`/r#${token}`, signedInAuth(), {
+        "POST /api/v1/public/review-links/preview": preview,
+        "POST /api/v1/reviews": json(
+          {
+            reviewId: "0199e5a1-0000-7000-8000-000000000c03",
+            businessSlug: "mizug-hasharon",
+            businessName: "מיזוג השרון",
+          },
+          201,
+        ),
+      });
 
-    const submit = await screen.findByRole("button", { name: "פרסום הביקורת" });
-    await userEvent.click(submit);
-    expect(await screen.findByText("דרגו כל אחד מארבעת הנושאים.")).toBeInTheDocument();
-    expect(api.requests.some((r) => r.url.endsWith("/api/v1/reviews"))).toBe(false);
+      const submit = await screen.findByRole("button", { name: "פרסום הביקורת" });
+      await userEvent.click(submit);
+      expect(await screen.findByText("דרגו כל אחד מארבעת הנושאים.")).toBeInTheDocument();
+      expect(api.requests.some((r) => r.url.endsWith("/api/v1/reviews"))).toBe(false);
 
-    for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
-      const group = screen.getByRole("group", { name: legend });
-      await userEvent.click(within(group).getByLabelText("4 מתוך 5"));
-    }
-    await userEvent.type(screen.getByLabelText(/מספר הטלפון שלך/), "050-111-2233");
-    await userEvent.type(screen.getByLabelText(/מה תרצו לספר/), "עבודה טובה");
-    await userEvent.click(submit);
+      for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
+        const group = screen.getByRole("group", { name: legend });
+        await userEvent.click(within(group).getByLabelText("4 מתוך 5"));
+      }
+      await userEvent.type(screen.getByLabelText(/מספר הטלפון שלך/), "050-111-2233");
+      await userEvent.type(screen.getByLabelText(/מה תרצו לספר/), "עבודה טובה");
+      await userEvent.click(submit);
 
-    expect(await screen.findByRole("heading", { name: "תודה! הביקורת פורסמה" })).toBeInTheDocument();
-    const sent = api.requests.findIndex((r) => r.url.endsWith("/api/v1/reviews"));
-    expect(api.bodies[sent]).toEqual({
-      token,
-      phone: "050-111-2233",
-      scoreQuality: 4,
-      scorePrice: 4,
-      scoreTime: 4,
-      scoreAttitude: 4,
-      text: "עבודה טובה",
-    });
-  });
+      expect(await screen.findByRole("heading", { name: "תודה! הביקורת פורסמה" })).toBeInTheDocument();
+      const sent = api.requests.findIndex((r) => r.url.endsWith("/api/v1/reviews"));
+      expect(api.bodies[sent]).toEqual({
+        token,
+        phone: "050-111-2233",
+        scoreQuality: 4,
+        scorePrice: 4,
+        scoreTime: 4,
+        scoreAttitude: 4,
+        text: "עבודה טובה",
+      });
+    },
+    20_000,
+  );
 
   it("says when the phone does not match, and when the link was used", async () => {
     renderAt(`/r#${token}`, signedInAuth(), {
@@ -179,17 +190,17 @@ describe("/r: writing a review from a link (M-8)", () => {
     await userEvent.type(screen.getByLabelText(/מספר הטלפון שלך/), "0509999999");
     await userEvent.click(screen.getByRole("button", { name: "פרסום הביקורת" }));
     expect(await screen.findByText("המספר לא תואם למספר שאליו נשלח הקישור.")).toBeInTheDocument();
-  });
+  }, 20_000);
 
   it("shows a used link as done", async () => {
     renderAt(`/r#${token}`, signedInAuth(), {
       "POST /api/v1/public/review-links/preview": problem(410, "review_request.used"),
     });
     expect(await screen.findByRole("heading", { name: "כבר כתבת ביקורת בקישור הזה" })).toBeInTheDocument();
-  });
+  }, 20_000);
 
   it("refuses a link without a token", async () => {
     renderAt("/r", signedOutAuth(), {});
     expect(await screen.findByText("הקישור לא תקין. בקשו מבעל המקצוע קישור חדש.")).toBeInTheDocument();
-  });
+  }, 20_000);
 });

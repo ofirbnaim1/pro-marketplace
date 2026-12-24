@@ -26,6 +26,14 @@ public sealed class PostgresFixture : IAsyncLifetime
     public int Port => container?.GetMappedPublicPort(PostgreSqlBuilder.PostgreSqlPort)
         ?? new NpgsqlConnectionStringBuilder(ExternalConnectionString).Port;
 
+    /// <summary>
+    /// A password for a runtime role. The roles are cluster-wide, so on a shared
+    /// external server every database must use the same password, or one test
+    /// class would lock out another's open connections.
+    /// </summary>
+    public static string RolePassword() =>
+        ExternalConnectionString is null ? Guid.NewGuid().ToString("N") : "0123456789abcdef0123456789abcdef";
+
     private string ServerConnectionString => container?.GetConnectionString() ?? ExternalConnectionString!;
 
     /// <summary>The container's superuser, which plays the master (bootstrap) user.</summary>

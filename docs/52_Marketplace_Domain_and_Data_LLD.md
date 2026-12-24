@@ -27,9 +27,10 @@ client in `packages/api-client` is refreshed in the same PR (CI checks it).
 
 ## 3. Database (schema `marketplace`)
 
-Built in migration `0045_marketplace.sql` (task M-1). The tenant column is `organization_id`, as in every inherited
-table, so `platform_admin.delete_organization` (migration 0023) removes a business's rows with its organization.
-Tenant tables have row-level security for the app role in the pattern of `0025_tags_and_notes.sql` (the current
+Built in migration `0045_marketplace.sql` (task M-1), now part of the baseline `0001_baseline.sql` (docs/57 SR-6). The
+tenant column is `organization_id`, as in every inherited table, so `platform_admin.delete_organization` removes a
+business's rows with its organization. Tenant tables have row-level security for the app role in the pattern of the
+people tags and notes tables (the current
 organization only, for read and write) and a `USING (true)` policy with SELECT only for the platform role. Reference
 tables (trades, cities) are global: no `organization_id`, no row-level security, SELECT for both runtime roles, and
 written only by migrations. There is no separate public database role: anonymous public reads run as the platform role
@@ -96,12 +97,18 @@ In the table, `/business/...` is short for `/api/v1/organizations/{organizationI
 | `GET /api/v1/public/trades`, `/public/cities` | anyone | Reference data, cached 1 h (M-1) |
 | `GET /api/v1/public/directory?trade=&city=&cursor=` | anyone | docs/54 |
 | `GET /api/v1/public/businesses/{slug}` | anyone | Business page, public fields only, cached 5 min (M-2) |
-| `GET /api/v1/public/businesses/{slug}/reviews?cursor=` | anyone | docs/55 |
+| `GET /api/v1/public/businesses/{slug}/reviews?before=` | anyone | Rating and published reviews (M-8) |
+| `POST /api/v1/public/review-links/preview` | anyone | The business a review link is for (M-8) |
+| `POST /api/v1/reviews` | customer | Write a review from a link (M-8) |
+| `POST /api/v1/businesses/{slug}/reviews/{id}/reports` | customer | Report a review (M-8) |
+| `GET /business/reviews`, `POST /business/reviews/{id}/reply`, `/reports` | owner | Reviews, one reply, report (M-8) |
+| `GET/POST /business/review-requests` | owner | Review links for past customers (M-8) |
 | `GET/PUT /business/page` | owner | Edit the page (M-1) |
 | `PUT /business/trades`, `/business/cities` | owner | Trades and service areas (M-1) |
-| `POST /business/verification` | owner | Submit numbers |
+| `GET/POST /business/verification` | owner | Verification state; submit numbers (M-8) |
 | `GET /business/insights?month=` | owner | Monthly report |
-| `GET/POST /operator/verifications` | operator | Approval queue |
+| `GET /operator/marketplace/verifications`, `GET .../{organizationId}`, `POST .../{organizationId}/decision` | operator | Approval queue (M-8) |
+| `GET /operator/marketplace/review-reports`, `POST /operator/marketplace/reviews/{id}/decision` | operator | Moderation queue (M-8) |
 
 The public business page (M-2) serves a published page only: rule R-1's stored `listed`, checked again at read time
 (organization active, business `approved`, subscription `trialing`, `active`, `past_due` or `grace`). An unknown slug

@@ -25,8 +25,8 @@ export function DeleteAccountCard() {
     <Card as="section" aria-labelledby="delete-account" className="tp-stack">
       <h2 id="delete-account">מחיקת החשבון</h2>
       <p className="tp-muted">
-        ההתחברות שלך והגישה לכל הסטודיואים נמחקות. הרשומה שלך בכל סטודיו נשארת אצלו. בעלים יחידים של סטודיו מעבירים קודם
-        את הבעלות.
+        ההתחברות שלך והגישה לכל העסקים נמחקות. הרשומה שלך בכל עסק נשארת אצלו. בעלים יחידים של עסק מעבירים קודם את
+        הבעלות.
       </p>
       <div>
         <Button variant="danger" onClick={() => setOpen(true)}>
@@ -82,11 +82,11 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
     >
       <form id="delete-account-form" className="tp-stack" onSubmit={submit} noValidate>
         <p>
-          <strong>נמחקים:</strong> ההתחברות, הגישה לכל הסטודיואים וההתראות בטלפון.
+          <strong>נמחקים:</strong> ההתחברות, הגישה לכל העסקים וההתראות בטלפון.
         </p>
         <p>
-          <strong>נשארים בסטודיו:</strong> הרשומה שלך, השיעורים, הנוכחות, הכרטיסיות, המנויים וההודעות שהסטודיו שלח. אלה
-          הרשומות של הסטודיו. אפשר לבקש ממנו למחוק אותן.
+          <strong>נשארים בעסק:</strong> הרשומה שלך, הפניות וההודעות שהעסק שלח. אלה הרשומות של העסק. אפשר לבקש ממנו למחוק
+          אותן.
         </p>
         <Field
           label="כתובת המייל של החשבון"
@@ -109,8 +109,8 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         {owned.length > 0 ? (
           <Banner tone="warning" icon="info">
             <span>
-              אין בעלים נוסף מלבדך ב{owned.length === 1 ? "סטודיו הזה" : "סטודיואים האלה"}. לפני המחיקה העבירו את הבעלות
-              לאדם אחר, בתפריט שלו בעמוד חברי הסטודיו:
+              אין בעלים נוסף מלבדך ב{owned.length === 1 ? "עסק הזה" : "עסקים האלה"}. לפני המחיקה העבירו את הבעלות לאדם
+              אחר, בתפריט שלו בעמוד חברי העסק:
             </span>
             <ul>
               {owned.map((organization) => (

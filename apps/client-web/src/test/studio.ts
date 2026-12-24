@@ -24,7 +24,7 @@ export function createStudio(options: StudioOptions = {}) {
     [`GET ${base}`]: {
       id: organizationId,
       slug: "neshima",
-      displayName: "סטודיו נשימה",
+      displayName: "נשימה מיזוג אוויר",
       status: "active",
       countryCode: "IL",
       defaultLocale: "he-IL",

@@ -93,7 +93,7 @@ export function PersonTagsSection({ person, writable }: { person: PersonDetail; 
         ) : (
           tags.data && (
             <p className="tp-caption tp-muted">
-              {tags.data.length === 0 ? "בסטודיו עוד אין תגיות." : "כל התגיות של הסטודיו כבר כאן."}{" "}
+              {tags.data.length === 0 ? "בעסק עוד אין תגיות." : "כל התגיות של העסק כבר כאן."}{" "}
               {studio.can("people.tags.manage") && <Link to={`/o/${studio.slug}/settings#tags`}>לניהול התגיות</Link>}
             </p>
           )

@@ -29,7 +29,7 @@ async function offerInstall(page: Page) {
 }
 
 const apps = [
-  { app: "client-web", url: () => `${clientUrl}/profile`, row: "התקנת האפליקציה" },
+  { app: "client-web", url: () => `${clientUrl}/me`, row: "התקנת האפליקציה" },
   { app: "admin-web", url: () => `${adminUrl}/o/${studioSlug}/settings`, row: "התקנת האפליקציה" },
 ] as const;
 
@@ -100,7 +100,7 @@ for (const screen of screens) {
     });
     try {
       const page = await context.newPage();
-      await page.goto(`${clientUrl}/profile`);
+      await page.goto(`${clientUrl}/me`);
       await settle(page);
       await offerInstall(page);
       await expect(page.getByRole("button", { name: /התקנת האפליקציה/ })).toHaveCount(0);

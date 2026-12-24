@@ -23,7 +23,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 ## In progress
 
 - M-1 (PR #7, merged 2026-12-24): migration `0045_marketplace.sql` (trades, cities, businesses keyed by `organization_id` with RLS; launch trades and Sharon cities seeded), public trades/cities routes and the owner's business page, trades and cities routes; public page by slug is M-2.
+- M-8 (2026-12-24, branch `feat/m-8-reviews`): migration `0108_reviews.sql` (review requests with a business-keyed phone HMAC, reviews with four scores and one reply, reports, `marketplace.business_ratings` view, encrypted verification numbers on businesses); public reviews and rating, `/r#<token>` review links, customer write/report, owner reviews/reply/report/requests/verification, operator verification and moderation queues under `/api/v1/platform/marketplace/*`; client-web `/p/<slug>` reviews section and `/r`, console `reviews` and `verification`, `/operator/*` in admin-web. Open: the inquiry source waits for M-5 (`IReviewService.IssueForInquiryAsync`), phone match is typed until M-6, automatic WhatsApp sending waits for M-7, operator sign-in in admin-web needs the operator pool (E-1), verification key SSM parameter and IAM in the CDK stack (E-1).
 - M-2 (2026-12-24): `GET /api/v1/public/businesses/{slug}` (anonymous, platform role; published = stored R-1 `listed` rechecked at read time: organization active, approved, live subscription; unknown and unpublished are the same 404 `business.not_found`) and the client-web page `/p/<slug>` in `src/features/business`; console editing of the page, the SEO worker (M-4) and contact (`/p/<slug>/contact`) are still open.
+
+- C-4 (2026-12-24, branch `feat/c-4-hebrew-copy-routes` on `integration/local-stack`, not merged: CI is down): Hebrew copy of both apps says עסק/לקוחות/בעלי מקצוע instead of studio words, the organization switcher is "החלפת עסק", the customer account moved to `/me` and `/me/notifications` (`/profile` paths redirect), the console's FAQ is ProMarket's (`apps/admin-web/src/features/help/faq.md`), and the studio reminder switches and audit labels are gone from the UI; notification template kinds and variables (class, pass) stay until SR-7 removes them from the API, and `/s/<slug>` stays until the public API drops `studios`.
 
 ## Next
 
@@ -40,6 +43,12 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - SR-5 (2026-12-24): tests of the removed code are gone (unit Scheduling, health, pass import, report; integration
   flows and scheduling service tests; e2e sync2/3/5/6/8/9, pilot-p3, pilot-n24, pass import, health preview). Flows
   that still need class, pass or booking rows write them in SQL (`tests/ProMarket.IntegrationTests/Api/StudioRows.cs`).
+- SR-6 (2026-12-24): one migration, `0001_baseline.sql`, replaces Tempo's 0001 to 0045 (platform schemas + M-1
+  marketplace; no scheduling, buddies, check-in, health, session messages, referral rewards, staff profiles, studio
+  permissions). Code no longer reads removed tables (class/pass reminders gone; inbox, link targets, public page product
+  fields, source report bookings and media class/instructor pictures read as empty). Never edit the baseline; new
+  migrations are numbered 0101 and up. Left for SR-7: the contract still carries those empty fields, the notification
+  catalog still has booking/reminder kinds, and studio_settings/reminder_switches still hold reminder settings.
 - SR-2 (2026-12-24): the console's studio screens (timetable, classes, rooms, passes, publishing, reports, health
   declaration, booking policy) are gone from `apps/admin-web`; `/o/:slug/today` is a Hebrew placeholder dashboard.
 
