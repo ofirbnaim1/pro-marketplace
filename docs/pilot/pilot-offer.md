@@ -1,5 +1,10 @@
 # הצעת הפיילוט
 
+> **Inherited from Tempo, not for use.** This pilot kit was written for Tempo's studio pilot (studio owners,
+> classes, passes, trainees) and copied into ProMarket on 2026-12-24. It does not describe ProMarket and must not be
+> sent to professionals or customers. ProMarket's launch plan is in [docs/58](../58_Roadmap_and_Build_Plan.md); its
+> legal drafts are in [docs/legal](../legal/README.md).
+
 > **הערה פנימית:** זו הצעת ברירת המחדל, עד שכריס משנה אותה. המחיר אחרי הפיילוט נקבע על ידו, ועד אז נשאר
 > מקום ריק. התנאים המשפטיים (הסכם הפיילוט, מדיניות הפרטיות ותנאי השימוש) נכתבים בתיקייה `docs/legal`
 > כטיוטה לבדיקת עורך דין, ומה שכתוב שם גובר על הדף הזה.

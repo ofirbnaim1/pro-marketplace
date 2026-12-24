@@ -1,5 +1,11 @@
 # ProMarket Repository and Solution Structure
 
+> **Inherited from Tempo.** Written for Tempo, a studio-management product, and copied into ProMarket on
+> 2026-12-24. The platform-core technical content still applies. Studio features and examples (classes, passes,
+> members of a studio) and decisions credited to Tempo's team (for example Kris) do not: the studio vertical is being
+> removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
+> [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
+
 > **Status:** Accepted implementation baseline  
 > **Audience:** Developers, architects, QA, DevOps, Codex, Claude and other AI coding agents  
 > **Scope:** Phase 1 — Repository structure, solution boundaries and development working agreement  

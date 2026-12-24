@@ -1,8 +1,14 @@
 # Branded Sign-In LLD (our own sign-in screen over Cognito)
 
+> **Inherited from Tempo.** Written for Tempo, a studio-management product, and copied into ProMarket on
+> 2026-12-24. The platform-core technical content still applies. Studio features and examples (classes, passes,
+> members of a studio) and decisions credited to Tempo's team (for example Kris) do not: the studio vertical is being
+> removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
+> [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
+
 > **Status:** Approved in its decisions (board #380, L-1 to L-7, Kris 2026-10-19: W-10 changed, design B chosen).
 > This document is the build plan for K4 (Cognito) and O3 (the screens).
-> **Audience:** Kris, Ofir, the agents.
+> **Audience:** Engineering, AI coding agents (written for Tempo's team).
 > **Related:** docs/35 (white label, W-10), docs/09 (authentication), ADR-0028 (why our own screen), ADR-0024 (the
 > apps' sign-in through `authClient`), ADR-0027 (the apps on Cloudflare Pages), #124 (no password flow in the
 > browser, superseded for the member app by ADR-0028), #304 (the email domain), the mockup canvas
@@ -26,7 +32,7 @@ when the flag is off.
 | F-1 | Choice-based sign-in (`USER_AUTH`), passwordless codes and passkeys are **Essentials** features. Our customer pool `promarket-dev-users` is on **Essentials** (checked with `describe-user-pool` on 2026-10-19); new pools default to it. | No plan change. Essentials keeps its free monthly-active-user allowance; nothing new is billed at pilot size (ADR-0021). | [Feature plans](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-sign-in-feature-plans.html) |
 | F-2 | **Email one-time codes as a sign-in factor need the Essentials plan *and* the user pool's email set to Amazon SES** ("Requires Essentials feature plan or higher and Amazon SES email configuration"). Our pool sends with `COGNITO_DEFAULT`. | **L-5: `EMAIL_OTP` waits for the email domain (#304).** Tonight ships the password and the passkey. The code screens are built and tested against a mocked Cognito, so they are ready when SES is. | [Email settings](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-email.html), table "Message options", note 1 |
 | F-3 | "Users can either have MFA *or* sign in with passwordless factors." In an MFA-**optional** pool, a user who set up MFA can only use password flows in choice-based sign-in ("can set up WebAuthn but can't sign in with passkey"); a user without MFA can use passwordless factors. A passkey satisfies MFA only with `FactorConfiguration = MULTI_FACTOR_WITH_USER_VERIFICATION`; ours is `SINGLE_FACTOR`. | **L-6:** owners and staff with TOTP sign in with **password + TOTP** in our screen. Members without MFA may use a passkey. Passwordless never skips anyone's MFA, because Cognito itself refuses it. The screen does not offer the Face ID step to a user whose sign-in asked for TOTP. | [MFA, "Things to know"](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html#user-pool-settings-mfa-prerequisites) |
-| F-4 | Passkeys: the relying party ID defaults to the pool's domain, but "you can also configure your RP ID to be any domain name not in the public suffix list (PSL)". `WEB_AUTHN` must come with at least one other first factor. Up to 20 passkeys per user; registration needs a signed-in user (`StartWebAuthnRegistration` and `CompleteWebAuthnRegistration` with the access token). | `pages.dev` is on the PSL, but **`promarket-members.pages.dev` is not**, so it should be a valid RP ID, and a browser accepts an RP ID equal to the page's host. **K4 sets it and verifies with a real registration on dev**; if Cognito or Chrome refuses it, the passkey waits for the members app's own domain and this table says so. Changing the RP ID later means users register again, so the custom domain (W-8) will cost one re-registration. | [Authentication flows, passkeys](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-authentication-flow-methods.html#amazon-cognito-user-pools-authentication-flow-methods-passkey) |
+| F-4 | Passkeys: the relying party ID defaults to the pool's domain, but "you can also configure your RP ID to be any domain name not in the public suffix list (PSL)". `WEB_AUTHN` must come with at least one other first factor. Up to 20 passkeys per user; registration needs a signed-in user (`StartWebAuthnRegistration` and `CompleteWebAuthnRegistration` with the access token). | `pages.dev` is on the PSL, but **`<members-app>.pages.dev` is not**, so it should be a valid RP ID, and a browser accepts an RP ID equal to the page's host. **K4 sets it and verifies with a real registration on dev**; if Cognito or Chrome refuses it, the passkey waits for the members app's own domain and this table says so. Changing the RP ID later means users register again, so the custom domain (W-8) will cost one re-registration. | [Authentication flows, passkeys](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-authentication-flow-methods.html#amazon-cognito-user-pools-authentication-flow-methods-passkey) |
 | F-5 | Refresh tokens issued by API sign-in work at the OAuth token endpoint (`grant_type=refresh_token`) of a pool with a domain, as well as with `REFRESH_TOKEN_AUTH`. | The tokens from our screen go into today's `authClient` session unchanged; its refresh and revoke keep working. | [Refresh tokens](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html) |
 | F-6 | After `ConfirmSignUp`, its `Session` signs the user in with `USER_AUTH` without asking again. | Sign-up, then the six digits, then straight into the studio. | Authentication flows, "Passwordless sign-in", after sign-up |
 | F-7 | Access tokens from API sign-in carry the `aws.cognito.signin.user.admin` scope, which lets the user call token-authorized user-pool operations (read and change their own attributes, passkeys, MFA, `DeleteUser`). | K4 limits the member client's write attributes to `email` (as the console client already is). See threat T-7. | [API authorization models](https://docs.aws.amazon.com/cognito/latest/developerguide/authentication-flows-public-server-side.html) |
@@ -42,7 +48,7 @@ operator pool don't.
 | Member app client OAuth | unchanged (authorization code, the Hosted UI stays the fallback). Same client id, so the audience, the API's validation and `authClient` don't change (L-2). |
 | Member app client attributes | `writeAttributes` = `email` only; `readAttributes` = `email`, `email_verified` (F-7). |
 | Pool `SignInPolicy.AllowedFirstAuthFactors` | `PASSWORD`, `WEB_AUTHN`. `EMAIL_OTP` only after #304 (F-2). |
-| Pool `WebAuthnConfiguration` | `RelyingPartyId` = the members app's host (dev: `promarket-members.pages.dev`), `UserVerification = preferred`, `FactorConfiguration = SINGLE_FACTOR` (F-3, F-4). |
+| Pool `WebAuthnConfiguration` | `RelyingPartyId` = the members app's host (dev: `<members-app>.pages.dev`), `UserVerification = preferred`, `FactorConfiguration = SINGLE_FACTOR` (F-3, F-4). |
 | Pool MFA | unchanged: optional, TOTP. |
 | Members app CSP | `connect-src` already allows `https://cognito-idp.<region>.amazonaws.com` (for TOTP setup). Nothing else is added for sign-in (L-7). |
 
@@ -140,7 +146,7 @@ Hosted UI path. Dev turns it on only after K's review of O3 and a green live che
 | Step | What | Lane |
 |---|---|---|
 | L0 | This document and ADR-0028 | K (K3) |
-| L1 | Cognito: section 3, with CDK tests and `cdk diff`; deploy to dev; a real passkey registration on `promarket-members.pages.dev` decides F-4 | K (K4) |
+| L1 | Cognito: section 3, with CDK tests and `cdk diff`; deploy to dev; a real passkey registration on `<members-app>.pages.dev` decides F-4 | K (K4) |
 | L2 | The screens of design B behind `branded_login`, `adopt()` and `cognitoSignIn.ts`, unit tests with a mocked Cognito for every row of 4.1, 360 and 1280 px | O (O3) |
 | L3 | Live check: `/s/test-studio-1/login` signs the smoke user in with a password and lands in the studio | K and O (K6) |
 | Later | `EMAIL_OTP` after #304; the passkey on the custom domain (W-8) | |

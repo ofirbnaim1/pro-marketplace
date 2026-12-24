@@ -1,5 +1,10 @@
 # השעה הראשונה שלכם ב־ProMarket
 
+> **Inherited from Tempo, not for use.** This pilot kit was written for Tempo's studio pilot (studio owners,
+> classes, passes, trainees) and copied into ProMarket on 2026-12-24. It does not describe ProMarket and must not be
+> sent to professionals or customers. ProMarket's launch plan is in [docs/58](../58_Roadmap_and_Build_Plan.md); its
+> legal drafts are in [docs/legal](../legal/README.md).
+
 מההרשמה ועד המתאמן הראשון שנרשם לשיעור. הסדר כאן הוא הסדר של רשימת ההכנה "מכינים את הסטודיו", שמופיעה
 בדף הבית של הקונסולה: קודם מה שצריך כדי שמתאמן יירשם לשיעור, ואחר כך הלוגו, הצבעים והחדר, שמסומנים
 ברשימה "אפשר אחר כך". כל שלב ברשימה מוביל למסך שלו, ומסומן "בוצע" ברגע ששמרתם. אפשר לעצור באמצע ולחזור

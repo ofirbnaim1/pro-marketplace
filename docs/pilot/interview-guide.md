@@ -1,5 +1,10 @@
 # מדריך לשיחת היכרות עם סטודיו
 
+> **Inherited from Tempo, not for use.** This pilot kit was written for Tempo's studio pilot (studio owners,
+> classes, passes, trainees) and copied into ProMarket on 2026-12-24. It does not describe ProMarket and must not be
+> sent to professionals or customers. ProMarket's launch plan is in [docs/58](../58_Roadmap_and_Build_Plan.md); its
+> legal drafts are in [docs/legal](../legal/README.md).
+
 לשיחות של צוות ProMarket (כריס) עם סטודיו שאולי יצטרף לפיילוט. זו שיחת גילוי, לא שיחת מכירה: המטרה היא להבין
 איך הסטודיו עובד היום ומה יגרום לו לעבור, לא לשכנע. מדברים 20 עד 30 דקות, ואת ProMarket מראים רק בסוף, אם בכלל
 (להדגמה: `docs/runbooks/studio-demo.md`).

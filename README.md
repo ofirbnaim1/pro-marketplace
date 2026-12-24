@@ -7,7 +7,8 @@
 ProMarket is a marketplace for service professionals in Israel: professionals pay a small monthly subscription,
 publish a business page and are rated by verified customers. Start with [docs/50_ProMarket_Overview.md](docs/50_ProMarket_Overview.md).
 
-The code base was copied once from the Tempo platform on 2026-12-24; the two projects are independent.
+The code base was copied once from the Tempo platform on 2026-12-24; the two projects are independent. The studio
+features that came with the copy are being removed ([docs/57](docs/57_Studio_Removal_Plan.md)). The repository is private.
 
 ## Structure
 
@@ -33,8 +34,8 @@ promarket/
 
 ```bash
 # Clone the repo
-git clone <repo-url>
-cd promarket
+git clone https://github.com/ofirbnaim1/pro-marketplace.git
+cd pro-marketplace
 
 # Build .NET backend
 dotnet restore ProMarket.sln
@@ -83,8 +84,8 @@ cost-sensitive decisions and known limitations.
 
 ## Deploying development and running the smoke test
 
-`deploy-development.yml` runs automatically on push to `main` via GitHub
-Actions using AWS OIDC (no static AWS keys). To run the smoke test manually
+`deploy-development.yml` uses AWS OIDC (no static AWS keys). Until ProMarket has its own
+environment (docs/58 task E-1) it runs by hand only, not on push to `main`. To run the smoke test manually
 against an already-deployed environment:
 
 ```bash
