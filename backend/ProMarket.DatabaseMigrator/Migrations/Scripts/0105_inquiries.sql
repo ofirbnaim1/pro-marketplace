@@ -18,7 +18,7 @@ ALTER TABLE people.people ADD CONSTRAINT people_source_check
 
 ALTER TABLE notifications.requests DROP CONSTRAINT IF EXISTS requests_subject_type_check;
 ALTER TABLE notifications.requests ADD CONSTRAINT requests_subject_type_check
-    CHECK (subject_type IN ('booking', 'session', 'pass', 'session_message', 'announcement', 'person', 'inquiry'));
+    CHECK (subject_type IN ('announcement', 'person', 'inquiry'));
 
 CREATE TABLE marketplace.inquiries (
     organization_id     uuid NOT NULL REFERENCES marketplace.businesses (organization_id),

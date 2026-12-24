@@ -33,8 +33,8 @@ public static class NotificationEndpoints
         tenant.MapGet("/notification-templates", ListTemplatesAsync).RequirePermission(Permissions.OrganizationSettingsManage).WithName("listNotificationTemplates").Produces<NotificationTemplateListResponse>();
         tenant.MapGet("/notification-templates/{kind}", GetTemplateAsync).RequirePermission(Permissions.OrganizationSettingsManage).WithName("getNotificationTemplate").Produces<NotificationTemplateResponse>();
         tenant.MapPut("/notification-templates/{kind}", UpdateTemplateAsync).RequirePermission(Permissions.OrganizationSettingsManage).WithName("updateNotificationTemplate").Produces<NotificationTemplateResponse>();
-        tenant.MapGet("/announcements", GetAnnouncementAllowanceAsync).RequirePermission(Permissions.BookingsManage).WithName("getAnnouncementAllowance").Produces<AnnouncementAllowanceResponse>();
-        tenant.MapPost("/announcements", SendAnnouncementAsync).RequirePermission(Permissions.BookingsManage).WithName("sendAnnouncement").Produces<AnnouncementResponse>(StatusCodes.Status201Created);
+        tenant.MapGet("/announcements", GetAnnouncementAllowanceAsync).RequirePermission(Permissions.MembersView).WithName("getAnnouncementAllowance").Produces<AnnouncementAllowanceResponse>();
+        tenant.MapPost("/announcements", SendAnnouncementAsync).RequirePermission(Permissions.MembersView).WithName("sendAnnouncement").Produces<AnnouncementResponse>(StatusCodes.Status201Created);
         tenant.MapGet("/people/{personId:guid}/deliveries", ListDeliveriesAsync).RequirePermission(Permissions.PeopleView).WithName("listPersonDeliveries").Produces<DeliveryListResponse>();
         endpoints.MapAccountGroup().MapGet("/push/vapid-public-key", VapidPublicKeyAsync).WithName("getVapidPublicKey").Produces<VapidPublicKeyResponse>();
 

@@ -5,7 +5,10 @@ using ProMarket.Platform.BuildingBlocks.Tenancy;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-/// <summary>The member's own referral link (null until made) and the name of the studio's bring-a-friend reward.</summary>
+/// <summary>
+/// The member's own referral link (null until made). The bring-a-friend reward was a pass product and went with the
+/// scheduling module (docs/57 SR-6), so <paramref name="RewardProductName"/> is always null until the contract drops it.
+/// </summary>
 public sealed record MyShareLinkView(MarketingLinkView? Link, string? RewardProductName);
 
 /// <summary>
@@ -36,16 +39,13 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
             throw new DomainRuleViolationException(ViolationKind.Validation, "channel.invalid", "A member shares a card or a referral.", "channel");
         }
 
-        var session = channel == "member_card" ? sessionId : null;
-        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
-        if (session is { } id)
+        // A card for a class went with the scheduling module (docs/57 SR-6): no class can be found any more.
+        if (channel == "member_card" && sessionId is not null)
         {
-            await using var exists = unitOfWork.Command("SELECT 1 FROM scheduling.sessions WHERE organization_id = $1 AND id = $2", tenant.OrganizationId, id);
-            if (await exists.ExecuteScalarAsync(cancellationToken) is null)
-            {
-                throw new DomainRuleViolationException(ViolationKind.NotFound, "session.not_found", "Class not found.");
-            }
+            throw new DomainRuleViolationException(ViolationKind.NotFound, "session.not_found", "Class not found.");
         }
+
+        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
 
         string slug;
         await using (var read = unitOfWork.Command("SELECT slug FROM organizations.organizations WHERE id = $1", tenant.OrganizationId))
@@ -56,16 +56,15 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
         await using (var find = unitOfWork.Command(
             """
             SELECT id, code, created_at, show_name FROM marketing.links
-            WHERE organization_id = $1 AND created_by = $2 AND channel = $3 AND session_id IS NOT DISTINCT FROM $4
+            WHERE organization_id = $1 AND created_by = $2 AND channel = $3
             ORDER BY created_at LIMIT 1
             """,
-            tenant.OrganizationId, tenant.MembershipId, channel, session))
+            tenant.OrganizationId, tenant.MembershipId, channel))
         {
-            find.Parameters[3].NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid;
             await using var reader = await find.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
-                var existing = new MarketingLinkView(reader.GetGuid(0), reader.GetString(1), channel, null, session, slug, reader.GetFieldValue<DateTimeOffset>(2), Kind(session), session, reader.GetBoolean(3));
+                var existing = new MarketingLinkView(reader.GetGuid(0), reader.GetString(1), channel, null, null, slug, reader.GetFieldValue<DateTimeOffset>(2), ShowName: reader.GetBoolean(3));
                 await reader.DisposeAsync();
                 if (showName is not { } wanted || wanted == existing.ShowName)
                 {
@@ -92,9 +91,8 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
             try
             {
                 await using var insert = unitOfWork.Command(
-                    "INSERT INTO marketing.links (organization_id, id, code, channel, session_id, target_kind, target_id, show_name, created_by, created_at) VALUES ($1, $2, $3, $4, $5, CASE WHEN $5::uuid IS NULL THEN 'schedule' ELSE 'session' END, $5, $7, $6, now()) RETURNING created_at",
-                    tenant.OrganizationId, linkId, code, channel, session, tenant.MembershipId, showName ?? true);
-                insert.Parameters[4].NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid;
+                    "INSERT INTO marketing.links (organization_id, id, code, channel, target_kind, show_name, created_by, created_at) VALUES ($1, $2, $3, $4, 'schedule', $6, $5, now()) RETURNING created_at",
+                    tenant.OrganizationId, linkId, code, channel, tenant.MembershipId, showName ?? true);
                 DateTimeOffset createdAt;
                 await using (var inserted = await insert.ExecuteReaderAsync(cancellationToken))
                 {
@@ -103,7 +101,7 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
                 }
 
                 await unitOfWork.CommitAsync(cancellationToken);
-                return new MarketingLinkView(linkId, code, channel, null, session, slug, createdAt, Kind(session), session, showName ?? true);
+                return new MarketingLinkView(linkId, code, channel, null, null, slug, createdAt, ShowName: showName ?? true);
             }
             catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation && attempt < Attempts - 1)
             {
@@ -122,19 +120,16 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
             throw new DomainRuleViolationException(ViolationKind.Validation, "channel.invalid", "Only a referral link can be read here.", "channel");
         }
 
-        // RLS limits rows to the studio, not to the caller, so created_by keeps it to the member's own link. The reward
-        // follows the public link lookup (R-1): an active product the studio picked, while its public page is on.
+        // RLS limits rows to the studio, not to the caller, so created_by keeps it to the member's own link.
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         await using var read = unitOfWork.Command(
             """
-            SELECT o.slug, l.id, l.code, l.created_at, l.show_name, pr.name
+            SELECT o.slug, l.id, l.code, l.created_at, l.show_name
             FROM organizations.organizations o
             LEFT JOIN LATERAL (
                 SELECT id, code, created_at, show_name FROM marketing.links
-                WHERE organization_id = o.id AND created_by = $2 AND channel = 'referral' AND session_id IS NULL
+                WHERE organization_id = o.id AND created_by = $2 AND channel = 'referral'
                 ORDER BY created_at LIMIT 1) l ON true
-            LEFT JOIN organizations.public_pages pp ON pp.organization_id = o.id AND pp.enabled
-            LEFT JOIN scheduling.pass_products pr ON pr.organization_id = pp.organization_id AND pr.id = pp.referral_reward_product_id AND pr.status = 'active'
             WHERE o.id = $1
             """,
             tenant.OrganizationId, tenant.MembershipId);
@@ -142,12 +137,10 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
         await reader.ReadAsync(cancellationToken);
         var link = reader.IsDBNull(1)
             ? null
-            : new MarketingLinkView(reader.GetGuid(1), reader.GetString(2), "referral", null, null, reader.GetString(0), reader.GetFieldValue<DateTimeOffset>(3), Kind(null), null, reader.GetBoolean(4));
-        return new MyShareLinkView(link, reader.IsDBNull(5) ? null : reader.GetString(5));
+            : new MarketingLinkView(reader.GetGuid(1), reader.GetString(2), "referral", null, null, reader.GetString(0), reader.GetFieldValue<DateTimeOffset>(3), ShowName: reader.GetBoolean(4));
+        return new MyShareLinkView(link, null);
     }
 
     private Task<UnitOfWork> BeginAsync(TenantContext tenant, CancellationToken cancellationToken) =>
         UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, tenant.UserAccountId, tenant.OrganizationId, cancellationToken);
-
-    private static string Kind(Guid? session) => session is null ? "schedule" : "session";
 }

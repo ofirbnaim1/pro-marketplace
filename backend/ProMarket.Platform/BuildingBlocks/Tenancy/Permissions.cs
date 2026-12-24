@@ -3,7 +3,7 @@ namespace ProMarket.Platform.BuildingBlocks.Tenancy;
 /// <summary>
 /// The Phase 2 permission catalog (docs/27_Authorization_and_People_LLD.md
 /// section 3.1). A key never changes meaning; the database stores keys as text
-/// and migration 0005 seeds the system roles with these sets.
+/// and the baseline migration seeds the system roles with these sets.
 /// </summary>
 public static class Permissions
 {
@@ -23,38 +23,26 @@ public static class Permissions
     public const string ConsentManage = "consent.manage";
     public const string OwnershipTransfer = "ownership.transfer";
 
-    // Studio scheduling and passes (docs/29 section 8), seeded by migration 0010.
-    public const string ScheduleView = "schedule.view";
-    public const string ScheduleManage = "schedule.manage";
-    public const string BookingsManage = "bookings.manage";
-    public const string AttendanceMark = "attendance.mark";
-    public const string PassesView = "passes.view";
-    public const string PassesManage = "passes.manage";
-
-    // Thin billing (docs/28 section 8), seeded by migration 0009.
+    // Thin billing (docs/28 section 8).
     public const string BillingView = "billing.view";
     public const string BillingManage = "billing.manage";
 
-    // The health declaration (docs/31 section 5), seeded by migration 0018 for the owner role only.
-    public const string HealthView = "health.view";
-
-    // Owner reports (docs/32 section 3), seeded by migration 0021 for the owner and admin roles.
+    // Owner reports (docs/32 section 3) for the owner and admin roles.
     public const string ReportsView = "reports.view";
 
-    // Member import from a file (docs/34 section 3), seeded by migration 0024 for the owner and admin roles.
+    // Member import from a file (docs/34 section 3) for the owner and admin roles.
     public const string PeopleImport = "people.import";
 
-    // Tags and staff notes (docs/34 section 3), seeded by migration 0025.
+    // Tags and staff notes (docs/34 section 3).
     public const string PeopleTagsManage = "people.tags.manage";
     public const string PeopleNotesView = "people.notes.view";
     public const string PeopleNotesManage = "people.notes.manage";
     public const string PeopleNotesModerate = "people.notes.moderate";
 
-    // Studio marketing (docs/37 section 5), seeded by migration 0034: every class for owner and admin, one's own for staff.
+    // Share links (docs/37 section 5) for owner and admin.
     public const string MarketingPublish = "marketing.publish";
-    public const string MarketingPublishOwn = "marketing.publish.own";
 
-    // The business page in the marketplace (docs/52 section 4), seeded by migration 0045 for the owner role only.
+    // The business page in the marketplace (docs/52 section 4) for the owner role only.
     public const string MarketplacePageEdit = "marketplace.page.edit";
 
     // The business's inquiries and their chat (docs/56 section 1), seeded by migration 0105 for owner, admin and staff.
@@ -78,29 +66,21 @@ public static class Permissions
         [PeopleErase] = "Anonymize a person",
         [ConsentManage] = "Record consent on someone's behalf",
         [OwnershipTransfer] = "Start an owner transfer",
-        [ScheduleView] = "See the timetable",
-        [ScheduleManage] = "Manage rooms, class types, weekly classes, sessions and the booking policy",
-        [BookingsManage] = "Book and cancel for others, read any class roster",
-        [AttendanceMark] = "Mark attendance on any class",
-        [PassesView] = "See pass products and anyone's passes",
-        [PassesManage] = "Create pass products, grant and void passes",
         [BillingView] = "See the studio's plan and billing details",
         [BillingManage] = "Change the studio's billing details",
-        [HealthView] = "Read health declaration answers and record medical approval",
         [ReportsView] = "See the studio's reports",
         [PeopleImport] = "Import people from a file",
         [PeopleTagsManage] = "Create, rename and delete the studio's tags",
         [PeopleNotesView] = "Read staff notes on people",
         [PeopleNotesManage] = "Add staff notes and delete your own",
         [PeopleNotesModerate] = "Delete anyone's staff note",
-        [MarketingPublish] = "Make stories and links for any class",
-        [MarketingPublishOwn] = "Make stories and links for your own classes",
+        [MarketingPublish] = "Make the studio's share links",
         [MarketplacePageEdit] = "Edit the business page, its trades and service cities",
         [InquiriesManage] = "Read and answer the business's inquiries, and set their status"
     };
 }
 
-/// <summary>One of the four roles every studio has (docs/27 section 3.2), with its fixed id from migration 0005.</summary>
+/// <summary>One of the four roles every studio has (docs/27 section 3.2), with its fixed id from the baseline migration.</summary>
 public sealed record SystemRole(Guid Id, MembershipRole Role, string Key, string DisplayName, IReadOnlySet<string> Permissions);
 
 public static class SystemRoles
@@ -122,10 +102,8 @@ public static class SystemRoles
             Permissions.OrganizationView, Permissions.OrganizationSettingsManage, Permissions.MembersView,
             Permissions.MembersInviteStaff, Permissions.MembersManage, Permissions.AuditView, Permissions.PeopleView,
             Permissions.PeopleManage, Permissions.PeopleMerge, Permissions.PeopleExport, Permissions.ConsentManage,
-            Permissions.ScheduleView, Permissions.ScheduleManage, Permissions.BookingsManage, Permissions.AttendanceMark,
-            Permissions.PassesView, Permissions.PassesManage, Permissions.BillingView, Permissions.ReportsView,
-            Permissions.PeopleImport, Permissions.PeopleTagsManage, Permissions.PeopleNotesView, Permissions.PeopleNotesManage,
-            Permissions.PeopleNotesModerate, Permissions.MarketingPublish, Permissions.MarketingPublishOwn,
+            Permissions.BillingView, Permissions.ReportsView, Permissions.PeopleImport, Permissions.PeopleTagsManage,
+            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.PeopleNotesModerate, Permissions.MarketingPublish,
             Permissions.InquiriesManage
         });
 
@@ -137,9 +115,7 @@ public static class SystemRoles
         new HashSet<string>
         {
             Permissions.OrganizationView, Permissions.MembersView, Permissions.PeopleView, Permissions.PeopleManage,
-            Permissions.ScheduleView, Permissions.BookingsManage, Permissions.AttendanceMark, Permissions.PassesView,
-            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.MarketingPublishOwn,
-            Permissions.InquiriesManage
+            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.InquiriesManage
         });
 
     public static readonly SystemRole Client = new(
@@ -147,7 +123,7 @@ public static class SystemRoles
         MembershipRole.Client,
         "client",
         "מתאמן",
-        new HashSet<string> { Permissions.OrganizationView, Permissions.ScheduleView });
+        new HashSet<string> { Permissions.OrganizationView });
 
     public static readonly IReadOnlyList<SystemRole> All = [Owner, Admin, Staff, Client];
 

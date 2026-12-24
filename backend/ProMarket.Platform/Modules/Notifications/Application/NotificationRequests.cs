@@ -51,7 +51,7 @@ public static class NotificationRequests
 
         // The words are fixed when the item is written, so a later template change never rewrites what was sent.
         var words = await NotificationTexts.RenderAsync(
-            unitOfWork, request.OrganizationId, request.PersonId, request.Kind, request.Data, TemplateCatalog.Inbox, cancellationToken);
+            unitOfWork, request.OrganizationId, request.PersonId, request.Kind, TemplateCatalog.Inbox, cancellationToken);
         await using (var item = unitOfWork.Command(
             "INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, data, request_id, title, body, created_at) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, now())",
             request.OrganizationId, itemId, request.PersonId, request.Kind, data, requestId, words?.Subject, words?.Body))

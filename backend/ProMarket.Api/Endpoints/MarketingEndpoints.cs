@@ -22,11 +22,10 @@ public static class MarketingEndpoints
 
         tenant.MapGet("/public-page", GetAsync).RequirePermission(Permissions.OrganizationView).WithName("getPublicPage").Produces<PublicPageResponse>();
         tenant.MapPut("/public-page", UpdateAsync).RequirePermission(Permissions.OrganizationSettingsManage).WithName("updatePublicPage").Produces<PublicPageResponse>();
-        // Instructors hold publish.own; the service checks the class is theirs unless the caller holds publish (M-4).
-        tenant.MapPost("/marketing/links", CreateLinkAsync).RequirePermission(Permissions.MarketingPublishOwn).WithName("createMarketingLink").Produces<MarketingLinkResponse>(StatusCodes.Status201Created);
+        tenant.MapPost("/marketing/links", CreateLinkAsync).RequirePermission(Permissions.MarketingPublish).WithName("createMarketingLink").Produces<MarketingLinkResponse>(StatusCodes.Status201Created);
         // A read, so off the link limit (S-A): the profile's card reads it on every visit ([O]'s finding on board #530).
-        tenant.MapGet("/me/share-link", ReadShareLinkAsync).RequirePermission(Permissions.ScheduleView).WithName("readMyShareLink").Produces<MyShareLinkResponse>();
-        tenant.MapPost("/me/share-link", ShareLinkAsync).RequirePermission(Permissions.ScheduleView).WithName("getMyShareLink").Produces<MarketingLinkResponse>();
+        tenant.MapGet("/me/share-link", ReadShareLinkAsync).RequirePermission(Permissions.OrganizationView).WithName("readMyShareLink").Produces<MyShareLinkResponse>();
+        tenant.MapPost("/me/share-link", ShareLinkAsync).RequirePermission(Permissions.OrganizationView).WithName("getMyShareLink").Produces<MarketingLinkResponse>();
         tenant.MapGet("/reports/sources", ReportAsync).RequirePermission(Permissions.ReportsView).WithName("getSourceReport").Produces<SourceReportResponse>();
 
         return endpoints;
