@@ -14,6 +14,12 @@ export const routes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       {
+        // The operator's subscriptions (docs/53, task M-9); the platform routes decide who may use them. Outside
+        // RequireAccount: an operator signs in with the operator pool and has no customer account.
+        path: "/operator/subscriptions",
+        ...lazyScreen(() => import("../features/operator/OperatorSubscriptionsPage"), "OperatorSubscriptionsPage"),
+      },
+      {
         // POST /api/v1/session first: it creates the account on the first sign-in (docs/26 section 2.3).
         element: <RequireAccount />,
         children: [
@@ -52,6 +58,8 @@ export const routes: RouteObject[] = [
                 ...lazyScreen(() => import("../features/settings/TemplatePage"), "TemplatePage"),
               },
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
+              // The business's subscription (docs/53, task M-9).
+              { path: "billing", ...lazyScreen(() => import("../features/billing/BillingPage"), "BillingPage") },
             ],
           },
         ],
@@ -64,5 +72,7 @@ export const routes: RouteObject[] = [
   // Staff and admin invitations open here as <app>/invite#<token> (docs/26 section 5.3). Join links are for
   // clients and open the client app. Public: a visitor who is not signed in signs in or up first.
   { path: "/invite", ...lazyScreen(() => import("../features/invitations/InvitePage"), "InvitePage") },
+  // The fake payment provider's hosted page (D-4, task M-9): no sign-in, like a provider's page; the link is the secret.
+  { path: "/pay/fake/:token", ...lazyScreen(() => import("../features/billing/FakeCheckoutPage"), "FakeCheckoutPage") },
   { path: "*", element: <NotFoundPage /> },
 ];

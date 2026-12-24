@@ -27,6 +27,13 @@ const messages: Record<string, string> = {
   "ownership.transfer_not_found": "ההצעה כבר לא בתוקף.",
   "ownership.transfer_expired": "פג התוקף של ההצעה.",
   "ownership.transfer_stale": "התפקידים בעסק השתנו מאז ההצעה, ולכן היא בוטלה.",
+  "billing.founders_full": "מחיר המייסדים כבר תפוס באזור שלך. אפשר לבחור במסלול המקצועי.",
+  "billing.founders_needs_area": "כדי לקבל מחיר מייסדים, בחרו קודם ערי שירות בדף העסק.",
+  "billing.provider_unavailable": "התשלום המקוון עוד לא פעיל. צוות ProMarket ישלח לך קישור לתשלום.",
+  "billing.payment_failed": "הכרטיס נדחה. עדכנו אמצעי תשלום ונסו שוב.",
+  "billing.not_active": "המנוי הסתיים. בחרו מסלול כדי להתחיל מחדש.",
+  "checkout.closed": "דף התשלום הזה כבר נסגר.",
+  "checkout.not_found": "דף התשלום לא נמצא, או שפג תוקפו.",
   "auth.mfa_required": "כדי לנהל את העסק צריך להפעיל בחשבון אימות דו־שלבי.",
   "billing.restricted":
     "המנוי של העסק מושהה, ולכן אי אפשר להוסיף או לשנות דבר. אפשר עדיין לצפות, לייצא, לבטל הזמנות ולהסיר חברים.",
