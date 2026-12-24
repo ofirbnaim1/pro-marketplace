@@ -1295,6 +1295,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/business/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the page in the directory, or take it out (`marketplace.page.edit`)
+         * @description The owner's own switch (task M-2, console). A page starts published, so an approved and complete business is listed at once (docs/51 journey 2.2); while it is not published, rule R-1's `missing` ends with `published` and the public page answers 404. 400 `published.required`. Audit `business.page.published` or `business.page.unpublished`, and `business.listing.changed` when R-1's result changes.
+         */
+        put: operations["setBusinessPublication"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The page's pictures of work in display order (`marketplace.page.edit`)
+         * @description A picture is added by uploading it with purpose `business_picture` and the business's id as owner (`startMediaUpload`, then `finalizeMediaUpload`); each finished upload is added last, up to `maxPictures` (400 `business.too_many_pictures` on the ticket or the finalize). The first picture is the directory's cover. URLs are signed; null where storage is off.
+         */
+        get: operations["listBusinessPictures"];
+        /**
+         * Set the pictures' order and captions (`marketplace.page.edit`)
+         * @description The list names every picture of the page exactly once, in display order. 400 `business.pictures_mismatch` (a picture missing, unknown or sent twice), `business.too_many_pictures` or `picture.caption_too_long` (over 120 characters; empty clears it). Sending the same order and captions changes nothing. Audit `business.pictures.arranged` with counts only.
+         */
+        put: operations["arrangeBusinessPictures"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/pictures/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a picture of work and its files (`marketplace.page.edit`)
+         * @description 404 `picture.not_found` when the page has no such picture. Rule R-1 is stored again (a page needs a picture to be listed). Audit `business.picture.removed`.
+         */
+        delete: operations["removeBusinessPicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/tags": {
         parameters: {
             query?: never;
@@ -3222,10 +3293,10 @@ export interface components {
             iconBackground: "paper" | "accent";
         };
         /**
-         * @description `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the brand's icon background.
+         * @description `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`, up to 12; removed and arranged with the business picture routes, not `removeMedia`). `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the brand's icon background.
          * @enum {string}
          */
-        MediaPurpose: "studio_cover" | "avatar" | "studio_logo" | "studio_icon";
+        MediaPurpose: "studio_cover" | "avatar" | "studio_logo" | "studio_icon" | "business_picture";
         MediaUploadRequest: {
             purpose: components["schemas"]["MediaPurpose"];
             /**
@@ -3673,7 +3744,7 @@ export interface components {
             /** @description Rule R-1 (docs/51 section 4) now. */
             listed: boolean;
             /** @description What keeps the business out of the directory, in this order; empty when listed. */
-            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture")[];
+            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture" | "published")[];
         };
         BusinessPage: {
             /** @description The organization's slug; the public page is /p/<slug>. */
@@ -3691,6 +3762,43 @@ export interface components {
             pictureCount: number;
             /** @description Send as If-Match on the next PUT. */
             version: string;
+            /** @description The owner's switch (`setBusinessPublication`); a page starts published. */
+            published: boolean;
+        };
+        SetBusinessPublicationRequest: {
+            published: boolean;
+        };
+        BusinessPicture: {
+            /** Format: uuid */
+            mediaId: string;
+            /**
+             * Format: uri
+             * @description 1600 px WebP
+             */
+            url: string | null;
+            /**
+             * Format: uri
+             * @description 400 px WebP
+             */
+            smallUrl: string | null;
+            caption: string | null;
+            width: number | null;
+            height: number | null;
+        };
+        BusinessPictureList: {
+            items: components["schemas"]["BusinessPicture"][];
+            /** @description How many pictures a page may have (12). */
+            maxPictures: number;
+        };
+        BusinessPictureInput: {
+            /** Format: uuid */
+            mediaId: string;
+            /** @description Empty or null clears it. */
+            caption?: string | null;
+        };
+        ArrangeBusinessPicturesRequest: {
+            /** @description Every picture of the page once, in display order. */
+            pictures: components["schemas"]["BusinessPictureInput"][];
         };
         PriceLineInput: {
             label: string;
@@ -6343,6 +6451,118 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessPublication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessPublicationRequest"];
+            };
+        };
+        responses: {
+            /** @description The business page now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBusinessPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPictureList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    arrangeBusinessPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangeBusinessPicturesRequest"];
+            };
+        };
+        responses: {
+            /** @description The pictures now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPictureList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeBusinessPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];

@@ -1839,6 +1839,103 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/organizations/{organizationId}/business/publication:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    put:
+      tags: [Marketplace]
+      operationId: setBusinessPublication
+      summary: "Put the page in the directory, or take it out (`marketplace.page.edit`)"
+      description: >-
+        The owner's own switch (task M-2, console). A page starts published, so an approved and complete business is
+        listed at once (docs/51 journey 2.2); while it is not published, rule R-1's `missing` ends with `published`
+        and the public page answers 404. 400 `published.required`. Audit `business.page.published` or
+        `business.page.unpublished`, and `business.listing.changed` when R-1's result changes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetBusinessPublicationRequest" }
+      responses:
+        "200":
+          description: The business page now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/pictures:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Marketplace]
+      operationId: listBusinessPictures
+      summary: "The page's pictures of work in display order (`marketplace.page.edit`)"
+      description: >-
+        A picture is added by uploading it with purpose `business_picture` and the business's id as owner
+        (`startMediaUpload`, then `finalizeMediaUpload`); each finished upload is added last, up to `maxPictures`
+        (400 `business.too_many_pictures` on the ticket or the finalize). The first picture is the directory's cover.
+        URLs are signed; null where storage is off.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPictureList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Marketplace]
+      operationId: arrangeBusinessPictures
+      summary: "Set the pictures' order and captions (`marketplace.page.edit`)"
+      description: >-
+        The list names every picture of the page exactly once, in display order. 400 `business.pictures_mismatch`
+        (a picture missing, unknown or sent twice), `business.too_many_pictures` or `picture.caption_too_long` (over
+        120 characters; empty clears it). Sending the same order and captions changes nothing. Audit
+        `business.pictures.arranged` with counts only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ArrangeBusinessPicturesRequest" }
+      responses:
+        "200":
+          description: The pictures now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPictureList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/pictures/{mediaId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - name: mediaId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [Marketplace]
+      operationId: removeBusinessPicture
+      summary: "Remove a picture of work and its files (`marketplace.page.edit`)"
+      description: >-
+        404 `picture.not_found` when the page has no such picture. Rule R-1 is stored again (a page needs a picture
+        to be listed). Audit `business.picture.removed`.
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/organizations/{organizationId}/tags:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -4455,8 +4552,10 @@ components:
 
     MediaPurpose:
       type: string
-      enum: [studio_cover, avatar, studio_logo, studio_icon]
+      enum: [studio_cover, avatar, studio_logo, studio_icon, business_picture]
       description: >-
+        `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`,
+        up to 12; removed and arranged with the business picture routes, not `removeMedia`).
         `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself
         (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its
         finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the
@@ -5035,11 +5134,11 @@ components:
         missing:
           type: array
           description: What keeps the business out of the directory, in this order; empty when listed.
-          items: { type: string, enum: [verification, subscription, name, trade, city, picture] }
+          items: { type: string, enum: [verification, subscription, name, trade, city, picture, published] }
 
     BusinessPage:
       type: object
-      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version]
+      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version, published]
       properties:
         slug: { type: string, description: The organization's slug; the public page is /p/<slug>. }
         displayName: { type: string, description: The organization's display name. }
@@ -5058,6 +5157,52 @@ components:
           items: { $ref: "#/components/schemas/PriceLine" }
         pictureCount: { type: integer, minimum: 0 }
         version: { type: string, description: Send as If-Match on the next PUT. }
+        published:
+          type: boolean
+          description: The owner's switch (`setBusinessPublication`); a page starts published.
+
+    SetBusinessPublicationRequest:
+      type: object
+      required: [published]
+      properties:
+        published: { type: boolean }
+
+    BusinessPicture:
+      type: object
+      required: [mediaId, url, smallUrl, caption, width, height]
+      properties:
+        mediaId: { type: string, format: uuid }
+        url: { type: [string, "null"], format: uri, description: 1600 px WebP, signed; null where storage is off. }
+        smallUrl: { type: [string, "null"], format: uri, description: 400 px WebP, signed. }
+        caption: { type: [string, "null"], maxLength: 120 }
+        width: { type: [integer, "null"] }
+        height: { type: [integer, "null"] }
+
+    BusinessPictureList:
+      type: object
+      required: [items, maxPictures]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/BusinessPicture" }
+        maxPictures: { type: integer, description: How many pictures a page may have (12). }
+
+    BusinessPictureInput:
+      type: object
+      required: [mediaId]
+      properties:
+        mediaId: { type: string, format: uuid }
+        caption: { type: [string, "null"], maxLength: 120, description: Empty or null clears it. }
+
+    ArrangeBusinessPicturesRequest:
+      type: object
+      required: [pictures]
+      properties:
+        pictures:
+          type: array
+          maxItems: 12
+          description: Every picture of the page once, in display order.
+          items: { $ref: "#/components/schemas/BusinessPictureInput" }
 
     PriceLineInput:
       type: object

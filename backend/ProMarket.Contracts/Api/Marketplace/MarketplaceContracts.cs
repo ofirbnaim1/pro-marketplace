@@ -30,7 +30,23 @@ public sealed record BusinessPageResponse(
     IReadOnlyList<CityResponse> Cities,
     IReadOnlyList<PriceLineResponse> PriceLines,
     int PictureCount,
-    string Version);
+    string Version,
+    bool Published);
+
+/// <summary>`SetBusinessPublicationRequest`: put a complete page in the directory, or take it out.</summary>
+public sealed record SetBusinessPublicationRequest(bool? Published);
+
+/// <summary>`BusinessPicture`: a picture of work as its owner sees it; the URLs are signed (null where storage is off).</summary>
+public sealed record BusinessPictureResponse(Guid MediaId, Uri? Url, Uri? SmallUrl, string? Caption, int? Width, int? Height);
+
+/// <summary>`BusinessPictureList`: the page's pictures in display order and how many a page may have.</summary>
+public sealed record BusinessPictureListResponse(IReadOnlyList<BusinessPictureResponse> Items, int MaxPictures);
+
+/// <summary>`BusinessPictureInput`.</summary>
+public sealed record BusinessPictureInput(Guid? MediaId, string? Caption);
+
+/// <summary>`ArrangeBusinessPicturesRequest`: every picture of the page once, in display order, with its caption.</summary>
+public sealed record ArrangeBusinessPicturesRequest(IReadOnlyList<BusinessPictureInput?>? Pictures);
 
 /// <summary>`PriceLineInput`.</summary>
 public sealed record PriceLineRequest(string? Label, int? PriceFromIls, int? PriceToIls);
