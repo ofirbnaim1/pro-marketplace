@@ -1,0 +1,312 @@
+name: Deploy Development
+
+on:
+  # Manual only until ProMarket has its own AWS account, Neon project and Cloudflare
+  # Pages projects (docs/50_ProMarket_Overview.md, section "Environments"). Restore the
+  # push trigger in the same PR that fills infrastructure/config/development.ts.
+  workflow_dispatch: {}
+
+# Nothing by default. Only the deploy job may request the AWS OIDC token
+# (ADR-0011, #558 SR-6): it installs no project dependency, so a package that
+# runs code during pnpm install, dotnet restore or cdk synth never reaches it.
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-development
+  cancel-in-progress: false
+
+env:
+  # Exact, not 10.0.x: since 2026-10-25 the floating channel resolves through aka.ms to dotnetorigin.blob.core.windows.net,
+  # which refuses public downloads (409); an exact version installs from builds.dotnet.microsoft.com (board #511).
+  DOTNET_VERSION: "10.0.403"
+  NODE_VERSION: "22"
+  AWS_REGION: eu-central-1
+  AWS_DEPLOY_ROLE_ARN: arn:aws:iam::111111111111:role/promarket-dev-github-deploy
+
+jobs:
+  # Everything that installs or runs a dependency happens here, with no AWS
+  # token and no secret. The tests already ran on the PR (pull-request.yml, a
+  # required check), so this job only publishes and synthesizes.
+  build:
+    name: Build the Lambda packages and synthesize cdk.out
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # Immutable Lambda deployment artifacts (ADR-0011: "build immutable
+      # signed/versioned artifacts"). infrastructure/lib/constructs/dotnet-lambda-code.ts
+      # picks these up during synth because it looks for exactly this path.
+      - name: Publish Lambda deployment packages
+        run: |
+          for project in ProMarket.Api ProMarket.Worker ProMarket.DatabaseMigrator; do
+            dotnet publish "backend/$project/$project.csproj" \
+              --configuration Release \
+              --runtime linux-arm64 \
+              --self-contained false
+            # The managed .NET runtime will not start a package without its
+            # runtimeconfig.json (ProMarket.Worker shipped without one once).
+            test -f "backend/$project/bin/Release/net10.0/linux-arm64/publish/$project.runtimeconfig.json" || { echo "::error::$project publish output has no runtimeconfig.json"; exit 1; }
+          done
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+
+      # After the publish, so the assembly carries the packages built above.
+      # No AWS credentials here: every stack names its account in config/.
+      - name: cdk synth
+        run: pnpm --filter @promarket/infrastructure run synth
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+
+      - name: Keep cdk.out for the deploy job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdk-out
+          path: infrastructure/cdk.out
+          retention-days: 1
+          if-no-files-found: error
+
+  # Holds the AWS token. Runs only the CDK CLI (one pinned package, no install
+  # scripts), the AWS CLI on the runner and the repo's own smoke-test script.
+  deploy:
+    name: Deploy and smoke-test development
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # required for AWS OIDC (ADR-0011) - no static AWS keys anywhere in this workflow
+      contents: read
+    outputs:
+      api-url: ${{ steps.web-config.outputs.api-url }}
+      admin-client-id: ${{ steps.web-config.outputs.admin-client-id }}
+      client-client-id: ${{ steps.web-config.outputs.client-client-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cdk-out
+          path: infrastructure/cdk.out
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # The CLI at the exact version infrastructure/package.json pins (Dependabot
+      # keeps it current), deploying the assembly the build job made: no synth here.
+      - name: cdk deploy ProMarketDev
+        working-directory: infrastructure
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+        run: |
+          CDK_VERSION=$(node -p "require('./package.json').devDependencies['aws-cdk']")
+          echo "aws-cdk $CDK_VERSION"
+          npx --yes --package "aws-cdk@$CDK_VERSION" -- cdk deploy 'ProMarketDev/*' \
+            --app cdk.out \
+            --require-approval never \
+            --outputs-file cdk-outputs.json
+
+      - name: Run database migration (deployment-role invocation only)
+        run: |
+          # The function's own response goes to migration-response.json; an
+          # unhandled exception is reported in the CLI output as FunctionError.
+          INVOKE_RESULT=$(aws lambda invoke \
+            --function-name promarket-dev-database-migrator \
+            --invocation-type RequestResponse \
+            --payload '{}' \
+            --cli-binary-format raw-in-base64-out \
+            --region ${{ env.AWS_REGION }} \
+            migration-response.json)
+
+          echo "$INVOKE_RESULT"
+          # SR-31 (#567): this log is public, and on a FunctionError the raw response holds the exception message
+          # and its stack trace. Print the outcome, the applied scripts and the exception type only; the full error
+          # is in the function's CloudWatch log.
+          node -e '
+            let r = {};
+            try { r = JSON.parse(require("fs").readFileSync("migration-response.json", "utf8")); } catch {}
+            console.log("Successful:", r.Successful === true);
+            console.log("AppliedScripts:", Array.isArray(r.AppliedScripts) ? r.AppliedScripts.join(", ") || "none" : "-");
+            if (typeof r.errorType === "string") console.log("errorType:", r.errorType);
+          '
+
+          if echo "$INVOKE_RESULT" | grep -q '"FunctionError"'; then
+            echo "::error::Database migration failed - the error is in the promarket-dev-database-migrator CloudWatch log"
+            exit 1
+          fi
+
+          if ! grep -q '"Successful":true' migration-response.json; then
+            echo "::error::Database migration did not report success"
+            exit 1
+          fi
+
+      - name: Run deployment smoke test
+        run: |
+          API_URL=$(node -e "
+            const outputs = require('./infrastructure/cdk-outputs.json');
+            console.log(outputs['ProMarketDev-Api'].HttpApiUrl);
+          ")
+          echo "API_URL=$API_URL" >> "$GITHUB_ENV"
+          node tools/scripts/smoke-test.mjs --api-url "$API_URL" --environment dev --region ${{ env.AWS_REGION }}
+
+      # Ids and a URL, not secrets: the browser bundle ships them anyway.
+      - name: Hand the API URL and app client ids to deploy-web
+        id: web-config
+        run: |
+          node -e "
+            const outputs = require('./infrastructure/cdk-outputs.json');
+            const identity = outputs['ProMarketDev-Identity'];
+            console.log('api-url=' + outputs['ProMarketDev-Api'].HttpApiUrl);
+            console.log('admin-client-id=' + identity.AdminWebClientId);
+            console.log('client-client-id=' + identity.ClientWebClientId);
+          " >> "$GITHUB_OUTPUT"
+
+      - name: Publish deployment summary
+        if: always()
+        run: |
+          {
+            echo "## Deployment summary"
+            echo ""
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Environment: development"
+            echo "- API URL: ${API_URL:-unknown}"
+            echo "- Result: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The web apps on Cloudflare Pages (ADR-0027): AWS refused CloudFront for this
+  # account, so the edge stack stays off in dev. Runs after the API deployed and
+  # passed its smoke test, so a new screen never reaches an older API.
+  deploy-web:
+    name: Build and publish the web apps to Cloudflare Pages
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # The Cloudflare token is not in the job's env (#559, SR-7): only the secrets check and the publish step get it, so
+    # `pnpm install`, the Vite builds and ts-node never see it. wrangler is a devDependency of infrastructure, so it
+    # comes from the lockfile (minimumReleaseAge, trustPolicy, audit), not from `npx --yes`.
+    env:
+      COGNITO_DOMAIN: https://promarket-dev-111111111111.auth.eu-central-1.amazoncognito.com
+      ADMIN_PROJECT: promarket-studio-console
+      CLIENT_PROJECT: promarket-members
+    steps:
+      - name: Check the Cloudflare secrets
+        id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; the web apps were not published"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secrets.outputs.ready == 'true'
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: pnpm install
+        if: steps.secrets.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build admin-web
+        if: steps.secrets.outputs.ready == 'true'
+        run: pnpm --filter @promarket/admin-web build
+        env:
+          VITE_API_URL: ${{ needs.deploy.outputs.api-url }}
+          VITE_COGNITO_DOMAIN: ${{ env.COGNITO_DOMAIN }}
+          VITE_COGNITO_CLIENT_ID: ${{ needs.deploy.outputs.admin-client-id }}
+          # The admin-web app client allows the aws.cognito.signin.user.admin scope (identity-stack.ts).
+          VITE_COGNITO_MFA_SETUP: "true"
+
+      - name: Build client-web
+        if: steps.secrets.outputs.ready == 'true'
+        run: pnpm --filter @promarket/client-web build
+        env:
+          VITE_API_URL: ${{ needs.deploy.outputs.api-url }}
+          VITE_COGNITO_DOMAIN: ${{ env.COGNITO_DOMAIN }}
+          VITE_COGNITO_CLIENT_ID: ${{ needs.deploy.outputs.client-client-id }}
+          # Our own branded sign-in (docs/36, branded_login) instead of the Hosted UI. Kris, 2026-10-20: on in dev.
+          VITE_BRANDED_LOGIN: "true"
+
+      - name: Write the security headers
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: infrastructure
+        run: npx ts-node --prefer-ts-exts bin/pages-headers.ts "$API_URL" ../apps/admin-web/dist ../apps/client-web/dist
+        env:
+          API_URL: ${{ needs.deploy.outputs.api-url }}
+
+      # Creates each Pages project on the first run; later runs find it.
+      - name: Publish to Cloudflare Pages
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          wrangler() { pnpm --filter @promarket/infrastructure exec wrangler "$@"; }
+          projects=$(wrangler pages project list)
+          for pair in "$ADMIN_PROJECT:apps/admin-web/dist" "$CLIENT_PROJECT:apps/client-web/dist"; do
+            project="${pair%%:*}"
+            dir="${pair#*:}"
+            if ! echo "$projects" | grep -q "$project"; then
+              wrangler pages project create "$project" --production-branch main
+            fi
+            wrangler pages deploy "$GITHUB_WORKSPACE/$dir"               --project-name "$project" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
+          done
+
+      # Each app answers on its own address, a deep link falls back to the app (no 404.html, so Pages serves
+      # index.html), and the Content-Security-Policy is on the response.
+      - name: Smoke-test the web apps
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          for project in "$ADMIN_PROJECT" "$CLIENT_PROJECT"; do
+            for path in / /auth/callback; do
+              url="https://$project.pages.dev$path"
+              headers=$(curl --silent --show-error --fail --retry 5 --retry-delay 10 --retry-all-errors --dump-header - --output /dev/null "$url")
+              echo "$headers" | grep -qi '^content-security-policy:.*execute-api' || { echo "::error::$url has no Content-Security-Policy with the API origin"; exit 1; }
+              echo "ok $url"
+            done
+          done
+          {
+            echo "## Web apps"
+            echo ""
+            echo "- Studio console: https://$ADMIN_PROJECT.pages.dev"
+            echo "- Members app: https://$CLIENT_PROJECT.pages.dev"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Both apps stay installable from Chrome on Android: a manifest with an id, a start_url in scope and PNG icons
+      # of 192, 512 and maskable that answer image/png at their size (board #347; neither app installed on 2026-10-18).
+      - name: Check the apps install
+        if: steps.secrets.outputs.ready == 'true'
+        run: node tools/scripts/pwa-check.mjs "https://$CLIENT_PROJECT.pages.dev" "https://$ADMIN_PROJECT.pages.dev"

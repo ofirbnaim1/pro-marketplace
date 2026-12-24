@@ -1,0 +1,58 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+*.vs/
+*.crashreport.xml
+[Dd]ebug/
+[Rr]elease/
+*.nupkg
+*.snk
+**/*.trx
+TestResults/
+[Bb]uild/
+
+## Node / PNPM
+node_modules/
+dist/
+.next/
+.turbo/
+*.tsbuildinfo
+.pnpm-store/
+# pnpm-lock.yaml is committed intentionally - CI installs with --frozen-lockfile.
+
+## IDE
+.idea/
+*.swp
+*.swo
+*~
+.vscode/
+.ionide/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Docker
+*.env
+docker-compose.override.yml
+
+## Secrets
+**/*.secret.*
+**/appsettings.Local*
+
+## Infrastructure (CDK)
+infrastructure/cdk.out/
+infrastructure/cdk.context.json.bak
+# infrastructure/bin and infrastructure/lib are CDK *source* folders, not
+# .NET build output - un-ignore them from the generic bin/ and obj/ rules
+# above, which would otherwise match any directory literally named "bin".
+!infrastructure/bin/
+!infrastructure/bin/**
+!infrastructure/lib/
+!infrastructure/lib/**
+infrastructure/cdk.out/
+infrastructure/cdk-outputs.json

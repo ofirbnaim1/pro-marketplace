@@ -1,0 +1,46 @@
+{
+  "name": "@promarket/client-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ProMarket client / member PWA (Hebrew, RTL). ADR-0024.",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node ../../tools/scripts/bundle-budget.mjs",
+    "lint": "tsc --noEmit && eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview": "vite preview"
+  },
+  "bundleBudget": {
+    "firstScreenKiB": 140,
+    "screens": [
+      "src/features/member/HomeScreen.tsx"
+    ]
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.4",
+    "@promarket/api-client": "workspace:*",
+    "@promarket/design-system": "workspace:*",
+    "qrcode-generator": "2.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "7.18.6"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/node": "22.10.10",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

@@ -1,0 +1,59 @@
+# Dependency updates (ADR-0025, Layer 1). Security updates come from the
+# repository's Dependabot security updates setting, whatever the schedule here,
+# and the cooldown does not delay them. Version updates are monthly and grouped,
+# at most two open PRs per ecosystem. Every Dependabot PR goes through the same
+# CI and review as ours.
+version: 2
+updates:
+  - package-ecosystem: npm # pnpm workspace: root, apps/*, packages/*, infrastructure
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7 # let a new release age a week before proposing it
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # The types follow the runtime: Lambda and CI run Node 22, so a newer
+      # major describes APIs that are not there (#582). Raise it with the runtime.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # A new router major brings a member nothing right before the pilot (#610).
+      # Look at it again after the pilot.
+      - dependency-name: "react-router"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7 # let a new release age a week before proposing it
+    groups:
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Version 8 moved FluentAssertions to a paid commercial licence (#581), and
+      # N-4 is $0. Stay on 7.x; replacing the library is a separate decision.
+      - dependency-name: "FluentAssertions"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7 # let a new release age a week before proposing it
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore(ci)

@@ -1,0 +1,10 @@
+# False positives that gitleaks cannot unsee, because a PR scan reads every commit in the PR.
+# RFC 8291 appendix A example values (published web-push test vectors, no real device or key),
+# copied from Tempo in the baseline commit (2026-12-24).
+773a9f9da458ad16de467c89b63d8a9354b6a3c2:tests/ProMarket.IntegrationTests/Api/NotificationFlowTests.cs:generic-api-key:690
+773a9f9da458ad16de467c89b63d8a9354b6a3c2:tests/ProMarket.IntegrationTests/Api/NotificationFlowTests.cs:generic-api-key:691
+773a9f9da458ad16de467c89b63d8a9354b6a3c2:tests/ProMarket.UnitTests/Notifications/WebPushTests.cs:generic-api-key:20
+773a9f9da458ad16de467c89b63d8a9354b6a3c2:tools/scripts/communications-live-check.mjs:generic-api-key:45
+773a9f9da458ad16de467c89b63d8a9354b6a3c2:tools/scripts/communications-live-check.mjs:generic-api-key:46
+773a9f9da458ad16de467c89b63d8a9354b6a3c2:tools/scripts/notifications-live-check.mjs:generic-api-key:36
+773a9f9da458ad16de467c89b63d8a9354b6a3c2:tools/scripts/notifications-live-check.mjs:generic-api-key:37

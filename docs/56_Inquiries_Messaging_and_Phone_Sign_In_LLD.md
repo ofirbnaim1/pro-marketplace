@@ -1,0 +1,64 @@
+# Inquiries, Messaging and Phone Sign-In LLD
+
+> **Status:** Draft, 2026-12-24. Builds on docs/30 (communications) and docs/36 (own sign-in screen).
+
+## 1. Inquiry
+
+A customer contacts one chosen business (P-2). An inquiry belongs to that business's tenant.
+
+```sql
+create table marketplace.inquiries (
+  tenant_id uuid not null, id uuid not null,
+  customer_account_id uuid not null,
+  trade_id uuid not null, city_id uuid not null,
+  description text not null, urgency text not null,   -- today | this_week | flexible
+  neighbourhood text,
+  status text not null default 'new',                 -- new | contacted | quoted | won | lost | closed
+  first_reply_at timestamptz, created_at timestamptz not null default now(),
+  primary key (tenant_id, id));
+
+create table marketplace.inquiry_messages (
+  tenant_id uuid not null, inquiry_id uuid not null, id uuid not null,
+  author text not null,                               -- customer | business
+  body text, media_id uuid, created_at timestamptz not null default now(),
+  primary key (tenant_id, inquiry_id, id));
+```
+
+- The customer reads their inquiries across businesses through a customer-scoped query on `customer_account_id`,
+  run by a dedicated role with RLS on that column, never by switching tenant contexts in a loop.
+- Rate limits: at most 5 inquiries per customer per day and 2 per business per customer per week.
+- Rule R-7 (pause after three unanswered in 24 hours) is evaluated by the Worker.
+
+## 2. Notifications
+
+The docs/30 router is reused: inbox, web push, quiet hours, preferences and templates. New kinds:
+`inquiry.new` (to the business), `inquiry.reply` (to the customer), `review.request`, `review.published`,
+`subscription.trial_ending`.
+
+### 2.1 WhatsApp channel
+
+docs/30 section 4.4 planned WhatsApp as a later channel; ProMarket needs it at launch because professionals live in
+WhatsApp. Implementation: a new channel adapter behind the docs/30 delivery queue, calling the WhatsApp Cloud API with
+approved Utility templates (new inquiry, reply, review request). Per Meta's Israel rate card (October 2026) a utility or
+authentication template costs about $0.0053, and service replies are free up to 1,000 a month. This is the first
+running cost; it starts in phase 1 only with the owner's approval (P-5).
+
+## 3. Phone sign-in (open decision D-2)
+
+Tempo signs in with email and password or passkey through Cognito (docs/36) and decided "no SMS". ProMarket customers
+and professionals expect a phone number and a code. Options:
+
+| Option | How | Cost | Notes |
+|---|---|---|---|
+| A. Cognito SMS OTP | Cognito `USER_AUTH` with `SMS_OTP`, phone as username | SMS price per message through SNS | Fewest moving parts; uses the existing sign-in screen |
+| B. WhatsApp code | Custom auth challenge (Cognito Lambda triggers) sending an authentication template | About $0.0053 a code | Cheaper, but needs the custom challenge Lambdas |
+| C. Email code first | Keep docs/36 as is, add phone later | $0 after SES domain | Slower start for customers |
+
+Recommendation: B for customers and professionals, with A as fallback when WhatsApp delivery fails. The owner decides
+before phase 2.
+
+## 4. Privacy
+
+The customer's phone is shown to the business only after an inquiry (rule R-6). Messages and pictures are deleted 24
+months after the inquiry closes (Tempo retention job, new policy). Export and erase (Tempo docs/27) include inquiries,
+messages and reviews; an erased customer's reviews stay as "former customer".

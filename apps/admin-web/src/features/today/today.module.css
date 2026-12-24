@@ -1,0 +1,524 @@
+/* The studio's day (docs/33 section 9, OwnerDashboard mockup). Placement only; the look is the design system's
+   (tp-hero, tp-insight, tp-heat, tp-activity). On a phone everything is one column. With room, the live class sits
+   beside the month's sales and the week's occupancy runs the full width under them; the day's classes and the
+   activity feed share the last row. Widths come from the page's own column, not the screen (the menu takes some). */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.spacer {
+  flex: 1;
+}
+/* A field look over a button: it opens the console's palette (Ctrl K), as the menu's search does. */
+.search {
+  flex: 1 1 280px;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  box-shadow: var(--shadow-sunken);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.search span {
+  flex: 1;
+  text-align: start;
+}
+.search:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-sunken), var(--shadow-focus);
+}
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.greeting {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 6vw, 48px);
+  line-height: 1.12;
+  font-weight: 300;
+}
+.summary {
+  margin: 0;
+  font-size: 17px;
+  line-height: 26px;
+}
+.summaryLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* A finger-sized target on a touch screen; the negative margin keeps the sentence's line height. */
+@media (pointer: coarse) {
+  .summaryLink {
+    padding-block: 9px;
+    margin-block: -9px;
+  }
+}
+.summaryLink:hover {
+  text-decoration: underline;
+}
+.summaryLink:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--shadow-focus);
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+  container-type: inline-size;
+}
+.first {
+  display: grid;
+  gap: var(--space-4);
+  align-items: stretch;
+}
+.lower {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+.dayPart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  container-type: inline-size;
+}
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.dayTitle,
+.attentionTitle {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 400;
+}
+.attentionTitle:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--shadow-focus);
+}
+.subTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.side {
+  min-width: 0;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The day's classes: one card, a row per class (OwnerDashboard mockup's "היום בסטודיו" table). On a phone the bar
+   goes under the name; when the column has room, the bar has its own column. */
+.day {
+  padding: 6px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  min-width: 0;
+}
+.list > li + li {
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "time text state"
+    "time fill fill";
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: 6px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+}
+.row:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+@media (hover: hover) {
+  .row:hover {
+    background: var(--surface-hover);
+  }
+}
+.rowCancelled .rowTime,
+.rowCancelled .rowTitle {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+.rowTime {
+  grid-area: time;
+  align-self: start;
+  padding-top: 2px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.rowText {
+  grid-area: text;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rowTitle {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowText :global(.tp-caption) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowFill {
+  grid-area: fill;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.rowBar {
+  flex: 1;
+  min-width: 64px;
+  height: 8px;
+}
+.rowFill :global(.tp-caption) {
+  flex: none;
+}
+.rowState {
+  grid-area: state;
+  justify-self: end;
+}
+/* The column heads show only where the row is one line (the 640px container below). */
+.columns {
+  display: none;
+}
+/* The cancelled classes, folded under one line that opens on a tap (board #494, R-2). */
+.cancelled > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-sm);
+}
+.cancelled > summary::-webkit-details-marker {
+  display: none;
+}
+.cancelled > summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.cancelled[open] > summary::before {
+  transform: rotate(-135deg);
+}
+.cancelled > summary:hover {
+  background: var(--surface-hover);
+}
+.cancelled > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.list + .cancelled,
+.cancelled > .list {
+  border-top: 1px solid var(--line);
+}
+
+/* The live class: a shorter hero, with the numbers on glass. */
+.live {
+  min-height: 300px;
+}
+.liveGlass {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px 14px;
+  border-radius: 22px;
+  color: var(--ink);
+}
+.liveStats {
+  display: flex;
+  gap: var(--space-5);
+  margin: 0;
+}
+.liveStats dt {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.liveStats dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+.liveStats small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* The figure, and the change in words beside it; on a narrow card the change wraps under it (O6). */
+.kpiFigure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.kpiValue {
+  font-size: 40px;
+  line-height: 44px;
+}
+.spark {
+  height: 64px;
+}
+.spark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.heat {
+  margin-top: var(--space-2);
+}
+.heatRow {
+  display: contents;
+}
+.heatDay {
+  text-align: center;
+}
+/* The heat's three meanings, as in the mockup; the cells already say theirs to a screen reader. */
+.heatLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.heatLegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.heatLegend i {
+  width: 10px;
+  height: 10px;
+  min-height: 0;
+  border-radius: 3px;
+}
+
+.insights {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.insightHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.insightHead h3 {
+  font-size: 16px;
+  line-height: 22px;
+}
+.faces {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.stack {
+  display: flex;
+  flex: none;
+}
+.stack > * + * {
+  margin-inline-start: -8px;
+}
+.stack > * {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.insightAction {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.feedTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.feedList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.feedName {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.feedName:hover {
+  text-decoration: underline;
+}
+
+/* By the page's own column: beside the menu at 1280px it is about 780px wide. */
+@container (min-width: 600px) {
+  .first {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .insights {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+@container (min-width: 720px) {
+  .first:not(.firstEven) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .first:not(.firstEven) .span {
+    grid-column: 1 / -1;
+  }
+}
+/* The feed beside the day only where the day still has room for its one-line rows and their heads (#486). */
+@container (min-width: 1000px) {
+  .lower {
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  }
+  .side {
+    position: sticky;
+    top: var(--space-5);
+  }
+}
+/* Occupancy takes the whole row: the figure and the legend at the start, the week's heat across the rest (#486). */
+@container (min-width: 720px) {
+  .first .span {
+    grid-column: 1 / -1;
+  }
+  .firstEven {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .occupancy {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 2.6fr);
+    grid-template-areas:
+      "title heat"
+      "figure heat"
+      "legend heat";
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--space-6);
+  }
+  .occupancy > h2 {
+    grid-area: title;
+  }
+  .occupancy > .kpiFigure {
+    grid-area: figure;
+  }
+  .occupancy > .heat {
+    grid-area: heat;
+    margin-top: 0;
+    align-self: center;
+  }
+  .occupancy > .heatLegend {
+    grid-area: legend;
+    align-self: end;
+  }
+  .occupancy :global(.tp-heat__cell) {
+    min-height: 28px;
+  }
+}
+@container (min-width: 640px) {
+  /* A fixed state column, so the bars line up under the column heads (#486). */
+  .row,
+  .columns {
+    grid-template-columns: 56px minmax(0, 1.4fr) minmax(160px, 1fr) 128px;
+  }
+  .columns {
+    display: grid;
+    column-gap: var(--space-3);
+    padding: 6px 12px 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .columns > :last-child {
+    justify-self: end;
+  }
+  .row {
+    grid-template-areas: "time text fill state";
+  }
+  .rowTime {
+    align-self: center;
+    padding-top: 0;
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@promarket/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed client for the ProMarket API, generated from contracts/openapi/promarket-api.v1.yaml, and the apps' Cognito sign-in (./auth). ADR-0024.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth": "./src/auth/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check:generated": "node scripts/generate.mjs --check",
+    "build": "tsc --noEmit",
+    "lint": "tsc --noEmit && eslint .",
+    "test": "node scripts/generate.mjs --check && vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.10",
+    "openapi-typescript": "7.13.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

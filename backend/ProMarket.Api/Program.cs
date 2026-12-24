@@ -1,0 +1,135 @@
+using Amazon.S3;
+using Amazon.Lambda.AspNetCoreServer.Hosting;
+using Serilog;
+using Serilog.Events;
+using Serilog.Formatting.Compact;
+using ProMarket.Api.DependencyInjection;
+using ProMarket.Api.Endpoints;
+using ProMarket.Platform.Modules.Media;
+using ProMarket.Api.Middleware;
+using Amazon.SQS;
+using ProMarket.Api.Notifications;
+using ProMarket.Platform.Modules.Notifications.Application;
+using ProMarket.Platform.BuildingBlocks.Diagnostics;
+
+// P-1 (board #445): the cold start's steps, from the process start to the end of the first request.
+var mainStarted = DateTimeOffset.UtcNow;
+ColdStart.Current.Record("init.runtime", ColdStart.ProcessStart(), mainStarted);
+
+// Covers startup only. The host builds its own logger below and leaves this
+// one alone, because a reloadable bootstrap logger can be frozen once per
+// process and test hosts start in parallel in one process.
+Log.Logger = new LoggerConfiguration()
+    .Enrich.FromLogContext()
+    .WriteTo.Console(new RenderedCompactJsonFormatter())
+    .CreateLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    // Runs as a normal Kestrel app locally; auto-detects the Lambda
+    // environment and switches to the HTTP API v2 event source there.
+    builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
+
+    builder.Host.UseSerilog(
+        (context, _, configuration) => configuration
+            .ReadFrom.Configuration(context.Configuration)
+            // ASP.NET's "Request starting/finished" lines carry the query string, and a search term is a name, a
+            // phone or an email (#541). Serilog's request line below logs the path, status and time only.
+            .MinimumLevel.Override("Microsoft.AspNetCore.Hosting.Diagnostics", LogEventLevel.Warning)
+            .Enrich.FromLogContext()
+            .Enrich.WithProperty("service", "promarket-api")
+            .Enrich.WithProperty("environment", Environment.GetEnvironmentVariable("PROMARKET_ENVIRONMENT") ?? "local")
+            .WriteTo.Console(new RenderedCompactJsonFormatter()),
+        preserveStaticLogger: true);
+
+    builder.Services.AddProMarketApi();
+    // Pictures (docs/33 section 6, D17): the environment's bucket when deployed, none locally.
+    builder.Services.AddSingleton<IMediaStore>(builder.Configuration["MEDIA_BUCKET"] is { Length: > 0 } bucket
+        ? new S3MediaStore(new AmazonS3Client(), bucket)
+        : new UnavailableMediaStore());
+    builder.Services.AddCognitoAuthentication(builder.Configuration);
+
+    var app = builder.Build();
+    var hostBuilt = DateTimeOffset.UtcNow;
+    ColdStart.Current.Record("init.host-build", mainStarted, hostBuilt);
+
+    // Deployed, the work queue's URL is set and requests reach the worker at once; locally and in tests nothing
+    // is sent (docs/30 section 8).
+    if (app.Configuration["WORK_QUEUE_URL"] is { Length: > 0 } workQueueUrl)
+    {
+        var signal = new SqsNotificationSignal(new AmazonSQSClient(), workQueueUrl, app.Services.GetRequiredService<ILogger<SqsNotificationSignal>>());
+        NotificationSignal.Send = signal.SendAsync;
+    }
+
+    app.UseMiddleware<ColdStartMiddleware>();
+    // Where WebApplication would put it anyway (ahead of everything), but inside the timeline, so the first request's
+    // endpoint and matcher building shows as `request.routing` (P-1).
+    app.UseRouting();
+    app.Use(ColdStartMiddleware.MarkAfterRouting);
+    app.UseMiddleware<CorrelationIdMiddleware>();
+    app.UseMiddleware<NoStoreByDefaultMiddleware>();
+    app.UseMediaLinks();
+    app.UseExceptionHandler();
+    // Without an explicit logger, request events go to the static startup logger.
+    app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
+    app.Use(ColdStartMiddleware.MarkBeforeAuthentication);
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.Use(ColdStartMiddleware.MarkAfterAuthorization);
+
+    // The contract is public (contracts/openapi in a public repo); ArchitectureTests lists every anonymous route.
+    app.MapOpenApi().AllowAnonymous();
+    app.MapHealthEndpoints();
+    app.MapAccountEndpoints();
+    app.MapOrganizationEndpoints();
+    app.MapBrandEndpoints();
+    app.MapPublicStudioEndpoints();
+    app.MapMarketingEndpoints();
+    app.MapRoleEndpoints();
+    app.MapOwnershipEndpoints();
+    app.MapPeopleEndpoints();
+    app.MapPeopleImportEndpoints();
+    app.MapSupportEndpoints();
+    app.MapPassImportEndpoints();
+    app.MapTagsAndNotesEndpoints();
+    app.MapConsentEndpoints();
+    app.MapPersonLifecycleEndpoints();
+    app.MapScheduleEndpoints();
+    app.MapPassEndpoints();
+    app.MapBookingEndpoints();
+    app.MapSpotEndpoints();
+    app.MapBuddyEndpoints();
+    app.MapMediaEndpoints();
+    app.MapInstructorEndpoints();
+    app.MapCheckinEndpoints();
+    app.MapInsightEndpoints();
+    app.MapProgressEndpoints();
+    app.MapHomeEndpoints();
+    app.MapReportEndpoints();
+    app.MapHealthDeclarationEndpoints();
+    app.MapClassEndpoints();
+    app.MapNotificationEndpoints();
+    app.MapBillingEndpoints();
+    app.MapInvitationEndpoints();
+    app.MapPlatformEndpoints();
+    app.MapEndpointModules();
+    ColdStart.Current.Record("init.pipeline", hostBuilt, DateTimeOffset.UtcNow);
+    ColdStartWarmUp.Start(app);
+
+    await app.RunAsync();
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
+
+// Exposes the implicit Program class to ProMarket.UnitTests' WebApplicationFactory<Program>.
+public partial class Program
+{
+    protected Program()
+    {
+    }
+}
+
