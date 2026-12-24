@@ -37,6 +37,13 @@ public sealed class ArchitectureTests
         "/api/v1/public/cities",
         // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
         "/api/v1/public/businesses/{slug}",
+        // The directory (docs/54, M-3): the read model's public fields of listed businesses, no person.
+        "/api/v1/public/directory",
+        "/api/v1/public/directory/counts",
+        // Published reviews (docs/55, M-8): a first name and an initial, never an account or a phone.
+        "/api/v1/public/businesses/{slug}/reviews",
+        // A review link's business and state, from the token in the link (M-8); no person.
+        "/api/v1/public/review-links/preview",
         // Phone sign-in (docs/56 section 3, M-6): sending and checking a code and renewing the session happen before
         // there is a token. Limited per address and per phone; the answers never say whether a phone has an account.
         "/api/v1/auth/phone/start",

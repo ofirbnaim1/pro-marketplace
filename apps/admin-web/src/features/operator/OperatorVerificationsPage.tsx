@@ -1,0 +1,191 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { unwrap, type Schemas } from "@promarket/api-client";
+import { useState } from "react";
+import { useApi } from "../../api/ApiProvider";
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  Dialog,
+  Field,
+  Segmented,
+  Skeleton,
+  Textarea,
+  useToast,
+} from "../../shared/design-system";
+import { operatorError, when } from "./operator";
+
+type Item = Schemas["VerificationQueueItem"];
+type Status = Item["status"];
+
+const statusText: Record<Status, string> = {
+  pending: "ממתין",
+  approved: "מאושר",
+  rejected: "נדחה",
+  suspended: "מושעה",
+};
+
+/**
+ * `/operator/verifications` (docs/55 section 5): businesses that submitted their numbers, oldest first. Opening one
+ * shows the numbers in full (audited) to check against the public registries by hand; then approve, reject with a
+ * reason the owner sees, or suspend. Approval lists the business at once (rule R-1); suspension removes it.
+ */
+export function OperatorVerificationsPage() {
+  const api = useApi();
+  const [status, setStatus] = useState<Status>("pending");
+  const [open, setOpen] = useState<Item | null>(null);
+  const queue = useQuery({
+    queryKey: ["operator-verifications", status],
+    queryFn: () => unwrap(api.GET("/api/v1/platform/marketplace/verifications", { params: { query: { status } } })),
+    retry: false,
+  });
+
+  return (
+    <>
+      <div className="tp-row" style={{ justifyContent: "space-between" }}>
+        <h1>אימות עסקים</h1>
+        <Segmented
+          label="מצב"
+          value={status}
+          onChange={setStatus}
+          options={(Object.keys(statusText) as Status[]).map((value) => ({ value, label: statusText[value] }))}
+        />
+      </div>
+      {queue.isError ? (
+        <Banner tone="danger" icon="info">
+          {operatorError(queue.error, "לא הצלחנו לטעון את התור. נסו שוב.")}
+        </Banner>
+      ) : !queue.data ? (
+        <Skeleton height={160} />
+      ) : queue.data.items.length === 0 ? (
+        <p className="tp-muted">אין עסקים במצב הזה.</p>
+      ) : (
+        <ul className="tp-stack" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {queue.data.items.map((item) => (
+            <li key={item.organizationId}>
+              <Card small>
+                <div className="tp-row" style={{ justifyContent: "space-between" }}>
+                  <strong>
+                    <bdi>{item.displayName}</bdi>
+                  </strong>
+                  <span className="tp-row" style={{ gap: 6 }}>
+                    {item.trades.map((trade) => (
+                      <Chip key={trade.id} plain tone={trade.licensed ? "warning" : "neutral"}>
+                        {trade.name}
+                      </Chip>
+                    ))}
+                  </span>
+                </div>
+                <p className="tp-muted" style={{ margin: "4px 0" }}>
+                  <span dir="ltr">/p/{item.slug}</span> · נשלח {when(item.submittedAt)}
+                  {item.licenceRequired && !item.hasLicence && " · חסר מספר רישיון"}
+                </p>
+                <Button size="sm" variant="secondary" onClick={() => setOpen(item)}>
+                  פתיחה ובדיקה
+                </Button>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && <CaseDialog item={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+function CaseDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+  const api = useApi();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [reason, setReason] = useState("");
+  const opened = useQuery({
+    queryKey: ["operator-verification", item.organizationId],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/platform/marketplace/verifications/{organizationId}", {
+          params: { path: { organizationId: item.organizationId } },
+        }),
+      ),
+    retry: false,
+    gcTime: 0,
+  });
+  const decide = useMutation({
+    mutationFn: (decision: "approve" | "reject" | "suspend") =>
+      unwrap(
+        api.POST("/api/v1/platform/marketplace/verifications/{organizationId}/decision", {
+          params: { path: { organizationId: item.organizationId } },
+          body: { decision, reason: reason.trim() || null },
+        }),
+      ),
+    onSuccess: async (result) => {
+      toast.show({ tone: "success", icon: "check", message: `${result.displayName}: ${statusText[result.status]}` });
+      await queryClient.invalidateQueries({ queryKey: ["operator-verifications"] });
+      onClose();
+    },
+  });
+  const needsReason = reason.trim().length < 5;
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={item.displayName}
+      description="בדקו את המספרים מול רשם העוסקים ומרשם החשמלאים. הצפייה נרשמת ביומן."
+      actions={
+        <>
+          <Button
+            variant="ghost-danger"
+            disabled={needsReason}
+            loading={decide.isPending && decide.variables === "suspend"}
+            onClick={() => decide.mutate("suspend")}
+          >
+            השעיה
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={needsReason}
+            loading={decide.isPending && decide.variables === "reject"}
+            onClick={() => decide.mutate("reject")}
+          >
+            דחייה
+          </Button>
+          <Button loading={decide.isPending && decide.variables === "approve"} onClick={() => decide.mutate("approve")}>
+            אישור
+          </Button>
+        </>
+      }
+    >
+      {opened.isError ? (
+        <Banner tone="danger" icon="info">
+          {operatorError(opened.error, "לא הצלחנו לפתוח את התיק.")}
+        </Banner>
+      ) : !opened.data ? (
+        <Skeleton height={80} />
+      ) : (
+        <dl className="tp-stack" style={{ gap: 4, margin: 0 }}>
+          <div className="tp-row" style={{ justifyContent: "space-between" }}>
+            <dt>מספר עוסק</dt>
+            <dd dir="ltr" style={{ margin: 0 }}>
+              {opened.data.registrationNumber ?? "—"}
+            </dd>
+          </div>
+          <div className="tp-row" style={{ justifyContent: "space-between" }}>
+            <dt>מספר רישיון</dt>
+            <dd dir="ltr" style={{ margin: 0 }}>
+              {opened.data.licenceNumber ?? "—"}
+            </dd>
+          </div>
+        </dl>
+      )}
+      <Field label="סיבה" help="חובה לדחייה ולהשעיה (5 עד 500 תווים). בעל העסק יראה אותה.">
+        <Textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} rows={2} />
+      </Field>
+      {decide.isError && (
+        <Banner tone="danger" icon="info">
+          {operatorError(decide.error, "לא הצלחנו לשמור את ההחלטה.")}
+        </Banner>
+      )}
+    </Dialog>
+  );
+}

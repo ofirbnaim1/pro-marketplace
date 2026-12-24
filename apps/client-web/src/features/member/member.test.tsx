@@ -34,10 +34,10 @@ const announcement = (id: string, extra: Partial<Schemas["InboxItem"]> = {}): Sc
 });
 
 describe("member home", () => {
-  it("greets the member and says the search for professionals is coming", async () => {
+  it("greets the member and offers the search for a professional (M-3)", async () => {
     renderAt("/");
     expect(await screen.findByRole("heading", { level: 1, name: "צהריים טובים, נגה" })).toBeInTheDocument();
-    expect(screen.getByText("ProMarket — בקרוב: חיפוש בעלי מקצוע")).toBeInTheDocument();
+    expect(screen.getByRole("search", { name: "חיפוש בעל מקצוע" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "נר, הפרופיל שלי" })).toHaveAttribute("href", "/me");
   });
 

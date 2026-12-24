@@ -97,6 +97,7 @@ try
     app.MapSupportEndpoints();
     app.MapTagsAndNotesEndpoints();
     app.MapMarketplaceEndpoints();
+    app.MapReviewEndpoints();
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();
     app.MapMediaEndpoints();

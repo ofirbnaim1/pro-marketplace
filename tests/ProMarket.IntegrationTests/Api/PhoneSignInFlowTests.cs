@@ -73,6 +73,11 @@ public sealed class PhoneSignInFlowTests(PostgresFixture postgres) : IClassFixtu
         var accountId = me.GetProperty("id").GetGuid();
         (await SendAsync(client, HttpMethod.Get, "/api/v1/me", token)).GetProperty("id").GetGuid().Should().Be(accountId);
 
+        // The customer routes take the phone token like a Cognito one: writing a review (M-8) gets the review rules'
+        // answer (an empty body is a 400), not 401.
+        var review = await RawAsync(client, HttpMethod.Post, "/api/v1/reviews", token, new { });
+        review.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized).And.NotBe(HttpStatusCode.NotFound);
+
         // A phone-only professional can open a business (a verified phone is enough, M-6).
         await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", token, new { displayName = "אינסטלציה מאיה", slug = $"maya-{Guid.NewGuid():N}"[..20] }, HttpStatusCode.Created);
 

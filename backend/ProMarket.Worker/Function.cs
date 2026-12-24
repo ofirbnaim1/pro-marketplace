@@ -7,6 +7,7 @@ using Serilog.Formatting.Compact;
 using ProMarket.Worker.Consumers;
 using ProMarket.Worker.Consumers.Outbox;
 using ProMarket.Platform.BuildingBlocks.Persistence;
+using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.PlatformAdmin;
 using ProMarket.Worker.Consumers.SmokeTest;
 using ProMarket.Platform.Modules.Retention.Application;
@@ -56,7 +57,10 @@ public class Function
                 Logger,
                 new HourlyBackupTripwire(DataSources),
                 Environment.GetEnvironmentVariable("ALARM_TOPIC_ARN") is { Length: > 0 } topic ? new SnsOwnerAlert(topic) : null),
-            [MessageTypes.RetentionDaily] = new RetentionMessageHandler(Logger, new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default)),
+            [MessageTypes.RetentionDaily] = new RetentionMessageHandler(
+                Logger,
+                new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default),
+                cancellationToken => DirectoryIndex.RebuildAsync(DataSources, TimeProvider.System, cancellationToken)),
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(
                 Logger,

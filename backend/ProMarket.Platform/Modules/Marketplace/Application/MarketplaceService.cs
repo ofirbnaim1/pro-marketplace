@@ -46,7 +46,7 @@ public interface IMarketplaceService
     Task<BusinessPageView> SetCitiesAsync(TenantContext tenant, IReadOnlyList<Guid>? cityIds, CancellationToken cancellationToken);
 }
 
-public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarketplaceService
+public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProvider clock) : IMarketplaceService
 {
     private static readonly Selection Trades = new(
         "SELECT count(*) FROM marketplace.trades WHERE active AND id = ANY($1::uuid[])",
@@ -185,8 +185,11 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
         return after;
     }
 
-    /// <summary>Stores rule R-1's result when it differs from the stored flag, with an audit entry naming what is missing.</summary>
-    private static async Task<BusinessPageView> RefreshListingAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken)
+    /// <summary>
+    /// Stores rule R-1's result when it differs from the stored flag, with an audit entry naming what is missing, and
+    /// brings the business's directory row (docs/54, M-3) in line in the same transaction.
+    /// </summary>
+    private async Task<BusinessPageView> RefreshListingAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken)
     {
         var page = await ReadPageAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
         int changed;
@@ -203,6 +206,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
             await AuditAsync(unitOfWork, tenant, "business.listing.changed", new { listed = page.Listed, missing = page.ListingMissing }, cancellationToken);
         }
 
+        await DirectoryIndex.RefreshAsync(unitOfWork, tenant.OrganizationId, clock.GetUtcNow(), cancellationToken);
         return page;
     }
 
@@ -244,7 +248,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
         await lockRow.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static async Task<BusinessPageView> ReadPageAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    internal static async Task<BusinessPageView> ReadPageAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
     {
         string slug;
         string displayName;

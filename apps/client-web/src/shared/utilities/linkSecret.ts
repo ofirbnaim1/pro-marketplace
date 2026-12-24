@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react";
 import { useFragmentSecret } from "./fragment";
 
-export type LinkKind = "invite" | "join";
+export type LinkKind = "invite" | "join" | "review";
 
 const keys: Record<LinkKind, string> = {
   invite: "promarket.client-web.pending-invite",
   join: "promarket.client-web.pending-join",
+  review: "promarket.client-web.pending-review",
 };
 
 function stored(kind: LinkKind): string | null {

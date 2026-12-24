@@ -24,6 +24,7 @@ public sealed class MarketplaceEndpointTests : IDisposable
     private readonly IMarketplaceService service = Substitute.For<IMarketplaceService>();
     private readonly IMarketplaceReferenceData reference = Substitute.For<IMarketplaceReferenceData>();
     private readonly IPublicBusinessPages pages = Substitute.For<IPublicBusinessPages>();
+    private readonly IPublicDirectory directory = Substitute.For<IPublicDirectory>();
     private readonly IMediaStore media = Substitute.For<IMediaStore>();
     private readonly TestApi api;
 
@@ -34,6 +35,7 @@ public sealed class MarketplaceEndpointTests : IDisposable
             services.AddSingleton(service);
             services.AddSingleton(reference);
             services.AddSingleton(pages);
+            services.AddSingleton(directory);
             services.AddSingleton(media);
         });
         media.Available.Returns(true);
@@ -124,7 +126,8 @@ public sealed class MarketplaceEndpointTests : IDisposable
             [new TradeView(Guid.CreateVersion7(), "mizug-avir", "מיזוג אוויר", false)],
             [new CityView(Guid.CreateVersion7(), "raanana", "רעננה", "sharon")],
             [new PriceLineView(Guid.CreateVersion7(), "ביקור טכנאי", 250, null)],
-            [new PublicPictureView(picture, "מזגן בסלון")]));
+            [new PublicPictureView(picture, "מזגן בסלון")],
+            new RatingView(3, 4.5m, 5m, 4m, 4.5m, 4.5m)));
 
         var response = await api.CreateClient().GetAsync("/api/v1/public/businesses/mizug-hasharon");
 
@@ -132,7 +135,9 @@ public sealed class MarketplaceEndpointTests : IDisposable
         response.Headers.CacheControl!.ToString().Should().Be("public, max-age=300");
         var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         body.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
-            "slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures");
+            "slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating");
+        body.GetProperty("rating").GetProperty("count").GetInt32().Should().Be(3);
+        body.GetProperty("rating").GetProperty("overall").GetDecimal().Should().Be(4.5m);
         var pictures = body.GetProperty("pictures").EnumerateArray().ToList();
         pictures.Should().ContainSingle();
         pictures[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("url", "caption");
@@ -149,6 +154,47 @@ public sealed class MarketplaceEndpointTests : IDisposable
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await response.Content.ReadAsStringAsync()).Should().Contain("\"code\":\"business.not_found\"");
+    }
+
+    [Fact]
+    public async Task TheDirectory_NeedsNoSignIn_IsCachedAMinute_PassesTheQuery_AndCarriesPublicFieldsOnly()
+    {
+        var cover = Guid.CreateVersion7();
+        var trade = new TradeView(Guid.CreateVersion7(), "mizug-avir", "מיזוג אוויר", false);
+        var city = new CityView(Guid.CreateVersion7(), "raanana", "רעננה", "sharon");
+        directory.SearchAsync(Arg.Any<DirectoryQuery>(), Arg.Any<CancellationToken>()).Returns(new DirectoryPageView(
+            trade,
+            city,
+            [new DirectoryEntryView(BusinessId, "mizug-hasharon", "מיזוג השרון", "מתקינים מזגנים", cover, null, 0, 12, true, 250, null, [trade], [city])],
+            "next"));
+
+        var response = await api.CreateClient().GetAsync("/api/v1/public/directory?trade=mizug-avir&city=raanana&q=abc&limit=5&cursor=c1");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.CacheControl!.ToString().Should().Be("public, max-age=60");
+        await directory.Received(1).SearchAsync(new DirectoryQuery("mizug-avir", "raanana", "abc", null, "c1", 5), Arg.Any<CancellationToken>());
+        var text = await response.Content.ReadAsStringAsync();
+        var body = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(text);
+        body.GetProperty("nextCursor").GetString().Should().Be("next");
+        var entry = body.GetProperty("items")[0];
+        entry.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
+            "slug", "displayName", "summary", "coverUrl", "ratingAverage", "ratingCount", "yearsInBusiness", "verified", "priceFromIls", "responseMinutes", "trades", "cities");
+        var coverUrl = entry.GetProperty("coverUrl").GetString()!;
+        coverUrl.Should().StartWith("https://media.test/").And.Contain(cover.ToString());
+        text.Replace(coverUrl.Replace("&", "\\u0026", StringComparison.Ordinal), string.Empty, StringComparison.Ordinal).Replace(coverUrl, string.Empty, StringComparison.Ordinal)
+            .Should().NotContain(BusinessId.ToString(), "the organization's id is only inside the signed picture URL");
+    }
+
+    [Fact]
+    public async Task TheDirectoryWithoutALimit_AsksForTwenty()
+    {
+        directory.SearchAsync(Arg.Any<DirectoryQuery>(), Arg.Any<CancellationToken>()).Returns(new DirectoryPageView(null, null, [], null));
+
+        var response = await api.CreateClient().GetAsync("/api/v1/public/directory");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        await directory.Received(1).SearchAsync(new DirectoryQuery(null, null, null, null, null, 20), Arg.Any<CancellationToken>());
+        (await response.Content.ReadAsStringAsync()).Should().Contain("\"items\":[]").And.Contain("\"nextCursor\":null");
     }
 
     private static BusinessPageView Page() =>

@@ -54,9 +54,12 @@ describe("client-web routes", () => {
     },
   );
 
-  it("does not take the token from a path segment", () => {
-    renderAt(`/invite/${token}`);
-    expect(screen.getByRole("heading", { name: "הדף לא נמצא" })).toBeInTheDocument();
+  it("does not take the token from a path segment, nor send it to the directory", async () => {
+    const stub = apiStub(signedInRoutes);
+    const router = createMemoryRouter(routes, { initialEntries: [`/invite/${token}`] });
+    render(<App router={router} auth={signedInAuth()} apiUrl="https://api.test" fetch={stub.fetch} />);
+    expect(await screen.findByRole("heading", { name: "הדף לא נמצא" })).toBeInTheDocument();
+    expect(stub.requests.some((request) => request.url.includes(token))).toBe(false);
   });
 
   it("shows the screen skeleton while a page outside the member layout loads its chunk (board #523, O2)", () => {
