@@ -24,6 +24,7 @@ const business: Schemas["PublicBusiness"] = {
   cities: [raanana, herzliya],
   priceLines: [],
   pictures: [],
+  rating: { count: 0, overall: null, quality: null, price: null, time: null, attitude: null },
 };
 
 const inquiry: Schemas["Inquiry"] = {

@@ -21,7 +21,11 @@ export function ApiProvider({ baseUrl, auth, fetch, client: given, children }: A
   return <ApiContext.Provider value={client}>{children}</ApiContext.Provider>;
 }
 
-export function createApi({ baseUrl, auth, fetch }: Pick<ApiProviderProps, "baseUrl" | "auth" | "fetch">): ProMarketClient {
+export function createApi({
+  baseUrl,
+  auth,
+  fetch,
+}: Pick<ApiProviderProps, "baseUrl" | "auth" | "fetch">): ProMarketClient {
   const api = createProMarketClient({ baseUrl, fetch, getAccessToken: () => auth?.getAccessToken() ?? null });
   api.use({
     async onResponse({ request, response }) {
