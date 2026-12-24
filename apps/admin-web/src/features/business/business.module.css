@@ -82,7 +82,12 @@
   grid-column: 1 / -1;
   justify-content: flex-end;
 }
-@media (min-width: 640px) {
+/* One row per price line only where the list itself is wide enough: beside the 380 px preview the editor column of a
+   1280 px screen is narrower than a phone in landscape, so this follows the list's width, not the screen's. */
+.lines {
+  container-type: inline-size;
+}
+@container (min-width: 560px) {
   .line {
     grid-template-columns: minmax(0, 1fr) 7.5rem 7.5rem auto;
     align-items: start;
