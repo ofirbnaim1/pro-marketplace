@@ -19,7 +19,7 @@ describe("the account step after sign-in", () => {
     const { api } = renderAt("/", { "POST /api/v1/session": sampleMe });
     expect(screen.getByText("טוענים את החשבון…")).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { level: 1, name: /^(בוקר טוב|צהריים טובים|ערב טוב), נגה$/ }),
+      await screen.findByRole("heading", { level: 1, name: /^(לילה טוב|בוקר טוב|צהריים טובים|ערב טוב), נגה$/ }),
     ).toBeInTheDocument();
 
     // The session comes first and once; the home screen then reads the studio.
@@ -41,7 +41,7 @@ describe("home on the real account", () => {
   it("greets the member by their own first name and shows their studio, or none", async () => {
     renderAt("/", { "POST /api/v1/session": { ...sampleMe, displayName: "דנה כהן", memberships: [] } });
     expect(
-      await screen.findByRole("heading", { level: 1, name: /^(בוקר טוב|צהריים טובים|ערב טוב), דנה$/ }),
+      await screen.findByRole("heading", { level: 1, name: /^(לילה טוב|בוקר טוב|צהריים טובים|ערב טוב), דנה$/ }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/נשימה מיזוג אוויר/)).not.toBeInTheDocument();
   });
@@ -61,12 +61,13 @@ describe("profile on the real account", () => {
     expect(within(studio).queryByRole("button", { name: "החלפת עסק" })).not.toBeInTheDocument();
   });
 
-  it("falls back to the email's name and says when there is no studio yet", async () => {
+  it("falls back to the email's name and shows no business card for a customer", async () => {
     renderAt("/me", {
       "POST /api/v1/session": { ...sampleMe, displayName: null, email: "new.member@example.com", memberships: [] },
     });
     expect(await screen.findByRole("heading", { level: 1, name: "new.member" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "העסק שלך" })).toHaveTextContent("עוד לא הצטרפת לעסק");
+    expect(screen.queryByRole("region", { name: "העסק שלך" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "קבלות ותשלומים" })).not.toBeInTheDocument();
   });
 
   it("changes the display name with PATCH /me", async () => {

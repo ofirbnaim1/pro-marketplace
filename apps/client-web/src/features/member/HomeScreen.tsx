@@ -13,14 +13,16 @@ import { StudioNotices } from "./StudioNotices";
 import { StudioSwitcher, useSwitchableStudios } from "./StudioSwitcher";
 import { defaultTimeZone } from "./studioTime";
 
-/** Good morning, afternoon or evening, by Israel's clock. */
+/** Good morning, afternoon, evening or night, by Israel's clock. */
 function greeting(now: Date): string {
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: defaultTimeZone }).format(now),
   );
+  if (hour < 5) return "לילה טוב";
   if (hour < 12) return "בוקר טוב";
   if (hour < 17) return "צהריים טובים";
-  return "ערב טוב";
+  if (hour < 22) return "ערב טוב";
+  return "לילה טוב";
 }
 
 /**

@@ -68,7 +68,10 @@ export function nameOf(me: Me): string {
 export function contactOf(me: Me): string {
   if (me.email) return me.email;
   const phone = me.phone ?? "";
-  return phone.startsWith("+972") && phone.length === 13 ? `0${phone.slice(4, 6)}-${phone.slice(6)}` : phone;
+  // An Israeli mobile the way people read it: 052-555-1234.
+  return phone.startsWith("+972") && phone.length === 13
+    ? `0${phone.slice(4, 6)}-${phone.slice(6, 9)}-${phone.slice(9)}`
+    : phone;
 }
 
 /** The deletion confirmation: the account's email as typed, or, without an email, its phone in any spelling. */

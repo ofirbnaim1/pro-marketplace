@@ -71,9 +71,10 @@ describe("notification consent", () => {
     expect(screen.getByRole("switch", { name: "תזכורות במייל" })).toBeChecked();
   });
 
-  it("has nothing to choose before the member joins a studio", async () => {
+  it("has no business consent switches for a customer, only the preferences link", async () => {
     renderProfile({ "POST /api/v1/session": { ...sampleMe, memberships: [] } });
-    expect(await screen.findByText("ההגדרות יופיעו אחרי ההצטרפות לעסק.")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /העדפות התראות/ })).toBeInTheDocument();
+    expect(screen.queryByText("ההגדרות יופיעו אחרי ההצטרפות לעסק.")).not.toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "התראות בדחיפה" })).not.toBeInTheDocument();
   });
 });

@@ -26,7 +26,8 @@ export function ProfileScreen() {
   const studios = activeMemberships(me);
   const studio = studios[0];
   const studioProfile = useStudioProfile(studio?.organization.id);
-  const myProfile = useMyProfile(studio?.organization.id ?? "");
+  // A customer belongs to no business: no person record to read (it would ask for /organizations//me/profile).
+  const myProfile = useMyProfile(studio?.organization.id ?? "", Boolean(studio));
   const upload = useUploadPicture(studio?.organization.id ?? "");
 
   const name = nameOf(me);
@@ -83,35 +84,31 @@ export function ProfileScreen() {
       <StudioNotices />
 
       <div className={styles.aside}>
-        <Card as="section" small className={styles.studio} aria-label="העסק שלך">
-          {studio ? (
-            <>
-              <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-                {studio.organization.displayName.charAt(0)}
-              </span>
-              <div className={styles.studioName}>
-                <div>{studio.organization.displayName}</div>
-                <div className="tp-caption">{membershipRoleName(studio)}</div>
-              </div>
-              {studios.length > 1 && (
-                <Button variant="ghost" size="sm" onClick={soon}>
-                  החלפת עסק
-                </Button>
-              )}
-            </>
-          ) : (
+        {/* A business's team member signed in to the customer app; a customer belongs to no business (ProMarket). */}
+        {studio && (
+          <Card as="section" small className={styles.studio} aria-label="העסק שלך">
+            <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
+              {studio.organization.displayName.charAt(0)}
+            </span>
             <div className={styles.studioName}>
-              <div>עוד לא הצטרפת לעסק</div>
-              <div className="tp-caption">בקשו מהעסק קישור הצטרפות או הזמנה במייל.</div>
+              <div>{studio.organization.displayName}</div>
+              <div className="tp-caption">{membershipRoleName(studio)}</div>
             </div>
-          )}
-        </Card>
+            {studios.length > 1 && (
+              <Button variant="ghost" size="sm" onClick={soon}>
+                החלפת עסק
+              </Button>
+            )}
+          </Card>
+        )}
 
         <Card as="section" tone="cream" className={styles.settings} aria-labelledby="notifications">
           <h2 id="notifications" className={`tp-label tp-muted ${styles.settingsTitle}`}>
             התראות
           </h2>
-          <ConsentRows organizationId={studio?.organization.id} studioName={studio?.organization.displayName} />
+          {studio && (
+            <ConsentRows organizationId={studio.organization.id} studioName={studio.organization.displayName} />
+          )}
           <Link to="/me/notifications" className="tp-setting">
             <span className={styles.settingText}>
               <span>העדפות התראות</span>
@@ -135,11 +132,15 @@ export function ProfileScreen() {
             </>
           )}
           <InstallAppRow />
-          <button type="button" className="tp-setting" onClick={soon}>
-            <span>קבלות ותשלומים</span>
-            <Icon name="chevron-left" />
-          </button>
-          <hr className="tp-divider" />
+          {studio && (
+            <>
+              <button type="button" className="tp-setting" onClick={soon}>
+                <span>קבלות ותשלומים</span>
+                <Icon name="chevron-left" />
+              </button>
+              <hr className="tp-divider" />
+            </>
+          )}
           <div className="tp-setting">
             <span>שפה</span>
             <span className="tp-muted">עברית</span>
