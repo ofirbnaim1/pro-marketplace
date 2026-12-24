@@ -67,6 +67,14 @@ create table marketplace.business_pictures (
   foreign key (organization_id, media_id) references media.media_objects (organization_id, id));
 ```
 
+Migration `0102_business_page_editor.sql` (M-2 console) adds `published boolean not null default true` to
+`marketplace.businesses` (the owner's switch; R-1 lists a business only while it is published, reported last as
+`published` in the listing's `missing`) and the Media purpose `business_picture`: a picture of work is uploaded with
+the Media module (owner = the business, `marketplace.page.edit`), and each finalized upload is appended to
+`business_pictures`, up to 12 (`business.too_many_pictures`); it never replaces another picture. Order, captions
+(up to 120 characters) and removal go through the business picture routes; the first picture is the directory's
+cover.
+
 Added with the tasks that need them: `registration_number_enc` and `licence_number_enc` (field-level encrypted,
 ADR-0026) with verification (M-8), and `paused_until` for rule R-7 (M-5). Seeded launch data: trades `mizug-avir`,
 `instalator` and `chashmal` (licensed); cities `raanana`, `kfar-saba`, `hod-hasharon` and `herzliya` in area `sharon`.
@@ -105,6 +113,8 @@ In the table, `/business/...` is short for `/api/v1/organizations/{organizationI
 | `GET/POST /business/review-requests` | owner | Review links for past customers (M-8) |
 | `GET/PUT /business/page` | owner | Edit the page (M-1) |
 | `PUT /business/trades`, `/business/cities` | owner | Trades and service areas (M-1) |
+| `PUT /business/publication` | owner | Publish or hide a complete page (M-2 console) |
+| `GET/PUT /business/pictures`, `DELETE /business/pictures/{mediaId}` | owner | Pictures of work: list, order and captions, remove (M-2 console) |
 | `GET/POST /business/verification` | owner | Verification state; submit numbers (M-8) |
 | `GET /business/insights?month=` | owner | Monthly report |
 | `GET /operator/marketplace/verifications`, `GET .../{organizationId}`, `POST .../{organizationId}/decision` | operator | Approval queue (M-8) |

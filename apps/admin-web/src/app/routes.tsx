@@ -59,6 +59,12 @@ export const routes: RouteObject[] = [
                 path: "inquiries/:inquiryId",
                 ...lazyScreen(() => import("../features/inquiries/InquiryPage"), "InquiryPage"),
               },
+              // The professional's business page editor and first-run onboarding (docs/51 journey 2.2, M-2 console).
+              {
+                path: "business",
+                ...lazyScreen(() => import("../features/business/BusinessPageEditor"), "BusinessPageEditor"),
+              },
+              { path: "start", ...lazyScreen(() => import("../features/business/OnboardingPage"), "OnboardingPage") },
               {
                 path: "invitations",
                 ...lazyScreen(() => import("../features/invitations/InvitationsPage"), "InvitationsPage"),

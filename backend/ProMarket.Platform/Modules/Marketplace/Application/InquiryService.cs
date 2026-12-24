@@ -581,7 +581,8 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
 
     /// <summary>
     /// The customer as a person of the business (source `inquiry`), made on the first inquiry with the account's name
-    /// and email: what rule R-6 lets the business see, and whom the notification pipeline addresses.
+    /// and its email and phone (an account from phone sign-in, M-6, may have no email): what rule R-6 lets the business
+    /// see, and whom the notification pipeline addresses.
     /// </summary>
     private static async Task<Guid> EnsureCustomerPersonAsync(UnitOfWork unitOfWork, Guid organizationId, Guid accountId, CancellationToken cancellationToken)
     {
@@ -598,7 +599,11 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
         string name;
         string? email;
         bool emailVerified;
-        await using (var account = unitOfWork.Command("SELECT display_name, email, email_verified FROM identity.user_accounts WHERE id = $1", accountId))
+        string? phone;
+        bool phoneVerified;
+        await using (var account = unitOfWork.Command(
+            "SELECT display_name, email, email_verified, phone_e164, phone_verified_at IS NOT NULL FROM identity.user_accounts WHERE id = $1",
+            accountId))
         await using (var reader = await account.ExecuteReaderAsync(cancellationToken))
         {
             if (!await reader.ReadAsync(cancellationToken))
@@ -609,6 +614,8 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
             email = reader.IsDBNull(1) ? null : reader.GetString(1).ToLowerInvariant();
             name = reader.IsDBNull(0) || string.IsNullOrWhiteSpace(reader.GetString(0)) ? (email?.Split('@')[0] ?? "לקוח") : reader.GetString(0);
             emailVerified = reader.GetBoolean(2);
+            phone = reader.IsDBNull(3) ? null : reader.GetString(3);
+            phoneVerified = reader.GetBoolean(4);
         }
 
         var personId = Guid.CreateVersion7();
@@ -630,6 +637,17 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
                 VALUES ($1, $2, $3, 'email', $4, true, $5, now(), now())
                 """,
                 organizationId, Guid.CreateVersion7(), personId, email, emailVerified);
+            await contact.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (phone is not null)
+        {
+            await using var contact = unitOfWork.Command(
+                """
+                INSERT INTO people.contact_points (organization_id, id, person_id, type, value, is_primary, verified, created_at, updated_at)
+                VALUES ($1, $2, $3, 'phone', $4, true, $5, now(), now())
+                """,
+                organizationId, Guid.CreateVersion7(), personId, phone, phoneVerified);
             await contact.ExecuteNonQueryAsync(cancellationToken);
         }
 

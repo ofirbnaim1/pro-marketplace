@@ -70,13 +70,13 @@ describe("choosing a studio", () => {
           201,
         ),
     });
-    expect(await screen.findByText("עוד אין לך עסק לניהול")).toBeInTheDocument();
+    expect(await screen.findByText("עוד אין לך עסק ב־ProMarket")).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole("textbox", { name: /שם העסק/ }), "עסק עפרי");
     await userEvent.type(screen.getByRole("textbox", { name: /כתובת/ }), "Studio-Ofri");
-    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק" }));
+    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק והמשך להקמה" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/o/studio-ofri"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/o/studio-ofri/start"));
     const post = api.requests.findIndex(
       (request) => request.method === "POST" && request.url.endsWith("/api/v1/organizations"),
     );
@@ -95,12 +95,12 @@ describe("choosing a studio", () => {
     });
     await userEvent.type(await screen.findByRole("textbox", { name: /שם העסק/ }), "עסק");
     await userEvent.type(screen.getByRole("textbox", { name: /כתובת/ }), "a-");
-    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק" }));
+    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק והמשך להקמה" }));
     expect(screen.getByText(/3 עד 40 תווים/)).toBeInTheDocument();
     expect(api.requests.some((request) => request.url.endsWith("/api/v1/organizations"))).toBe(false);
 
     await userEvent.type(screen.getByRole("textbox", { name: /כתובת/ }), "b");
-    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק" }));
+    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק והמשך להקמה" }));
     expect(await screen.findByText("הכתובת הזו כבר תפוסה. נסו כתובת אחרת.")).toBeInTheDocument();
   });
 });

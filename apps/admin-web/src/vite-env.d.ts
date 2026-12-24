@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_COGNITO_CLIENT_ID?: string;
   readonly VITE_PHONE_SIGN_IN?: string;
   readonly VITE_COGNITO_MFA_SETUP?: string;
+  /** The customer app, for "view the public page" links (/p/<slug>); optional. */
+  readonly VITE_CLIENT_URL?: string;
 }
 
 interface ImportMeta {

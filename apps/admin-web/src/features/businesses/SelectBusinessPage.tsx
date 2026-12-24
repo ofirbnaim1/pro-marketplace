@@ -33,8 +33,8 @@ export function SelectBusinessPage() {
       </header>
 
       {studios.length === 0 ? (
-        <EmptyState title="עוד אין לך עסק לניהול" icon="home">
-          פתחו עסק חדש למטה, או בקשו מבעלי העסק הזמנה לצוות.
+        <EmptyState title="עוד אין לך עסק ב־ProMarket" icon="home">
+          פתחו את העסק שלכם למטה ותוך כמה דקות יהיה לכם דף עסק, או בקשו מבעלי עסק הזמנה לצוות.
         </EmptyState>
       ) : (
         <nav aria-label="בחירת עסק" className="tp-stack">
@@ -76,7 +76,8 @@ function CreateStudio() {
     onSuccess: async (studio) => {
       await queryClient.invalidateQueries({ queryKey: meKey });
       toast.show({ tone: "success", icon: "check", message: `${studio.displayName} נפתח` });
-      void navigate(`/o/${studio.slug}`);
+      // A new business goes straight to the step-by-step setup of its page (task M-2 console).
+      void navigate(`/o/${studio.slug}/start`);
     },
   });
 
@@ -99,14 +100,17 @@ function CreateStudio() {
     <Card as="section" aria-labelledby="new-studio">
       <form className="tp-stack" onSubmit={submit} noValidate>
         <h2 id="new-studio">פתיחת עסק חדש</h2>
-        <p className="tp-muted">החשבון שלך יהיה הבעלים של העסק.</p>
+        <p className="tp-muted">
+          החשבון שלך יהיה הבעלים של העסק. אחר כך נעבור יחד על דף העסק: תחומים, ערים, מחירים, תמונות ואימות. החודש הראשון
+          חינם.
+        </p>
         <Field label="שם העסק" required error={submitted ? nameError : undefined}>
           <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={100} />
         </Field>
         <Field
-          label="כתובת"
+          label="כתובת דף העסק"
           required
-          help="מופיעה בכתובת הניהול, למשל studio-neshima"
+          help={`אותיות לטיניות, ספרות ומקפים. דף העסק יהיה בכתובת /p/${slug || "mizug-hasharon"}`}
           error={submitted ? slugError : undefined}
         >
           <Input
@@ -126,7 +130,7 @@ function CreateStudio() {
         )}
         <div>
           <Button type="submit" icon="plus" loading={create.isPending}>
-            פתיחת העסק
+            פתיחת העסק והמשך להקמה
           </Button>
         </div>
       </form>
