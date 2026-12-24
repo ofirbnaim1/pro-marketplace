@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { meQuery } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
@@ -93,26 +93,26 @@ function ContactForm({ business }: { business: PublicBusiness }) {
   const create = useCreateInquiry();
   const slug = business.slug;
 
-  const [tradeId, setTradeId] = useState(business.trades[0]?.id ?? "");
-  const [cityId, setCityId] = useState(business.cities.length === 1 ? business.cities[0]!.id : "");
-  const [description, setDescription] = useState("");
-  const [urgency, setUrgency] = useState<InquiryUrgency>("this_week");
-  const [preferredTime, setPreferredTime] = useState("");
-  const [neighbourhood, setNeighbourhood] = useState("");
+  // Back from signing in: the form as it was (read once, when the form first shows).
+  const [draft] = useState(() => takeDraft(slug));
+  const [tradeId, setTradeId] = useState(
+    draft?.tradeId && business.trades.some((t) => t.id === draft.tradeId)
+      ? draft.tradeId
+      : (business.trades[0]?.id ?? ""),
+  );
+  const [cityId, setCityId] = useState(
+    draft?.cityId && business.cities.some((c) => c.id === draft.cityId)
+      ? draft.cityId
+      : business.cities.length === 1
+        ? business.cities[0]!.id
+        : "",
+  );
+  const [description, setDescription] = useState(draft?.description ?? "");
+  const [urgency, setUrgency] = useState<InquiryUrgency>(draft?.urgency ?? "this_week");
+  const [preferredTime, setPreferredTime] = useState(draft?.preferredTime ?? "");
+  const [neighbourhood, setNeighbourhood] = useState(draft?.neighbourhood ?? "");
   const [errors, setErrors] = useState<{ city?: string; description?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
-
-  // Back from signing in: the form as it was.
-  useEffect(() => {
-    const draft = takeDraft(slug);
-    if (!draft) return;
-    if (draft.tradeId && business.trades.some((t) => t.id === draft.tradeId)) setTradeId(draft.tradeId);
-    if (draft.cityId && business.cities.some((c) => c.id === draft.cityId)) setCityId(draft.cityId);
-    if (draft.description) setDescription(draft.description);
-    if (draft.urgency) setUrgency(draft.urgency);
-    if (draft.preferredTime) setPreferredTime(draft.preferredTime);
-    if (draft.neighbourhood) setNeighbourhood(draft.neighbourhood);
-  }, [slug, business]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -215,9 +215,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
             <Input maxLength={80} value={neighbourhood} onChange={(event) => setNeighbourhood(event.target.value)} />
           </Field>
         </div>
-        <p className="tp-caption tp-muted">
-          עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך.
-        </p>
+        <p className="tp-caption tp-muted">עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך.</p>
         <div className={styles.actions}>
           <Button type="submit" block disabled={create.isPending}>
             {isSignedIn ? "שליחת הפנייה" : "המשך לשליחה"}

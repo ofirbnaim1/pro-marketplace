@@ -22,7 +22,9 @@ function memberTabs(unread: number, wide: boolean): TabBarLink[] {
   const home: TabBarLink = { to: "/", label: "בית", icon: "home" };
   const profile: TabBarLink = { to: "/me", label: "פרופיל", icon: "user" };
   // A computer has room for the inbox in the menu too; on a phone it is the bell on the home screen.
-  return wide ? [home, inquiries, { to: "/inbox", label: "התראות", icon: "bell" }, profile] : [home, inquiries, profile];
+  return wide
+    ? [home, inquiries, { to: "/inbox", label: "התראות", icon: "bell" }, profile]
+    : [home, inquiries, profile];
 }
 
 /** The tabs' screens and the inbox (the bell on a phone), loaded ahead once the first screen has painted. */

@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Banner, Button, ButtonLink, Chip, EmptyState, IconButton, Skeleton, Textarea } from "../../shared/design-system";
+import {
+  Banner,
+  Button,
+  ButtonLink,
+  Chip,
+  EmptyState,
+  IconButton,
+  Skeleton,
+  Textarea,
+} from "../../shared/design-system";
 import {
   clockText,
   inquiryError,
@@ -123,8 +132,12 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
       <ol className={styles.messages} aria-label="ההודעות בפנייה">
         {inquiry.messages.map((message) => (
           <li key={message.id} className={styles.message} data-mine={message.author === "customer" || undefined}>
-            <span className="tp-sr-only">{message.author === "customer" ? "את/ה:" : `${business?.displayName ?? "העסק"}:`}</span>
-            {message.photoUrl && <img className={styles.photo} src={message.photoUrl} alt="תמונה מהשיחה" loading="lazy" />}
+            <span className="tp-sr-only">
+              {message.author === "customer" ? "את/ה:" : `${business?.displayName ?? "העסק"}:`}
+            </span>
+            {message.photoUrl && (
+              <img className={styles.photo} src={message.photoUrl} alt="תמונה מהשיחה" loading="lazy" />
+            )}
             {message.body && <p className={styles.body}>{message.body}</p>}
             <time className={styles.time} dateTime={message.createdAt}>
               {clockText(message.createdAt)}

@@ -62,7 +62,11 @@ function InquiryRow({ item }: { item: InquirySummary }) {
   const name = item.business?.displayName ?? "עסק";
   return (
     <li>
-      <Link to={`/me/inquiries/${item.id}`} className={`tp-card tp-card--sm ${styles.row}`} data-unread={item.unread > 0 || undefined}>
+      <Link
+        to={`/me/inquiries/${item.id}`}
+        className={`tp-card tp-card--sm ${styles.row}`}
+        data-unread={item.unread > 0 || undefined}
+      >
         <span className={styles.rowMain}>
           <span className={styles.rowTop}>
             <strong className={styles.rowName}>
@@ -84,7 +88,10 @@ function InquiryRow({ item }: { item: InquirySummary }) {
           </span>
         </span>
         {item.unread > 0 && (
-          <CountBadge count={item.unread} label={item.unread === 1 ? "הודעה חדשה אחת" : `${item.unread} הודעות חדשות`} />
+          <CountBadge
+            count={item.unread}
+            label={item.unread === 1 ? "הודעה חדשה אחת" : `${item.unread} הודעות חדשות`}
+          />
         )}
       </Link>
     </li>

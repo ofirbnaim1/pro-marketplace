@@ -91,7 +91,7 @@ export function useSendMessage(id: string) {
       queryClient.setQueryData<Inquiry>(inquiryKey(id), (inquiry) =>
         inquiry ? { ...inquiry, messages: [...inquiry.messages, message] } : inquiry,
       );
-      void queryClient.invalidateQueries({ queryKey: inquiryKey(id) });
+      void queryClient.invalidateQueries({ queryKey: myInquiriesKey, exact: true });
     },
   });
 }
@@ -101,7 +101,8 @@ export function useMarkInquiryRead(id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => unwrap(api.POST("/api/v1/me/inquiries/{inquiryId}/read", { params: { path: { inquiryId: id } } })),
+    mutationFn: () =>
+      unwrap(api.POST("/api/v1/me/inquiries/{inquiryId}/read", { params: { path: { inquiryId: id } } })),
     onSuccess: () => {
       queryClient.setQueryData<InquiryList>(myInquiriesKey, (list) =>
         list
@@ -120,7 +121,8 @@ export function useCloseInquiry(id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => unwrap(api.POST("/api/v1/me/inquiries/{inquiryId}/close", { params: { path: { inquiryId: id } } })),
+    mutationFn: () =>
+      unwrap(api.POST("/api/v1/me/inquiries/{inquiryId}/close", { params: { path: { inquiryId: id } } })),
     onSuccess: (inquiry) => {
       queryClient.setQueryData(inquiryKey(id), inquiry);
       void queryClient.invalidateQueries({ queryKey: myInquiriesKey, exact: true });

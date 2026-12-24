@@ -33,6 +33,15 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, ...lazyScreen(() => import("../features/members/MembersPage"), "MembersPage") },
               { path: "today", ...lazyScreen(() => import("../features/today/TodayPage"), "TodayPage") },
+              // The business's inquiries and their chat (docs/51 section 3.2, task M-5).
+              {
+                path: "inquiries",
+                ...lazyScreen(() => import("../features/inquiries/InquiriesPage"), "InquiriesPage"),
+              },
+              {
+                path: "inquiries/:inquiryId",
+                ...lazyScreen(() => import("../features/inquiries/InquiryPage"), "InquiryPage"),
+              },
               {
                 path: "invitations",
                 ...lazyScreen(() => import("../features/invitations/InvitationsPage"), "InvitationsPage"),
