@@ -20,6 +20,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - SR-1 (2026-12-24): the customer app `apps/client-web` has no studio screens left (booking, classes, passes, room
   map, buddies, health declaration, milestones, check-in QR, referral); home is a placeholder until docs/51's search.
 
+## In progress
+
+- M-1 (PR #7, merged 2026-12-24): migration `0045_marketplace.sql` (trades, cities, businesses keyed by `organization_id` with RLS; launch trades and Sharon cities seeded), public trades/cities routes and the owner's business page, trades and cities routes; public page by slug is M-2.
+
 ## Next
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

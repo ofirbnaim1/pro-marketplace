@@ -30,6 +30,15 @@ public static class RouteGroups
             .AddEndpointFilter<PublicRateLimitFilter>()
             .AddEndpointFilter<PublicStudioRouteFilter>();
 
+    /// <summary>
+    /// `/api/v1/public/...` outside a studio: the marketplace's reference data (docs/52 section 5). Anonymous, cacheable,
+    /// no person's data; at the exact spelling only and under the same per-address limit as the studio's public routes.
+    /// </summary>
+    public static RouteGroupBuilder MapPublicMarketplaceGroup(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapGroup("/api/v1/public")
+            .AddEndpointFilter<CanonicalPathFilter>()
+            .AddEndpointFilter<PublicRateLimitFilter>();
+
     /// <summary>`/api/v1/platform/...` with an operator token only (ADR-0023), from a registered operator.</summary>
     public static RouteGroupBuilder MapPlatformGroup(this IEndpointRouteBuilder endpoints) =>
         endpoints.MapGroup("/api/v1/platform")

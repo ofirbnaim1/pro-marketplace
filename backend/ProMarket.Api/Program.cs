@@ -94,6 +94,7 @@ try
     app.MapSupportEndpoints();
     app.MapPassImportEndpoints();
     app.MapTagsAndNotesEndpoints();
+    app.MapMarketplaceEndpoints();
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();
     app.MapScheduleEndpoints();

@@ -106,7 +106,7 @@ public sealed class PermissionTests : IDisposable
     public void SystemRoles_MatchThePhaseOneMatrix()
     {
         SystemRoles.Owner.Permissions.Should().BeEquivalentTo(Permissions.Catalog.Keys);
-        string[] ownerOnly = [Permissions.RolesManage, Permissions.MembersInviteAdmin, Permissions.PeopleErase, Permissions.OwnershipTransfer];
+        string[] ownerOnly = [Permissions.RolesManage, Permissions.MembersInviteAdmin, Permissions.PeopleErase, Permissions.OwnershipTransfer, Permissions.MarketplacePageEdit];
         string[] staff =
         [
             Permissions.OrganizationView, Permissions.MembersView, Permissions.PeopleView, Permissions.PeopleManage,

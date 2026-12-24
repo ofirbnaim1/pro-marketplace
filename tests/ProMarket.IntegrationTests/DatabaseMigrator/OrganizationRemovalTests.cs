@@ -136,6 +136,7 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 admin_account uuid := gen_random_uuid();
                 admin_membership uuid := gen_random_uuid();
                 tag uuid := gen_random_uuid();
+                picture uuid := gen_random_uuid();
                 subscription uuid;
             BEGIN
                 INSERT INTO people.people (organization_id, id, display_name, status, source, created_at, updated_at) VALUES
@@ -201,6 +202,12 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO marketing.links (organization_id, id, code, channel, template, session_id, target_kind, target_id, created_by, created_at) VALUES (org, gen_random_uuid(), 'abc123', 'story', 'week', session, 'session', session, owner_membership, now());
                 INSERT INTO marketing.links (organization_id, id, code, channel, target_kind, target_id, created_by, created_at) VALUES (org, gen_random_uuid(), 'abc124', 'story', 'offer', product, owner_membership, now());
                 INSERT INTO marketing.referral_rewards (organization_id, friend_membership_id, referrer_membership_id, pass_id, rewarded_at) VALUES (org, admin_membership, owner_membership, pass, now());
+                INSERT INTO media.media_objects (organization_id, id, purpose, owner_id, status, content_type, declared_bytes, created_by, created_at, updated_at) VALUES (org, picture, 'studio_cover', org, 'ready', 'image/webp', 100, owner_membership, now(), now());
+                INSERT INTO marketplace.businesses (organization_id, about, created_at, updated_at) VALUES (org, 'מיזוג ותיקונים', now(), now());
+                INSERT INTO marketplace.business_trades (organization_id, trade_id) VALUES (org, '00000000-0000-7000-8000-00000000c001');
+                INSERT INTO marketplace.business_cities (organization_id, city_id) VALUES (org, '00000000-0000-7000-8000-00000000d001');
+                INSERT INTO marketplace.price_lines (organization_id, id, label, price_from_ils, position) VALUES (org, gen_random_uuid(), 'ביקור טכנאי', 250, 0);
+                INSERT INTO marketplace.business_pictures (organization_id, media_id, position) VALUES (org, picture, 0);
             END
             $seed$;
             """.Replace("__ORG__", studio.OrganizationId.ToString(), StringComparison.Ordinal).Replace("__MEMBERSHIP__", studio.MembershipId.ToString(), StringComparison.Ordinal));

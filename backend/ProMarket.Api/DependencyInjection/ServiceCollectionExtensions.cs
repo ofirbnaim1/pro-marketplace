@@ -13,6 +13,7 @@ using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using ProMarket.Platform.Modules.Organizations.Application;
 using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Marketing;
+using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.Media;
 using ProMarket.Platform.Modules.People.Application;
 using ProMarket.Platform.Modules.People.Infrastructure;
@@ -59,6 +60,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPeopleImportService, PeopleImportService>();
         services.AddSingleton<IPassImportService, PassImportService>();
         services.AddSingleton<IPeopleTagsAndNotesService, PeopleTagsAndNotesService>();
+        services.AddSingleton<IMarketplaceReferenceData, MarketplaceReferenceData>();
+        services.AddSingleton<IMarketplaceService, MarketplaceService>();
         services.AddSingleton<ITimetableService, TimetableService>();
         services.AddSingleton<IPassService, PassService>();
         services.AddSingleton<IBillingService, BillingService>();
