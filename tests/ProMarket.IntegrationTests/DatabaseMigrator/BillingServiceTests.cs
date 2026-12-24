@@ -12,19 +12,22 @@ namespace ProMarket.IntegrationTests.DatabaseMigrator;
 public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     [Fact]
-    public async Task ANewStudio_IsOnTheActiveFreePilotPlan()
+    public async Task ANewBusiness_StartsAThirtyDayTrial_WithEverythingInPro()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var owner = await StudioAsync(db);
 
         var billing = await new BillingService(db).GetAsync(owner, CancellationToken.None);
 
-        billing.State.Should().Be("active", "a trial would restrict the pilot after 30 days");
-        billing.Plan.PlanKey.Should().Be("pilot");
+        billing.State.Should().Be("trialing");
+        billing.Plan.PlanKey.Should().Be("trial");
         billing.Plan.PriceMinor.Should().Be(0);
         billing.Provider.Should().Be("manual");
-        billing.Entitlements["staff.max"].GetInt32().Should().Be(10);
-        (await db.AsMasterAsync("SELECT cause FROM billing.subscription_events WHERE organization_id = $1", owner.OrganizationId)).Should().Be("studio_created");
+        billing.TrialEndsAt.Should().BeCloseTo(DateTimeOffset.UtcNow.AddDays(30), TimeSpan.FromMinutes(5));
+        billing.Entitlements["directory.listed"].GetBoolean().Should().BeTrue();
+        billing.Entitlements["review_requests.max"].GetInt32().Should().Be(20);
+        billing.NextChargeAt.Should().BeNull("nothing is charged at the end of a trial without a payment on the provider's page");
+        (await db.AsMasterAsync("SELECT cause FROM billing.subscription_events WHERE organization_id = $1", owner.OrganizationId)).Should().Be("business_created");
     }
 
     [Fact]
@@ -64,7 +67,7 @@ public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixtur
         await invitations.CreateAsync(owner, "admin@example.com", MembershipRole.Admin, CancellationToken.None);
 
         var mine = (await new MembershipDirectory(db).ListForAccountAsync(owner.UserAccountId, CancellationToken.None)).Single();
-        mine.SubscriptionState.Should().Be("active");
+        mine.SubscriptionState.Should().Be("trialing");
         mine.EntitlementsJson.Should().Contain("\"staff.max\": 2");
     }
 
@@ -77,7 +80,8 @@ public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixtur
 
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         (await db.AsMasterAsync("SELECT count(*) FROM authz.role_permissions WHERE permission_key LIKE 'billing.%'")).Should().Be(3L);
-        (await new BillingService(db).ListPublicPlansAsync(CancellationToken.None)).Should().BeEmpty("the pilot plan is not public");
+        (await new BillingService(db).ListPublicPlansAsync(CancellationToken.None)).Select(p => $"{p.PlanKey} {p.PriceMinor}")
+            .Should().Equal(["founders 4900", "pro 6900", "team 12900"], "the trial is not sold (docs/53 section 2)");
     }
 
     private static async Task<TenantContext> StudioAsync(MigratedDatabase db)

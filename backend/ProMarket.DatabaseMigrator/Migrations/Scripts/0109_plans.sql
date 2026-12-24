@@ -27,14 +27,15 @@ INSERT INTO billing.plan_versions (id, plan_id, version, price_minor, currency, 
     ('00000000-0000-7000-8000-0000000000b8', '00000000-0000-7000-8000-0000000000b7', 1, 6900, 'ILS', 'month', true, now()),
     ('00000000-0000-7000-8000-0000000000ba', '00000000-0000-7000-8000-0000000000b9', 1, 12900, 'ILS', 'month', true, now());
 
--- docs/53 section 2. `staff.max` counts the owner too (docs/28 section 5.2); `areas.max` counts service areas.
+-- docs/53 section 2. `staff.max` counts the owner too (docs/28 section 5.2): an owner and two helpers on every plan
+-- but Team, which adds five staff. `areas.max` counts service areas.
 INSERT INTO billing.plan_entitlements (plan_version_id, key, value)
 SELECT v.id, e.key, e.value::jsonb
 FROM (VALUES
-    ('00000000-0000-7000-8000-0000000000b4'::uuid, 20, 1, 1, false),
-    ('00000000-0000-7000-8000-0000000000b6'::uuid, 100, 1, 1, true),
-    ('00000000-0000-7000-8000-0000000000b8'::uuid, 100, 1, 1, false),
-    ('00000000-0000-7000-8000-0000000000ba'::uuid, 100, 5, 3, false)
+    ('00000000-0000-7000-8000-0000000000b4'::uuid, 20, 3, 1, false),
+    ('00000000-0000-7000-8000-0000000000b6'::uuid, 100, 3, 1, true),
+    ('00000000-0000-7000-8000-0000000000b8'::uuid, 100, 3, 1, false),
+    ('00000000-0000-7000-8000-0000000000ba'::uuid, 100, 6, 3, false)
 ) AS v (id, review_requests, staff, areas, locked)
 CROSS JOIN LATERAL (VALUES
     ('directory.listed', 'true'),

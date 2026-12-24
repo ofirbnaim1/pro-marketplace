@@ -30,7 +30,8 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         var (endpoint, result) = await MigrateFreshDatabaseAsync();
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().ContainSingle().Which.Should().EndWith("0001_baseline.sql", "the ProMarket baseline replaced Tempo's 0001 to 0045 (docs/57 SR-6)");
+        result.AppliedScripts[0].Should().EndWith("0001_baseline.sql", "the ProMarket baseline replaced Tempo's 0001 to 0045 (docs/57 SR-6)");
+        result.AppliedScripts.Should().Contain(s => s.EndsWith("0109_plans.sql", StringComparison.Ordinal), "M-9 adds the ProMarket plans");
 
         await using var connection = postgres.ConnectAsMaster(endpoint.DatabaseName);
         await connection.OpenAsync();
@@ -38,7 +39,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         (await ScalarAsync<string>(connection, "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = 'platform'"))
             .Should().Be("promarket_migrator", "the migrator owns the schema that holds its journal");
         (await ScalarAsync<long>(connection, "SELECT count(*) FROM platform.schema_versions"))
-            .Should().Be(1);
+            .Should().Be(result.AppliedScripts.Length);
         (await ScalarAsync<string>(connection, "SELECT to_regclass('public.schemaversions')::text"))
             .Should().BeNull("DbUp's default journal in public is not used");
         (await ScalarAsync<string>(connection, "SELECT to_regnamespace('scheduling')::text"))
@@ -73,7 +74,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
             endpoint, master, Role($"promarket_app_{suffix}"), Role($"promarket_platform_{suffix}"), Role($"promarket_migrator_{suffix}"), new NullUpgradeLog(), CancellationToken.None);
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().HaveCount(1);
+        result.AppliedScripts.Should().HaveCountGreaterThanOrEqualTo(2, "the baseline and the migrations after it");
 
         await using var connection = postgres.ConnectAsMaster(database);
         await connection.OpenAsync();

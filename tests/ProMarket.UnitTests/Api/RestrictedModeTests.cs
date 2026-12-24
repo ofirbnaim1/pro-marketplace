@@ -81,9 +81,9 @@ public sealed class RestrictedModeTests : IDisposable
             .Order(StringComparer.Ordinal);
 
         allowed.Should().Equal(
-            "acceptOwnershipTransfer", "cancelOwnershipTransfer", "declineOwnershipTransfer", "disableJoinLink",
-            "erasePerson", "exportPerson", "recordMyConsent", "removeMember", "revokeInvitation", "startOwnershipTransfer",
-            "updateBillingAccount");
+            "acceptOwnershipTransfer", "cancelOwnershipTransfer", "cancelSubscription", "changePlan", "declineOwnershipTransfer",
+            "disableJoinLink", "erasePerson", "exportPerson", "recordMyConsent", "removeMember", "resumeSubscription", "revokeInvitation",
+            "startOwnershipTransfer", "updateBillingAccount");
     }
 
     private void GivenSubscription(string? state) =>
