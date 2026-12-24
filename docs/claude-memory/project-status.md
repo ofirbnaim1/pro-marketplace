@@ -50,5 +50,9 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   catalog still has booking/reminder kinds, and studio_settings/reminder_switches still hold reminder settings.
 - SR-2 (2026-12-24): the console's studio screens (timetable, classes, rooms, passes, publishing, reports, health
   declaration, booking policy) are gone from `apps/admin-web`; `/o/:slug/today` is a Hebrew placeholder dashboard.
+- C-3 (2026-12-24, branch feat/c-3-brand-style): ProMarket brand in `packages/design-system` (tokens v5: navy,
+  yellow, pink, green; Rubik self-hosted; pill chips, white fields), original P mark and both apps' icons and
+  manifest colours (`#f4f2fb`); static board `docs/design/brand/preview.html`. Token names are unchanged (the accent
+  id `sage` now holds the navy brand); the backend's studio-manifest colours (`Brand.cs`) still name the old sage.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

@@ -12,6 +12,9 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **P-5:** $0 recurring cost until 20 paying businesses (ADR-0021 kept).
 - **P-6:** independent repository; code copied once from Tempo; no shared history, packages or environments.
 - **P-7:** Hebrew, right to left, phone first; every console works at 360 px and 1280 px (Tempo D15 kept).
+- **P-8 (2026-12-24):** the visual style follows the spirit of the Israeli investing app Blink (owner): navy base,
+  sunny yellow accent (fills only, navy text), hot pink and green secondaries, white rounded cards, pill buttons,
+  Rubik. An original identity: never Blink's logo, name or artwork (docs/design/brand/README.md).
 
 ## Architecture
 

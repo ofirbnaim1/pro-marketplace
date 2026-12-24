@@ -6,7 +6,7 @@
  * (the API's `Brand.Accents`).
  */
 export const ACCENTS = [
-  { id: "sage", ground: "#56735b", label: "מרווה" },
+  { id: "sage", ground: "#24185c", label: "מרווה" },
   { id: "olive", ground: "#6b6e43", label: "זית" },
   { id: "ocean", ground: "#4a7088", label: "אוקיינוס" },
   { id: "plum", ground: "#7a607c", label: "שזיף" },

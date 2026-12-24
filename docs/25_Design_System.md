@@ -6,6 +6,12 @@
 > removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
 > [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
 
+> **ProMarket brand (C-3, 2026-12-24):** the colours, type and logo below are superseded by the ProMarket brand in
+> [docs/design/brand/README.md](design/brand/README.md) (navy, sunny yellow, pink and green; Rubik; pill buttons;
+> preview in `docs/design/brand/preview.html`). Token names, materials, themes, RTL, accessibility, the component
+> inventory and the responsive rules in this document still apply; read "sage" as the brand colour, "rose" as the
+> yellow accent and "taupe" as pink, and "Frank Ruhl Libre" and "IBM Plex Sans Hebrew" as Rubik.
+
 > **Status:** v1.0 "Warm Glass" direction approved (D16, 2026-10-17); the package moves from v0.3 to v1.0 in step E7 of docs/33  
 > **Audience:** Product, Engineering, Design, AI coding agents  
 > **Scope rule:** The design system is industry-neutral. Vertical-specific visuals (a studio's class categories, a clinic's treatment colors) map onto the generic category and status tokens; they never add tokens of their own.  
