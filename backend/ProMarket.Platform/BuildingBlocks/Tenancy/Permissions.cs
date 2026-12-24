@@ -54,6 +54,9 @@ public static class Permissions
     public const string MarketingPublish = "marketing.publish";
     public const string MarketingPublishOwn = "marketing.publish.own";
 
+    // The business page in the marketplace (docs/52 section 4), seeded by migration 0045 for the owner role only.
+    public const string MarketplacePageEdit = "marketplace.page.edit";
+
     /// <summary>Every key with what it allows, for the role screen (`GET /permissions`).</summary>
     public static readonly IReadOnlyDictionary<string, string> Catalog = new Dictionary<string, string>
     {
@@ -88,7 +91,8 @@ public static class Permissions
         [PeopleNotesManage] = "Add staff notes and delete your own",
         [PeopleNotesModerate] = "Delete anyone's staff note",
         [MarketingPublish] = "Make stories and links for any class",
-        [MarketingPublishOwn] = "Make stories and links for your own classes"
+        [MarketingPublishOwn] = "Make stories and links for your own classes",
+        [MarketplacePageEdit] = "Edit the business page, its trades and service cities"
     };
 }
 

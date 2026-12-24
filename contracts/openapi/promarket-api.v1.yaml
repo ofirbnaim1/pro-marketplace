@@ -27,6 +27,9 @@ info:
     studio, its sessions and open join under `/api/v1/public/studios/{slug}`, links with source codes and the
     report of where sign-ups came from.
 
+    The marketplace's first slice (docs/52_Marketplace_Domain_and_Data_LLD.md, task M-1) adds the trades and
+    cities under `/api/v1/public`, and the owner's business page, trades and service cities.
+
     **Planned operations.** An operation marked `x-promarket-planned: true` is agreed but not deployed yet; the
     backend PR that adds its endpoint removes the mark (a conformance test checks both directions). Apps may
     build against it on sample data and switch to the API when the mark is gone.
@@ -68,6 +71,8 @@ tags:
     description: Liveness, no authentication.
   - name: Public
     description: A studio's public face by its slug, no authentication (docs/35 W-6, docs/37).
+  - name: Marketplace
+    description: Trades and cities for anyone, and the owner's business page, trades and service cities (docs/52).
   - name: Marketing
     description: The public page settings, links with source codes and the source report (docs/37).
   - name: Account
@@ -429,6 +434,40 @@ paths:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/public/trades:
+    get:
+      tags: [Marketplace]
+      operationId: listTrades
+      summary: The active trades, in display order (anyone)
+      description: >-
+        Global reference data (docs/52 section 2). `Cache-Control: public, max-age=3600`. 429 `rate_limited` above
+        120 requests a minute from one address.
+      security: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TradeList" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/public/cities:
+    get:
+      tags: [Marketplace]
+      operationId: listCities
+      summary: The active cities with their area, in display order (anyone)
+      description: >-
+        Global reference data (docs/52 section 2); the launch area only at first. `Cache-Control: public,
+        max-age=3600`. 429 `rate_limited` above 120 requests a minute from one address.
+      security: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CityList" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/me:
     get:
@@ -1757,6 +1796,109 @@ paths:
               schema: { $ref: "#/components/schemas/ImportPeopleResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/page:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Marketplace]
+      operationId: getBusinessPage
+      summary: "The business page as its owner edits it, with the listing rule now (`marketplace.page.edit`)"
+      description: >-
+        The business is the organization in the path, and only a member of it gets past 404. Before the first save
+        the page has no about text, no years, no lines and version `0`. `listing` is rule R-1 (docs/51 section 4).
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Marketplace]
+      operationId: updateBusinessPage
+      summary: "Replace the about text, the years in business and the price lines (`marketplace.page.edit`)"
+      description: >-
+        400 `business.about_too_long` (over 1500 characters), `business.years_invalid` (0 to 80),
+        `business.too_many_price_lines` (over 20), `price_line.label_required`, `price_line.label_too_long` (over
+        80), `price_line.price_invalid` (0 to 1,000,000 ILS) or `price_line.range_invalid` (from above to); 409
+        `concurrency.conflict`. Saving the same values changes nothing. Audit `business.page.updated` with field
+        names and the number of lines only, and `business.listing.changed` when R-1's result changes.
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateBusinessPageRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/business/trades:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    put:
+      tags: [Marketplace]
+      operationId: setBusinessTrades
+      summary: "Set the business's trades, at most 5 (`marketplace.page.edit`)"
+      description: >-
+        The list replaces the current one; an id sent twice counts once. 400 `trade.not_found` (not an active trade)
+        or `business.too_many_trades`. Audit `business.trades.updated` with the trade ids.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetBusinessTradesRequest" }
+      responses:
+        "200":
+          description: The business page now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/cities:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    put:
+      tags: [Marketplace]
+      operationId: setBusinessCities
+      summary: "Set the cities the business serves, at most 20 (`marketplace.page.edit`)"
+      description: >-
+        The list replaces the current one; an id sent twice counts once. 400 `city.not_found` (not an active city)
+        or `business.too_many_cities`. Audit `business.cities.updated` with the city ids.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetBusinessCitiesRequest" }
+      responses:
+        "200":
+          description: The business page now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
@@ -7609,3 +7751,115 @@ components:
           maxItems: 50
           items: { $ref: "#/components/schemas/MemberAtRiskRow" }
         truncated: { type: boolean, description: True when more than 50 people match. }
+
+    Trade:
+      type: object
+      required: [id, slug, name, licensed]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string, description: "Latin, for URLs.", examples: [mizug-avir] }
+        name: { type: string, description: The Hebrew name., examples: [מיזוג אוויר] }
+        licensed: { type: boolean, description: The trade needs a licence number for verification (docs/55). }
+
+    TradeList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Trade" }
+
+    City:
+      type: object
+      required: [id, slug, name, area]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string, examples: [raanana] }
+        name: { type: string, examples: [רעננה] }
+        area: { type: string, description: The area's slug., examples: [sharon] }
+
+    CityList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/City" }
+
+    PriceLine:
+      type: object
+      required: [id, label, priceFromIls, priceToIls]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string, minLength: 1, maxLength: 80 }
+        priceFromIls: { type: [integer, "null"], minimum: 0, maximum: 1000000, description: Whole ILS including VAT (R-8). }
+        priceToIls: { type: [integer, "null"], minimum: 0, maximum: 1000000, description: 'Null with a from price means "from".' }
+
+    BusinessListing:
+      type: object
+      required: [listed, missing]
+      properties:
+        listed: { type: boolean, description: Rule R-1 (docs/51 section 4) now. }
+        missing:
+          type: array
+          description: What keeps the business out of the directory, in this order; empty when listed.
+          items: { type: string, enum: [verification, subscription, name, trade, city, picture] }
+
+    BusinessPage:
+      type: object
+      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version]
+      properties:
+        slug: { type: string, description: The organization's slug; the public page is /p/<slug>. }
+        displayName: { type: string, description: The organization's display name. }
+        about: { type: [string, "null"], maxLength: 1500 }
+        yearsInBusiness: { type: [integer, "null"], minimum: 0, maximum: 80 }
+        verificationStatus: { type: string, enum: [pending, approved, rejected, suspended] }
+        listing: { $ref: "#/components/schemas/BusinessListing" }
+        trades:
+          type: array
+          items: { $ref: "#/components/schemas/Trade" }
+        cities:
+          type: array
+          items: { $ref: "#/components/schemas/City" }
+        priceLines:
+          type: array
+          items: { $ref: "#/components/schemas/PriceLine" }
+        pictureCount: { type: integer, minimum: 0 }
+        version: { type: string, description: Send as If-Match on the next PUT. }
+
+    PriceLineInput:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 80 }
+        priceFromIls: { type: [integer, "null"], minimum: 0, maximum: 1000000 }
+        priceToIls: { type: [integer, "null"], minimum: 0, maximum: 1000000 }
+
+    UpdateBusinessPageRequest:
+      type: object
+      properties:
+        about: { type: [string, "null"], maxLength: 1500, description: Empty or null clears it. }
+        yearsInBusiness: { type: [integer, "null"], minimum: 0, maximum: 80 }
+        priceLines:
+          type: [array, "null"]
+          maxItems: 20
+          description: The whole list, in display order; null or empty clears it.
+          items: { $ref: "#/components/schemas/PriceLineInput" }
+
+    SetBusinessTradesRequest:
+      type: object
+      required: [tradeIds]
+      properties:
+        tradeIds:
+          type: array
+          maxItems: 5
+          items: { type: string, format: uuid }
+
+    SetBusinessCitiesRequest:
+      type: object
+      required: [cityIds]
+      properties:
+        cityIds:
+          type: array
+          maxItems: 20
+          items: { type: string, format: uuid }

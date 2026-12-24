@@ -58,14 +58,14 @@ public sealed class MarketplaceFlowTests(PostgresFixture postgres) : IClassFixtu
         trades.Select(t => $"{t.GetProperty("slug").GetString()} {t.GetProperty("name").GetString()} {t.GetProperty("licensed").GetBoolean()}")
             .Should().Equal("mizug-avir מיזוג אוויר False", "instalator אינסטלציה False", "chashmal חשמל True");
         trades.Select(t => t.GetProperty("id").GetString()).Should().Equal(AirConditioning, Plumbing, Electrical);
-        trades[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["id", "slug", "name", "licensed"]);
+        trades[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("id", "slug", "name", "licensed");
 
         citiesResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         citiesResponse.Headers.CacheControl!.ToString().Should().Be("public, max-age=3600");
         var cities = (await citiesResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray().ToList();
         cities.Select(c => $"{c.GetProperty("slug").GetString()} {c.GetProperty("name").GetString()} {c.GetProperty("area").GetString()}")
             .Should().Equal("raanana רעננה sharon", "kfar-saba כפר סבא sharon", "hod-hasharon הוד השרון sharon", "herzliya הרצליה sharon");
-        cities[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["id", "slug", "name", "area"]);
+        cities[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("id", "slug", "name", "area");
 
         (await client.GetAsync("/api/v1/PUBLIC/trades")).StatusCode.Should().Be(HttpStatusCode.NotFound, "public routes answer at their own spelling only");
     }
