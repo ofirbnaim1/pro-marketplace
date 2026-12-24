@@ -75,7 +75,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
             endpoint, master, Role($"promarket_app_{suffix}"), Role($"promarket_platform_{suffix}"), Role($"promarket_migrator_{suffix}"), new NullUpgradeLog(), CancellationToken.None);
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().HaveCount(1);
+        result.AppliedScripts.Should().HaveCount(2);
 
         await using var connection = postgres.ConnectAsMaster(database);
         await connection.OpenAsync();
