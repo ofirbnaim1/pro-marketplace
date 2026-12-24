@@ -11,8 +11,9 @@ namespace ProMarket.Platform.Modules.Marketplace.Application;
 ///
 /// <see cref="RefreshAsync"/> runs inside the caller's transaction, so a page edit and its directory row commit
 /// together: as the app role inside the business's own tenant (row-level security limits it to that business), or as
-/// the platform role in the rebuild. Ratings and reply times are hooks kept across refreshes: reviews (M-8) and
-/// inquiries (M-5) update `rating_avg`, `rating_count` and `response_minutes_p50` and call this to re-rank.
+/// the platform role in the rebuild. The rating comes from `marketplace.business_ratings` (published reviews, M-8) and
+/// the reply time is the median minutes to the first reply over the last 90 days of inquiries (M-5); reviews being
+/// published or hidden, a first reply and an operator's verification decision call this so the row follows at once.
 /// </summary>
 public static class DirectoryIndex
 {
@@ -34,10 +35,15 @@ public static class DirectoryIndex
                 WHERE p.organization_id = o.id AND m.status = 'ready')::int,
                (SELECT count(*) FROM marketplace.price_lines l WHERE l.organization_id = o.id)::int,
                (SELECT min(coalesce(l.price_from_ils, l.price_to_ils)) FROM marketplace.price_lines l WHERE l.organization_id = o.id),
-               e.rating_avg, e.rating_count, e.response_minutes_p50, e.listed_since
+               r.score_overall, coalesce(r.review_count, 0),
+               (SELECT round(extract(epoch FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY i.first_reply_at - i.created_at)) / 60)::int
+                FROM marketplace.inquiries i
+                WHERE i.organization_id = o.id AND i.first_reply_at IS NOT NULL AND i.created_at > now() - interval '90 days'),
+               e.listed_since
         FROM organizations.organizations o
         JOIN marketplace.businesses b ON b.organization_id = o.id
         LEFT JOIN marketplace.directory_entries e ON e.organization_id = o.id
+        LEFT JOIN marketplace.business_ratings r ON r.organization_id = o.id
         WHERE o.id = $1
         """;
 
@@ -51,7 +57,8 @@ public static class DirectoryIndex
             slug = excluded.slug, display_name = excluded.display_name, summary = excluded.summary,
             cover_media_id = excluded.cover_media_id, years_in_business = excluded.years_in_business,
             verified = excluded.verified, price_from_ils = excluded.price_from_ils, rank_score = excluded.rank_score,
-            updated_at = excluded.updated_at
+            rating_avg = excluded.rating_avg, rating_count = excluded.rating_count,
+            response_minutes_p50 = excluded.response_minutes_p50, updated_at = excluded.updated_at
         """;
 
     /// <summary>

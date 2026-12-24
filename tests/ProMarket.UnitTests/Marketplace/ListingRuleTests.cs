@@ -59,4 +59,12 @@ public sealed class ListingRuleTests
         decision.Listed.Should().BeFalse();
         decision.Missing.Should().Equal(ListingRule.Verification, ListingRule.Trade, ListingRule.City, ListingRule.Picture);
     }
+
+    [Fact]
+    public void APageItsOwnerTookOffline_IsNotListed_AndThatComesLast()
+    {
+        ListingRule.Evaluate(Complete with { Published = false }).Missing.Should().Equal(ListingRule.Published);
+        ListingRule.Evaluate(Complete with { PictureCount = 0, Published = false }).Missing
+            .Should().Equal(ListingRule.Picture, ListingRule.Published);
+    }
 }

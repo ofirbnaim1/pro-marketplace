@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
-import { useAccount, type MyMembership } from "../../account/account";
+import { confirmsAccount, contactOf, useAccount, type MyMembership } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
 import { useAuth } from "../../auth/AuthProvider";
@@ -53,7 +53,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       client?.signOut();
     },
   });
-  const matches = typed.trim().toLowerCase() === me.email.trim().toLowerCase();
+  const matches = confirmsAccount(typed, me);
   const stepUp = hasCode(remove.error, "auth.step_up_required");
   const owned = soleOwnerStudios(remove.error, me.memberships);
 
@@ -89,14 +89,20 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           אותן.
         </p>
         <Field
-          label="כתובת המייל של החשבון"
+          label={me.email ? "כתובת המייל של החשבון" : "מספר הטלפון של החשבון"}
           required
           help={
             <>
-              כדי לאשר, כתבו <bdi dir="ltr">{me.email}</bdi>
+              כדי לאשר, כתבו <bdi dir="ltr">{contactOf(me)}</bdi>
             </>
           }
-          error={submitted && !matches ? "כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה." : undefined}
+          error={
+            submitted && !matches
+              ? me.email
+                ? "כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה."
+                : "כתבו את מספר הטלפון של החשבון."
+              : undefined
+          }
         >
           <Input
             type="email"

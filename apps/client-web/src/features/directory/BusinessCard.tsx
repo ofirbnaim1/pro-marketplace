@@ -2,18 +2,20 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Chip, Icon } from "../../shared/design-system";
 import { yearsText } from "../business/publicBusiness";
-import { priceFromText, ratingText, type DirectoryEntry } from "./directory";
+import { Stars } from "../reviews/Stars";
+import { priceFromText, ratingText, responseText, type DirectoryEntry } from "./directory";
 import styles from "./directory.module.css";
 
 /**
  * One professional in the results (docs/51 section 2.1 step 2): the first picture of work, name, verified mark,
- * trades, cities, rating (a placeholder until reviews, M-8), years in business and the starting price. The whole card
+ * trades, cities, rating from published reviews (M-8), the usual reply time (M-5), years in business and the starting price. The whole card
  * is one link to the business page `/p/<slug>`. Business text reaches the page as React text nodes only.
  */
 export function BusinessCard({ entry }: { entry: DirectoryEntry }) {
   const rating = ratingText(entry);
   const years = yearsText(entry.yearsInBusiness);
   const price = priceFromText(entry.priceFromIls);
+  const response = responseText(entry.responseMinutes);
   // A picture that fails to load (an expired link, a local store without the bytes) falls back to the initial.
   const [broken, setBroken] = useState(false);
 
@@ -41,8 +43,17 @@ export function BusinessCard({ entry }: { entry: DirectoryEntry }) {
           ))}
         </div>
         <p className={styles.rating}>
-          <Icon name="star" />
-          {rating ? <span>{rating}</span> : <span className="tp-muted">עדיין אין ביקורות</span>}
+          {rating && entry.ratingAverage !== null ? (
+            <>
+              <Stars score={entry.ratingAverage} size="sm" />
+              <span>{rating}</span>
+            </>
+          ) : (
+            <>
+              <Icon name="star" />
+              <span className="tp-muted">עדיין אין ביקורות</span>
+            </>
+          )}
         </p>
         {entry.summary && (
           <p className={styles.summary}>
@@ -54,6 +65,12 @@ export function BusinessCard({ entry }: { entry: DirectoryEntry }) {
             <li>
               <Icon name="map-pin" />
               {entry.cities.map((city) => city.name).join(", ")}
+            </li>
+          )}
+          {response && (
+            <li>
+              <Icon name="clock" />
+              {response}
             </li>
           )}
           {years && <li>{years}</li>}

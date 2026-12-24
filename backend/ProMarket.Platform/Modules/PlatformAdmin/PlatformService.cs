@@ -66,7 +66,7 @@ public sealed class PlatformService(IDataSourceProvider dataSources, TimeProvide
     private const string Select =
         """
         SELECT o.id, o.slug, o.display_name, o.status, o.created_at,
-               ow.user_account_id, ua.email, ua.display_name,
+               ow.user_account_id, coalesce(ua.email, ua.phone_e164), ua.display_name,
                count(m.id) FILTER (WHERE m.role = 'owner'),
                count(m.id) FILTER (WHERE m.role = 'admin'),
                count(m.id) FILTER (WHERE m.role = 'staff'),
@@ -77,7 +77,7 @@ public sealed class PlatformService(IDataSourceProvider dataSources, TimeProvide
         LEFT JOIN organizations.memberships m ON m.organization_id = o.id AND m.status <> 'removed'
         """;
 
-    private const string GroupBy = "GROUP BY o.id, ow.user_account_id, ua.email, ua.display_name";
+    private const string GroupBy = "GROUP BY o.id, ow.user_account_id, ua.email, ua.phone_e164, ua.display_name";
 
     public async Task<(Guid OperatorId, string Email)?> FindActiveAsync(string issuer, string subject, CancellationToken cancellationToken)
     {

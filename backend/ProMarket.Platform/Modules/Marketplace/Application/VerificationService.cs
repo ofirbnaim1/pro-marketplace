@@ -244,6 +244,9 @@ public sealed class VerificationService(IDataSourceProvider dataSources, IVerifi
         }
 
         await AuditAsync(unitOfWork, caller, $"business.verification.{status}", organizationId, new { listed = page.Listed }, cancellationToken);
+
+        // The directory follows at once: an approved business joins it, a suspended or rejected one leaves (docs/55 section 5).
+        await DirectoryIndex.RefreshAsync(unitOfWork, organizationId, now, cancellationToken);
         var item = (await ReadQueueAsync(unitOfWork, null, organizationId, cancellationToken)).Single();
         await unitOfWork.CommitAsync(cancellationToken);
         return item;

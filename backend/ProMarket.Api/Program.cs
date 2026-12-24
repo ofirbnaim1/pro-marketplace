@@ -5,6 +5,7 @@ using Serilog.Events;
 using Serilog.Formatting.Compact;
 using ProMarket.Api.DependencyInjection;
 using ProMarket.Api.Endpoints;
+using ProMarket.Api.LocalDevelopment;
 using ProMarket.Platform.Modules.Media;
 using ProMarket.Api.Middleware;
 using Amazon.SQS;
@@ -45,11 +46,24 @@ try
         preserveStaticLogger: true);
 
     builder.Services.AddProMarketApi();
-    // Pictures (docs/33 section 6, D17): the environment's bucket when deployed, none locally.
-    builder.Services.AddSingleton<IMediaStore>(builder.Configuration["MEDIA_BUCKET"] is { Length: > 0 } bucket
-        ? new S3MediaStore(new AmazonS3Client(), bucket)
-        : new UnavailableMediaStore());
+    // Phone sign-in's code sender and session issuer (docs/56 section 3, M-6): off unless configured.
+    builder.Services.AddPhoneSignIn(builder.Configuration);
+    // Pictures (docs/33 section 6, D17): the environment's bucket when deployed; locally a folder when
+    // MEDIA_LOCAL_DIRECTORY is set (PROMARKET_ENVIRONMENT=local only), otherwise none.
+    IMediaStore mediaStore = new UnavailableMediaStore();
+    if (builder.Configuration["MEDIA_BUCKET"] is { Length: > 0 } bucket)
+    {
+        mediaStore = new S3MediaStore(new AmazonS3Client(), bucket);
+    }
+    else if (LocalDevelopmentMode.MediaDirectoryOf(builder.Configuration) is { } mediaDirectory)
+    {
+        mediaStore = new LocalFileMediaStore(mediaDirectory, LocalDevelopmentMode.PublicBase(builder.Configuration));
+    }
+
+    builder.Services.AddSingleton(mediaStore);
     builder.Services.AddCognitoAuthentication(builder.Configuration);
+    // Development only: a stand-in for the Cognito Hosted UI (PROMARKET_LOCAL_SIGN_IN, docs/local-run/README.md).
+    builder.Services.AddLocalSignIn(builder.Configuration);
 
     var app = builder.Build();
     var hostBuilt = DateTimeOffset.UtcNow;
@@ -83,6 +97,7 @@ try
     app.MapOpenApi().AllowAnonymous();
     app.MapHealthEndpoints();
     app.MapAccountEndpoints();
+    app.MapPhoneSignInEndpoints();
     app.MapOrganizationEndpoints();
     app.MapBrandEndpoints();
     app.MapPublicStudioEndpoints();
@@ -95,6 +110,7 @@ try
     app.MapTagsAndNotesEndpoints();
     app.MapMarketplaceEndpoints();
     app.MapReviewEndpoints();
+    app.MapInquiryEndpoints();
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();
     app.MapMediaEndpoints();
@@ -103,6 +119,9 @@ try
     app.MapInvitationEndpoints();
     app.MapPlatformEndpoints();
     app.MapEndpointModules();
+    // Both map nothing unless the local development switches are on (LocalDevelopmentMode).
+    app.MapLocalSignIn();
+    LocalFileMediaStore.MapLocalMedia(app);
     ColdStart.Current.Record("init.pipeline", hostBuilt, DateTimeOffset.UtcNow);
     ColdStartWarmUp.Start(app);
 

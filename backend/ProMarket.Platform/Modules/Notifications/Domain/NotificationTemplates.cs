@@ -52,7 +52,21 @@ public static class TemplateCatalog
             new("הגעת לאבן דרך ב{{studio.name}}", "הכרטיס שלך מוכן באפליקציה.")),
         new("member.referral_rewarded", NotificationGroups.Celebrations, Common,
             new("חברה שהזמנת הגיעה לשיעור הראשון", "תודה שהבאת אותה. קיבלת כרטיסייה מהסטודיו, והיא כבר אצלך בפרופיל."),
-            new("חברה שהזמנת הגיעה לשיעור הראשון", "קיבלת כרטיסייה מהסטודיו."))
+            new("חברה שהזמנת הגיעה לשיעור הראשון", "קיבלת כרטיסייה מהסטודיו.")),
+        // Inquiries and their chat (docs/56 section 2, task M-5): to the business's staff and to the customer.
+        new("inquiry.new", NotificationGroups.Bookings, Common,
+            new("פנייה חדשה מלקוח", "לקוח שלח פנייה ל{{studio.name}}. כדאי לענות מהר: לקוחות בוחרים את מי שעונה ראשון."),
+            new("פנייה חדשה מלקוח", "הפרטים בתיבת הפניות.")),
+        new("inquiry.message", NotificationGroups.Bookings, Common,
+            new("הודעה חדשה מלקוח", "יש הודעה חדשה בפנייה ל{{studio.name}}."),
+            new("הודעה חדשה מלקוח", "ההודעה מחכה בתיבת הפניות.")),
+        new("inquiry.reply", NotificationGroups.Bookings, Common,
+            new("{{studio.name}} ענו לפנייה שלך", "התשובה מחכה ב„הפניות שלי”."),
+            new("{{studio.name}} ענו לפנייה שלך", "התשובה מחכה ב„הפניות שלי”.")),
+        // A review request after an inquiry (docs/55 section 3.1): the link opens from the inquiry in "My inquiries".
+        new("review.request", NotificationGroups.Bookings, Common,
+            new("איך היה עם {{studio.name}}?", "נשמח שתדרגו את העבודה. הדירוג עוזר ללקוחות אחרים לבחור, ואפשר לכתוב אותו מהפנייה ב„הפניות שלי”."),
+            new("איך היה עם {{studio.name}}?", "אפשר לדרג את העבודה מהפנייה ב„הפניות שלי”."))
     ];
 
     private static readonly Dictionary<string, TemplatedKind> ByKind = All.ToDictionary(k => k.Kind, StringComparer.Ordinal);

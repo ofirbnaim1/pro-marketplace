@@ -266,6 +266,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/phone/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a sign-in code to an Israeli mobile number (anyone)
+         * @description Phone sign-in (docs/56 section 3, decision D-2): a six-digit code by WhatsApp, valid five minutes. Accepts
+         *     `050-1234567`, `0501234567`, `+972501234567` and `972501234567`; only Israeli mobile numbers (400
+         *     `phone.invalid`). The answer is the same whether or not the phone has an account. A new code replaces the
+         *     previous one. Limits: one code a minute per phone (429 `phone_sign_in.resend_too_soon` with `Retry-After`),
+         *     5 codes per phone and 20 per address an hour (429 `rate_limited`). 503 `phone_sign_in.unavailable` where phone
+         *     sign-in is off; 503 `phone_sign_in.delivery_failed` when WhatsApp refused.
+         */
+        post: operations["startPhoneSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the code and sign in (anyone)
+         * @description A right code signs in: the first right code for a new phone makes the account (`accountCreated`). Then call
+         *     `POST /api/v1/session` with the access token, as after any sign-in. Wrong: 400 `phone_sign_in.code_mismatch`;
+         *     the fifth wrong try ends the code (429 `phone_sign_in.too_many_attempts`). Expired, used or replaced: 400
+         *     `phone_sign_in.code_expired`. Not six digits: 400 `phone_sign_in.code_invalid`. 60 tries per address an hour.
+         */
+        post: operations["verifyPhoneSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A new access token for a phone sign-in's refresh token (anyone)
+         * @description 401 `auth.unauthorized` when the refresh token is not valid any more (sign in again).
+         */
+        post: operations["refreshPhoneSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a code to add a verified phone to the caller's account
+         * @description The same code and limits as `startPhoneSignIn`. Once verified, the phone signs in to this account.
+         */
+        post: operations["startPhoneLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the code and add the phone to the caller's account
+         * @description 409 `phone.in_use` when the phone already signs in to another account. Other errors as `verifyPhoneSignIn`.
+         */
+        post: operations["verifyPhoneLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/directory": {
         parameters: {
             query?: never;
@@ -1295,6 +1403,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/business/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the page in the directory, or take it out (`marketplace.page.edit`)
+         * @description The owner's own switch (task M-2, console). A page starts published, so an approved and complete business is listed at once (docs/51 journey 2.2); while it is not published, rule R-1's `missing` ends with `published` and the public page answers 404. 400 `published.required`. Audit `business.page.published` or `business.page.unpublished`, and `business.listing.changed` when R-1's result changes.
+         */
+        put: operations["setBusinessPublication"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The page's pictures of work in display order (`marketplace.page.edit`)
+         * @description A picture is added by uploading it with purpose `business_picture` and the business's id as owner (`startMediaUpload`, then `finalizeMediaUpload`); each finished upload is added last, up to `maxPictures` (400 `business.too_many_pictures` on the ticket or the finalize). The first picture is the directory's cover. URLs are signed; null where storage is off.
+         */
+        get: operations["listBusinessPictures"];
+        /**
+         * Set the pictures' order and captions (`marketplace.page.edit`)
+         * @description The list names every picture of the page exactly once, in display order. 400 `business.pictures_mismatch` (a picture missing, unknown or sent twice), `business.too_many_pictures` or `picture.caption_too_long` (over 120 characters; empty clears it). Sending the same order and captions changes nothing. Audit `business.pictures.arranged` with counts only.
+         */
+        put: operations["arrangeBusinessPictures"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/pictures/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a picture of work and its files (`marketplace.page.edit`)
+         * @description 404 `picture.not_found` when the page has no such picture. Rule R-1 is stored again (a page needs a picture to be listed). Audit `business.picture.removed`.
+         */
+        delete: operations["removeBusinessPicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/tags": {
         parameters: {
             query?: never;
@@ -2187,6 +2366,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's inquiries across businesses, latest conversation first ("My inquiries")
+         * @description At most 100. `unread` counts the business's messages the customer has not read; `unreadConversations` drives the app's badge.
+         */
+        get: operations["listMyInquiries"];
+        put?: never;
+        /**
+         * Send an inquiry to one business from its public page (signed-in customer)
+         * @description docs/56 section 1, task M-5. The customer chooses one published business (P-2: no routing); the trade and the city must be ones the business offers. The description opens the chat; the business's owner, admins and staff get `inquiry.new` (inbox and push). On the first inquiry the customer becomes a person of the business, so the business sees their name and email (rule R-6). 400 `inquiry.trade_required`, `inquiry.city_required`, `inquiry.description_too_short` (under 10), `inquiry.description_too_long` (over 1500), `inquiry.urgency_invalid`, `inquiry.preferred_time_too_long`, `inquiry.neighbourhood_too_long` (over 80), `inquiry.trade_not_offered`, `inquiry.city_not_served`, `inquiry.own_business`; 404 `business.not_found`; 429 `inquiry.daily_limit` (5 a day), `inquiry.business_limit` (2 a week to one business) or `rate_limited` (20 an hour from one address). Audit `inquiry.created` with the trade, city and urgency only.
+         */
+        post: operations["createInquiry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One of the caller's inquiries with its messages
+         * @description Another customer's inquiry is 404 `inquiry.not_found`, like one that does not exist.
+         */
+        get: operations["getMyInquiry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to the business in the inquiry's chat
+         * @description 400 `message.body_required`, `message.body_too_long` (over 2000); 404 `inquiry.not_found`; 409 `inquiry.closed`; 429 `rate_limited` (120 messages an hour per account). The staff get `inquiry.message` for the first message they have not read yet.
+         */
+        post: operations["sendMyInquiryMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The customer has read the conversation up to now */
+        post: operations["markMyInquiryRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The customer closes the inquiry (no more messages until the business reopens it)
+         * @description Closing a closed inquiry changes nothing. Audit `inquiry.status.changed`.
+         */
+        post: operations["closeMyInquiry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/review-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The review link of the caller's inquiry, when one waits
+         * @description docs/55 section 3.1. The Worker's daily run issues one link per inquiry, bound to the customer's account; this returns a fresh token for it (the one before stops working) for the app to open `/r#<token>`. 404 `inquiry.not_found` or `review_request.not_found` (none waits, it was used or it expired). `Cache-Control: no-store`.
+         */
+        post: operations["openMyInquiryReviewLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The business's inquiries, latest conversation first (`inquiries.manage`)
+         * @description At most 100, optionally of one status. `unreadConversations` and `newCount` count the whole inbox, for the console's badges. 400 `inquiry.status_invalid`.
+         */
+        get: operations["listBusinessInquiries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        /** One inquiry with its messages and the customer's contact (`inquiries.manage`) */
+        get: operations["getBusinessInquiry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the customer (`inquiries.manage`)
+         * @description The first answer moves a `new` inquiry to `contacted` and records the reply time. The customer gets `inquiry.reply` for the first answer they have not read yet. 400 `message.body_required`, `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account).
+         */
+        post: operations["sendBusinessInquiryMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The business has read the conversation up to now (`inquiries.manage`) */
+        post: operations["markBusinessInquiryRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark the inquiry contacted, quoted, won, lost or closed (`inquiries.manage`)
+         * @description `won` records when the job was done (docs/51 journey 2.1 step 7); any status but `closed` reopens a closed inquiry. 400 `inquiry.status_invalid`. Audit `inquiry.status.changed` with the two statuses.
+         */
+        put: operations["setBusinessInquiryStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/businesses/{slug}/reviews": {
         parameters: {
             query?: never;
@@ -2488,6 +2906,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PhoneCodeRequest: {
+            /** @example 050-1234567 */
+            phone: string;
+        };
+        PhoneChallenge: {
+            /** Format: uuid */
+            challengeId: string;
+            /** @example 050-***-4567 */
+            maskedPhone: string;
+            /** @description `whatsapp`; `local` in local development (the code is in the API's log). */
+            channel: string;
+            /** Format: date-time */
+            expiresAt: string;
+            resendAfterSeconds: number;
+            /** @example 6 */
+            codeLength: number;
+        };
+        PhoneVerifyRequest: {
+            /** Format: uuid */
+            challengeId: string;
+            code: string;
+        };
+        PhoneRefreshRequest: {
+            refreshToken: string;
+        };
+        PhoneSession: {
+            accessToken: string;
+            refreshToken: string;
+            /** @description Seconds the access token lives. */
+            expiresIn: number;
+            /** @enum {string} */
+            tokenType: "Bearer";
+            accountCreated: boolean;
+        };
         Problem: {
             type: string;
             title: string;
@@ -2539,9 +2991,15 @@ export interface components {
         Me: {
             /** Format: uuid */
             id: string;
-            /** Format: email */
-            email: string;
+            /**
+             * Format: email
+             * @description Null for an account made by phone sign-in until the person adds an email.
+             */
+            email: string | null;
             emailVerified: boolean;
+            /** @description The verified sign-in phone in E.164 (`+972501234567`), or null. */
+            phone?: string | null;
+            phoneVerified?: boolean;
             displayName?: string | null;
             /** @example he-IL */
             locale: string;
@@ -3466,10 +3924,10 @@ export interface components {
             iconBackground: "paper" | "accent";
         };
         /**
-         * @description `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the brand's icon background.
+         * @description `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`, up to 12; removed and arranged with the business picture routes, not `removeMedia`). `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the brand's icon background.
          * @enum {string}
          */
-        MediaPurpose: "studio_cover" | "avatar" | "studio_logo" | "studio_icon";
+        MediaPurpose: "studio_cover" | "avatar" | "studio_logo" | "studio_icon" | "business_picture";
         MediaUploadRequest: {
             purpose: components["schemas"]["MediaPurpose"];
             /**
@@ -4055,7 +4513,7 @@ export interface components {
             /** @description Rule R-1 (docs/51 section 4) now. */
             listed: boolean;
             /** @description What keeps the business out of the directory, in this order; empty when listed. */
-            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture")[];
+            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture" | "published")[];
         };
         BusinessPage: {
             /** @description The organization's slug; the public page is /p/<slug>. */
@@ -4073,6 +4531,43 @@ export interface components {
             pictureCount: number;
             /** @description Send as If-Match on the next PUT. */
             version: string;
+            /** @description The owner's switch (`setBusinessPublication`); a page starts published. */
+            published: boolean;
+        };
+        SetBusinessPublicationRequest: {
+            published: boolean;
+        };
+        BusinessPicture: {
+            /** Format: uuid */
+            mediaId: string;
+            /**
+             * Format: uri
+             * @description 1600 px WebP
+             */
+            url: string | null;
+            /**
+             * Format: uri
+             * @description 400 px WebP
+             */
+            smallUrl: string | null;
+            caption: string | null;
+            width: number | null;
+            height: number | null;
+        };
+        BusinessPictureList: {
+            items: components["schemas"]["BusinessPicture"][];
+            /** @description How many pictures a page may have (12). */
+            maxPictures: number;
+        };
+        BusinessPictureInput: {
+            /** Format: uuid */
+            mediaId: string;
+            /** @description Empty or null clears it. */
+            caption?: string | null;
+        };
+        ArrangeBusinessPicturesRequest: {
+            /** @description Every picture of the page once, in display order. */
+            pictures: components["schemas"]["BusinessPictureInput"][];
         };
         PriceLineInput: {
             label: string;
@@ -4115,6 +4610,114 @@ export interface components {
             /** @description Pictures of work, in the owner's order. */
             pictures: components["schemas"]["PublicBusinessPicture"][];
             rating: components["schemas"]["Rating"];
+        };
+        /** @enum {string} */
+        InquiryStatus: "new" | "contacted" | "quoted" | "won" | "lost" | "closed";
+        /** @enum {string} */
+        InquiryUrgency: "today" | "this_week" | "flexible";
+        CreateInquiryRequest: {
+            /** @description The slug of the business page the customer contacts. */
+            businessSlug: string;
+            /** Format: uuid */
+            tradeId: string;
+            /** Format: uuid */
+            cityId: string;
+            description: string;
+            urgency: components["schemas"]["InquiryUrgency"];
+            /** @description When suits the customer, in their words. */
+            preferredTime?: string | null;
+            neighbourhood?: string | null;
+        };
+        InquiryMessageRequest: {
+            body: string;
+        };
+        InquiryStatusRequest: {
+            /** @enum {string} */
+            status: "contacted" | "quoted" | "won" | "lost" | "closed";
+        };
+        InquiryBusiness: {
+            slug: string;
+            displayName: string;
+        };
+        /** @description Who wrote, for the business only (rule R-6). The phone comes with phone sign-in (task M-6). */
+        InquiryCustomer: {
+            displayName: string;
+            email: string | null;
+            phone: string | null;
+        };
+        InquiryMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            author: "customer" | "business";
+            body: string | null;
+            /**
+             * Format: uri
+             * @description A signed URL that lives an hour.
+             */
+            photoUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InquirySummary: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["InquiryStatus"];
+            urgency: components["schemas"]["InquiryUrgency"];
+            trade: components["schemas"]["Trade"];
+            city: components["schemas"]["City"];
+            /** @description The last message, cut near 120 characters. */
+            preview: string;
+            /** @enum {string} */
+            lastAuthor: "customer" | "business";
+            /** Format: date-time */
+            lastMessageAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The other side's messages the reader has not read. */
+            unread: number;
+            /** @description The business, in the customer's list; null in the business's. */
+            business: components["schemas"]["InquiryBusiness"] | null;
+            /** @description The customer's name, in the business's list; null in the customer's. */
+            customerName: string | null;
+        };
+        InquiryList: {
+            items: components["schemas"]["InquirySummary"][];
+            unreadConversations: number;
+            /** @description Inquiries still `new` (the business's list; 0 for the customer). */
+            newCount: number;
+        };
+        Inquiry: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["InquiryStatus"];
+            urgency: components["schemas"]["InquiryUrgency"];
+            preferredTime: string | null;
+            neighbourhood: string | null;
+            trade: components["schemas"]["Trade"];
+            city: components["schemas"]["City"];
+            description: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            firstReplyAt: string | null;
+            /**
+             * Format: date-time
+             * @description The read receipt; the other side has read every message of the reader's written up to it.
+             */
+            otherSideReadAt: string | null;
+            /** @description Oldest first; the first is the description. At most 500. */
+            messages: components["schemas"]["InquiryMessage"][];
+            /** @description For the customer; null for the business. */
+            business: components["schemas"]["InquiryBusiness"] | null;
+            /** @description For the business; null for the customer. */
+            customer: components["schemas"]["InquiryCustomer"] | null;
+            /** @description For the customer: a review link for this inquiry waits (docs/55 section 3.1, 7 days after the business marked it won or 14 days after an unmarked inquiry). Open it with `POST /me/inquiries/{inquiryId}/review-link`. Always false for the business. */
+            reviewAvailable: boolean;
+        };
+        InquiryReviewLink: {
+            /** @description The fragment of `<client app>/r#<token>`; a fresh single-use token each call. */
+            token: string;
         };
         /** @description One listed business in the directory (task M-3). Public fields only. */
         DirectoryEntry: {
@@ -4507,6 +5110,7 @@ export interface components {
         /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
         IfMatch: string;
         SubscriptionId: string;
+        InquiryId: string;
         ItemId: string;
         EntitlementKey: string;
     };
@@ -4808,6 +5412,146 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    startPhoneSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description A code was sent. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    verifyPhoneSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    refreshPhoneSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Renewed; `refreshToken` is the same one. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneSession"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startPhoneLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description A code was sent. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    verifyPhoneLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description The account, with its verified phone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -6731,6 +7475,118 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    setBusinessPublication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessPublicationRequest"];
+            };
+        };
+        responses: {
+            /** @description The business page now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBusinessPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPictureList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    arrangeBusinessPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangeBusinessPicturesRequest"];
+            };
+        };
+        responses: {
+            /** @description The pictures now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPictureList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeBusinessPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listTags: {
         parameters: {
             query?: never;
@@ -8185,6 +9041,327 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyInquiries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInquiryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created; the conversation as the customer sees it. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMyInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendMyInquiryMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    markMyInquiryRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    closeMyInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    openMyInquiryReviewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryReviewLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBusinessInquiries: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["InquiryStatus"];
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getBusinessInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendBusinessInquiryMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    markBusinessInquiryRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessInquiryStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description The conversation now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };

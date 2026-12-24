@@ -53,7 +53,8 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
 
     public async Task<OrganizationView> CreateAsync(AccountSnapshot caller, NewOrganization request, string correlationId, CancellationToken cancellationToken)
     {
-        if (!caller.EmailVerified)
+        // A professional who signed in by phone (M-6) has a verified phone and maybe no email.
+        if (!caller.ContactVerified)
         {
             throw new DomainRuleViolationException(ViolationKind.Forbidden, "account.email_not_verified", "Verify your email first.");
         }

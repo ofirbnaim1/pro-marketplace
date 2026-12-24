@@ -34,7 +34,7 @@ describe("the member app on every screen (D15)", () => {
       within(nav)
         .getAllByRole("link")
         .map((link) => link.textContent || link.getAttribute("aria-label")),
-    ).toEqual(["בית", "פרופיל"]);
+    ).toEqual(["בית", "הפניות שלי", "פרופיל"]);
   });
 
   it("puts the tabs and the inbox in a side column on a computer", async () => {
@@ -46,7 +46,7 @@ describe("the member app on every screen (D15)", () => {
       within(nav)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["בית", "התראות", "פרופיל"]);
+    ).toEqual(["בית", "הפניות שלי", "התראות", "פרופיל"]);
     expect(within(nav).getByRole("link", { name: "בית" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "התראות" })).toHaveAttribute("href", "/inbox");
     expect(document.querySelector(".tp-tabbar")).toBeNull();

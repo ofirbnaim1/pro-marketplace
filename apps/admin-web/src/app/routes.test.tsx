@@ -31,11 +31,12 @@ describe("admin-web routes", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("opens the only studio straight away, at its dashboard placeholder", async () => {
+  it("opens the only studio straight away, at its dashboard", async () => {
     const router = renderAt("/");
     await waitFor(() => expect(router.state.location.pathname).toBe("/o/neshima/today"));
     expect(await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" })).toBeInTheDocument();
-    expect(screen.getByText("לוח הבקרה של בעל המקצוע — בקרוב")).toBeInTheDocument();
+    // sampleMe cannot edit the business page, so the dashboard greets instead of guiding the setup.
+    expect(screen.getByText("ברוכים הבאים")).toBeInTheDocument();
   });
 
   it("has no studio screens: the timetable, passes, publishing and reports are gone (docs/57 SR-2)", async () => {

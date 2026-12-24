@@ -67,6 +67,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IVerificationService>(sp => new VerificationService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>()));
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();
         services.AddSingleton<IPublicDirectory, PublicDirectory>();
+        services.AddSingleton<InquiryService>();
+        services.AddSingleton<IInquiryService>(sp => sp.GetRequiredService<InquiryService>());
+        services.AddSingleton<IInquiryFacts>(sp => sp.GetRequiredService<InquiryService>());
         // Payments (docs/53 section 5, D-4): the fake provider locally and on dev, Grow and PayPlus written but off.
         services.AddSingleton(sp => PaymentProviders.FromConfiguration(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IBillingService>(sp => new BillingService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<TimeProvider>()));

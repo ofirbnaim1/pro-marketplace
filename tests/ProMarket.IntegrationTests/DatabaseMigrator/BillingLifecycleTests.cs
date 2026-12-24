@@ -233,8 +233,8 @@ public sealed class BillingLifecycleTests(PostgresFixture postgres) : IClassFixt
         again.GuaranteesGranted.Should().Be(0);
         (await db.AsMasterAsync("SELECT count(*) FROM billing.credits WHERE organization_id = $1", quiet.OrganizationId)).Should().Be(1L);
 
-        // Without inquiry data there is no decision, never a free month by default.
-        (await new SqlLeadActivity(db).CountInquiriesAsync(quiet.OrganizationId, periodEnd.AddMonths(-1), periodEnd, None)).Should().BeNull("task M-5's table is not in this branch's schema");
+        // The real count reads task M-5's inquiries as the platform role (granted by 0109): none for the quiet business.
+        (await new SqlLeadActivity(db).CountInquiriesAsync(quiet.OrganizationId, periodEnd.AddMonths(-1), periodEnd, None)).Should().Be(0L);
     }
 
     [Fact]

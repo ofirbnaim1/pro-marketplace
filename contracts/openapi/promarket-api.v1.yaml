@@ -77,6 +77,8 @@ tags:
     description: A studio's public face by its slug, no authentication (docs/35 W-6, docs/37).
   - name: Marketplace
     description: Trades and cities for anyone, and the owner's business page, trades and service cities (docs/52).
+  - name: Inquiries
+    description: A customer's inquiry to one business and their chat; "My inquiries" and the business's inbox (docs/56).
   - name: Reviews
     description: Reviews, review links and requests, reports and the business's verification (docs/55).
   - name: Marketing
@@ -368,6 +370,130 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PublicBusiness" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/auth/phone/start:
+    post:
+      tags: [Account]
+      operationId: startPhoneSignIn
+      summary: Send a sign-in code to an Israeli mobile number (anyone)
+      description: |
+        Phone sign-in (docs/56 section 3, decision D-2): a six-digit code by WhatsApp, valid five minutes. Accepts
+        `050-1234567`, `0501234567`, `+972501234567` and `972501234567`; only Israeli mobile numbers (400
+        `phone.invalid`). The answer is the same whether or not the phone has an account. A new code replaces the
+        previous one. Limits: one code a minute per phone (429 `phone_sign_in.resend_too_soon` with `Retry-After`),
+        5 codes per phone and 20 per address an hour (429 `rate_limited`). 503 `phone_sign_in.unavailable` where phone
+        sign-in is off; 503 `phone_sign_in.delivery_failed` when WhatsApp refused.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneCodeRequest" }
+      responses:
+        "202":
+          description: A code was sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneChallenge" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/auth/phone/verify:
+    post:
+      tags: [Account]
+      operationId: verifyPhoneSignIn
+      summary: Check the code and sign in (anyone)
+      description: |
+        A right code signs in: the first right code for a new phone makes the account (`accountCreated`). Then call
+        `POST /api/v1/session` with the access token, as after any sign-in. Wrong: 400 `phone_sign_in.code_mismatch`;
+        the fifth wrong try ends the code (429 `phone_sign_in.too_many_attempts`). Expired, used or replaced: 400
+        `phone_sign_in.code_expired`. Not six digits: 400 `phone_sign_in.code_invalid`. 60 tries per address an hour.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneVerifyRequest" }
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneSession" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/auth/phone/refresh:
+    post:
+      tags: [Account]
+      operationId: refreshPhoneSession
+      summary: A new access token for a phone sign-in's refresh token (anyone)
+      description: 401 `auth.unauthorized` when the refresh token is not valid any more (sign in again).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneRefreshRequest" }
+      responses:
+        "200":
+          description: Renewed; `refreshToken` is the same one.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneSession" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/me/phone:
+    post:
+      tags: [Account]
+      operationId: startPhoneLink
+      summary: Send a code to add a verified phone to the caller's account
+      description: |
+        The same code and limits as `startPhoneSignIn`. Once verified, the phone signs in to this account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneCodeRequest" }
+      responses:
+        "202":
+          description: A code was sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneChallenge" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/me/phone/verify:
+    post:
+      tags: [Account]
+      operationId: verifyPhoneLink
+      summary: Check the code and add the phone to the caller's account
+      description: 409 `phone.in_use` when the phone already signs in to another account. Other errors as `verifyPhoneSignIn`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhoneVerifyRequest" }
+      responses:
+        "200":
+          description: The account, with its verified phone.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/public/directory:
@@ -1840,6 +1966,103 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/organizations/{organizationId}/business/publication:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    put:
+      tags: [Marketplace]
+      operationId: setBusinessPublication
+      summary: "Put the page in the directory, or take it out (`marketplace.page.edit`)"
+      description: >-
+        The owner's own switch (task M-2, console). A page starts published, so an approved and complete business is
+        listed at once (docs/51 journey 2.2); while it is not published, rule R-1's `missing` ends with `published`
+        and the public page answers 404. 400 `published.required`. Audit `business.page.published` or
+        `business.page.unpublished`, and `business.listing.changed` when R-1's result changes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetBusinessPublicationRequest" }
+      responses:
+        "200":
+          description: The business page now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/pictures:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Marketplace]
+      operationId: listBusinessPictures
+      summary: "The page's pictures of work in display order (`marketplace.page.edit`)"
+      description: >-
+        A picture is added by uploading it with purpose `business_picture` and the business's id as owner
+        (`startMediaUpload`, then `finalizeMediaUpload`); each finished upload is added last, up to `maxPictures`
+        (400 `business.too_many_pictures` on the ticket or the finalize). The first picture is the directory's cover.
+        URLs are signed; null where storage is off.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPictureList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Marketplace]
+      operationId: arrangeBusinessPictures
+      summary: "Set the pictures' order and captions (`marketplace.page.edit`)"
+      description: >-
+        The list names every picture of the page exactly once, in display order. 400 `business.pictures_mismatch`
+        (a picture missing, unknown or sent twice), `business.too_many_pictures` or `picture.caption_too_long` (over
+        120 characters; empty clears it). Sending the same order and captions changes nothing. Audit
+        `business.pictures.arranged` with counts only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ArrangeBusinessPicturesRequest" }
+      responses:
+        "200":
+          description: The pictures now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPictureList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/pictures/{mediaId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - name: mediaId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [Marketplace]
+      operationId: removeBusinessPicture
+      summary: "Remove a picture of work and its files (`marketplace.page.edit`)"
+      description: >-
+        404 `picture.not_found` when the page has no such picture. Rule R-1 is stored again (a page needs a picture
+        to be listed). Audit `business.picture.removed`.
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/organizations/{organizationId}/tags:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -2968,6 +3191,266 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/me/inquiries:
+    post:
+      tags: [Inquiries]
+      operationId: createInquiry
+      summary: Send an inquiry to one business from its public page (signed-in customer)
+      description: >-
+        docs/56 section 1, task M-5. The customer chooses one published business (P-2: no routing); the trade and the
+        city must be ones the business offers. The description opens the chat; the business's owner, admins and staff
+        get `inquiry.new` (inbox and push). On the first inquiry the customer becomes a person of the business, so the
+        business sees their name and email (rule R-6). 400 `inquiry.trade_required`, `inquiry.city_required`,
+        `inquiry.description_too_short` (under 10), `inquiry.description_too_long` (over 1500),
+        `inquiry.urgency_invalid`, `inquiry.preferred_time_too_long`, `inquiry.neighbourhood_too_long` (over 80),
+        `inquiry.trade_not_offered`, `inquiry.city_not_served`, `inquiry.own_business`; 404 `business.not_found`;
+        429 `inquiry.daily_limit` (5 a day), `inquiry.business_limit` (2 a week to one business) or `rate_limited`
+        (20 an hour from one address). Audit `inquiry.created` with the trade, city and urgency only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateInquiryRequest" }
+      responses:
+        "201":
+          description: Created; the conversation as the customer sees it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Inquiry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    get:
+      tags: [Inquiries]
+      operationId: listMyInquiries
+      summary: The caller's inquiries across businesses, latest conversation first ("My inquiries")
+      description: >-
+        At most 100. `unread` counts the business's messages the customer has not read; `unreadConversations` drives
+        the app's badge.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/inquiries/{inquiryId}:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    get:
+      tags: [Inquiries]
+      operationId: getMyInquiry
+      summary: One of the caller's inquiries with its messages
+      description: Another customer's inquiry is 404 `inquiry.not_found`, like one that does not exist.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Inquiry" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/inquiries/{inquiryId}/messages:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: sendMyInquiryMessage
+      summary: Write to the business in the inquiry's chat
+      description: >-
+        400 `message.body_required`, `message.body_too_long` (over 2000); 404 `inquiry.not_found`; 409 `inquiry.closed`;
+        429 `rate_limited` (120 messages an hour per account). The staff get `inquiry.message` for the first message they
+        have not read yet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InquiryMessageRequest" }
+      responses:
+        "201":
+          description: Sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryMessage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/me/inquiries/{inquiryId}/read:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: markMyInquiryRead
+      summary: The customer has read the conversation up to now
+      responses:
+        "204": { description: Marked. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/inquiries/{inquiryId}/close:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: closeMyInquiry
+      summary: The customer closes the inquiry (no more messages until the business reopens it)
+      description: Closing a closed inquiry changes nothing. Audit `inquiry.status.changed`.
+      responses:
+        "200":
+          description: The conversation now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Inquiry" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/inquiries/{inquiryId}/review-link:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: openMyInquiryReviewLink
+      summary: The review link of the caller's inquiry, when one waits
+      description: >-
+        docs/55 section 3.1. The Worker's daily run issues one link per inquiry, bound to the customer's account; this
+        returns a fresh token for it (the one before stops working) for the app to open `/r#<token>`. 404
+        `inquiry.not_found` or `review_request.not_found` (none waits, it was used or it expired). `Cache-Control:
+        no-store`.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryReviewLink" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/inquiries:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Inquiries]
+      operationId: listBusinessInquiries
+      summary: "The business's inquiries, latest conversation first (`inquiries.manage`)"
+      description: >-
+        At most 100, optionally of one status. `unreadConversations` and `newCount` count the whole inbox, for the
+        console's badges. 400 `inquiry.status_invalid`.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/InquiryStatus" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/inquiries/{inquiryId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InquiryId"
+    get:
+      tags: [Inquiries]
+      operationId: getBusinessInquiry
+      summary: "One inquiry with its messages and the customer's contact (`inquiries.manage`)"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Inquiry" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/messages:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: sendBusinessInquiryMessage
+      summary: "Answer the customer (`inquiries.manage`)"
+      description: >-
+        The first answer moves a `new` inquiry to `contacted` and records the reply time. The customer gets
+        `inquiry.reply` for the first answer they have not read yet. 400 `message.body_required`,
+        `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InquiryMessageRequest" }
+      responses:
+        "201":
+          description: Sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryMessage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/read:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: markBusinessInquiryRead
+      summary: "The business has read the conversation up to now (`inquiries.manage`)"
+      responses:
+        "204": { description: Marked. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/status:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InquiryId"
+    put:
+      tags: [Inquiries]
+      operationId: setBusinessInquiryStatus
+      summary: "Mark the inquiry contacted, quoted, won, lost or closed (`inquiries.manage`)"
+      description: >-
+        `won` records when the job was done (docs/51 journey 2.1 step 7); any status but `closed` reopens a closed
+        inquiry. 400 `inquiry.status_invalid`. Audit `inquiry.status.changed` with the two statuses.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InquiryStatusRequest" }
+      responses:
+        "200":
+          description: The conversation now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Inquiry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/public/businesses/{slug}/reviews:
     get:
       tags: [Reviews]
@@ -3401,7 +3884,9 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Access token from the customer pool `promarket-{env}-users`.
+      description: |
+        Access token from the customer pool `promarket-{env}-users`, or from phone sign-in
+        (`POST /api/v1/auth/phone/verify`, docs/56 section 3); the account routes take either.
     operatorToken:
       type: http
       scheme: bearer
@@ -3464,6 +3949,11 @@ components:
       required: true
       schema: { type: string, format: uuid }
 
+    InquiryId:
+      name: inquiryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ItemId:
       name: itemId
       in: path
@@ -3551,6 +4041,48 @@ components:
           schema: { $ref: "#/components/schemas/Problem" }
 
   schemas:
+    PhoneCodeRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone: { type: string, maxLength: 32, examples: ["050-1234567"] }
+
+    PhoneChallenge:
+      type: object
+      required: [challengeId, maskedPhone, channel, expiresAt, resendAfterSeconds, codeLength]
+      properties:
+        challengeId: { type: string, format: uuid }
+        maskedPhone: { type: string, examples: ["050-***-4567"] }
+        channel:
+          type: string
+          description: "`whatsapp`; `local` in local development (the code is in the API's log)."
+        expiresAt: { type: string, format: date-time }
+        resendAfterSeconds: { type: integer, minimum: 1 }
+        codeLength: { type: integer, examples: [6] }
+
+    PhoneVerifyRequest:
+      type: object
+      required: [challengeId, code]
+      properties:
+        challengeId: { type: string, format: uuid }
+        code: { type: string, pattern: "^[0-9]{6}$" }
+
+    PhoneRefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+
+    PhoneSession:
+      type: object
+      required: [accessToken, refreshToken, expiresIn, tokenType, accountCreated]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, description: Seconds the access token lives. }
+        tokenType: { type: string, enum: [Bearer] }
+        accountCreated: { type: boolean }
+
     Problem:
       type: object
       required: [type, title, status, code, correlationId]
@@ -3617,8 +4149,15 @@ components:
       required: [id, email, emailVerified, locale, status, memberships]
       properties:
         id: { type: string, format: uuid }
-        email: { type: string, format: email }
+        email:
+          type: [string, "null"]
+          format: email
+          description: Null for an account made by phone sign-in until the person adds an email.
         emailVerified: { type: boolean }
+        phone:
+          type: [string, "null"]
+          description: The verified sign-in phone in E.164 (`+972501234567`), or null.
+        phoneVerified: { type: boolean }
         displayName: { type: [string, "null"] }
         locale: { type: string, examples: [he-IL] }
         status:
@@ -4743,8 +5282,10 @@ components:
 
     MediaPurpose:
       type: string
-      enum: [studio_cover, avatar, studio_logo, studio_icon]
+      enum: [studio_cover, avatar, studio_logo, studio_icon, business_picture]
       description: >-
+        `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`,
+        up to 12; removed and arranged with the business picture routes, not `removeMedia`).
         `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself
         (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its
         finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the
@@ -5481,11 +6022,11 @@ components:
         missing:
           type: array
           description: What keeps the business out of the directory, in this order; empty when listed.
-          items: { type: string, enum: [verification, subscription, name, trade, city, picture] }
+          items: { type: string, enum: [verification, subscription, name, trade, city, picture, published] }
 
     BusinessPage:
       type: object
-      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version]
+      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version, published]
       properties:
         slug: { type: string, description: The organization's slug; the public page is /p/<slug>. }
         displayName: { type: string, description: The organization's display name. }
@@ -5504,6 +6045,52 @@ components:
           items: { $ref: "#/components/schemas/PriceLine" }
         pictureCount: { type: integer, minimum: 0 }
         version: { type: string, description: Send as If-Match on the next PUT. }
+        published:
+          type: boolean
+          description: The owner's switch (`setBusinessPublication`); a page starts published.
+
+    SetBusinessPublicationRequest:
+      type: object
+      required: [published]
+      properties:
+        published: { type: boolean }
+
+    BusinessPicture:
+      type: object
+      required: [mediaId, url, smallUrl, caption, width, height]
+      properties:
+        mediaId: { type: string, format: uuid }
+        url: { type: [string, "null"], format: uri, description: 1600 px WebP, signed; null where storage is off. }
+        smallUrl: { type: [string, "null"], format: uri, description: 400 px WebP, signed. }
+        caption: { type: [string, "null"], maxLength: 120 }
+        width: { type: [integer, "null"] }
+        height: { type: [integer, "null"] }
+
+    BusinessPictureList:
+      type: object
+      required: [items, maxPictures]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/BusinessPicture" }
+        maxPictures: { type: integer, description: How many pictures a page may have (12). }
+
+    BusinessPictureInput:
+      type: object
+      required: [mediaId]
+      properties:
+        mediaId: { type: string, format: uuid }
+        caption: { type: [string, "null"], maxLength: 120, description: Empty or null clears it. }
+
+    ArrangeBusinessPicturesRequest:
+      type: object
+      required: [pictures]
+      properties:
+        pictures:
+          type: array
+          maxItems: 12
+          description: Every picture of the page once, in display order.
+          items: { $ref: "#/components/schemas/BusinessPictureInput" }
 
     PriceLineInput:
       type: object
@@ -5573,6 +6160,130 @@ components:
           description: Pictures of work, in the owner's order.
           items: { $ref: "#/components/schemas/PublicBusinessPicture" }
         rating: { $ref: "#/components/schemas/Rating" }
+
+    InquiryStatus:
+      type: string
+      enum: [new, contacted, quoted, won, lost, closed]
+    InquiryUrgency:
+      type: string
+      enum: [today, this_week, flexible]
+    CreateInquiryRequest:
+      type: object
+      required: [businessSlug, tradeId, cityId, description, urgency]
+      properties:
+        businessSlug: { type: string, description: The slug of the business page the customer contacts. }
+        tradeId: { type: string, format: uuid }
+        cityId: { type: string, format: uuid }
+        description: { type: string, minLength: 10, maxLength: 1500 }
+        urgency: { $ref: "#/components/schemas/InquiryUrgency" }
+        preferredTime: { type: [string, "null"], maxLength: 80, description: "When suits the customer, in their words." }
+        neighbourhood: { type: [string, "null"], maxLength: 80 }
+    InquiryMessageRequest:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 2000 }
+    InquiryStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [contacted, quoted, won, lost, closed] }
+    InquiryBusiness:
+      type: object
+      required: [slug, displayName]
+      properties:
+        slug: { type: string }
+        displayName: { type: string }
+    InquiryCustomer:
+      type: object
+      required: [displayName, email, phone]
+      description: Who wrote, for the business only (rule R-6). The phone comes with phone sign-in (task M-6).
+      properties:
+        displayName: { type: string }
+        email: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+    InquiryMessage:
+      type: object
+      required: [id, author, body, photoUrl, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        author: { type: string, enum: [customer, business] }
+        body: { type: [string, "null"] }
+        photoUrl: { type: [string, "null"], format: uri, description: A signed URL that lives an hour. }
+        createdAt: { type: string, format: date-time }
+    InquirySummary:
+      type: object
+      required: [id, status, urgency, trade, city, preview, lastAuthor, lastMessageAt, createdAt, unread, business, customerName]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/InquiryStatus" }
+        urgency: { $ref: "#/components/schemas/InquiryUrgency" }
+        trade: { $ref: "#/components/schemas/Trade" }
+        city: { $ref: "#/components/schemas/City" }
+        preview: { type: string, description: "The last message, cut near 120 characters." }
+        lastAuthor: { type: string, enum: [customer, business] }
+        lastMessageAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        unread: { type: integer, minimum: 0, description: The other side's messages the reader has not read. }
+        business:
+          description: The business, in the customer's list; null in the business's.
+          oneOf:
+            - { $ref: "#/components/schemas/InquiryBusiness" }
+            - { type: "null" }
+        customerName: { type: [string, "null"], description: "The customer's name, in the business's list; null in the customer's." }
+    InquiryList:
+      type: object
+      required: [items, unreadConversations, newCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/InquirySummary" }
+        unreadConversations: { type: integer, minimum: 0 }
+        newCount: { type: integer, minimum: 0, description: "Inquiries still `new` (the business's list; 0 for the customer)." }
+    Inquiry:
+      type: object
+      required: [id, status, urgency, preferredTime, neighbourhood, trade, city, description, createdAt, firstReplyAt, otherSideReadAt, messages, business, customer, reviewAvailable]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/InquiryStatus" }
+        urgency: { $ref: "#/components/schemas/InquiryUrgency" }
+        preferredTime: { type: [string, "null"] }
+        neighbourhood: { type: [string, "null"] }
+        trade: { $ref: "#/components/schemas/Trade" }
+        city: { $ref: "#/components/schemas/City" }
+        description: { type: string }
+        createdAt: { type: string, format: date-time }
+        firstReplyAt: { type: [string, "null"], format: date-time }
+        otherSideReadAt:
+          type: [string, "null"]
+          format: date-time
+          description: The read receipt; the other side has read every message of the reader's written up to it.
+        messages:
+          type: array
+          description: Oldest first; the first is the description. At most 500.
+          items: { $ref: "#/components/schemas/InquiryMessage" }
+        business:
+          description: For the customer; null for the business.
+          oneOf:
+            - { $ref: "#/components/schemas/InquiryBusiness" }
+            - { type: "null" }
+        customer:
+          description: For the business; null for the customer.
+          oneOf:
+            - { $ref: "#/components/schemas/InquiryCustomer" }
+            - { type: "null" }
+        reviewAvailable:
+          type: boolean
+          description: >-
+            For the customer: a review link for this inquiry waits (docs/55 section 3.1, 7 days after the business marked
+            it won or 14 days after an unmarked inquiry). Open it with `POST /me/inquiries/{inquiryId}/review-link`.
+            Always false for the business.
+
+    InquiryReviewLink:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, description: "The fragment of `<client app>/r#<token>`; a fresh single-use token each call." }
 
     DirectoryEntry:
       type: object

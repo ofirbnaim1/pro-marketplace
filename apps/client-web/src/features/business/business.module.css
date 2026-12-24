@@ -99,3 +99,7 @@
   flex: none;
   white-space: nowrap;
 }
+.contact {
+  max-width: 320px;
+  margin-top: 4px;
+}

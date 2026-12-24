@@ -4,7 +4,8 @@ import { useStudioPath } from "../app/studioPath";
 import { useStudioBrand } from "../app/studioLook";
 import { useAuth } from "./AuthProvider";
 import { BrandedLoginPage } from "./BrandedLoginPage";
-import { brandedLoginEnabled } from "./config";
+import { brandedLoginEnabled, phoneSignInEnabled, readAppConfig } from "./config";
+import { PhoneLoginPage } from "./phone/PhoneLoginPage";
 import { SignInButtons } from "./SignInButtons";
 
 /**
@@ -19,6 +20,14 @@ export function LoginPage() {
   const studioBrand = useStudioBrand(useStudioPath());
 
   if (isSignedIn) return <Navigate to={returnTo} replace />;
+
+  // Phone sign-in first (M-6, decision D-2); email and password stay one tap away where Cognito is configured.
+  if (phoneSignInEnabled() && client && params.get("method") !== "email") {
+    const emailLink = client.config.cognitoDomain ? (
+      <a href={`?${new URLSearchParams({ returnTo, method: "email" }).toString()}`}>כניסה עם אימייל וסיסמה</a>
+    ) : null;
+    return <PhoneLoginPage client={client} apiUrl={readAppConfig().apiUrl} other={emailLink} />;
+  }
 
   if (brandedLoginEnabled() && client && cognitoRegion(client.config.cognitoDomain)) {
     // Not ProMarket's look first and the studio's a moment later: wait for the brand, which is cached after the first read.

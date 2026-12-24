@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Marketplace.Application;
+using ProMarket.Platform.Modules.Marketplace.Domain;
 using ProMarket.Platform.Modules.Media;
 using Xunit;
 
@@ -52,6 +53,10 @@ public sealed class MarketplaceEndpointTests : IDisposable
         { "PUT", "business/page" },
         { "PUT", "business/trades" },
         { "PUT", "business/cities" },
+        { "PUT", "business/publication" },
+        { "GET", "business/pictures" },
+        { "PUT", "business/pictures" },
+        { "DELETE", $"business/pictures/{Guid.CreateVersion7()}" },
     };
 
     [Theory]
@@ -195,6 +200,67 @@ public sealed class MarketplaceEndpointTests : IDisposable
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         await directory.Received(1).SearchAsync(new DirectoryQuery(null, null, null, null, null, 20), Arg.Any<CancellationToken>());
         (await response.Content.ReadAsStringAsync()).Should().Contain("\"items\":[]").And.Contain("\"nextCursor\":null");
+    }
+
+    [Fact]
+    public async Task TheOwner_TakesThePageOffline_AndTheResponseSaysSo()
+    {
+        GivenMembership(SystemRoles.Owner);
+        service.SetPublishedAsync(Arg.Any<TenantContext>(), false, Arg.Any<CancellationToken>())
+            .Returns(Page() with { Published = false, ListingMissing = ["verification", "published"] });
+
+        var response = await SendAsync("PUT", "business/publication", api.CustomerToken(), new { published = false });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        await service.Received(1).SetPublishedAsync(Arg.Is<TenantContext>(t => t.OrganizationId == BusinessId), false, Arg.Any<CancellationToken>());
+        (await response.Content.ReadAsStringAsync()).Should().Contain("\"published\":false").And.Contain("\"missing\":[\"verification\",\"published\"]");
+    }
+
+    [Fact]
+    public async Task PublicationWithoutAValue_Is400()
+    {
+        GivenMembership(SystemRoles.Owner);
+
+        var response = await SendAsync("PUT", "business/publication", api.CustomerToken(), new { });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("published.required");
+        service.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ThePicturesOfWork_ComeWithSignedUrls_AndTheLimit()
+    {
+        GivenMembership(SystemRoles.Owner);
+        var picture = Guid.CreateVersion7();
+        service.ListPicturesAsync(Arg.Any<TenantContext>(), Arg.Any<CancellationToken>())
+            .Returns([new BusinessPictureView(picture, "מזגן בסלון", 1600, 1200)]);
+
+        var response = await SendAsync("GET", "business/pictures", api.CustomerToken());
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain($"\"mediaId\":\"{picture}\"").And.Contain("\"caption\":\"מזגן בסלון\"").And.Contain("\"maxPictures\":12");
+        body.Should().Contain($"https://media.test/media/{BusinessId}/{picture}/large.webp?signed").And.Contain("small.webp");
+    }
+
+    [Fact]
+    public async Task TheOwner_ArrangesAndRemovesPictures()
+    {
+        GivenMembership(SystemRoles.Owner);
+        var (a, b) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        service.ArrangePicturesAsync(Arg.Any<TenantContext>(), Arg.Any<IReadOnlyList<PictureInput?>?>(), Arg.Any<CancellationToken>()).Returns([]);
+
+        var arranged = await SendAsync("PUT", "business/pictures", api.CustomerToken(), new { pictures = new object[] { new { mediaId = b, caption = "אחרי" }, new { mediaId = a } } });
+        var removed = await SendAsync("DELETE", $"business/pictures/{a}", api.CustomerToken());
+
+        arranged.StatusCode.Should().Be(HttpStatusCode.OK);
+        await service.Received(1).ArrangePicturesAsync(
+            Arg.Any<TenantContext>(),
+            Arg.Is<IReadOnlyList<PictureInput?>?>(p => p!.Count == 2 && p[0]!.MediaId == b && p[0]!.Caption == "אחרי" && p[1]!.MediaId == a && p[1]!.Caption == null),
+            Arg.Any<CancellationToken>());
+        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await service.Received(1).RemovePictureAsync(Arg.Is<TenantContext>(t => t.OrganizationId == BusinessId), a, Arg.Any<CancellationToken>());
     }
 
     private static BusinessPageView Page() =>

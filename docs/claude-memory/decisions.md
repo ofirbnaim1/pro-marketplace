@@ -24,9 +24,12 @@ The owner made these. Don't re-open them without a new reason; record any change
   cross-tenant read model (docs/54).- D-4 (owner, 2026-12-24): the payment adapter is built now with a fake (simulated) provider; Grow or PayPlus is
   connected later. `PROMARKET_PAYMENT_PROVIDER` picks it (`fake` locally/dev/tests, `manual` elsewhere).
 
+- **D-2 (2026-12-24):** phone sign-in with a six-digit code sent by WhatsApp, for customers and professionals; email
+  and passkey stay (docs/56 section 3). The WhatsApp sender stays off until the owner approves its cost (D-5).
+
 ## Open
 
-D-1 name and domain, D-2 phone sign-in, D-3 launch trades, D-4 which real payment provider (Grow or PayPlus), D-5 WhatsApp cost
+D-1 name and domain, D-3 launch trades, D-4 which real payment provider (Grow or PayPlus), D-5 WhatsApp cost
 (`docs/58_Roadmap_and_Build_Plan.md`).
 
 ## Process

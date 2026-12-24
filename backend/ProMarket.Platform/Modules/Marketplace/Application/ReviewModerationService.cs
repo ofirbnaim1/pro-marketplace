@@ -97,6 +97,9 @@ public sealed class ReviewModerationService(IDataSourceProvider dataSources, Tim
             unitOfWork,
             new AuditEvent(organizationId, "operator", caller.OperatorId, "review.moderated", "review", reviewId, caller.CorrelationId, new { before, after = status, reportsClosed = closed }),
             cancellationToken);
+
+        // The directory's rating follows the decision at once (published reviews only count).
+        await DirectoryIndex.RefreshAsync(unitOfWork, organizationId, now, cancellationToken);
         var item = (await ReadAsync(unitOfWork, reviewId, cancellationToken)).Single();
         await unitOfWork.CommitAsync(cancellationToken);
         return item;

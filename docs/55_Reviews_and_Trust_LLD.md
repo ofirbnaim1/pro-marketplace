@@ -82,13 +82,20 @@ them, the right to reply, and removal requests. A lawyer reviews the wording bef
   WhatsApp, SMS or clipboard until the WhatsApp channel (M-7) sends it.
 - **Verified customer.** Until phone sign-in (M-6) gives accounts a verified phone, the customer types the phone the
   link was sent to and it must match the hash; an inquiry link (section 3.1) works only for its customer's account.
-  `IReviewService.IssueForInquiryAsync` issues it; task M-5 calls it 7 or 14 days after the inquiry.
+  `IReviewService.IssueForInquiryAsync` issues it. As wired on the integration stack (migration
+  `0120_marketplace_wiring.sql`): the Worker's daily run (`retention.daily`, no schedule of its own) issues one link
+  per inquiry 7 days after `done_at` (marked won) or 14 days after an inquiry still `new`, `contacted` or `quoted`,
+  within a 30-day catch-up window, and writes a `review.request` notice (inbox and push) to the customer. The token is
+  not kept: the inquiry shows `reviewAvailable`, and `POST /me/inquiries/{id}/review-link` hands its customer a fresh
+  token (the link is bound to the account, so rotating it leaks nothing), which opens `/r#<token>`.
 - **Reviews.** Writer shown as first name and initial, copied when written; deleting the account clears it ("former
   customer"). The business's own team cannot review it. Same-day duplicates are refused by a unique index on
   `created_on`; the 90-day rule is checked under an advisory lock. Statuses: `published`, `held` (reported for
   personal data, hidden until decided) and `hidden_by_operator`.
 - **Rating.** The view `marketplace.business_ratings` (published reviews only: count, overall and the four means)
-  feeds the public page's `rating` and is the input for the directory's Bayesian average (docs/54).
+  feeds the public page's `rating` and is the input for the directory's Bayesian average (docs/54). Writing a review,
+  a report that holds one, an operator's moderation decision and an operator's verification decision refresh the
+  business's directory row in the same transaction.
 - **Moderation.** The operator decides per review (`publish` or `hide`), which closes all its open reports; audited as
   `review.moderated` without the text.
 - **Verification.** `registration_number_enc` and `licence_number_enc` with `verification_key_version`,
