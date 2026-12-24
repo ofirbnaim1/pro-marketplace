@@ -24,3 +24,8 @@ The owner made these. Don't re-open them without a new reason; record any change
 
 D-1 name and domain, D-2 phone sign-in, D-3 launch trades, D-4 payment provider, D-5 WhatsApp cost
 (`docs/58_Roadmap_and_Build_Plan.md`).
+
+## Process
+
+- **2026-12-24:** standing approval for Claude to squash-merge its own PRs once all five CI jobs are green, for
+  the studio removal and the approved tracks A and B; cost, environments and product decisions still wait for the owner.

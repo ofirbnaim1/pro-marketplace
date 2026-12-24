@@ -39,7 +39,9 @@ personal data here.
 - `main` is the only long-lived branch. Never commit or push to it directly.
 - One task = one short branch from an up-to-date `main` (`feat/...`, `fix/...`, `docs/...`, `chore/...`) = one PR.
   Keep PRs small; merge within hours, not days.
-- A PR merges only when all five CI jobs are green and the owner has approved it. Check `gh pr checks <n>` yourself.
+- A PR merges only when all five CI jobs are green. The owner gave standing approval on 2026-12-24 for Claude to
+  squash-merge its own PRs once all five jobs are green, for the studio removal (docs/57) and the tracks the owner
+  approved; anything with cost, environments or product decisions still waits for the owner.
 - Merge with squash. The branch is deleted automatically.
 - `deploy-development.yml` runs by hand only until ProMarket has its own environment (docs/58 task E-1).
 - Database migrations: only one developer writes a new migration at a time; say so in the PR draft first.
