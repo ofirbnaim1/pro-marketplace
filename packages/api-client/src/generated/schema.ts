@@ -3734,6 +3734,49 @@ export interface components {
             pictures: components["schemas"]["PublicBusinessPicture"][];
             rating: components["schemas"]["Rating"];
         };
+        /** @description One listed business in the directory (task M-3). Public fields only. */
+        DirectoryEntry: {
+            /** @description The page is /p/<slug>. */
+            slug: string;
+            displayName: string;
+            /** @description The start of the about text. */
+            summary: string | null;
+            /**
+             * Format: uri
+             * @description The first picture of work; signed
+             */
+            coverUrl: string | null;
+            /** @description Null until the business has reviews (M-8). */
+            ratingAverage: number | null;
+            ratingCount: number;
+            yearsInBusiness: number | null;
+            verified: boolean;
+            /** @description The lowest price on the price list */
+            priceFromIls: number | null;
+            /** @description Median minutes to the first reply; null until inquiries (M-5). */
+            responseMinutes: number | null;
+            trades: components["schemas"]["Trade"][];
+            cities: components["schemas"]["City"][];
+        };
+        DirectoryPage: {
+            /** @description The trade searched, or null for every trade. */
+            trade: components["schemas"]["Trade"] | null;
+            /** @description The city searched, or null for every city. */
+            city: components["schemas"]["City"] | null;
+            items: components["schemas"]["DirectoryEntry"][];
+            /** @description Pass as `cursor` for the next page; null on the last page. */
+            nextCursor: string | null;
+        };
+        DirectoryCount: {
+            /** @description The trade's slug. */
+            trade: string;
+            /** @description The city's slug. */
+            city: string;
+            businesses: number;
+        };
+        DirectoryCountList: {
+            items: components["schemas"]["DirectoryCount"][];
+        };
         ReviewScores: {
             quality: number;
             price: number;
@@ -3949,49 +3992,6 @@ export interface components {
         ModerationDecisionRequest: {
             /** @enum {string} */
             decision: "publish" | "hide";
-        };
-        /** @description One listed business in the directory (task M-3). Public fields only. */
-        DirectoryEntry: {
-            /** @description The page is /p/<slug>. */
-            slug: string;
-            displayName: string;
-            /** @description The start of the about text. */
-            summary: string | null;
-            /**
-             * Format: uri
-             * @description The first picture of work; signed
-             */
-            coverUrl: string | null;
-            /** @description Null until the business has reviews (M-8). */
-            ratingAverage: number | null;
-            ratingCount: number;
-            yearsInBusiness: number | null;
-            verified: boolean;
-            /** @description The lowest price on the price list */
-            priceFromIls: number | null;
-            /** @description Median minutes to the first reply; null until inquiries (M-5). */
-            responseMinutes: number | null;
-            trades: components["schemas"]["Trade"][];
-            cities: components["schemas"]["City"][];
-        };
-        DirectoryPage: {
-            /** @description The trade searched, or null for every trade. */
-            trade: components["schemas"]["Trade"] | null;
-            /** @description The city searched, or null for every city. */
-            city: components["schemas"]["City"] | null;
-            items: components["schemas"]["DirectoryEntry"][];
-            /** @description Pass as `cursor` for the next page; null on the last page. */
-            nextCursor: string | null;
-        };
-        DirectoryCount: {
-            /** @description The trade's slug. */
-            trade: string;
-            /** @description The city's slug. */
-            city: string;
-            businesses: number;
-        };
-        DirectoryCountList: {
-            items: components["schemas"]["DirectoryCount"][];
         };
     };
     responses: {
