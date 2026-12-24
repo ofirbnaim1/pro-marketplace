@@ -3,10 +3,7 @@ import { unwrap } from "@promarket/api-client";
 import { useState } from "react";
 import { useApi } from "../../api/ApiProvider";
 import { Card, Chip, IconButton, LinkRows, ProgressBar, type LinkRowItem } from "../../shared/design-system";
-import { addDays, startOfWeek, todayIn } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
-import { usePassProducts } from "../passes/queries";
-import { useClassTypes, useRooms, useSessions, useStudioTimeZone, useTemplates } from "../schedule/queries";
 
 interface Step {
   key: string;
@@ -14,7 +11,7 @@ interface Step {
   hint: string;
   path: string;
   done: boolean;
-  /** Not needed for the first booking (docs/42 option A): listed last and marked as able to wait. */
+  /** Not needed to start: listed last and marked as able to wait. */
   later?: boolean;
 }
 
@@ -37,8 +34,9 @@ function writeDismissed(organizationId: string) {
 }
 
 /**
- * The owner's first hour (board #584, PL-3): the steps from a new studio to its first booking, each read from a list
- * the console already loads, so it needs no endpoint of its own. It shows only to whoever manages the studio's
+ * The owner's first hour (board #584, PL-3): the generic steps of a new organization, each read from a list the
+ * console already loads, so it needs no endpoint of its own. The studio steps (class types, weekly classes, passes,
+ * first booking, room) went with the studio vertical (docs/57 SR-2). It shows only to whoever manages the studio's
  * settings, hides once every step is done or the owner closes it (per studio, in this browser), and stays out of the
  * way when a read fails: it is a guide, not a gate.
  */
@@ -77,22 +75,13 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
         }),
       ),
   });
-  const rooms = useRooms();
-  const classTypes = useClassTypes();
-  const templates = useTemplates();
-  const products = usePassProducts();
-  const { timeZone } = useStudioTimeZone();
-  // A booking for this week or the next is the last step; the same window as the schedule's first screen.
-  const week = timeZone ? startOfWeek(todayIn(timeZone)) : null;
-  const sessions = useSessions(week ?? "", week ? addDays(week, 13) : "");
 
-  const reads = [brand, organization, people, rooms, classTypes, templates, products];
-  if (reads.some((read) => read.isError) || sessions.isError) return null;
-  if (reads.some((read) => !read.data) || !sessions.data) return null;
+  const reads = [brand, organization, people];
+  if (reads.some((read) => read.isError)) return null;
+  if (reads.some((read) => !read.data)) return null;
 
   const base = `/o/${slug}`;
-  // docs/42 option A (board #651): the steps a first booking needs, in the order they are best done, the join link
-  // before the people it brings; the brand and the room after them, since a class can start without either.
+  // In the order they are best done: the join link before the people it brings, the brand after them.
   const steps: Step[] = [
     {
       key: "details",
@@ -100,27 +89,6 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
       hint: "השם, השפה ואזור הזמן",
       path: `${base}/settings#settings-studio`,
       done: true, // The sign-up asks for them, so a studio always starts with this one done.
-    },
-    {
-      key: "class-type",
-      title: "סוג שיעור",
-      hint: "למשל פילאטיס מכשירים או יוגה",
-      path: `${base}/class-types`,
-      done: classTypes.data!.length > 0,
-    },
-    {
-      key: "weekly",
-      title: "שיעורים קבועים",
-      hint: "המערכת השבועית שחוזרת כל שבוע",
-      path: `${base}/weekly-classes`,
-      done: templates.data!.length > 0,
-    },
-    {
-      key: "pass",
-      title: "כרטיסייה או מנוי",
-      hint: "מה המתאמנים קונים כדי להירשם",
-      path: `${base}/passes`,
-      done: products.data!.length > 0,
     },
     {
       key: "join-link",
@@ -131,32 +99,17 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
     },
     {
       key: "people",
-      title: "מתאמנים",
+      title: "לקוחות",
       hint: "ייבוא מקובץ, הזמנה או הצטרפות בקישור",
       path: `${base}/people/import`,
       done: people.data!.items.length > 0,
     },
     {
-      key: "booking",
-      title: "הרשמה ראשונה",
-      hint: "מתאמן אחד שנרשם לשיעור השבוע",
-      path: `${base}/schedule`,
-      done: sessions.data!.some((session) => session.bookedCount > 0),
-    },
-    {
       key: "brand",
       title: "לוגו וצבעים",
-      hint: "מה שהמתאמנים רואים באפליקציה",
+      hint: "מה שהלקוחות רואים באפליקציה",
       path: `${base}/settings#settings-brand`,
       done: brand.data!.customized,
-      later: true,
-    },
-    {
-      key: "room",
-      title: "חדר",
-      hint: "איפה השיעורים מתקיימים וכמה מקומות יש",
-      path: `${base}/rooms`,
-      done: rooms.data!.length > 0,
       later: true,
     },
   ];

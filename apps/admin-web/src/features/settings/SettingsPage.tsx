@@ -7,12 +7,10 @@ import { errorMessage } from "../../api/errors";
 import { Banner, Button, Card, Field, Input, Select, Skeleton, useToast } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
-import { BookingPolicyCard } from "./BookingPolicyCard";
 import { BrandCard } from "./BrandCard";
 import { InstallAppCard } from "./InstallAppCard";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
 import { PlanCard } from "./PlanCard";
-import { PublicPageCard } from "./PublicPageCard";
 import { TagsCard } from "./TagsCard";
 import { TemplatesCard } from "./TemplatesCard";
 import styles from "./settings.module.css";
@@ -28,7 +26,8 @@ const timeZones = [{ value: "Asia/Jerusalem", label: "ישראל (Asia/Jerusalem
 
 /**
  * `/o/:slug/settings`: the studio's name, language and time zone (GET and PATCH /organizations/{id}), its brand for
- * members (WL3), its public page (MO2), the health gate of its booking policy, its notification settings, the words of its notifications, its tags and its plan.
+ * members (WL3), its notification settings, the words of its notifications, its tags and its plan. The public page
+ * returns as the business page (docs/52).
  */
 export function SettingsPage() {
   const api = useApi();
@@ -55,8 +54,6 @@ export function SettingsPage() {
       ),
     },
     { id: "settings-brand", label: "מיתוג", card: <BrandCard /> },
-    { id: "settings-public", label: "עמוד ציבורי", card: <PublicPageCard /> },
-    { id: "settings-booking", label: "הרשמה לשיעורים", card: <BookingPolicyCard /> },
     { id: "settings-notifications", label: "התראות ותזכורות", card: <NotificationSettingsCard /> },
     // The cards that render nothing without a permission have no place in the index either.
     ...(studio.can("organization.settings.manage")

@@ -9,7 +9,6 @@ import { routes } from "./routes";
 
 // Built at runtime so the secret scan never sees a token-shaped literal (.gitleaksignore).
 const token = "tok_" + "a".repeat(40);
-const members = { items: [], nextBefore: null };
 
 function renderAt(url: string, auth: AuthClient = signedInAuth(), api = apiStub({ "POST /api/v1/session": sampleMe })) {
   const router = createMemoryRouter(routes, { initialEntries: [url] });
@@ -22,7 +21,7 @@ describe("admin-web routes", () => {
     const studio = (list: RouteObject[]): RouteObject | undefined =>
       list.flatMap((route) => (route.path === "/o/:slug" ? [route] : (studio(route.children ?? []) ?? []))).at(0);
     const pages = studio(routes)!.children!;
-    expect(pages.length).toBeGreaterThan(15);
+    expect(pages.length).toBeGreaterThan(10);
     for (const page of pages) expect(page.handle, page.path ?? "index").toHaveProperty("preload");
   });
 
@@ -32,14 +31,19 @@ describe("admin-web routes", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("opens the only studio straight away", async () => {
-    const api = apiStub({
-      "POST /api/v1/session": sampleMe,
-      [`GET /api/v1/organizations/${sampleMe.memberships[0]!.organization.id}/members`]: members,
-    });
-    const router = renderAt("/", signedInAuth(), api);
-    await waitFor(() => expect(router.state.location.pathname).toBe("/o/neshima"));
-    expect(await screen.findByRole("heading", { level: 1, name: "חברי הסטודיו" })).toBeInTheDocument();
+  it("opens the only studio straight away, at its dashboard placeholder", async () => {
+    const router = renderAt("/");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/o/neshima/today"));
+    expect(await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" })).toBeInTheDocument();
+    expect(screen.getByText("לוח הבקרה של בעל המקצוע — בקרוב")).toBeInTheDocument();
+  });
+
+  it("has no studio screens: the timetable, passes, publishing and reports are gone (docs/57 SR-2)", async () => {
+    for (const path of ["schedule", "passes", "publish", "reports", "rooms", "class-types", "weekly-classes"]) {
+      const router = createMemoryRouter(routes, { initialEntries: [`/o/neshima/${path}`] });
+      const match = router.state.matches.at(-1)?.route.path;
+      expect(match, path).toBe("*");
+    }
   });
 
   it("asks a signed-out visitor to sign in for a staff invitation, then drops the fragment", async () => {

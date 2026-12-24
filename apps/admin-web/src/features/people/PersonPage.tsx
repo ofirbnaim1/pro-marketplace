@@ -23,10 +23,8 @@ import { formatDate, todayIso, toIsoDate, type IsoDate } from "../../shared/util
 import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
 import { displayPhone } from "../../shared/utilities/phones";
 import { useStudio } from "../console/studio";
-import { PassesSection } from "../passes/PassesSection";
 import { ConsentSection } from "./ConsentSection";
 import { DeliveriesSection } from "./DeliveriesSection";
-import { HealthSection } from "./HealthSection";
 import { EraseDialog } from "./EraseDialog";
 import { ExportButton } from "./ExportButton";
 import { InvitePersonDialog } from "./InvitePersonDialog";
@@ -96,7 +94,7 @@ function PersonCard({ person }: { person: PersonDetail }) {
   const writable = studio.can("people.manage") && (person.status === "active" || person.status === "archived");
   const archive = usePatchPerson(person);
   const toast = useToast();
-  // On a computer a summary leads and the past passes fold (#488); a phone keeps its one column as it was.
+  // On a computer a summary leads (#488); a phone keeps its one column as it was.
   const wide = useMediaQuery(WIDE_SCREEN, true);
 
   const setArchived = (archived: boolean) =>
@@ -175,8 +173,6 @@ function PersonCard({ person }: { person: PersonDetail }) {
       <PersonTagsSection person={person} writable={writable} />
       {studio.can("people.notes.view") && <NotesSection person={person} />}
       <ContactPoints person={person} writable={writable} />
-      {studio.can("passes.view") && <PassesSection person={person} foldPast={wide} />}
-      {studio.can("people.view") && <HealthSection person={person} />}
       <ConsentSection person={person} />
       <RelationshipsSection person={person} writable={writable} />
       {studio.can("people.view") && <DeliveriesSection personId={person.id} />}

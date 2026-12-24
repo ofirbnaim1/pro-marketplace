@@ -17,13 +17,12 @@ afterEach(() => restore?.());
 
 function renderAt(url: string, role: "owner" | "staff", width: number) {
   restore = screenWidth(width);
-  const permissions = role === "owner" ? [...permissionsFor.owner, "reports.view"] : permissionsFor.staff;
+  const permissions = role === "owner" ? permissionsFor.owner : permissionsFor.staff;
   const me = { ...sampleMe, memberships: [{ ...studio, roles: [roleSummary(role)], permissions }] };
   const api = apiStub({
     "POST /api/v1/session": me,
     [`GET ${base}`]: { ...studio.organization, timeZone: "Asia/Jerusalem", version: "1" },
     [`GET ${base}/members`]: { items: [], nextBefore: null },
-    [`GET ${base}/sessions`]: { items: [] },
     [`GET ${base}/people`]: { items: [], nextBefore: null },
   });
   const router = createMemoryRouter(routes, { initialEntries: [url] });
@@ -82,15 +81,15 @@ describe("the console on a phone or an upright tablet (D15)", () => {
     expect(document.getElementById("console-menu")).not.toHaveAttribute("data-open");
   });
 
-  it("puts the day, the week, people and reports on the bottom bar of an owner, and the rest behind עוד", async () => {
+  it("puts the dashboard, people, invitations and settings on the bottom bar of an owner, and the rest behind עוד", async () => {
     renderAt("/o/neshima", "owner", 390);
     const bar = await screen.findByRole("navigation", { name: "קיצורי דרך" });
     expect(
       within(bar)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["היום", "מערכת", "אנשים", "דוחות"]);
-    expect(within(bar).getByRole("link", { name: "היום" })).toHaveAttribute("href", "/o/neshima/today");
+    ).toEqual(["לוח", "אנשים", "הזמנות", "הגדרות"]);
+    expect(within(bar).getByRole("link", { name: "לוח" })).toHaveAttribute("href", "/o/neshima/today");
 
     await userEvent.click(within(bar).getByRole("button", { name: "עוד" }));
     expect(document.getElementById("console-menu")).toHaveAttribute("data-open");
@@ -103,7 +102,7 @@ describe("the console on a phone or an upright tablet (D15)", () => {
       within(bar)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["היום", "מערכת", "אנשים"]);
+    ).toEqual(["לוח", "אנשים"]);
   });
 
   it("keeps the side menu on a computer, with no top or bottom bar", async () => {

@@ -45,33 +45,6 @@ export const routes: RouteObject[] = [
                 path: "duplicates",
                 ...lazyScreen(() => import("../features/people/DuplicatesPage"), "DuplicatesPage"),
               },
-              { path: "schedule", ...lazyScreen(() => import("../features/schedule/SchedulePage"), "SchedulePage") },
-              {
-                path: "schedule/sessions/:sessionId",
-                ...lazyScreen(() => import("../features/schedule/SessionPage"), "SessionPage"),
-              },
-              {
-                path: "live/:sessionId",
-                ...lazyScreen(() => import("../features/schedule/OwnerLivePage"), "OwnerLivePage"),
-              },
-              {
-                path: "weekly-classes",
-                ...lazyScreen(() => import("../features/schedule/TemplatesPage"), "TemplatesPage"),
-              },
-              {
-                path: "class-types",
-                ...lazyScreen(() => import("../features/schedule/ClassTypesPage"), "ClassTypesPage"),
-              },
-              { path: "rooms", ...lazyScreen(() => import("../features/schedule/RoomsPage"), "RoomsPage") },
-              {
-                path: "passes",
-                ...lazyScreen(() => import("../features/passes/PassProductsPage"), "PassProductsPage"),
-              },
-              {
-                path: "passes/import",
-                ...lazyScreen(() => import("../features/passes/PassImportPage"), "PassImportPage"),
-              },
-              { path: "publish", ...lazyScreen(() => import("../features/publish/PublishPage"), "PublishPage") },
               { path: "settings", ...lazyScreen(() => import("../features/settings/SettingsPage"), "SettingsPage") },
               { path: "help", ...lazyScreen(() => import("../features/help/HelpPage"), "HelpPage") },
               {
@@ -79,7 +52,6 @@ export const routes: RouteObject[] = [
                 ...lazyScreen(() => import("../features/settings/TemplatePage"), "TemplatePage"),
               },
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
-              { path: "reports", ...lazyScreen(() => import("../features/reports/ReportsPage"), "ReportsPage") },
             ],
           },
         ],

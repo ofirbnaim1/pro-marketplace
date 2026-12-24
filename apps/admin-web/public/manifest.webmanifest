@@ -2,7 +2,7 @@
   "id": "/",
   "name": "ProMarket · ניהול הסטודיו",
   "short_name": "ProMarket ניהול",
-  "description": "ניהול הסטודיו: היום, המערכת, המתאמנים והכניסה בדלת.",
+  "description": "ניהול העסק: האנשים, הצוות וההגדרות.",
   "lang": "he",
   "dir": "rtl",
   "start_url": "/",
@@ -34,13 +34,8 @@
   ],
   "shortcuts": [
     {
-      "name": "היום בסטודיו",
+      "name": "לוח הבקרה",
       "url": "/",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "סריקת כניסה",
-      "url": "/?open=scan",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
