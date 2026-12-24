@@ -25,6 +25,8 @@ interface Section {
 const sections: Section[] = [
   // A placeholder until the professional's own screens (docs/51 section 3.2); every console member opens it.
   { to: "today", label: "לוח הבקרה", icon: "home", permission: "members.view", quick: "לוח" },
+  // The business page (task M-2 console): the owner's.
+  { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit" },
   { to: "", label: "חברי העסק", icon: "users", permission: "members.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
   // Reviews and verification (docs/55, task M-8): the owner's.

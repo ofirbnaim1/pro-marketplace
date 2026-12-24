@@ -37,9 +37,7 @@ export function useBusinessPage() {
   return useQuery({
     queryKey: pageKey(organizationId),
     queryFn: () =>
-      unwrap(
-        api.GET("/api/v1/organizations/{organizationId}/business/page", { params: { path: { organizationId } } }),
-      ),
+      unwrap(api.GET("/api/v1/organizations/{organizationId}/business/page", { params: { path: { organizationId } } })),
   });
 }
 
@@ -107,10 +105,7 @@ function usePageWrite<T>(write: (organizationId: string, value: T) => Promise<Bu
 export function useSavePage() {
   const api = useApi();
   return usePageWrite(
-    (
-      organizationId,
-      { version, ...body }: { version: string } & Schemas["UpdateBusinessPageRequest"],
-    ) =>
+    (organizationId, { version, ...body }: { version: string } & Schemas["UpdateBusinessPageRequest"]) =>
       unwrap(
         api.PUT("/api/v1/organizations/{organizationId}/business/page", {
           params: { path: { organizationId }, header: { "If-Match": version } },
@@ -275,7 +270,10 @@ export interface OnboardingStep {
  * The new professional's steps, in the order they are best done (docs/51 journey 2.2): details, trades and cities,
  * prices, pictures, verification, publish. Each is read from the page, its verification and rule R-1.
  */
-export function onboardingSteps(page: BusinessPage, verification: Schemas["BusinessVerification"] | undefined): OnboardingStep[] {
+export function onboardingSteps(
+  page: BusinessPage,
+  verification: Schemas["BusinessVerification"] | undefined,
+): OnboardingStep[] {
   const verified = page.verificationStatus === "approved";
   const sent = verification?.submittedAt != null && page.verificationStatus === "pending";
   return [

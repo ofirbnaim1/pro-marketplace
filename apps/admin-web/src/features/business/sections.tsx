@@ -137,14 +137,24 @@ export function DetailsSection({ page, onSaved, bare }: SectionProps) {
       <form className="tp-stack" onSubmit={(event) => void submit(event)} noValidate>
         <SectionHead id={headingId} title="פרטי העסק" hint="מה שהלקוחות קוראים בראש העמוד" bare={bare} />
         <Field label="שם העסק" required error={submitted ? nameError : undefined}>
-          <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={100} autoComplete="organization" />
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={100}
+            autoComplete="organization"
+          />
         </Field>
         <Field
           label="על העסק"
           help={`ספרו במה אתם מתמחים, איך אתם עובדים ומה מייחד אתכם. ${about.trim().length} / ${limits.about}`}
           error={submitted ? aboutError : undefined}
         >
-          <Textarea value={about} onChange={(event) => setAbout(event.target.value)} rows={6} maxLength={limits.about + 50} />
+          <Textarea
+            value={about}
+            onChange={(event) => setAbout(event.target.value)}
+            rows={6}
+            maxLength={limits.about + 50}
+          />
         </Field>
         <Field label="שנות ניסיון" help="לא חובה" error={submitted ? yearsError : undefined}>
           <Input
@@ -184,8 +194,14 @@ export function AreasSection({ page, onSaved, bare }: SectionProps) {
   const [submitted, setSubmitted] = useState(false);
 
   const same = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
-  const tradesChanged = !same(tradeIds, page.trades.map((t) => t.id));
-  const citiesChanged = !same(cityIds, page.cities.map((c) => c.id));
+  const tradesChanged = !same(
+    tradeIds,
+    page.trades.map((t) => t.id),
+  );
+  const citiesChanged = !same(
+    cityIds,
+    page.cities.map((c) => c.id),
+  );
   const failure = setTrades.error ?? setCities.error;
 
   const toggle = (list: string[], id: string, on: boolean) => (on ? [...list, id] : list.filter((x) => x !== id));
@@ -197,7 +213,8 @@ export function AreasSection({ page, onSaved, bare }: SectionProps) {
     try {
       if (tradesChanged) await setTrades.mutateAsync(tradeIds);
       if (citiesChanged) await setCities.mutateAsync(cityIds);
-      if (tradesChanged || citiesChanged) toast.show({ tone: "success", icon: "check", message: "התחומים והערים נשמרו" });
+      if (tradesChanged || citiesChanged)
+        toast.show({ tone: "success", icon: "check", message: "התחומים והערים נשמרו" });
       onSaved?.();
     } catch {
       // Shown below.
@@ -316,14 +333,14 @@ export function PricesSection({ page, onSaved, bare }: SectionProps) {
   );
   const [submitted, setSubmitted] = useState(false);
   const list = useRef<HTMLOListElement | null>(null);
-  const [focusNew, setFocusNew] = useState(false);
+  // Set by "add a line": once the new line is drawn, its label takes focus.
+  const focusNew = useRef(false);
 
   useEffect(() => {
-    if (focusNew) {
-      list.current?.querySelector<HTMLInputElement>("li:last-child input")?.focus();
-      setFocusNew(false);
-    }
-  }, [focusNew]);
+    if (!focusNew.current) return;
+    focusNew.current = false;
+    list.current?.querySelector<HTMLInputElement>("li:last-child input")?.focus();
+  }, [lines.length]);
 
   const update = (key: string, patch: Partial<DraftLine>) =>
     setLines((all) => all.map((line) => (line.key === key ? { ...line, ...patch } : line)));
@@ -336,7 +353,7 @@ export function PricesSection({ page, onSaved, bare }: SectionProps) {
     });
   const add = () => {
     setLines((all) => [...all, { key: newKey(), label: "", from: "", to: "" }]);
-    setFocusNew(true);
+    focusNew.current = true;
   };
 
   const invalid = lines.some((line) => Object.keys(lineErrors(line)).length > 0);
@@ -596,7 +613,9 @@ export function PicturesSection({ onSaved, bare }: Omit<SectionProps, "page"> & 
                     <Input
                       value={picture.caption}
                       onChange={(event) =>
-                        edit(items.map((p) => (p.mediaId === picture.mediaId ? { ...p, caption: event.target.value } : p)))
+                        edit(
+                          items.map((p) => (p.mediaId === picture.mediaId ? { ...p, caption: event.target.value } : p)),
+                        )
                       }
                       placeholder="למשל: התקנת מזגן בסלון"
                       maxLength={limits.caption + 20}
@@ -853,9 +872,7 @@ export function PagePreview({ page }: { page: BusinessPage }) {
         </span>
       </div>
       <div className={styles.phone} aria-label="תצוגה מקדימה של העמוד הציבורי" role="figure">
-        <div className={styles.phoneCover}>
-          {cover ? <img src={cover} alt="" /> : <Icon name="image" />}
-        </div>
+        <div className={styles.phoneCover}>{cover ? <img src={cover} alt="" /> : <Icon name="image" />}</div>
         <div className={styles.phoneBody}>
           <div className="tp-stack" style={{ gap: 6 }}>
             <strong className={styles.phoneTitle}>{page.displayName}</strong>
@@ -900,7 +917,11 @@ export function PagePreview({ page }: { page: BusinessPage }) {
               <div className={styles.gallery}>
                 {items.map((picture) => (
                   <figure key={picture.mediaId}>
-                    {picture.smallUrl ? <img src={picture.smallUrl} alt={picture.caption ?? ""} /> : <Icon name="image" />}
+                    {picture.smallUrl ? (
+                      <img src={picture.smallUrl} alt={picture.caption ?? ""} />
+                    ) : (
+                      <Icon name="image" />
+                    )}
                     {picture.caption && <figcaption className="tp-caption">{picture.caption}</figcaption>}
                   </figure>
                 ))}
@@ -915,4 +936,3 @@ export function PagePreview({ page }: { page: BusinessPage }) {
     </section>
   );
 }
-

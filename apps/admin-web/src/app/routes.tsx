@@ -50,6 +50,12 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, ...lazyScreen(() => import("../features/members/MembersPage"), "MembersPage") },
               { path: "today", ...lazyScreen(() => import("../features/today/TodayPage"), "TodayPage") },
+              // The professional's business page editor and first-run onboarding (docs/51 journey 2.2, M-2 console).
+              {
+                path: "business",
+                ...lazyScreen(() => import("../features/business/BusinessPageEditor"), "BusinessPageEditor"),
+              },
+              { path: "start", ...lazyScreen(() => import("../features/business/OnboardingPage"), "OnboardingPage") },
               {
                 path: "invitations",
                 ...lazyScreen(() => import("../features/invitations/InvitationsPage"), "InvitationsPage"),

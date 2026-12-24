@@ -5,14 +5,7 @@ import { Banner, ButtonLink, EmptyState, Skeleton } from "../../shared/design-sy
 import { useStudio } from "../console/studio";
 import styles from "./business.module.css";
 import { publicPageUrl, useBusinessPage } from "./businessPage";
-import {
-  AreasSection,
-  DetailsSection,
-  ListingStatus,
-  PagePreview,
-  PicturesSection,
-  PricesSection,
-} from "./sections";
+import { AreasSection, DetailsSection, ListingStatus, PagePreview, PicturesSection, PricesSection } from "./sections";
 
 /**
  * `/o/:slug/business` (docs/51 section 3.2 "Business page", task M-2 console): the owner edits the page (details,
@@ -46,7 +39,12 @@ export function BusinessPageEditor() {
         <h1>דף העסק</h1>
       </div>
       {page.data?.listing.listed && publicPageUrl(page.data.slug) && (
-        <a className="tp-btn tp-btn--secondary tp-btn--sm" href={publicPageUrl(page.data.slug)!} target="_blank" rel="noreferrer">
+        <a
+          className="tp-btn tp-btn--secondary tp-btn--sm"
+          href={publicPageUrl(page.data.slug)!}
+          target="_blank"
+          rel="noreferrer"
+        >
           לעמוד הציבורי
         </a>
       )}
