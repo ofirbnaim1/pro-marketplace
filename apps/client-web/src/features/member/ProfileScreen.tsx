@@ -83,11 +83,11 @@ export function ProfileScreen() {
       <StudioNotices />
 
       <div className={styles.aside}>
-        <Card as="section" small className={styles.studio} aria-label="הסטודיו שלך">
+        <Card as="section" small className={styles.studio} aria-label="העסק שלך">
           {studio ? (
             <>
               <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-                {studio.organization.displayName.replace(/^סטודיו\s+/, "").charAt(0)}
+                {studio.organization.displayName.charAt(0)}
               </span>
               <div className={styles.studioName}>
                 <div>{studio.organization.displayName}</div>
@@ -95,14 +95,14 @@ export function ProfileScreen() {
               </div>
               {studios.length > 1 && (
                 <Button variant="ghost" size="sm" onClick={soon}>
-                  החלפת סטודיו
+                  החלפת עסק
                 </Button>
               )}
             </>
           ) : (
             <div className={styles.studioName}>
-              <div>עוד לא הצטרפת לסטודיו</div>
-              <div className="tp-caption">בקשו מהסטודיו קישור הצטרפות או הזמנה במייל.</div>
+              <div>עוד לא הצטרפת לעסק</div>
+              <div className="tp-caption">בקשו מהעסק קישור הצטרפות או הזמנה במייל.</div>
             </div>
           )}
         </Card>
@@ -112,7 +112,7 @@ export function ProfileScreen() {
             התראות
           </h2>
           <ConsentRows organizationId={studio?.organization.id} studioName={studio?.organization.displayName} />
-          <Link to="/profile/notifications" className="tp-setting">
+          <Link to="/me/notifications" className="tp-setting">
             <span className={styles.settingText}>
               <span>העדפות התראות</span>
               <span className="tp-caption">תזכורות, התראות בטלפון ושעות שקטות</span>
@@ -148,7 +148,7 @@ export function ProfileScreen() {
           <button type="button" className="tp-setting" onClick={() => setDeleting(true)}>
             <span className={styles.settingText}>
               <span>מחיקת החשבון</span>
-              <span className="tp-caption">ההתחברות נמחקת, הרשומה בסטודיו נשארת</span>
+              <span className="tp-caption">ההתחברות נמחקת, הרשומה בעסק נשארת</span>
             </span>
             <Icon name="chevron-left" />
           </button>

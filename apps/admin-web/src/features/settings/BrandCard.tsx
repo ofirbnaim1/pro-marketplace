@@ -65,8 +65,10 @@ export function BrandCard() {
 
   return (
     <Card as="section" aria-labelledby="studio-brand">
-      <h2 id="studio-brand">המיתוג של הסטודיו</h2>
-      <p className="tp-caption">השם, הצבע, הלוגו והסמל שהמתאמנים רואים באפליקציה ובמסך הבית. הקונסולה נשארת ProMarket.</p>
+      <h2 id="studio-brand">המיתוג של העסק</h2>
+      <p className="tp-caption">
+        השם, הצבע, הלוגו והסמל שהלקוחות רואים באפליקציה ובמסך הבית. הקונסולה נשארת ProMarket.
+      </p>
       {brand.isError ? (
         <Banner tone="danger" icon="info">
           {errorMessage(brand.error, "לא הצלחנו לטעון את המיתוג. נסו שוב.")}
@@ -162,7 +164,7 @@ function BrandForm({ brand }: { brand: Brand }) {
               ownerId={organizationId}
               url={brand.logoSmallUrl}
               fit="contain"
-              hint="מופיע בראש האפליקציה של המתאמנים. הכי טוב PNG שקוף או על רקע לבן."
+              hint="מופיע בראש האפליקציה של הלקוחות. הכי טוב PNG שקוף או על רקע לבן."
               removeLabel="הסרת הלוגו"
             />
             <PictureField
@@ -171,7 +173,7 @@ function BrandForm({ brand }: { brand: Brand }) {
               ownerId={organizationId}
               url={brand.iconUrl}
               shape="square"
-              hint="ריבוע של 512 על 512 פיקסלים לפחות. בלי סמל, המתאמנים יראו את ראשי התיבות של הסטודיו בצבע המותג."
+              hint="ריבוע של 512 על 512 פיקסלים לפחות. בלי סמל, הלקוחות יראו את ראשי התיבות של העסק בצבע המותג."
               removeLabel="הסרת הסמל"
               onUploaded={(media) => setMark(media.smallUrl)}
             />
@@ -341,7 +343,7 @@ function HomeScreenPreview({
         </div>
       </div>
       <div className={styles.sample}>
-        <span className="tp-caption">באפליקציה של המתאמנים</span>
+        <span className="tp-caption">באפליקציה של הלקוחות</span>
         <span className={styles.sampleRow} aria-hidden="true">
           <span className="tp-btn tp-btn--primary tp-btn--sm">הזמנת מקום</span>
           <span className="tp-chip tp-chip--brand">מקומות פנויים</span>

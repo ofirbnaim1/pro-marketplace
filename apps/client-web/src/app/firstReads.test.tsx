@@ -58,7 +58,7 @@ describe("first reads (board #537, O1)", () => {
   it("starts the inbox's and the profile's reads", async () => {
     const inbox = start("/inbox");
     await waitFor(() => expect(inbox.calls()).toEqual(["POST /api/v1/session", `GET ${studioPath}/me/notifications`]));
-    const profile = start("/profile");
+    const profile = start("/me");
     await waitFor(() => expect(profile.calls()).toEqual(["POST /api/v1/session", `GET ${studioPath}/me/profile`]));
   });
 

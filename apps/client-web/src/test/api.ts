@@ -13,14 +13,14 @@ export const sampleMe: Me = {
       membershipId: "0199e5a1-0000-7000-8000-000000000002",
       // The deprecated `role` field disagrees on purpose: the app reads `roles`, and a screen that leans on `role` fails.
       role: "staff",
-      roles: [{ id: "00000000-0000-7000-8000-000000000004", key: "client", displayName: "מתאמן", isSystem: true }],
+      roles: [{ id: "00000000-0000-7000-8000-000000000004", key: "client", displayName: "לקוח", isSystem: true }],
       permissions: ["organization.view"],
       pendingOwnershipTransfer: null,
       status: "active",
       organization: {
         id: "0199e5a1-0000-7000-8000-000000000003",
         slug: "neshima",
-        displayName: "סטודיו נשימה",
+        displayName: "נשימה מיזוג אוויר",
         status: "active",
       },
     },

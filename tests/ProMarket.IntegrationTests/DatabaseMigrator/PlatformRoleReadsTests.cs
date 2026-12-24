@@ -120,7 +120,7 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
         (await command.ExecuteNonQueryAsync()).Should().Be(0);
     }
 
-    private readonly (string Username, string Password) platform = ("promarket_platform", Guid.NewGuid().ToString("N"));
+    private readonly (string Username, string Password) platform = ("promarket_platform", PostgresFixture.RolePassword());
 
     private async Task<string> MigrateAsync()
     {
@@ -128,9 +128,9 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
         var result = await MigrationRunner.RunAsync(
             new DatabaseEndpoint(postgres.Host, postgres.Port, database, SslMode.Disable),
             postgres.Master,
-            ("promarket_app", Guid.NewGuid().ToString("N")),
+            ("promarket_app", PostgresFixture.RolePassword()),
             platform,
-            ("promarket_migrator", Guid.NewGuid().ToString("N")),
+            ("promarket_migrator", PostgresFixture.RolePassword()),
             new NullUpgradeLog(),
             CancellationToken.None);
         result.Successful.Should().BeTrue();

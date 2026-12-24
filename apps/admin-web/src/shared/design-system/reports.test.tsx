@@ -21,7 +21,7 @@ describe("KpiTile", () => {
   });
 
   it("writes a fall as a word, never as a minus sign, and marks it bad when up is good", () => {
-    const { container } = render(<KpiTile label="שיעור תפוסה" value="70%" change={{ delta: -3.5, unit: "%" }} />);
+    const { container } = render(<KpiTile label="אחוז מענה" value="70%" change={{ delta: -3.5, unit: "%" }} />);
     const change = container.querySelector(".tp-kpi__change")!;
     expect(change).toHaveClass("tp-kpi__change--bad");
     expect(change.textContent).toBe("ירידה של 3.5% לעומת התקופה הקודמת");
@@ -29,10 +29,8 @@ describe("KpiTile", () => {
   });
 
   it("says what the caller asks when there is nothing to compare", () => {
-    const { container } = render(
-      <KpiTile label="שיעור תפוסה" value="—" change={null} noChange="לא התקיימו שיעורים בתקופה" />,
-    );
-    expect(container.querySelector(".tp-kpi__change")!.textContent).toBe("לא התקיימו שיעורים בתקופה");
+    const { container } = render(<KpiTile label="אחוז מענה" value="—" change={null} noChange="לא היו פניות בתקופה" />);
+    expect(container.querySelector(".tp-kpi__change")!.textContent).toBe("לא היו פניות בתקופה");
   });
 
   it("treats a fall as good news when down is good (no-shows)", () => {
@@ -125,21 +123,21 @@ describe("LinkRows", () => {
     render(
       <MemoryRouter>
         <LinkRows
-          label="כרטיסיות שמסתיימות בקרוב"
+          label="ביקורות שמחכות לתשובה"
           items={[
-            { key: "a", title: "דנה לדוגמה", meta: "כרטיסייה של 10", aside: "נשארה כניסה אחת", to: "/people/a" },
+            { key: "a", title: "דנה לדוגמה", meta: "5 כוכבים", aside: "לפני יומיים", to: "/people/a" },
             { key: "b", title: "יואב לדוגמה", aside: "פג בעוד 3 ימים" },
           ]}
         />
       </MemoryRouter>,
     );
-    const list = screen.getByRole("list", { name: "כרטיסיות שמסתיימות בקרוב" });
+    const list = screen.getByRole("list", { name: "ביקורות שמחכות לתשובה" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     const link = within(items[0]!).getByRole("link");
     expect(link).toHaveAttribute("href", "/people/a");
     expect(link).toHaveTextContent("דנה לדוגמה");
-    expect(link).toHaveTextContent("נשארה כניסה אחת");
+    expect(link).toHaveTextContent("לפני יומיים");
     expect(within(items[1]!).queryByRole("link")).toBeNull();
   });
 });

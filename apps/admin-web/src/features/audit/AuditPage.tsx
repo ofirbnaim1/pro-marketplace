@@ -39,7 +39,7 @@ export function AuditPage() {
       <header>
         <span className="tp-eyebrow">ניהול</span>
         <h1>יומן פעולות</h1>
-        <p className="tp-muted">מי עשה מה בסטודיו ומתי. היומן לא נמחק ולא משתנה.</p>
+        <p className="tp-muted">מי עשה מה בעסק ומתי. היומן לא נמחק ולא משתנה.</p>
       </header>
 
       {events.isError ? (

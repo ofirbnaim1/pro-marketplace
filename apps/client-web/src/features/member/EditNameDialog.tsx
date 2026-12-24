@@ -44,7 +44,7 @@ function EditNameForm({ onClose, name }: Omit<EditNameDialogProps, "open">) {
       open
       onClose={onClose}
       title="עריכת פרטים"
-      description="השם שהסטודיו והמתאמנים האחרים רואים."
+      description="השם שבעלי המקצוע רואים כשפונים אליהם."
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>

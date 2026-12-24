@@ -1,5 +1,5 @@
 import type { AuthClient } from "@promarket/api-client/auth";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { apiStub, signedInRoutes } from "../test/api";
@@ -24,16 +24,25 @@ describe("client-web routes", () => {
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/(בוקר טוב|צהריים טובים|ערב טוב), נגה/);
   });
 
+  it.each([
+    ["/profile", "/me", ""],
+    ["/profile/notifications?from=mail", "/me/notifications", "?from=mail"],
+  ])("moves Tempo's %s to docs/51's path (C-4)", async (from, to, search) => {
+    const router = renderAt(from);
+    await waitFor(() => expect(router.state.location.pathname).toBe(to));
+    expect(router.state.location.search).toBe(search);
+  });
+
   it("asks a signed-out visitor to sign in for an invitation, then drops the fragment", async () => {
     const router = renderAt(`/invite#${token}`, signedOutAuth());
-    expect(await screen.findByRole("heading", { name: "הוזמנת לסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנת לעסק" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/invite");
     expect(router.state.location.hash).toBe("");
   });
 
   it("asks a signed-out visitor to sign in to join, then drops the fragment", async () => {
     const router = renderAt(`/join#${code}`, signedOutAuth());
-    expect(await screen.findByRole("heading", { name: "הצטרפות לסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הצטרפות לעסק" })).toBeInTheDocument();
     expect(router.state.location.hash).toBe("");
   });
 

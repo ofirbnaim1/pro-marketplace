@@ -4,7 +4,7 @@ export function InvalidLink() {
   return (
     <main className="tp-page tp-page--center">
       <Banner tone="danger" icon="info">
-        הקישור לא תקין. בקשו מהסטודיו קישור חדש.
+        הקישור לא תקין. בקשו מהעסק קישור חדש.
       </Banner>
     </main>
   );

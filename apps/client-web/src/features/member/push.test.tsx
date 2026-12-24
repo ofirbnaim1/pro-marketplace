@@ -93,20 +93,20 @@ afterEach(() => {
 describe("push on this device", () => {
   it("is hidden while push is not set up in the environment", async () => {
     fakePushBrowser();
-    renderAt("/profile/notifications", { [keyRoute]: problem(404, "push.unavailable") });
-    expect(await screen.findByRole("switch", { name: "ההרשמות שלי: התראה בטלפון" })).toBeInTheDocument();
+    renderAt("/me/notifications", { [keyRoute]: problem(404, "push.unavailable") });
+    expect(await screen.findByRole("switch", { name: "הפניות שלי: התראה בטלפון" })).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "התראות במכשיר הזה" })).not.toBeInTheDocument();
   });
 
   it("says so when the browser cannot take push", async () => {
-    renderAt("/profile/notifications", {});
+    renderAt("/me/notifications", {});
     expect(await screen.findByText("הדפדפן הזה לא תומך בהתראות בטלפון.")).toBeInTheDocument();
   });
 
   it("asks for permission from the switch, subscribes and registers this device", async () => {
     const browser = fakePushBrowser();
     let devices: unknown[] = [];
-    const { api } = renderAt("/profile/notifications", {
+    const { api } = renderAt("/me/notifications", {
       [`GET ${base}/me/push-subscriptions`]: () => json({ items: devices }),
       [`POST ${base}/me/push-subscriptions`]: () => {
         devices = [
@@ -137,7 +137,7 @@ describe("push on this device", () => {
 
   it("explains a blocked permission", async () => {
     fakePushBrowser("denied");
-    renderAt("/profile/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
+    renderAt("/me/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
     const toggle = await screen.findByRole("switch", { name: "התראות במכשיר הזה" });
     await waitFor(() => expect(toggle).toBeEnabled());
     vi.stubGlobal("Notification", { permission: "denied", requestPermission: async () => "denied" });
@@ -152,8 +152,8 @@ describe("push on this device", () => {
 
   it("ties each switch to its own hint, even with two on one page (#217)", async () => {
     fakePushBrowser("denied");
-    renderAt("/profile/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
-    renderAt("/profile/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
+    renderAt("/me/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
+    renderAt("/me/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
     await waitFor(() => expect(screen.getAllByRole("switch", { name: "התראות במכשיר הזה" })).toHaveLength(2));
     const hints = screen
       .getAllByRole("switch", { name: "התראות במכשיר הזה" })
@@ -167,7 +167,7 @@ describe("push on this device", () => {
     await browser.subscribe();
     localStorage.setItem("promarket.push.subscriptions", JSON.stringify({ [organizationId]: "sub-1" }));
     rememberPerson();
-    const { api, auth } = renderAt("/profile", {
+    const { api, auth } = renderAt("/me", {
       [`DELETE ${base}/me/push-subscriptions/sub-1`]: () => new Response(null, { status: 204 }),
     });
     const signOut = vi.spyOn(auth, "signOut").mockImplementation(() => Promise.resolve());

@@ -46,7 +46,7 @@ function setup(
   const user = userEvent.setup();
   render(
     <BrandedSignIn
-      brand={{ name: "סטודיו נשימה", accent: "terracotta", coverUrl: "https://cdn.example.com/cover.jpg" }}
+      brand={{ name: "נשימה מיזוג אוויר", accent: "terracotta", coverUrl: "https://cdn.example.com/cover.jpg" }}
       cognito={cognito}
       initialView={initialView}
       onSignedIn={onSignedIn}
@@ -74,7 +74,7 @@ async function enterCode(user: ReturnType<typeof userEvent.setup>, code = "12345
 describe("BrandedSignIn: the studio's look", () => {
   it("shows the studio's name, accent and cover photo, and the way back to the usual sign-in", async () => {
     const { user, onHostedUi } = setup(fakeCognito());
-    expect(screen.getByText("סטודיו נשימה")).toBeInTheDocument();
+    expect(screen.getByText("נשימה מיזוג אוויר")).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveAttribute("data-accent", "terracotta");
     expect(document.querySelector("img[src='https://cdn.example.com/cover.jpg']")).not.toBeNull();
     expect(screen.getByText(/נבנה עם ProMarket/)).toBeInTheDocument();
@@ -349,7 +349,7 @@ describe("BrandedSignIn: signing up", () => {
     );
     await signUp(user);
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("ההרשמה כאן היא בהזמנה בלבד. בקשו מהסטודיו להוסיף את המייל שלכם, ונסו שוב.");
+    expect(alert).toHaveTextContent("ההרשמה כאן היא בהזמנה בלבד. בקשו מהעסק להוסיף את המייל שלכם, ונסו שוב.");
     expect(alert).not.toHaveTextContent("משהו השתבש");
     // The Hosted UI sign-up goes through the same trigger, so the message does not send the person there.
     expect(within(alert).queryByRole("button", { name: "כניסה בדרך הרגילה" })).not.toBeInTheDocument();

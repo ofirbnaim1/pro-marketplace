@@ -216,11 +216,11 @@ describe("erase", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "מחיקה לצמיתות" }));
     expect(within(dialog).getByText("כתבו סיבה, 5 תווים לפחות")).toBeInTheDocument();
 
-    await userEvent.type(within(dialog).getByRole("textbox", { name: /סיבה/ }), "בקשה של המתאמן");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /סיבה/ }), "בקשה של הלקוח");
     await userEvent.click(within(dialog).getByRole("button", { name: "מחיקה לצמיתות" }));
     expect(await screen.findByRole("heading", { level: 1, name: "נמחק" })).toBeInTheDocument();
     expect(api.bodies[api.requests.findIndex((request) => request.url.endsWith("/erase"))]).toEqual({
-      reason: "בקשה של המתאמן",
+      reason: "בקשה של הלקוח",
     });
     expect(screen.queryByRole("button", { name: "מחיקת הנתונים" })).not.toBeInTheDocument();
   });

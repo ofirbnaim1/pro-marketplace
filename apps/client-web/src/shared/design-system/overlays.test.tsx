@@ -103,7 +103,7 @@ describe("Toast", () => {
       <Button
         onClick={() =>
           toast.show({
-            message: "נרשמת לפילאטיס",
+            message: "הפנייה נשלחה",
             tone: "success",
             action: withUndo ? { label: "ביטול", onClick: () => {} } : undefined,
           })
@@ -125,13 +125,13 @@ describe("Toast", () => {
     expect(region).toHaveAttribute("aria-live", "polite");
 
     act(() => screen.getByRole("button", { name: "הרשמה" }).click());
-    expect(region).toHaveTextContent("נרשמת לפילאטיס");
+    expect(region).toHaveTextContent("הפנייה נשלחה");
     expect(region.querySelector(".tp-toast")).toHaveClass("tp-toast--success");
 
     act(() => vi.advanceTimersByTime(3999));
-    expect(region).toHaveTextContent("נרשמת לפילאטיס");
+    expect(region).toHaveTextContent("הפנייה נשלחה");
     act(() => vi.advanceTimersByTime(1));
-    expect(region).not.toHaveTextContent("נרשמת לפילאטיס");
+    expect(region).not.toHaveTextContent("הפנייה נשלחה");
   });
 
   it("keeps a toast with an action until it is used or closed", async () => {
@@ -142,10 +142,10 @@ describe("Toast", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "הרשמה" }));
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(screen.getByRole("region")).toHaveTextContent("נרשמת לפילאטיס");
+    expect(screen.getByRole("region")).toHaveTextContent("הפנייה נשלחה");
 
     await userEvent.click(screen.getByRole("button", { name: "סגירה" }));
-    expect(screen.getByRole("region")).not.toHaveTextContent("נרשמת לפילאטיס");
+    expect(screen.getByRole("region")).not.toHaveTextContent("הפנייה נשלחה");
   });
 
   it("explains a missing provider", () => {
@@ -165,13 +165,13 @@ describe("DropdownMenu", () => {
     ];
     return (
       <div dir="rtl">
-        <DropdownMenu label="פעולות לשיעור" icon="list" iconOnly items={items} />
+        <DropdownMenu label="פעולות לפנייה" icon="list" iconOnly items={items} />
         <button type="button">מחוץ לתפריט</button>
       </div>
     );
   }
 
-  const trigger = () => screen.getByRole("button", { name: "פעולות לשיעור" });
+  const trigger = () => screen.getByRole("button", { name: "פעולות לפנייה" });
 
   it("is a menu button that opens on the first item", async () => {
     render(<RowMenu />);
@@ -180,7 +180,7 @@ describe("DropdownMenu", () => {
 
     await userEvent.click(trigger());
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("menu", { name: "פעולות לשיעור" })).toHaveClass("tp-menu", "tp-menu--popover");
+    expect(screen.getByRole("menu", { name: "פעולות לפנייה" })).toHaveClass("tp-menu", "tp-menu--popover");
     expect(screen.getByRole("menuitem", { name: "עריכה" })).toHaveFocus();
     expect(screen.getByRole("menuitem", { name: "שיתוף" })).toBeDisabled();
     expect(screen.getByRole("menuitem", { name: "מחיקה" })).toHaveClass("tp-menu__item--danger");

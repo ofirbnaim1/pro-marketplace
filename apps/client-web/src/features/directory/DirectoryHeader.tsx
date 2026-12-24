@@ -15,7 +15,7 @@ export function DirectoryHeader() {
         <span>ProMarket</span>
       </Link>
       {isSignedIn ? (
-        <ButtonLink to="/profile" variant="ghost" size="sm" icon="user">
+        <ButtonLink to="/me" variant="ghost" size="sm" icon="user">
           החשבון שלי
         </ButtonLink>
       ) : (

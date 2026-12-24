@@ -28,9 +28,9 @@ for (const width of [360, 1280]) {
       "mailto:help@promarket.example",
     );
 
-    const payments = page.getByRole("region", { name: "תשלומים" });
-    await payments.getByText("האם המתאמנים משלמים באפליקציה?").click();
-    await expect(payments.locator("strong", { hasText: "מתן כרטיסייה או מנוי" })).toBeVisible();
+    const customers = page.getByRole("region", { name: "לקוחות ותשלומים" });
+    await customers.getByText("איך מעבירים רשימת לקוחות קיימת?").click();
+    await expect(customers.locator("strong", { hasText: "ייבוא מקובץ" })).toBeVisible();
 
     await expectNoSeriousA11yViolations(page, testInfo, `help, ${width} px`);
     await page.screenshot({ path: testInfo.outputPath(`help-${width}.png`), fullPage: true });

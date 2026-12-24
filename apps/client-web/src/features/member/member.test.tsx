@@ -38,7 +38,7 @@ describe("member home", () => {
     renderAt("/");
     expect(await screen.findByRole("heading", { level: 1, name: "צהריים טובים, נגה" })).toBeInTheDocument();
     expect(screen.getByRole("search", { name: "חיפוש בעל מקצוע" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "נר, הפרופיל שלי" })).toHaveAttribute("href", "/profile");
+    expect(screen.getByRole("link", { name: "נר, הפרופיל שלי" })).toHaveAttribute("href", "/me");
   });
 
   it("counts unread notices on the bell", async () => {
@@ -118,24 +118,24 @@ describe("the inbox", () => {
 
 describe("profile", () => {
   it("shows the member and the settings, without the studio's passes, buddies or health declaration", async () => {
-    renderAt("/profile");
+    renderAt("/me");
     expect(await screen.findByRole("heading", { level: 1, name: "נגה רוזן" })).toBeInTheDocument();
     expect(await screen.findByRole("switch", { name: "התראות בדחיפה" })).toBeChecked();
-    expect(screen.getByRole("link", { name: /העדפות התראות/ })).toHaveAttribute("href", "/profile/notifications");
+    expect(screen.getByRole("link", { name: /העדפות התראות/ })).toHaveAttribute("href", "/me/notifications");
     expect(screen.queryByRole("region", { name: "הכרטיסייה שלך" })).toBeNull();
     expect(screen.queryByText("הצהרת בריאות")).toBeNull();
     expect(screen.queryByText("יעד חודשי")).toBeNull();
   });
 
   it("says when an action is not built yet", async () => {
-    renderAt("/profile");
+    renderAt("/me");
     await userEvent.click(await screen.findByRole("button", { name: "קבלות ותשלומים" }));
     expect(await screen.findByText("האפשרות הזו תגיע בקרוב")).toBeInTheDocument();
   });
 
   it("signs out through the Hosted UI and lands on the sign-in page", async () => {
     const redirect = vi.fn();
-    const { router } = renderAt("/profile", { auth: signedInAuth({ redirect }) });
+    const { router } = renderAt("/me", { auth: signedInAuth({ redirect }) });
     await userEvent.click(await screen.findByRole("button", { name: "התנתקות" }));
     expect(redirect).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/promarket-test\.auth\..+\/logout\?client_id=test-client&logout_uri=/),

@@ -63,7 +63,7 @@ export function nameOf(me: Me): string {
   return me.displayName?.trim() || me.email.split("@")[0] || me.email;
 }
 
-const roleNames: Record<Schemas["Role"], string> = { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "מתאמן" };
+const roleNames: Record<Schemas["Role"], string> = { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "לקוח" };
 
 /** The system roles' Hebrew names, as migration 0005 stores them. */
 export function roleName(role: Schemas["Role"]): string {
@@ -71,7 +71,7 @@ export function roleName(role: Schemas["Role"]): string {
 }
 
 /**
- * The names of the caller's roles in a studio, from `roles` ("מתאמן", or "מנהל · מדריך"). The deprecated `role` field
+ * The names of the caller's roles in a studio, from `roles` ("לקוח", or "מנהל · צוות"). The deprecated `role` field
  * is not read (contract, `MyMembership`).
  */
 export function membershipRoleName(membership: MyMembership): string {

@@ -7,7 +7,7 @@ export type TemplateField = `${TemplateChannelName}.${"subject" | "body"}`;
 export const groupLabels: Record<NotificationGroup, string> = {
   bookings: "הרשמות",
   reminders: "תזכורות",
-  studio: "הודעות מהסטודיו",
+  studio: "הודעות מהעסק",
   celebrations: "חגיגות",
 };
 
@@ -33,7 +33,7 @@ export const kindLabel = (kind: string) => kindLabels[kind] ?? kind;
 /** The closed variable list of docs/30 section 6, in words; the API's list for the kind decides which apply. */
 const variableLabels: Record<string, string> = {
   "person.firstName": "השם הפרטי",
-  "studio.name": "שם הסטודיו",
+  "studio.name": "שם העסק",
   "link.preferences": "קישור להעדפות ההתראות",
   "session.classTypeName": "שם השיעור",
   "session.startsLocal": "מועד השיעור",

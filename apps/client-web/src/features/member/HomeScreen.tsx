@@ -45,11 +45,7 @@ function Home({ studio }: { studio: Studio | null }) {
   return (
     <main className={`tp-page tp-page--tabbar ${styles.screen}`}>
       <header className={styles.header}>
-        <Link
-          to="/profile"
-          aria-label={avatar ? "הפרופיל שלי" : `${initials(name)}, הפרופיל שלי`}
-          className={styles.meLink}
-        >
+        <Link to="/me" aria-label={avatar ? "הפרופיל שלי" : `${initials(name)}, הפרופיל שלי`} className={styles.meLink}>
           <Avatar name={name} src={avatar ?? undefined} size="lg" />
         </Link>
         <div className={styles.heading}>

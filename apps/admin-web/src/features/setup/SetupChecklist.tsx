@@ -85,7 +85,7 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
   const steps: Step[] = [
     {
       key: "details",
-      title: "פרטי הסטודיו",
+      title: "פרטי העסק",
       hint: "השם, השפה ואזור הזמן",
       path: `${base}/settings#settings-studio`,
       done: true, // The sign-up asks for them, so a studio always starts with this one done.
@@ -93,7 +93,7 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
     {
       key: "join-link",
       title: "קישור הצטרפות",
-      hint: "קישור אחד לשלוח בקבוצת הסטודיו",
+      hint: "קישור אחד לשלוח ללקוחות בוואטסאפ",
       path: `${base}/invitations`,
       done: organization.data!.joinLinkEnabled,
     },
@@ -131,14 +131,14 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
     <Card as="section" aria-labelledby="setup-checklist" className="tp-stack">
       <div className="tp-row" style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "nowrap" }}>
         <div className="tp-stack" style={{ gap: 4, minWidth: 0 }}>
-          <h2 id="setup-checklist">מכינים את הסטודיו</h2>
+          <h2 id="setup-checklist">מכינים את העסק</h2>
           <p className="tp-caption">
             {doneCount} מתוך {steps.length} שלבים. הבא בתור: {ordered[0]!.title}.
           </p>
         </div>
         <IconButton icon="close" label="סגירת רשימת ההכנה" size="sm" onClick={onDismiss} />
       </div>
-      <ProgressBar value={doneCount} max={steps.length} label="ההתקדמות בהכנת הסטודיו" tone="sage" />
+      <ProgressBar value={doneCount} max={steps.length} label="ההתקדמות בהכנת העסק" tone="sage" />
       <LinkRows label="שלבי ההכנה" items={items} />
     </Card>
   );
