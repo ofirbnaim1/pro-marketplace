@@ -55,8 +55,8 @@ public sealed class RetentionJobTests(PostgresFixture postgres) : IClassFixture<
         var first = await job.RunAsync(CancellationToken.None);
         var second = await job.RunAsync(CancellationToken.None);
 
-        first.Should().Be((3, 1, 2, 1, 0));
-        second.Should().Be((0, 0, 0, 0, 0), "running twice changes nothing");
+        first.Should().Be((3, 1, 2, 1));
+        second.Should().Be((0, 0, 0, 0), "running twice changes nothing");
         (await db.AsMasterAsync("SELECT count(*) FROM organizations.invitations WHERE organization_id = $1", owner.OrganizationId)).Should().Be(3L);
         (await db.AsMasterAsync("SELECT count(*) FROM notifications.inbox_items WHERE organization_id = $1", owner.OrganizationId)).Should().Be(2L);
         (await db.AsMasterAsync("SELECT count(*) FROM notifications.requests WHERE organization_id = $1", owner.OrganizationId)).Should().Be(1L);
@@ -69,8 +69,8 @@ public sealed class RetentionJobTests(PostgresFixture postgres) : IClassFixture<
     {
         var id = Guid.CreateVersion7();
         await db.AsMasterAsync(
-            $"INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES ($1, $2, 'booking.promoted', $3, 'booking', $4, $5, {createdAt})",
-            org, id, person, Guid.CreateVersion7(), $"booking.promoted:{id}");
+            $"INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES ($1, $2, 'booking.promoted', $3, 'person', $4, $5, {createdAt})",
+            org, id, person, person, $"booking.promoted:{id}");
         foreach (var channel in channels)
         {
             await db.AsMasterAsync(

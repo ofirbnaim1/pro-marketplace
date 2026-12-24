@@ -26,8 +26,8 @@ namespace ProMarket.IntegrationTests.Api;
 
 /// <summary>
 /// Share links by intent (board #404 SL-1, SL-8, SL-9, SK4) through the real API host and a migrated PostgreSQL 18: a
-/// studio link leads to a class, an offer, the prices or the week, checked against the studio; the report counts by
-/// target; a member's invite shows her first name only while she leaves it on; the public lookup says where a code
+/// studio link leads to the page or the prices (classes and offers went with scheduling, docs/57 SR-6); the report
+/// counts by target; a member's invite shows her first name only while she leaves it on; the public lookup says where a code
 /// leads and nothing else; the preview cover redirects to the studio's own picture or icon. Fictional people only.
 /// </summary>
 public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
@@ -45,67 +45,58 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var (studioPath, slug, studioId) = await StudioAsync(client, "owner");
-        var (_, _, otherId) = await StudioAsync(client, "owner-b");
+        var (studioPath, slug, _) = await StudioAsync(client, "owner");
         var publicPath = $"/api/v1/public/studios/{slug}";
         await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
-        var session = await StudioRows.SessionAsync(db, studioId, DateTimeOffset.UtcNow.AddDays(2));
-        var foreignSession = await StudioRows.SessionAsync(db, otherId, DateTimeOffset.UtcNow.AddDays(3));
-        var offer = await StudioRows.ProductAsync(db, studioId, "3 שיעורי ניסיון", listed: true);
-        var unlisted = await StudioRows.ProductAsync(db, studioId, "פנימי");
         var links = $"{studioPath}/marketing/links";
+        var gone = Guid.CreateVersion7();
 
-        // 1. Each target has its own address; the id must belong to the studio and fit the kind.
-        var toClass = await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "story", template = "today", target = new { kind = "session", id = session } }, HttpStatusCode.Created);
-        toClass.GetProperty("url").GetString().Should().EndWith($"/s/{slug}/c/{session}?src={toClass.GetProperty("code").GetString()}");
-        var toOffer = await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "story", template = "offer", target = new { kind = "offer", id = offer } }, HttpStatusCode.Created);
-        toOffer.GetProperty("url").GetString().Should().Contain($"/s/{slug}/o/{offer}?src=");
-        toOffer.GetProperty("target").GetProperty("kind").GetString().Should().Be("offer");
-        (await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "bio", target = new { kind = "prices", id = (Guid?)null } }, HttpStatusCode.Created))
-            .GetProperty("url").GetString().Should().Contain($"/s/{slug}/prices?src=");
+        // 1. The page and the prices each have their own address; classes and offers went with scheduling (SR-6).
+        var toPrices = await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "bio", target = new { kind = "prices", id = (Guid?)null } }, HttpStatusCode.Created);
+        toPrices.GetProperty("url").GetString().Should().Contain($"/s/{slug}/prices?src=");
         (await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "poster" }, HttpStatusCode.Created))
-            .GetProperty("target").GetProperty("kind").GetString().Should().Be("schedule", "no target is the week (one release)");
-        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "offer", id = unlisted } }, HttpStatusCode.BadRequest, "target.invalid");
-        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "offer", id = (Guid?)null } }, HttpStatusCode.BadRequest, "target.invalid");
-        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "prices", id = session } }, HttpStatusCode.BadRequest, "target.invalid");
+            .GetProperty("target").GetProperty("kind").GetString().Should().Be("schedule", "no target is the page");
+        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "session", id = gone } }, HttpStatusCode.BadRequest, "target.invalid");
+        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "offer", id = gone } }, HttpStatusCode.BadRequest, "target.invalid");
+        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "prices", id = gone } }, HttpStatusCode.BadRequest, "target.invalid");
         await ProblemAsync(client, links, new { channel = "story", target = new { kind = "everything", id = (Guid?)null } }, HttpStatusCode.BadRequest, "target.invalid");
-        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "session", id = foreignSession } }, HttpStatusCode.NotFound, "session.not_found");
 
         // 2. The public lookup says where a code leads, and nothing else; an unknown code is 404.
-        var looked = await SendAsync(client, HttpMethod.Get, $"{publicPath}/links/{toOffer.GetProperty("code").GetString()}", null);
+        var looked = await SendAsync(client, HttpMethod.Get, $"{publicPath}/links/{toPrices.GetProperty("code").GetString()}", null);
         looked.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("target", "inviterFirstName", "reward");
-        looked.GetProperty("target").GetProperty("id").GetGuid().Should().Be(offer);
+        looked.GetProperty("target").GetProperty("kind").GetString().Should().Be("prices");
         looked.GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null, "a studio link has no inviter");
         looked.GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "a studio link earns no one a reward");
         (await client.GetAsync($"{publicPath}/links/zzzzzzz9")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await client.GetAsync($"{publicPath}/links/NOT-A-CODE")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        // 3. A member's invite: her first name while she shows it, nothing once she turns it off.
+        // 3. A member's invite: her first name while she shows it, nothing once she turns it off; no class card.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("noga"));
         var joined = await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("noga"), new { });
         await db.AsMasterAsync("UPDATE people.people SET display_name = 'נגה כהן' WHERE membership_id = $1", joined.GetProperty("membershipId").GetGuid());
-        var invite = await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", sessionId = session });
+        await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", sessionId = gone }, HttpStatusCode.NotFound);
+        var invite = await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card" });
         invite.GetProperty("showName").GetBoolean().Should().BeTrue();
-        invite.GetProperty("target").GetProperty("kind").GetString().Should().Be("session");
+        invite.GetProperty("target").GetProperty("kind").GetString().Should().Be("schedule");
         var inviteCode = invite.GetProperty("code").GetString();
         (await SendAsync(client, HttpMethod.Get, $"{publicPath}/links/{inviteCode}", null)).GetProperty("inviterFirstName").GetString().Should().Be("נגה", "the first name only");
-        var hidden = await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", sessionId = session, showName = false });
+        var hidden = await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", showName = false });
         hidden.GetProperty("code").GetString().Should().Be(inviteCode, "the same link");
         hidden.GetProperty("showName").GetBoolean().Should().BeFalse();
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("maya"));
         await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("maya"), new { });
-        await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("maya"), new { channel = "member_card", sessionId = session, showName = true });
+        await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("maya"), new { channel = "member_card", showName = true });
         var stillHidden = await client.GetAsync($"{publicPath}/links/{inviteCode}");
         stillHidden.Headers.CacheControl!.MaxAge.Should().BeLessThanOrEqualTo(TimeSpan.FromSeconds(60));
         (await stillHidden.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null, "another member's switch reaches only her own link");
 
-        // 4. The report counts by target: maya joined through nothing, a newcomer through the offer link.
+        // 4. The report counts by target: a newcomer through the prices link.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("tal"));
-        await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("tal"), new { src = toOffer.GetProperty("code").GetString() });
+        await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("tal"), new { src = toPrices.GetProperty("code").GetString() });
         var report = await SendAsync(client, HttpMethod.Get, $"{studioPath}/reports/sources?days=7", Customer("owner"));
         var byTarget = report.GetProperty("byTarget").EnumerateArray().ToDictionary(t => t.GetProperty("kind").GetString()!, t => t.GetProperty("members").GetInt32());
-        byTarget["offer"].Should().Be(1);
-        report.GetProperty("byLink").EnumerateArray().Select(l => l.GetProperty("target").GetProperty("kind").GetString()).Should().Contain("offer");
+        byTarget["prices"].Should().Be(1);
+        report.GetProperty("byLink").EnumerateArray().Select(l => l.GetProperty("target").GetProperty("kind").GetString()).Should().Contain("prices");
 
         // 5. The preview cover: the studio's icon when there is no picture, as a cacheable redirect.
         var noRedirects = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -116,17 +107,15 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
     }
 
     [Fact]
-    public async Task AReferralShowsTheStudiosReward_AndANameMadeFromAnEmailIsNeverShown()
+    public async Task AReferralShowsNoReward_AndANameMadeFromAnEmailIsNeverShown()
     {
         PublicRateLimitFilter.Reset();
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var (studioPath, slug, studioId) = await StudioAsync(client, "owner");
+        var (studioPath, slug, _) = await StudioAsync(client, "owner");
         var publicPath = $"/api/v1/public/studios/{slug}";
         await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
-        var session = await StudioRows.SessionAsync(db, studioId, DateTimeOffset.UtcNow.AddDays(2));
-        var gift = await StudioRows.ProductAsync(db, studioId, "שיעור מתנה");
 
         // Noga's name is her own; Maya never typed one, so the studio holds the start of her email ("maya").
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("noga"));
@@ -135,35 +124,22 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("maya"));
         await SendAsync(client, HttpMethod.Post, $"{publicPath}/join", Customer("maya"), new { });
         var referral = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "referral" })).GetProperty("code").GetString();
-        var card = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", sessionId = session })).GetProperty("code").GetString();
-        var mayaCard = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("maya"), new { channel = "member_card", sessionId = session })).GetProperty("code").GetString();
-        var staff = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = "story" }, HttpStatusCode.Created)).GetProperty("code").GetString();
+        var mayaCard = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("maya"), new { channel = "member_card" })).GetProperty("code").GetString();
         async Task<JsonElement> Look(string? code) => await SendAsync(client, HttpMethod.Get, $"{publicPath}/links/{code}", null);
 
-        // 1. No reward chosen: no reward line on any link.
-        (await Look(referral)).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "the studio picked no reward (M-17)");
+        // 1. The reward was a pass and went with scheduling (SR-6): never a reward line, and none can be picked.
+        var withName = await Look(referral);
+        withName.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("target", "inviterFirstName", "reward");
+        withName.GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null);
+        withName.GetProperty("inviterFirstName").GetString().Should().Be("נגה");
+        await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true, referralRewardProductId = Guid.CreateVersion7() }, HttpStatusCode.BadRequest);
+        (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/share-link?channel=referral", Customer("noga"))).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null);
 
-        // 2. The studio picks one: only the member's referral link shows it, by product name only.
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true, referralRewardProductId = gift });
-        var withReward = await Look(referral);
-        withReward.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("target", "inviterFirstName", "reward");
-        withReward.GetProperty("reward").EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["productName"], "nothing about the member (S-B)");
-        withReward.GetProperty("reward").GetProperty("productName").GetString().Should().Be("שיעור מתנה");
-        withReward.GetProperty("inviterFirstName").GetString().Should().Be("נגה");
-        (await Look(card)).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "a class card earns no reward; only a referral does");
-        (await Look(staff)).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "a staff link earns no one a reward (K5-1)");
-
-        // 3. Her name off: the reward stays (it says nothing about her), the name goes.
+        // 2. Her name off: the name goes.
         await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "referral", showName = false });
-        var nameOff = await Look(referral);
-        nameOff.GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null);
-        nameOff.GetProperty("reward").GetProperty("productName").GetString().Should().Be("שיעור מתנה");
+        (await Look(referral)).GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null);
 
-        // 4. A reward product taken off sale is no promise any more.
-        await db.AsMasterAsync("UPDATE scheduling.pass_products SET status = 'archived' WHERE id = $1", gift);
-        (await Look(referral)).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "an archived product is never granted");
-
-        // 5. A name the studio made from her email is not a first name: strangers never see the start of an address.
+        // 3. A name the studio made from her email is not a first name: strangers never see the start of an address.
         (await Look(mayaCard)).GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null, "'maya' is her email's local part");
         await db.AsMasterAsync("UPDATE people.people SET display_name = 'Maya' WHERE display_name = 'maya'");
         (await Look(mayaCard)).GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null, "the comparison ignores case");

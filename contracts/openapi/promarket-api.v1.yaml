@@ -99,7 +99,7 @@ tags:
   - name: My profile
     description: The caller's own person record and consent in one studio.
   - name: Media
-    description: Pictures of class types, instructors, the studio and people (docs/33 section 6).
+    description: Pictures of the studio and people (docs/33 section 6).
   - name: Notifications
     description: In-app notifications for the caller in one studio.
   - name: Billing
@@ -590,13 +590,12 @@ paths:
     get:
       tags: [Marketing]
       operationId: readMyShareLink
-      summary: "The caller's own referral link, if made, and the studio's bring-a-friend reward (`schedule.view`)"
+      summary: "The caller's own referral link, if made (`organization.view`)"
       description: >-
         Board #530 (K2, U-2): the profile's referral card reads what it shows without minting. Read-only: `link` is
         the caller's own `referral` link (null until the first `POST`), never another member's or the studio's.
-        `reward` is the pass the studio gives the member when a friend's first class is attended (M-17), the same one
-        `GET /public/studios/{slug}/links/{code}` names: null when the studio picked none, the product isn't active,
-        or the public page is off. Not counted against the link limit (S-A); only a `POST` that makes a link is.
+        `reward` is always null: the bring-a-friend reward was a pass and went with the scheduling module (docs/57
+        SR-6). Not counted against the link limit (S-A); only a `POST` that makes a link is.
       parameters:
         - { name: channel, in: query, required: true, schema: { type: string, enum: [referral] } }
       responses:
@@ -612,11 +611,11 @@ paths:
     post:
       tags: [Marketing]
       operationId: getMyShareLink
-      summary: "The caller's own link for a member card or for bringing a friend (`schedule.view`)"
+      summary: "The caller's own link for a member card or for bringing a friend (`organization.view`)"
       description: >-
         docs/37 section 8.5 (MK8). One link per member and channel, made on first use and then reused; `url` points at
-        the studio's public page (`member_card` may name a session). A friend who joins with a `referral` code counts
-        for the bring-a-friend reward (M-17). Counts against the caller's link limit (S-A, 429 `rate_limited`).
+        the studio's public page. A `sessionId` answers 404 `session.not_found`: classes went with the scheduling
+        module (docs/57 SR-6). Counts against the caller's link limit (S-A, 429 `rate_limited`).
       requestBody:
         required: true
         content:
@@ -687,12 +686,12 @@ paths:
     post:
       tags: [Marketing]
       operationId: createMarketingLink
-      summary: "A new link with its own source code, for one share (`marketing.publish`, or `marketing.publish.own` for one's own session)"
+      summary: "A new link with its own source code, for one share (`marketing.publish`)"
       description: >-
-        docs/37 section 6 (MK4), SL-1 (SK4). `url` follows the target: `/s/<slug>/c/<sessionId>`, `/s/<slug>/`,
-        `/s/<slug>/o/<productId>` or `/s/<slug>/prices` on the members app, each with `?src=<code>`. Without
-        `target`, a `sessionId` means a session target and none means the schedule (one release). 403 when an instructor names another instructor's session or no
-        session. 400 `channel.invalid` for `member_card` and `referral`, which are a member's own links
+        docs/37 section 6 (MK4), SL-1 (SK4). `url` follows the target: `/s/<slug>/` or `/s/<slug>/prices` on the
+        members app, each with `?src=<code>`. Without `target` the link leads to the page. A `session` or `offer`
+        target, a target id or a `sessionId` is 400 `target.invalid`: classes and products went with the scheduling
+        module (docs/57 SR-6). 400 `channel.invalid` for `member_card` and `referral`, which are a member's own links
         (`me/share-link`). Audit `marketing.link.created` (channel, template). Counts against the caller's link limit
         (S-A, `RateLimits:LinksPerUserPerHour`; 429 `rate_limited` with `Retry-After`).
       requestBody:
@@ -2031,9 +2030,8 @@ paths:
       operationId: startMediaUpload
       summary: "Start uploading a picture (who may depends on the purpose)"
       description: |
-        docs/33 section 6.3. A class cover needs `schedule.manage`, the studio cover `organization.settings.manage`,
-        an instructor photo is the instructor's own or `schedule.manage`, an avatar is the person's own or
-        `people.manage`. Returns a presigned POST (`uploadForm`) that lives 10 minutes; its signed policy makes S3
+        docs/33 section 6.3. The studio cover, logo and icon need `organization.settings.manage`, an avatar is the
+        person's own or `people.manage`. Returns a presigned POST (`uploadForm`) that lives 10 minutes; its signed policy makes S3
         refuse an empty file or one over `maxBytes` (8 MB), another content type or another key (#345). 503
         `media.unavailable` where no bucket is configured. 429 `rate_limited` after 20 tickets from one membership
         within an hour.
@@ -2404,7 +2402,7 @@ paths:
     get:
       tags: [Notifications]
       operationId: getAnnouncementAllowance
-      summary: "Who an announcement would reach now and how many are left today (`bookings.manage`)"
+      summary: "Who an announcement would reach now and how many are left today (`members.view`)"
       responses:
         "200":
           description: OK.
@@ -2417,7 +2415,7 @@ paths:
     post:
       tags: [Notifications]
       operationId: sendAnnouncement
-      summary: "Send a studio announcement to every active member (`bookings.manage`)"
+      summary: "Send a studio announcement to every active member (`members.view`)"
       description: >-
         One `studio.announcement` inbox item per active member, through the members' preferences and quiet hours
         (docs/30 section 7). At most 3 a day per studio (429 `announcement.daily_limit` with `dailyLimit` and
@@ -3967,7 +3965,7 @@ components:
 
     MediaPurpose:
       type: string
-      enum: [class_cover, instructor_photo, studio_cover, avatar, studio_logo, studio_icon]
+      enum: [studio_cover, avatar, studio_logo, studio_icon]
       description: >-
         `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself
         (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its
@@ -3982,7 +3980,7 @@ components:
         ownerId:
           type: string
           format: uuid
-          description: "The class type, the instructor's membership, the studio (cover, logo, icon) or the person the picture belongs to."
+          description: "The studio (cover, logo, icon) or the person the picture belongs to."
         contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
         bytes: { type: integer, minimum: 1, maximum: 8388608 }
 

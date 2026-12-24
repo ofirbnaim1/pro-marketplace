@@ -26,8 +26,8 @@ namespace ProMarket.IntegrationTests.Api;
 
 /// <summary>
 /// Links that count and where sign-ups came from (docs/37 section 6, M-4, MK4) through the real API host and a migrated
-/// PostgreSQL 18: who may make a link for which class, the members-app URL with its code, and the report per channel and
-/// per link from a real join and booking. Fictional people only.
+/// PostgreSQL 18: who may make a link, the members-app URL with its code, and the report per channel and per link from
+/// real joins. Fictional people only.
 /// </summary>
 public sealed class MarketingLinksFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
@@ -40,7 +40,7 @@ public sealed class MarketingLinksFlowTests(PostgresFixture postgres) : IClassFi
     public void Dispose() => rsa.Dispose();
 
     [Fact]
-    public async Task Links_AreMadeByWhoMayShareTheClass_AndTheReportCountsWhatTheyBrought()
+    public async Task Links_AreMadeByTheOwner_AndTheReportCountsWhoTheyBrought()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
@@ -50,39 +50,34 @@ public sealed class MarketingLinksFlowTests(PostgresFixture postgres) : IClassFi
         var created = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו נשימה", slug }, HttpStatusCode.Created);
         var studioId = created.GetProperty("id").GetGuid();
         var studioPath = $"/api/v1/organizations/{studioId}";
-        var dana = await JoinAsync(client, studioPath, "dana", "staff");
-        var lior = await JoinAsync(client, studioPath, "lior", "staff");
+        await JoinAsync(client, studioPath, "dana", "staff");
         await JoinAsync(client, studioPath, "noga", "client");
         await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
-        var danasClass = await StudioRows.SessionAsync(db, studioId, DateTimeOffset.UtcNow.AddDays(2), dana);
-        var liorsClass = await StudioRows.SessionAsync(db, studioId, DateTimeOffset.UtcNow.AddDays(2).AddHours(1), lior);
 
-        // 1. The owner shares the week; Dana shares her own class; neither a member nor Dana may share Lior's (M-4).
+        // 1. The owner shares the page; staff and members may not (`marketing.publish`); classes went with SR-6.
         var week = await SendAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = "story", template = "week" }, HttpStatusCode.Created);
         week.GetProperty("code").GetString().Should().MatchRegex("^[a-z0-9]{6,10}$");
         week.GetProperty("url").GetString().Should().Be($"{MembersApp}/s/{slug}/?src={week.GetProperty("code").GetString()}");
-        var hers = await SendAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("dana"), new { channel = "whatsapp", sessionId = danasClass }, HttpStatusCode.Created);
-        hers.GetProperty("url").GetString().Should().Be($"{MembersApp}/s/{slug}/c/{danasClass}?src={hers.GetProperty("code").GetString()}");
-        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("dana"), new { channel = "story", sessionId = liorsClass })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var whatsapp = await SendAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = "whatsapp" }, HttpStatusCode.Created);
         (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("dana"), new { channel = "story" })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("noga"), new { channel = "story", sessionId = danasClass })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("noga"), new { channel = "story" })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = "tiktok" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         // A referral or member card link is a member's own (me/share-link): made by staff, it would reward its maker for
         // every newcomer the studio's story brings (K5 finding, board #404).
         foreach (var memberChannel in new[] { "referral", "member_card" })
         {
             (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = memberChannel })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-            (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("dana"), new { channel = memberChannel, sessionId = danasClass })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }
 
-        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = "story", sessionId = Guid.NewGuid() })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = "story", sessionId = Guid.NewGuid() })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        // 2. Maya arrives from the week's story, joins, and books Dana's class from Dana's WhatsApp; she attends.
+        // 2. Maya arrives from the week's story, Tal from the WhatsApp link.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("maya"));
-        var maya = (await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("maya"), new { src = week.GetProperty("code").GetString() })).GetProperty("membershipId").GetGuid();
-        await StudioRows.AttendedBookingAsync(db, studioId, danasClass, maya, hers.GetProperty("id").GetGuid());
+        await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("maya"), new { src = week.GetProperty("code").GetString() });
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("tal"));
+        await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("tal"), new { src = whatsapp.GetProperty("code").GetString() });
 
-        // 3. The report: per channel and per link, for the owner only (reports.view).
+        // 3. The report: per channel and per link, for the owner only (reports.view). Bookings are always 0 now.
         (await RawAsync(client, HttpMethod.Get, $"{studioPath}/reports/sources", Customer("dana"))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await RawAsync(client, HttpMethod.Get, $"{studioPath}/reports/sources?days=9", Customer("owner"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var report = await SendAsync(client, HttpMethod.Get, $"{studioPath}/reports/sources?days=30", Customer("owner"));
@@ -90,9 +85,9 @@ public sealed class MarketingLinksFlowTests(PostgresFixture postgres) : IClassFi
         var channels = report.GetProperty("byChannel").EnumerateArray().ToDictionary(
             c => c.GetProperty("channel").GetString()!,
             c => $"{c.GetProperty("members").GetInt32()}/{c.GetProperty("bookings").GetInt32()}/{c.GetProperty("attended").GetInt32()}");
-        channels.Should().BeEquivalentTo(new Dictionary<string, string> { ["story"] = "1/0/0", ["whatsapp"] = "0/1/1" });
+        channels.Should().BeEquivalentTo(new Dictionary<string, string> { ["story"] = "1/0/0", ["whatsapp"] = "1/0/0" });
         report.GetProperty("byLink").EnumerateArray().Select(l => l.GetProperty("code").GetString())
-            .Should().BeEquivalentTo(week.GetProperty("code").GetString(), hers.GetProperty("code").GetString());
+            .Should().BeEquivalentTo(week.GetProperty("code").GetString(), whatsapp.GetProperty("code").GetString());
 
         // 4. The audit names the channel and template, nothing else.
         var audit = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/audit-events?limit=100", Customer("owner"))).GetProperty("items").EnumerateArray()

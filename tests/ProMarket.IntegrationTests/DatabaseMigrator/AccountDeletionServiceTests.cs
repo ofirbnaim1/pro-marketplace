@@ -71,8 +71,7 @@ public sealed class AccountDeletionServiceTests(PostgresFixture postgres) : ICla
             .Should().Be("removed:-,removed:-");
         (await db.AsMasterAsync("SELECT status || ':' || coalesce(user_account_id::text, '-') || ':' || display_name FROM people.people WHERE id = $1", personId))
             .Should().Be("active:-:דנה לדוגמה");
-        (await db.AsMasterAsync("SELECT count(*) FROM scheduling.bookings WHERE person_id = $1", personId)).Should().Be(1L);
-        (await db.AsMasterAsync("SELECT count(*) FROM scheduling.passes WHERE person_id = $1", personId)).Should().Be(1L);
+        (await db.AsMasterAsync("SELECT count(*) FROM people.person_notes WHERE person_id = $1", personId)).Should().Be(1L);
         (await db.AsMasterAsync("SELECT count(*) FROM notifications.push_subscriptions WHERE person_id = $1", personId)).Should().Be(0L);
 
         // One audit row per studio and one account-level row, none carrying the email.
@@ -184,27 +183,12 @@ public sealed class AccountDeletionServiceTests(PostgresFixture postgres) : ICla
         return (membership, person);
     }
 
-    /// <summary>A booking, a pass and a push subscription for the person.</summary>
+    /// <summary>A staff note and a push subscription for the person.</summary>
     private static async Task HistoryAsync(MigratedDatabase db, TenantContext owner, Guid person)
     {
-        var classType = Guid.CreateVersion7();
         await db.AsMasterAsync(
-            "INSERT INTO scheduling.class_types (organization_id, id, name, category, color, default_minutes, status, created_at, updated_at) VALUES ($1, $2, 'פילאטיס', 'pilates', 'rose', 50, 'active', now(), now())",
-            owner.OrganizationId, classType);
-        var session = Guid.CreateVersion7();
-        await db.AsMasterAsync(
-            "INSERT INTO scheduling.sessions (organization_id, id, local_date, class_type_id, starts_at, ends_at, capacity, status, created_at, updated_at) VALUES ($1, $2, current_date, $3, now(), now() + interval '50 minutes', 8, 'scheduled', now(), now())",
-            owner.OrganizationId, session, classType);
-        await db.AsMasterAsync(
-            "INSERT INTO scheduling.bookings (organization_id, id, session_id, person_id, status, booked_by, created_at, updated_at) VALUES ($1, $2, $3, $4, 'attended', $5, now(), now())",
-            owner.OrganizationId, Guid.CreateVersion7(), session, person, owner.MembershipId);
-        var product = Guid.CreateVersion7();
-        await db.AsMasterAsync(
-            "INSERT INTO scheduling.pass_products (organization_id, id, kind, name, valid_days, status, created_at, updated_at) VALUES ($1, $2, 'membership', 'מנוי', 30, 'active', now(), now())",
-            owner.OrganizationId, product);
-        await db.AsMasterAsync(
-            "INSERT INTO scheduling.passes (organization_id, id, person_id, product_id, starts_on, ends_on, status, granted_by, created_at, updated_at) VALUES ($1, $2, $3, $4, current_date, current_date + 30, 'active', $5, now(), now())",
-            owner.OrganizationId, Guid.CreateVersion7(), person, product, owner.MembershipId);
+            "INSERT INTO people.person_notes (organization_id, id, person_id, author_membership_id, author_role, body, created_at) VALUES ($1, $2, $3, $4, 'owner', 'לקוחה קבועה', now())",
+            owner.OrganizationId, Guid.CreateVersion7(), person, owner.MembershipId);
         await db.AsMasterAsync(
             "INSERT INTO notifications.push_subscriptions (organization_id, id, person_id, endpoint, p256dh, auth, device_label, created_at) VALUES ($1, $2, $3, 'https://push.example.com/e2e', 'key', 'auth', 'טלפון', now())",
             owner.OrganizationId, Guid.CreateVersion7(), person);

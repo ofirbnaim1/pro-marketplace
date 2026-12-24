@@ -7,7 +7,7 @@ using Xunit;
 namespace ProMarket.IntegrationTests.DatabaseMigrator;
 
 /// <summary>
-/// Migration 0014 on PostgreSQL 18 (docs/30_Communications_LLD.md sections 5 to 8; day board #176, P2): every new
+/// The notifications schema on PostgreSQL 18 (docs/30_Communications_LLD.md sections 5 to 8; day board #176, P2): every new
 /// notifications table is isolated by tenant and fails closed without one, platform-default templates are visible
 /// to every studio, and the rules the router relies on hold in the schema itself.
 /// </summary>
@@ -231,8 +231,8 @@ public sealed class NotificationsSchemaTests(PostgresFixture postgres) : IClassF
     {
         var id = Guid.CreateVersion7();
         await db.AsMasterAsync(
-            "INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES ($1, $2, 'booking.promoted', $3, 'booking', $4, $5, now())",
-            org, id, person, Guid.CreateVersion7(), dedupeKey);
+            "INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES ($1, $2, 'booking.promoted', $3, 'person', $4, $5, now())",
+            org, id, person, person, dedupeKey);
         return id;
     }
 

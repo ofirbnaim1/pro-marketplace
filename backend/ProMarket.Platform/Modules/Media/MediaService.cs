@@ -12,7 +12,7 @@ public sealed record UploadTicketView(Guid MediaId, PresignedForm UploadForm, in
 public sealed record MediaView(Guid Id, string Purpose, Guid OwnerId, int Width, int Height);
 
 /// <summary>
-/// Pictures (docs/33 section 6): a class type's cover, the studio's cover, an instructor's photo, a person's avatar,
+/// Pictures (docs/33 section 6): the studio's cover, a person's avatar
 /// and the studio's brand logo and icon (docs/35 section 2).
 /// The app asks for an upload ticket, POSTs the file to S3 itself, then finalizes; the API re-encodes it and points
 /// the owner at it. Who may set each kind of picture is the same rule that lets them edit its owner.
@@ -34,7 +34,7 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
 
     /// <summary>Upload tickets one membership may take in an hour: with the POST's size cap, this bounds what a caller can leave in incoming/.</summary>
     public const int UploadsPerHour = 20;
-    private static readonly string[] Purposes = ["class_cover", "instructor_photo", "studio_cover", "avatar", "studio_logo", "studio_icon"];
+    private static readonly string[] Purposes = ["studio_cover", "avatar", "studio_logo", "studio_icon"];
     private static readonly string[] ContentTypes = ["image/jpeg", "image/png", "image/webp"];
 
     public async Task<UploadTicketView> StartUploadAsync(TenantContext tenant, string? purpose, Guid? ownerId, string? contentType, int? bytes, CancellationToken cancellationToken)
@@ -274,17 +274,9 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
         bool exists;
         switch (kind)
         {
-            case "class_cover":
-                exists = await ExistsAsync(unitOfWork, "SELECT 1 FROM scheduling.class_types WHERE organization_id = $1 AND id = $2", tenant.OrganizationId, owner, cancellationToken);
-                allowed = tenant.Has(Permissions.ScheduleManage);
-                break;
             case "studio_cover" or "studio_logo" or "studio_icon":
                 exists = owner == tenant.OrganizationId;
                 allowed = tenant.Has(Permissions.OrganizationSettingsManage);
-                break;
-            case "instructor_photo":
-                exists = await ExistsAsync(unitOfWork, "SELECT 1 FROM organizations.memberships WHERE organization_id = $1 AND id = $2 AND status = 'active' AND role <> 'client'", tenant.OrganizationId, owner, cancellationToken);
-                allowed = owner == tenant.MembershipId || tenant.Has(Permissions.ScheduleManage);
                 break;
             default:
                 exists = await ExistsAsync(unitOfWork, "SELECT 1 FROM people.people WHERE organization_id = $1 AND id = $2 AND status = 'active'", tenant.OrganizationId, owner, cancellationToken);
@@ -314,19 +306,9 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
 
         var (table, column, key) = kind switch
         {
-            "class_cover" => ("scheduling.class_types", "cover_media_id", "id"),
             "studio_cover" => ("organizations.organizations", "cover_media_id", "id"),
-            "instructor_photo" => ("organizations.staff_profiles", "photo_media_id", "membership_id"),
             _ => ("people.people", "avatar_media_id", "id")
         };
-
-        if (kind == "instructor_photo")
-        {
-            await using var ensure = unitOfWork.Command(
-                "INSERT INTO organizations.staff_profiles (organization_id, membership_id, updated_at) VALUES ($1, $2, now()) ON CONFLICT DO NOTHING",
-                organizationId, owner);
-            await ensure.ExecuteNonQueryAsync(cancellationToken);
-        }
 
         var tenantColumn = kind == "studio_cover" ? "id" : "organization_id";
         var ownerFilter = kind == "studio_cover" ? "" : $" AND {key} = $2";

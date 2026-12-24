@@ -5,8 +5,8 @@ using ProMarket.Platform.BuildingBlocks.Tenancy;
 namespace ProMarket.Platform.Modules.Notifications.Application;
 
 /// <summary>
-/// <paramref name="Text"/> is the staff message for a `session.message` item (docs/29 section 16.2) or the text of a `studio.announcement`; null for every other kind.
-/// The session fields summarize the class the item points to (S-1, board #511), read in the list's own query so a list needs no read per item.
+/// <paramref name="Text"/> is the text of a `studio.announcement`; null for every other kind. The session fields (class,
+/// room, instructor) are always null since the scheduling module left (docs/57 SR-6); the contract drops them in SR-7.
 /// </summary>
 public sealed record InboxItemView(Guid Id, string Kind, Guid? SessionId, Guid? BookingId, DateTimeOffset CreatedAt, DateTimeOffset? ReadAt, DateTimeOffset? SessionStartsAt = null, string? ClassTypeName = null, string? Text = null, Guid? PassId = null, string? Title = null, string? Body = null,
     DateOnly? SessionLocalDate = null, string? SessionStatus = null, string? RoomName = null, string? InstructorName = null);
@@ -38,15 +38,9 @@ public sealed class InboxService(IDataSourceProvider dataSources) : IInboxServic
         var items = new List<InboxItemView>();
         await using (var command = unitOfWork.Command(
             """
-            SELECT i.id, i.kind, (i.data ->> 'sessionId')::uuid, (i.data ->> 'bookingId')::uuid, i.created_at, i.read_at, s.starts_at, ct.name, coalesce(m.body, a.body),
-                   (i.data ->> 'passId')::uuid, coalesce(i.title, a.subject), i.body,
-                   s.local_date, s.status, r.name,
-                   (SELECT ip.display_name FROM people.people ip WHERE ip.organization_id = s.organization_id AND ip.membership_id = s.instructor_membership_id)
+            SELECT i.id, i.kind, (i.data ->> 'sessionId')::uuid, (i.data ->> 'bookingId')::uuid, i.created_at, i.read_at, a.body,
+                   (i.data ->> 'passId')::uuid, coalesce(i.title, a.subject), i.body
             FROM notifications.inbox_items i
-            LEFT JOIN scheduling.sessions s ON s.organization_id = i.organization_id AND s.id = (i.data ->> 'sessionId')::uuid
-            LEFT JOIN scheduling.class_types ct ON ct.organization_id = s.organization_id AND ct.id = s.class_type_id
-            LEFT JOIN scheduling.rooms r ON r.organization_id = s.organization_id AND r.id = s.room_id
-            LEFT JOIN notifications.session_messages m ON m.organization_id = i.organization_id AND m.id = (i.data ->> 'messageId')::uuid
             LEFT JOIN notifications.announcements a ON a.organization_id = i.organization_id AND a.id = (i.data ->> 'announcementId')::uuid
             WHERE i.organization_id = $1 AND i.person_id = $2 AND ($3::uuid IS NULL OR i.id < $3)
             ORDER BY i.id DESC
@@ -64,16 +58,10 @@ public sealed class InboxService(IDataSourceProvider dataSources) : IInboxServic
                     await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3),
                     await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken),
                     await reader.IsDBNullAsync(5, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken),
-                    await reader.IsDBNullAsync(6, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(6, cancellationToken),
-                    await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetString(7),
-                    await reader.IsDBNullAsync(8, cancellationToken) ? null : reader.GetString(8),
-                    await reader.IsDBNullAsync(9, cancellationToken) ? null : reader.GetGuid(9),
-                    await reader.IsDBNullAsync(10, cancellationToken) ? null : reader.GetString(10),
-                    await reader.IsDBNullAsync(11, cancellationToken) ? null : reader.GetString(11),
-                    await reader.IsDBNullAsync(12, cancellationToken) ? null : await reader.GetFieldValueAsync<DateOnly>(12, cancellationToken),
-                    await reader.IsDBNullAsync(13, cancellationToken) ? null : reader.GetString(13),
-                    await reader.IsDBNullAsync(14, cancellationToken) ? null : reader.GetString(14),
-                    await reader.IsDBNullAsync(15, cancellationToken) ? null : reader.GetString(15)));
+                    Text: await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6),
+                    PassId: await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetGuid(7),
+                    Title: await reader.IsDBNullAsync(8, cancellationToken) ? null : reader.GetString(8),
+                    Body: await reader.IsDBNullAsync(9, cancellationToken) ? null : reader.GetString(9)));
             }
         }
 

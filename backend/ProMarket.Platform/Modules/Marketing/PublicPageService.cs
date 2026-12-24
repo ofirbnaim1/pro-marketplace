@@ -6,7 +6,11 @@ using ProMarket.Platform.Modules.Audit;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-/// <summary>The studio's public page settings; version 0 while nothing was saved (the defaults: off, open join on).</summary>
+/// <summary>
+/// The studio's public page settings; version 0 while nothing was saved (the defaults: off, open join on). The intro
+/// offer, the bring-a-friend reward, the listed products and the weekly story time went with the scheduling module
+/// (docs/57 SR-6): they read as empty until the contract drops them in SR-7.
+/// </summary>
 public sealed record PublicPageView(
     bool Enabled,
     bool OpenJoin,
@@ -42,9 +46,9 @@ public sealed record PublicPageChanges(
 public readonly record struct Sent<T>(T Value);
 
 /// <summary>
-/// The studio's public page (docs/37 sections 4.4 and 5, M-7, M-8, M-9, M-13): whether strangers see it, whether they
-/// may join without a code, which product is the intro offer, and when the weekly story is suggested. Staff read it
-/// (the console shows the link); `organization.settings.manage` changes it.
+/// The studio's public page (docs/37 sections 4.4 and 5, M-7, M-8, M-15): whether strangers see it, whether they may join
+/// without a code, and its Instagram handle. Staff read it (the console shows the link); `organization.settings.manage`
+/// changes it. A product, a list of products or a weekly story time is refused: none exists any more.
 /// </summary>
 public interface IPublicPageService
 {
@@ -72,7 +76,10 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
 
         var enabled = changes.Enabled ?? throw Required("enabled");
         var openJoin = changes.OpenJoin ?? throw Required("openJoin");
-        var weekly = changes.SuggestWeeklyAt is { } sentWeekly ? Weekly(sentWeekly.Value) : null;
+        Removed(changes.IntroProductId?.Value is not null, "introProductId");
+        Removed(changes.ReferralRewardProductId?.Value is not null, "referralRewardProductId");
+        Removed(!string.IsNullOrWhiteSpace(changes.SuggestWeeklyAt?.Value), "suggestWeeklyAt");
+        Removed(changes.ListedProducts is { Count: > 0 }, "listedProducts");
         var handle = changes.InstagramHandle is { } sentHandle ? Handle(sentHandle.Value) : null;
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         var before = await ReadAsync(unitOfWork, tenant.OrganizationId, lockRow: true, cancellationToken) ?? Defaults;
@@ -81,38 +88,18 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
             throw new DomainRuleViolationException(ViolationKind.Conflict, "concurrency.conflict", "Someone changed this in the meantime. Reload and try again.");
         }
 
-        // A product is checked only when it is sent: a kept one stays as it was.
-        var intro = changes.IntroProductId is { } sentIntro ? sentIntro.Value : before.IntroProductId;
-        var reward = changes.ReferralRewardProductId is { } sentReward ? sentReward.Value : before.ReferralRewardProductId;
-        if (changes.IntroProductId is not null)
-        {
-            await ActiveProductAsync(unitOfWork, tenant.OrganizationId, intro, "introProductId", cancellationToken);
-        }
-
-        if (changes.ReferralRewardProductId is not null)
-        {
-            await ActiveProductAsync(unitOfWork, tenant.OrganizationId, reward, "referralRewardProductId", cancellationToken);
-        }
-
-        var listed = changes.ListedProducts is { } sentList ? await ValidListAsync(unitOfWork, tenant.OrganizationId, sentList, cancellationToken) : before.Listed;
         var after = new PublicPageView(
             enabled,
             openJoin,
-            intro,
-            changes.SuggestWeeklyAt is null ? before.SuggestWeeklyAt : weekly,
+            null,
+            null,
             before.Version + 1,
-            changes.InstagramHandle is null ? before.InstagramHandle : handle,
-            reward,
-            listed);
+            changes.InstagramHandle is null ? before.InstagramHandle : handle);
         var fields = new[]
         {
             (after.Enabled != before.Enabled, "enabled"),
             (after.OpenJoin != before.OpenJoin, "openJoin"),
-            (after.IntroProductId != before.IntroProductId, "introProductId"),
-            (after.SuggestWeeklyAt != before.SuggestWeeklyAt, "suggestWeeklyAt"),
-            (after.InstagramHandle != before.InstagramHandle, "instagramHandle"),
-            (after.ReferralRewardProductId != before.ReferralRewardProductId, "referralRewardProductId"),
-            (!after.Listed.SequenceEqual(before.Listed), "listedProducts")
+            (after.InstagramHandle != before.InstagramHandle, "instagramHandle")
         }.Where(f => f.Item1).Select(f => f.Item2).ToList();
         if (fields.Count == 0 && before.Version > 0)
         {
@@ -121,23 +108,15 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
 
         await using (var upsert = unitOfWork.Command(
             """
-            INSERT INTO organizations.public_pages
-                (organization_id, enabled, open_join, intro_product_id, suggest_weekly_at, instagram_handle, referral_reward_product_id, version, updated_at, updated_by)
-            VALUES ($1, $2, $3, $4, $5, $7, $8, 1, now(), $6)
+            INSERT INTO organizations.public_pages (organization_id, enabled, open_join, instagram_handle, version, updated_at, updated_by)
+            VALUES ($1, $2, $3, $5, 1, now(), $4)
             ON CONFLICT (organization_id) DO UPDATE SET
-                enabled = EXCLUDED.enabled, open_join = EXCLUDED.open_join, intro_product_id = EXCLUDED.intro_product_id,
-                suggest_weekly_at = EXCLUDED.suggest_weekly_at, instagram_handle = EXCLUDED.instagram_handle,
-                referral_reward_product_id = EXCLUDED.referral_reward_product_id, version = organizations.public_pages.version + 1,
-                updated_at = now(), updated_by = EXCLUDED.updated_by
+                enabled = EXCLUDED.enabled, open_join = EXCLUDED.open_join, instagram_handle = EXCLUDED.instagram_handle,
+                version = organizations.public_pages.version + 1, updated_at = now(), updated_by = EXCLUDED.updated_by
             """,
-            tenant.OrganizationId, after.Enabled, after.OpenJoin, after.IntroProductId, after.SuggestWeeklyAt, tenant.MembershipId, after.InstagramHandle, after.ReferralRewardProductId))
+            tenant.OrganizationId, after.Enabled, after.OpenJoin, tenant.MembershipId, after.InstagramHandle))
         {
             await upsert.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        if (fields.Contains("listedProducts"))
-        {
-            await WriteListAsync(unitOfWork, tenant.OrganizationId, after.Listed, cancellationToken);
         }
 
         // Field names only (docs/37 section 5).
@@ -152,7 +131,7 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
     private static async Task<PublicPageView?> ReadAsync(UnitOfWork unitOfWork, Guid organizationId, bool lockRow, CancellationToken cancellationToken)
     {
         await using var read = unitOfWork.Command(
-            $"SELECT enabled, open_join, intro_product_id, suggest_weekly_at, version, instagram_handle, referral_reward_product_id FROM organizations.public_pages WHERE organization_id = $1{(lockRow ? " FOR UPDATE" : "")}",
+            $"SELECT enabled, open_join, version, instagram_handle FROM organizations.public_pages WHERE organization_id = $1{(lockRow ? " FOR UPDATE" : "")}",
             organizationId);
         await using var reader = await read.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
@@ -160,90 +139,16 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
             return null;
         }
 
-        Guid? product = reader.IsDBNull(2) ? null : reader.GetGuid(2);
-        string? weekly = reader.IsDBNull(3) ? null : reader.GetString(3);
-        string? handle = reader.IsDBNull(5) ? null : reader.GetString(5);
-        Guid? reward = reader.IsDBNull(6) ? null : reader.GetGuid(6);
-        var page = new PublicPageView(reader.GetBoolean(0), reader.GetBoolean(1), product, weekly, reader.GetInt64(4), handle, reward);
-        await reader.DisposeAsync();
-        return page with { ListedProducts = await ReadListAsync(unitOfWork, organizationId, cancellationToken) };
+        string? handle = reader.IsDBNull(3) ? null : reader.GetString(3);
+        return new PublicPageView(reader.GetBoolean(0), reader.GetBoolean(1), null, null, reader.GetInt64(2), handle);
     }
 
-    /// <summary>The listed products, in their public order (0036's columns on the studio's products).</summary>
-    private static async Task<IReadOnlyList<ListedProduct>> ReadListAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    /// <summary>A field of a feature that is gone: sending a value is a 400 `{field}.invalid`, sending null is fine.</summary>
+    private static void Removed(bool sent, string field)
     {
-        var list = new List<ListedProduct>();
-        await using var read = unitOfWork.Command(
-            "SELECT id, newcomers_only, public_until, public_blurb FROM scheduling.pass_products WHERE organization_id = $1 AND public_listed ORDER BY public_order NULLS LAST, name, id",
-            organizationId);
-        await using var reader = await read.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        if (sent)
         {
-            list.Add(new ListedProduct(
-                reader.GetGuid(0),
-                reader.GetBoolean(1),
-                reader.IsDBNull(2) ? null : reader.GetFieldValue<DateOnly>(2),
-                reader.IsDBNull(3) ? null : reader.GetString(3)));
-        }
-
-        return list;
-    }
-
-    /// <summary>
-    /// SL-4, SL-5: at most 20, each an active product of this studio and listed once, a blurb of 1 to 120 characters or
-    /// none. 400 `listedProducts.invalid` otherwise.
-    /// </summary>
-    private static async Task<IReadOnlyList<ListedProduct>> ValidListAsync(UnitOfWork unitOfWork, Guid organizationId, IReadOnlyList<ListedProduct> sent, CancellationToken cancellationToken)
-    {
-        static DomainRuleViolationException Invalid(string title) =>
-            new(ViolationKind.Validation, "listedProducts.invalid", title, "listedProducts");
-
-        if (sent.Count > 20)
-        {
-            throw Invalid("List at most 20 products.");
-        }
-
-        if (sent.Select(p => p.ProductId).Distinct().Count() != sent.Count)
-        {
-            throw Invalid("List each product once.");
-        }
-
-        var list = sent.Select(p => p with { Blurb = string.IsNullOrWhiteSpace(p.Blurb) ? null : p.Blurb.Trim() }).ToList();
-        if (list.Any(p => p.Blurb is { Length: > 120 }))
-        {
-            throw Invalid("A line is at most 120 characters.");
-        }
-
-        foreach (var item in list)
-        {
-            await ActiveProductAsync(unitOfWork, organizationId, item.ProductId, "listedProducts", cancellationToken);
-        }
-
-        return list;
-    }
-
-    private static async Task WriteListAsync(UnitOfWork unitOfWork, Guid organizationId, IReadOnlyList<ListedProduct> list, CancellationToken cancellationToken)
-    {
-        await using (var clear = unitOfWork.Command(
-            "UPDATE scheduling.pass_products SET public_listed = false, public_order = NULL, updated_at = now() WHERE organization_id = $1 AND public_listed",
-            organizationId))
-        {
-            await clear.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        for (var order = 0; order < list.Count; order++)
-        {
-            var item = list[order];
-            await using var set = unitOfWork.Command(
-                """
-                UPDATE scheduling.pass_products
-                SET public_listed = true, public_order = $3, newcomers_only = $4, public_until = $5, public_blurb = $6, updated_at = now()
-                WHERE organization_id = $1 AND id = $2
-                """,
-                organizationId, item.ProductId, order, item.NewcomersOnly, item.PublicUntil, item.Blurb);
-            set.Parameters[4].NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date;
-            set.Parameters[5].NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text;
-            await set.ExecuteNonQueryAsync(cancellationToken);
+            throw new DomainRuleViolationException(ViolationKind.Validation, $"{field}.invalid", "This setting no longer exists.", field);
         }
     }
 
@@ -262,30 +167,6 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
             : throw new DomainRuleViolationException(ViolationKind.Validation, "instagramHandle.invalid", "Use the studio's Instagram handle.", "instagramHandle");
     }
 
-    private static string? Weekly(string? value)
-    {
-        var weekly = string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToLowerInvariant();
-        return weekly is null || WeeklyPattern().IsMatch(weekly)
-            ? weekly
-            : throw new DomainRuleViolationException(ViolationKind.Validation, "suggestWeeklyAt.invalid", "Use a day and a time, like \"sun 09:00\".", "suggestWeeklyAt");
-    }
-
-    private static async Task ActiveProductAsync(UnitOfWork unitOfWork, Guid organizationId, Guid? productId, string field, CancellationToken cancellationToken)
-    {
-        if (productId is not { } product)
-        {
-            return;
-        }
-
-        await using var active = unitOfWork.Command(
-            "SELECT 1 FROM scheduling.pass_products WHERE organization_id = $1 AND id = $2 AND status = 'active'",
-            organizationId, product);
-        if (await active.ExecuteScalarAsync(cancellationToken) is null)
-        {
-            throw new DomainRuleViolationException(ViolationKind.Validation, $"{field}.invalid", "Choose one of the studio's active products.", field);
-        }
-    }
-
     [GeneratedRegex("^[A-Za-z0-9._]{1,30}$")]
     private static partial Regex HandlePattern();
 
@@ -294,9 +175,6 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
 
     private static DomainRuleViolationException Required(string field) =>
         new(ViolationKind.Validation, $"{field}.required", $"{field} is required.", field);
-
-    [GeneratedRegex("^(sun|mon|tue|wed|thu|fri|sat) ([01][0-9]|2[0-3]):[0-5][0-9]$")]
-    private static partial Regex WeeklyPattern();
 
     private Task<UnitOfWork> BeginAsync(TenantContext tenant, CancellationToken cancellationToken) =>
         UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, tenant.UserAccountId, tenant.OrganizationId, cancellationToken);
