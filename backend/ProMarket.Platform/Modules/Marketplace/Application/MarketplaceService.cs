@@ -244,7 +244,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
         await lockRow.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static async Task<BusinessPageView> ReadPageAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    internal static async Task<BusinessPageView> ReadPageAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
     {
         string slug;
         string displayName;

@@ -57,6 +57,10 @@ public static class Permissions
     // The business page in the marketplace (docs/52 section 4), seeded by migration 0045 for the owner role only.
     public const string MarketplacePageEdit = "marketplace.page.edit";
 
+    // The business's reviews (docs/52 section 4, docs/55), seeded by migration 0108 for the owner role only: read them,
+    // reply once, report one, and send review requests.
+    public const string MarketplaceReviewsReply = "marketplace.reviews.reply";
+
     /// <summary>Every key with what it allows, for the role screen (`GET /permissions`).</summary>
     public static readonly IReadOnlyDictionary<string, string> Catalog = new Dictionary<string, string>
     {
@@ -92,7 +96,8 @@ public static class Permissions
         [PeopleNotesModerate] = "Delete anyone's staff note",
         [MarketingPublish] = "Make stories and links for any class",
         [MarketingPublishOwn] = "Make stories and links for your own classes",
-        [MarketplacePageEdit] = "Edit the business page, its trades and service cities"
+        [MarketplacePageEdit] = "Edit the business page, its trades and service cities",
+        [MarketplaceReviewsReply] = "Read the business's reviews, reply, report one and send review requests"
     };
 }
 

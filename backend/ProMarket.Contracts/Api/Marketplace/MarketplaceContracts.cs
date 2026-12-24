@@ -57,4 +57,5 @@ public sealed record PublicBusinessResponse(
     IReadOnlyList<TradeResponse> Trades,
     IReadOnlyList<CityResponse> Cities,
     IReadOnlyList<PriceLineResponse> PriceLines,
-    IReadOnlyList<PublicBusinessPictureResponse> Pictures);
+    IReadOnlyList<PublicBusinessPictureResponse> Pictures,
+    RatingResponse Rating);

@@ -73,7 +73,8 @@ public static class MarketplaceEndpoints
             [.. page.Pictures
                 .Select(p => (Url: MediaLinks.UrlFor(page.OrganizationId, p.MediaId), p.Caption))
                 .Where(p => p.Url is not null)
-                .Select(p => new PublicBusinessPictureResponse(p.Url!, p.Caption))]));
+                .Select(p => new PublicBusinessPictureResponse(p.Url!, p.Caption))],
+            ReviewEndpoints.ToResponse(page.Rating)));
     }
 
     private static async Task<IResult> GetPageAsync(HttpContext httpContext, IMarketplaceService marketplace) =>
