@@ -18,7 +18,16 @@ describe("The daily retention job (night board #136, B4)", () => {
     expect(retention!.Properties.ScheduleExpressionTimezone).toBe("Asia/Jerusalem");
     expect(retention!.Properties.Target.Arn).toBe("arn:aws:scheduler:::aws-sdk:sqs:sendMessage");
     expect(JSON.stringify(retention!.Properties.Target.Input)).toContain("retention.daily");
-    // One schedule per message: the two daily ones (tripwire, retention) and the hourly reminders.
-    expect(schedules).toHaveLength(3);
+    // One schedule per message: the three daily ones (tripwire, retention, billing) and the hourly reminders.
+    expect(schedules).toHaveLength(4);
+  });
+
+  it("sends a billing.daily message once a day (docs/53, M-9)", () => {
+    const schedules = Object.values(messagingTemplate().findResources("AWS::Scheduler::Schedule"));
+    const billing = schedules.find((s) => s.Properties.Name === "promarket-dev-billing-daily");
+    expect(billing).toBeDefined();
+    expect(billing!.Properties.ScheduleExpression).toBe("cron(15 4 * * ? *)");
+    expect(billing!.Properties.ScheduleExpressionTimezone).toBe("Asia/Jerusalem");
+    expect(JSON.stringify(billing!.Properties.Target.Input)).toContain("billing.daily");
   });
 });

@@ -43,7 +43,7 @@ export class MessagingStack extends Stack {
     this.workQueue = new SecureQueue(this, "WorkQueue", config, {
       queueName: resourceName(config, "work"),
       component: "messaging-work",
-      consumerTimeoutSeconds: config.lambda.workerTimeoutSeconds
+      consumerTimeoutSeconds: config.lambda.workerTimeoutSeconds,
     });
 
     this.workerFunction = new ProMarketFunction(this, "OutboxWorkerFunction", config, {
@@ -60,12 +60,12 @@ export class MessagingStack extends Stack {
         // Web push (docs/30 section 8): the worker signs and sends, so it reads both VAPID keys.
         VAPID_PUBLIC_KEY_PARAMETER: pushParameterName(config, "publicKey"),
         VAPID_PRIVATE_KEY_PARAMETER: pushParameterName(config, "privateKey"),
-        VAPID_SUBJECT: vapidSubject(config)
-      }
+        VAPID_SUBJECT: vapidSubject(config),
+      },
     });
 
     this.workerFunction.function.addEventSource(
-      new SqsEventSource(this.workQueue.queue, { reportBatchItemFailures: true, batchSize: 10 })
+      new SqsEventSource(this.workQueue.queue, { reportBatchItemFailures: true, batchSize: 10 }),
     );
 
     this.addTripwireSchedule(config);
@@ -74,12 +74,10 @@ export class MessagingStack extends Stack {
     // would fail until someone had written the key (tools/scripts/vapid-keys.mjs).
     StringParameter.fromStringParameterAttributes(this, "VapidPublicKeyParameter", {
       parameterName: pushParameterName(config, "publicKey"),
-      forceDynamicReference: true
-    }).grantRead(
-      this.workerFunction.function
-    );
+      forceDynamicReference: true,
+    }).grantRead(this.workerFunction.function);
     StringParameter.fromSecureStringParameterAttributes(this, "VapidPrivateKeyParameter", {
-      parameterName: pushParameterName(config, "privateKey")
+      parameterName: pushParameterName(config, "privateKey"),
     }).grantRead(this.workerFunction.function);
 
     applyStandardTags(this, config, "messaging");
@@ -105,19 +103,21 @@ export class MessagingStack extends Stack {
     const worker = this.workerFunction.function;
     if (config.neon.pooledHost !== undefined) {
       StringParameter.fromSecureStringParameterAttributes(this, "PlatformPasswordParameter", {
-        parameterName: databaseParameterName(config, "platformPassword")
+        parameterName: databaseParameterName(config, "platformPassword"),
       }).grantRead(worker);
     }
 
     if (config.observability.alarmNotificationsEnabled) {
-      worker.addToRolePolicy(new PolicyStatement({ actions: ["sns:Publish"], resources: [this.alarmTopicArn(config)] }));
+      worker.addToRolePolicy(
+        new PolicyStatement({ actions: ["sns:Publish"], resources: [this.alarmTopicArn(config)] }),
+      );
     }
 
     const role = new Role(this, "TripwireScheduleRole", {
       assumedBy: new ServicePrincipal("scheduler.amazonaws.com", {
-        conditions: { StringEquals: { "aws:SourceAccount": config.accountId } }
+        conditions: { StringEquals: { "aws:SourceAccount": config.accountId } },
       }),
-      description: "Lets EventBridge Scheduler put the daily tripwire message on the work queue"
+      description: "Lets EventBridge Scheduler put the daily tripwire message on the work queue",
     });
     this.workQueue.queue.grantSendMessages(role);
 
@@ -133,10 +133,10 @@ export class MessagingStack extends Stack {
         input: Stack.of(this).toJsonString({
           QueueUrl: this.workQueue.queue.queueUrl,
           MessageBody: "{}",
-          MessageAttributes: { MessageType: { DataType: "String", StringValue: "tripwire.check" } }
+          MessageAttributes: { MessageType: { DataType: "String", StringValue: "tripwire.check" } },
         }),
-        retryPolicy: { maximumRetryAttempts: 0 }
-      }
+        retryPolicy: { maximumRetryAttempts: 0 },
+      },
     });
 
     // The daily retention job (night board #136, B4): old finished invitations and inbox items go. Second schedule,
@@ -153,10 +153,30 @@ export class MessagingStack extends Stack {
         input: Stack.of(this).toJsonString({
           QueueUrl: this.workQueue.queue.queueUrl,
           MessageBody: "{}",
-          MessageAttributes: { MessageType: { DataType: "String", StringValue: "retention.daily" } }
+          MessageAttributes: { MessageType: { DataType: "String", StringValue: "retention.daily" } },
         }),
-        retryPolicy: { maximumRetryAttempts: 1 }
-      }
+        retryPolicy: { maximumRetryAttempts: 1 },
+      },
+    });
+
+    // The daily billing job (docs/53, task M-9): trial ends, renewals and retries, restriction after the grace,
+    // cancellation, the lead guarantee. After midnight Israel time so a renewal date counts the whole day. Free tier.
+    new CfnSchedule(this, "BillingDailySchedule", {
+      name: resourceName(config, "billing-daily"),
+      description: "Daily billing: trial ends, renewals, retries, restriction, cancellation, lead guarantee (docs/53)",
+      scheduleExpression: "cron(15 4 * * ? *)",
+      scheduleExpressionTimezone: "Asia/Jerusalem",
+      flexibleTimeWindow: { mode: "OFF" },
+      target: {
+        arn: "arn:aws:scheduler:::aws-sdk:sqs:sendMessage",
+        roleArn: role.roleArn,
+        input: Stack.of(this).toJsonString({
+          QueueUrl: this.workQueue.queue.queueUrl,
+          MessageBody: "{}",
+          MessageAttributes: { MessageType: { DataType: "String", StringValue: "billing.daily" } },
+        }),
+        retryPolicy: { maximumRetryAttempts: 1 },
+      },
     });
 
     // Reminders (docs/30 section 8, D-5; day board #176, P5): hourly, daytime only. Each tick wakes Neon for its
@@ -164,7 +184,8 @@ export class MessagingStack extends Stack {
     // run in the same wake. A missed tick is caught by the next one, so no retry. Fourth schedule, free tier.
     new CfnSchedule(this, "NotificationRemindersSchedule", {
       name: resourceName(config, "notification-reminders"),
-      description: "Hourly 07:00-21:00 reminders: class tomorrow, class soon, pass ending, entries low (docs/30 section 8)",
+      description:
+        "Hourly 07:00-21:00 reminders: class tomorrow, class soon, pass ending, entries low (docs/30 section 8)",
       scheduleExpression: "cron(0 7-21 * * ? *)",
       scheduleExpressionTimezone: "Asia/Jerusalem",
       flexibleTimeWindow: { mode: "OFF" },
@@ -174,10 +195,10 @@ export class MessagingStack extends Stack {
         input: Stack.of(this).toJsonString({
           QueueUrl: this.workQueue.queue.queueUrl,
           MessageBody: "{}",
-          MessageAttributes: { MessageType: { DataType: "String", StringValue: "notifications.reminders_hourly" } }
+          MessageAttributes: { MessageType: { DataType: "String", StringValue: "notifications.reminders_hourly" } },
         }),
-        retryPolicy: { maximumRetryAttempts: 0 }
-      }
+        retryPolicy: { maximumRetryAttempts: 0 },
+      },
     });
   }
 
