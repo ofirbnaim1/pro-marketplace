@@ -2804,6 +2804,27 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/me/inquiries/{inquiryId}/review-link:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: openMyInquiryReviewLink
+      summary: The review link of the caller's inquiry, when one waits
+      description: >-
+        docs/55 section 3.1. The Worker's daily run issues one link per inquiry, bound to the customer's account; this
+        returns a fresh token for it (the one before stops working) for the app to open `/r#<token>`. 404
+        `inquiry.not_found` or `review_request.not_found` (none waits, it was used or it expired). `Cache-Control:
+        no-store`.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryReviewLink" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/organizations/{organizationId}/inquiries:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -5455,7 +5476,7 @@ components:
         newCount: { type: integer, minimum: 0, description: "Inquiries still `new` (the business's list; 0 for the customer)." }
     Inquiry:
       type: object
-      required: [id, status, urgency, preferredTime, neighbourhood, trade, city, description, createdAt, firstReplyAt, otherSideReadAt, messages, business, customer]
+      required: [id, status, urgency, preferredTime, neighbourhood, trade, city, description, createdAt, firstReplyAt, otherSideReadAt, messages, business, customer, reviewAvailable]
       properties:
         id: { type: string, format: uuid }
         status: { $ref: "#/components/schemas/InquiryStatus" }
@@ -5485,6 +5506,18 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/InquiryCustomer" }
             - { type: "null" }
+        reviewAvailable:
+          type: boolean
+          description: >-
+            For the customer: a review link for this inquiry waits (docs/55 section 3.1, 7 days after the business marked
+            it won or 14 days after an unmarked inquiry). Open it with `POST /me/inquiries/{inquiryId}/review-link`.
+            Always false for the business.
+
+    InquiryReviewLink:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, description: "The fragment of `<client app>/r#<token>`; a fresh single-use token each call." }
 
     DirectoryEntry:
       type: object

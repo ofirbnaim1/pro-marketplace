@@ -62,7 +62,11 @@ public static class TemplateCatalog
             new("הודעה חדשה מלקוח", "ההודעה מחכה בתיבת הפניות.")),
         new("inquiry.reply", NotificationGroups.Bookings, Common,
             new("{{studio.name}} ענו לפנייה שלך", "התשובה מחכה ב„הפניות שלי”."),
-            new("{{studio.name}} ענו לפנייה שלך", "התשובה מחכה ב„הפניות שלי”."))
+            new("{{studio.name}} ענו לפנייה שלך", "התשובה מחכה ב„הפניות שלי”.")),
+        // A review request after an inquiry (docs/55 section 3.1): the link opens from the inquiry in "My inquiries".
+        new("review.request", NotificationGroups.Bookings, Common,
+            new("איך היה עם {{studio.name}}?", "נשמח שתדרגו את העבודה. הדירוג עוזר ללקוחות אחרים לבחור, ואפשר לכתוב אותו מהפנייה ב„הפניות שלי”."),
+            new("איך היה עם {{studio.name}}?", "אפשר לדרג את העבודה מהפנייה ב„הפניות שלי”."))
     ];
 
     private static readonly Dictionary<string, TemplatedKind> ByKind = All.ToDictionary(k => k.Kind, StringComparer.Ordinal);

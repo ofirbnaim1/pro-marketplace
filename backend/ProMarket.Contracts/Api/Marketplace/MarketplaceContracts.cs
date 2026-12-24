@@ -146,4 +146,8 @@ public sealed record InquiryResponse(
     DateTimeOffset? OtherSideReadAt,
     IReadOnlyList<InquiryMessageResponse> Messages,
     InquiryBusinessResponse? Business,
-    InquiryCustomerResponse? Customer);
+    InquiryCustomerResponse? Customer,
+    bool ReviewAvailable);
+
+/// <summary>`InquiryReviewLink`: a fresh token for `/r#&lt;token&gt;`, for the inquiry's customer only (docs/55 section 3.1).</summary>
+public sealed record InquiryReviewLinkResponse(string Token);

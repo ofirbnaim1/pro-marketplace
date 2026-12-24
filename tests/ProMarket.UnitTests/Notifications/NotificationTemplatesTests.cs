@@ -17,7 +17,7 @@ public sealed class NotificationTemplatesTests
             "booking.promoted", "booking.promotion_failed", "booking.moved", "session.cancelled", "waitlist.expired", "pass.frozen",
             "reminder.class_tomorrow", "reminder.class_soon", "reminder.pass_ending", "reminder.entries_low",
             "reminder.event_week", "member.milestone", "member.referral_rewarded",
-            "inquiry.new", "inquiry.message", "inquiry.reply");
+            "inquiry.new", "inquiry.message", "inquiry.reply", "review.request");
         TemplateCatalog.Find("member.milestone")!.Group.Should().Be("celebrations");
         TemplateCatalog.Find("member.referral_rewarded")!.Group.Should().Be("celebrations");
         TemplateCatalog.Find("reminder.event_week")!.Group.Should().Be("reminders");

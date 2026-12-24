@@ -291,6 +291,9 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
             unitOfWork,
             new AuditEvent(link.OrganizationId, "user", accountId, "review.published", "review", reviewId, correlationId, new { source = link.Source, overall = scores.Overall, withText = text is not null }),
             cancellationToken);
+
+        // The directory's rating and rank follow the new review at once (docs/54 section 4).
+        await DirectoryIndex.RefreshAsync(unitOfWork, link.OrganizationId, now, cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
         return new WrittenReview(reviewId, link.Slug, link.BusinessName);
     }
@@ -329,6 +332,9 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
             unitOfWork,
             new AuditEvent(organizationId, "user", account.UserAccountId, "review.reported", "review", reviewId, correlationId, new { reason = cleanReason, by = "customer" }),
             cancellationToken);
+
+        // A report for personal data holds the review, which leaves the rating until an operator decides.
+        await DirectoryIndex.RefreshAsync(unitOfWork, organizationId, time.GetUtcNow(), cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
@@ -415,6 +421,7 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
 
         await AddReportAsync(unitOfWork, tenant.OrganizationId, reviewId, status, cleanReason, cleanNote, "business", tenant.UserAccountId, cancellationToken);
         await AuditAsync(unitOfWork, tenant, "review.reported", reviewId, new { reason = cleanReason, by = "business" }, cancellationToken);
+        await DirectoryIndex.RefreshAsync(unitOfWork, tenant.OrganizationId, time.GetUtcNow(), cancellationToken);
         var view = await ReadBusinessReviewAsync(unitOfWork, tenant.OrganizationId, reviewId, cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
         return view;
@@ -531,8 +538,20 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
     public async Task<string?> IssueForInquiryAsync(Guid organizationId, Guid inquiryId, Guid customerAccountId, CancellationToken cancellationToken)
     {
         await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, null, organizationId, cancellationToken);
+        var token = await IssueForInquiryAsync(unitOfWork, organizationId, inquiryId, customerAccountId, time.GetUtcNow(), cancellationToken);
+        await unitOfWork.CommitAsync(cancellationToken);
+        return token;
+    }
+
+    /// <summary>
+    /// <see cref="IssueForInquiryAsync(Guid, Guid, Guid, CancellationToken)"/> inside the caller's transaction: as the
+    /// app role in the business's tenant, or as the platform role in the Worker's daily run
+    /// (<see cref="InquiryReviewRequests"/>).
+    /// </summary>
+    internal static async Task<string?> IssueForInquiryAsync(
+        UnitOfWork unitOfWork, Guid organizationId, Guid inquiryId, Guid customerAccountId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         await LockCustomerAsync(unitOfWork, organizationId, customerAccountId, cancellationToken);
-        var now = time.GetUtcNow();
         if (await ReviewedSinceAsync(unitOfWork, organizationId, customerAccountId, now - ReviewRules.ReviewInterval, cancellationToken))
         {
             return null;
@@ -569,7 +588,6 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
         }
 
         await AuditWriter.WriteAsync(unitOfWork, new AuditEvent(organizationId, "system", null, "review_request.created", "review_request", id, $"inquiry:{inquiryId:N}", new { source = "inquiry" }), cancellationToken);
-        await unitOfWork.CommitAsync(cancellationToken);
         return token;
     }
 

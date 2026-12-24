@@ -30,11 +30,12 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         var (endpoint, result) = await MigrateFreshDatabaseAsync();
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().HaveCount(4);
+        result.AppliedScripts.Should().HaveCount(5);
         result.AppliedScripts[0].Should().EndWith("0001_baseline.sql", "the ProMarket baseline replaced Tempo's 0001 to 0045 (docs/57 SR-6)");
         result.AppliedScripts[1].Should().EndWith("0103_directory.sql");
         result.AppliedScripts[2].Should().EndWith("0105_inquiries.sql");
         result.AppliedScripts[3].Should().EndWith("0108_reviews.sql");
+        result.AppliedScripts[4].Should().EndWith("0120_marketplace_wiring.sql");
 
         await using var connection = postgres.ConnectAsMaster(endpoint.DatabaseName);
         await connection.OpenAsync();
@@ -42,7 +43,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         (await ScalarAsync<string>(connection, "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = 'platform'"))
             .Should().Be("promarket_migrator", "the migrator owns the schema that holds its journal");
         (await ScalarAsync<long>(connection, "SELECT count(*) FROM platform.schema_versions"))
-            .Should().Be(2);
+            .Should().Be(5);
         (await ScalarAsync<string>(connection, "SELECT to_regclass('public.schemaversions')::text"))
             .Should().BeNull("DbUp's default journal in public is not used");
         (await ScalarAsync<string>(connection, "SELECT to_regnamespace('scheduling')::text"))
@@ -77,7 +78,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
             endpoint, master, Role($"promarket_app_{suffix}"), Role($"promarket_platform_{suffix}"), Role($"promarket_migrator_{suffix}"), new NullUpgradeLog(), CancellationToken.None);
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().HaveCount(4);
+        result.AppliedScripts.Should().HaveCount(5);
 
         await using var connection = postgres.ConnectAsMaster(database);
         await connection.OpenAsync();

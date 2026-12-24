@@ -2052,6 +2052,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/inquiries/{inquiryId}/review-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The review link of the caller's inquiry, when one waits
+         * @description docs/55 section 3.1. The Worker's daily run issues one link per inquiry, bound to the customer's account; this returns a fresh token for it (the one before stops working) for the app to open `/r#<token>`. 404 `inquiry.not_found` or `review_request.not_found` (none waits, it was used or it expired). `Cache-Control: no-store`.
+         */
+        post: operations["openMyInquiryReviewLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/inquiries": {
         parameters: {
             query?: never;
@@ -4052,6 +4074,12 @@ export interface components {
             business: components["schemas"]["InquiryBusiness"] | null;
             /** @description For the business; null for the customer. */
             customer: components["schemas"]["InquiryCustomer"] | null;
+            /** @description For the customer: a review link for this inquiry waits (docs/55 section 3.1, 7 days after the business marked it won or 14 days after an unmarked inquiry). Open it with `POST /me/inquiries/{inquiryId}/review-link`. Always false for the business. */
+            reviewAvailable: boolean;
+        };
+        InquiryReviewLink: {
+            /** @description The fragment of `<client app>/r#<token>`; a fresh single-use token each call. */
+            token: string;
         };
         /** @description One listed business in the directory (task M-3). Public fields only. */
         DirectoryEntry: {
@@ -7928,6 +7956,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    openMyInquiryReviewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryReviewLink"];
                 };
             };
             401: components["responses"]["Unauthorized"];

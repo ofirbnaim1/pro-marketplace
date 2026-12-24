@@ -129,6 +129,59 @@ public sealed class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<P
     }
 
     [Fact]
+    public async Task AWonInquiry_BringsAReviewLinkAWeekLater_AndTheReviewAndReplyTimeReachTheDirectory()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (business, businessId, slug) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("noa"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("noa"), new { displayName = "נועה כהן" });
+        var id = (await SendAsync(client, HttpMethod.Post, "/api/v1/me/inquiries", Customer("noa"), Draft(slug), HttpStatusCode.Created)).GetProperty("id").GetString()!;
+        (await db.AsMasterAsync("SELECT response_minutes_p50 FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(DBNull.Value);
+
+        // The first answer, 30 minutes after the inquiry, sets the directory's reply time at once (docs/54 section 4).
+        await db.AsMasterAsync("UPDATE marketplace.inquiries SET created_at = now() - interval '30 minutes' WHERE organization_id = $1", businessId);
+        await SendAsync(client, HttpMethod.Post, $"{business}/inquiries/{id}/messages", Customer("owner"), new { body = "אפשר להגיע מחר" }, HttpStatusCode.Created);
+        (await db.AsMasterAsync("SELECT response_minutes_p50 FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(30);
+
+        // Marked won: nothing is due yet; no link waits.
+        await SendAsync(client, HttpMethod.Put, $"{business}/inquiries/{id}/status", Customer("owner"), new { status = "won" });
+        (await InquiryReviewRequests.IssueDueAsync(db, TimeProvider.System, CancellationToken.None)).Should().Be(0);
+        (await SendAsync(client, HttpMethod.Get, $"/api/v1/me/inquiries/{id}", Customer("noa"))).GetProperty("reviewAvailable").GetBoolean().Should().BeFalse();
+        await ProblemAsync(client, HttpMethod.Post, $"/api/v1/me/inquiries/{id}/review-link", Customer("noa"), null, HttpStatusCode.NotFound, "review_request.not_found");
+
+        // Seven days after the job was done, the daily run asks once and tells the customer.
+        await db.AsMasterAsync("UPDATE marketplace.inquiries SET done_at = now() - interval '8 days' WHERE organization_id = $1", businessId);
+        (await InquiryReviewRequests.IssueDueAsync(db, TimeProvider.System, CancellationToken.None)).Should().Be(1);
+        (await InquiryReviewRequests.IssueDueAsync(db, TimeProvider.System, CancellationToken.None)).Should().Be(0, "one request per inquiry");
+        (await db.AsMasterAsync("SELECT count(*) FROM notifications.inbox_items WHERE organization_id = $1 AND kind = 'review.request'", businessId)).Should().Be(1L);
+        (await SendAsync(client, HttpMethod.Get, $"/api/v1/me/inquiries/{id}", Customer("noa"))).GetProperty("reviewAvailable").GetBoolean().Should().BeTrue();
+        (await SendAsync(client, HttpMethod.Get, $"{business}/inquiries/{id}", Customer("owner"))).GetProperty("reviewAvailable").GetBoolean().Should().BeFalse();
+
+        // Only the inquiry's customer opens the link; each call hands out a fresh token and the one before stops working.
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("tal"));
+        await ProblemAsync(client, HttpMethod.Post, $"/api/v1/me/inquiries/{id}/review-link", Customer("tal"), null, HttpStatusCode.NotFound, "inquiry.not_found");
+        var stale = (await SendAsync(client, HttpMethod.Post, $"/api/v1/me/inquiries/{id}/review-link", Customer("noa"))).GetProperty("token").GetString()!;
+        var token = (await SendAsync(client, HttpMethod.Post, $"/api/v1/me/inquiries/{id}/review-link", Customer("noa"))).GetProperty("token").GetString()!;
+        (await RawAsync(client, HttpMethod.Post, "/api/v1/public/review-links/preview", null, new { token = stale })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await RawAsync(client, HttpMethod.Post, "/api/v1/public/review-links/preview", null, new { token })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // The review is published and the directory's rating follows at once.
+        await SendAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("noa"), new { token, scoreQuality = 5, scorePrice = 4, scoreTime = 5, scoreAttitude = 4 }, HttpStatusCode.Created);
+        (await db.AsMasterAsync("SELECT rating_avg FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(4.5m);
+        (await db.AsMasterAsync("SELECT rating_count FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(1);
+        (await db.AsMasterAsync("SELECT (SELECT count(*) FROM marketplace.reviews r WHERE r.organization_id = $1 AND r.inquiry_id = i.id) FROM marketplace.inquiries i WHERE i.organization_id = $1", businessId))
+            .Should().Be(1L, "the review is tied to the inquiry");
+        (await SendAsync(client, HttpMethod.Get, $"/api/v1/me/inquiries/{id}", Customer("noa"))).GetProperty("reviewAvailable").GetBoolean().Should().BeFalse();
+
+        // The daily rebuild keeps both (they come from the reviews and the inquiries themselves).
+        await DirectoryIndex.RebuildAsync(db, TimeProvider.System, CancellationToken.None);
+        (await db.AsMasterAsync("SELECT rating_count FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(1);
+        (await db.AsMasterAsync("SELECT response_minutes_p50 FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(30);
+    }
+
+    [Fact]
     public async Task AnInquiry_IsValidated_AndLimited()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);

@@ -24,6 +24,7 @@ public static class InquiryEndpoints
         account.MapPost("/me/inquiries/{inquiryId:guid}/messages", SendMineAsync).WithName("sendMyInquiryMessage").Produces<InquiryMessageResponse>(StatusCodes.Status201Created);
         account.MapPost("/me/inquiries/{inquiryId:guid}/read", ReadMineAsync).WithName("markMyInquiryRead").Produces(StatusCodes.Status204NoContent);
         account.MapPost("/me/inquiries/{inquiryId:guid}/close", CloseMineAsync).WithName("closeMyInquiry").Produces<InquiryResponse>();
+        account.MapPost("/me/inquiries/{inquiryId:guid}/review-link", ReviewLinkAsync).WithName("openMyInquiryReviewLink").Produces<InquiryReviewLinkResponse>();
 
         var tenant = endpoints.MapTenantGroup();
         tenant.MapGet("/inquiries", ListForBusinessAsync).RequirePermission(Permissions.InquiriesManage).WithName("listBusinessInquiries").Produces<InquiryListResponse>();
@@ -112,6 +113,19 @@ public static class InquiryEndpoints
             : Results.Ok(ToResponse(await inquiries.CloseAsCustomerAsync(caller, Correlation(httpContext), inquiryId, httpContext.RequestAborted)));
     }
 
+    private static async Task<IResult> ReviewLinkAsync(HttpContext httpContext, Guid inquiryId, IAccountDirectory accounts, IInquiryService inquiries)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        var token = await inquiries.OpenReviewLinkAsync(caller, inquiryId, httpContext.RequestAborted);
+        httpContext.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new InquiryReviewLinkResponse(token));
+    }
+
     private static async Task<IResult> ListForBusinessAsync(HttpContext httpContext, string? status, IInquiryService inquiries) =>
         Results.Ok(ToResponse(await inquiries.ListForBusinessAsync(TenantRouteFilter.Current(httpContext), status, httpContext.RequestAborted)));
 
@@ -176,7 +190,8 @@ public static class InquiryEndpoints
             d.OtherSideReadAt,
             [.. d.Messages.Select(m => ToResponse(m, d.OrganizationId))],
             d.Business is { } b ? new InquiryBusinessResponse(b.Slug, b.DisplayName) : null,
-            d.Customer is { } c ? new InquiryCustomerResponse(c.DisplayName, c.Email, c.Phone) : null);
+            d.Customer is { } c ? new InquiryCustomerResponse(c.DisplayName, c.Email, c.Phone) : null,
+            d.ReviewAvailable);
 
     private static InquiryMessageResponse ToResponse(InquiryMessageView m, Guid? organizationId) =>
         new(m.Id, m.Author, m.Body, organizationId is { } org ? MediaLinks.UrlFor(org, m.MediaId) : null, m.CreatedAt);

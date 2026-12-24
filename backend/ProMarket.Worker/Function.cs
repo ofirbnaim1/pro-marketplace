@@ -60,7 +60,8 @@ public class Function
             [MessageTypes.RetentionDaily] = new RetentionMessageHandler(
                 Logger,
                 new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default),
-                cancellationToken => DirectoryIndex.RebuildAsync(DataSources, TimeProvider.System, cancellationToken)),
+                cancellationToken => DirectoryIndex.RebuildAsync(DataSources, TimeProvider.System, cancellationToken),
+                cancellationToken => InquiryReviewRequests.IssueDueAsync(DataSources, TimeProvider.System, cancellationToken)),
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(
                 Logger,

@@ -122,6 +122,7 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("yossi"));
         (await RawAsync(client, HttpMethod.Post, $"/api/v1/businesses/{slug}/reviews/{reviewId}/reports", Customer("yossi"), new { reason = "personal_data" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await SendAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}/reviews", token: null)).GetProperty("items").GetArrayLength().Should().Be(0);
+        (await db.AsMasterAsync("SELECT rating_count FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(0, "a held review leaves the directory's rating");
 
         // 8. The operator's queue: the review with both reports; publish closes them and restores it.
         (await RawAsync(client, HttpMethod.Get, "/api/v1/platform/marketplace/review-reports", Customer("owner"))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -131,9 +132,11 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         queued.GetProperty("reports").EnumerateArray().Select(r => r.GetProperty("reason").GetString()).Should().Equal("abuse", "personal_data");
         var kept = await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/reviews/{reviewId}/decision", Operator("kris"), new { decision = "publish" });
         kept.GetProperty("status").GetString().Should().Be("published");
+        (await db.AsMasterAsync("SELECT rating_count FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(1, "published again, it counts at once");
         (await SendAsync(client, HttpMethod.Get, "/api/v1/platform/marketplace/review-reports", Operator("kris"))).GetProperty("items").GetArrayLength().Should().Be(0);
         var hidden = await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/reviews/{reviewId}/decision", Operator("kris"), new { decision = "hide" });
         hidden.GetProperty("status").GetString().Should().Be("hidden_by_operator");
+        (await db.AsMasterAsync("SELECT rating_count FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(0);
         var empty = await SendAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}/reviews", token: null);
         empty.GetProperty("items").GetArrayLength().Should().Be(0);
         empty.GetProperty("rating").GetProperty("count").GetInt32().Should().Be(0);
@@ -228,11 +231,13 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         var approved = await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/decision", Operator("kris"), new { decision = "approve" });
         approved.GetProperty("status").GetString().Should().Be("approved");
         (await db.AsMasterAsync("SELECT listed FROM marketplace.businesses WHERE organization_id = $1", businessId)).Should().Be(true);
+        (await db.AsMasterAsync("SELECT count(*) FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(1L, "the directory follows the approval at once");
         (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}", token: null)).StatusCode.Should().Be(HttpStatusCode.OK);
         await ProblemAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "512345678", licenceNumber = "40123" }, HttpStatusCode.Conflict, "verification.already_approved");
 
         await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/decision", Operator("kris"), new { decision = "suspend", reason = "תלונות חוזרות של לקוחות" });
         (await db.AsMasterAsync("SELECT listed FROM marketplace.businesses WHERE organization_id = $1", businessId)).Should().Be(false);
+        (await db.AsMasterAsync("SELECT count(*) FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(0L, "and the suspension at once");
         (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}", token: null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         var after = await SendAsync(client, HttpMethod.Get, $"{business}/business/verification", Customer("owner"));
         after.GetProperty("status").GetString().Should().Be("suspended");

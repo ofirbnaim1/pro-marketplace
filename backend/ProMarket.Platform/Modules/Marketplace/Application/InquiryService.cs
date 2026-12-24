@@ -1,6 +1,7 @@
 using Npgsql;
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
+using ProMarket.Platform.BuildingBlocks.Security;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Audit;
 using ProMarket.Platform.Modules.Marketplace.Domain;
@@ -47,6 +48,7 @@ public sealed record InquiryListView(IReadOnlyList<InquirySummaryView> Items, in
 /// <summary>
 /// A whole conversation. <see cref="OtherSideReadAt"/> is the read receipt: every message of the reader's side written
 /// up to it was seen. Exactly one of <see cref="Business"/> (customer view) and <see cref="Customer"/> (business view).
+/// <see cref="ReviewAvailable"/> (customer view only): an open review link for this inquiry waits (docs/55 section 3.1).
 /// </summary>
 public sealed record InquiryDetailView(
     Guid Id,
@@ -63,7 +65,8 @@ public sealed record InquiryDetailView(
     DateTimeOffset? OtherSideReadAt,
     IReadOnlyList<InquiryMessageView> Messages,
     InquiryBusinessView? Business,
-    InquiryCustomerView? Customer);
+    InquiryCustomerView? Customer,
+    bool ReviewAvailable = false);
 
 /// <summary>
 /// Inquiries and the chat between a customer and the one business they chose (docs/56 section 1, docs/51 journey 2.1
@@ -84,6 +87,13 @@ public interface IInquiryService
     Task MarkReadAsCustomerAsync(AccountSnapshot customer, Guid inquiryId, CancellationToken cancellationToken);
 
     Task<InquiryDetailView> CloseAsCustomerAsync(AccountSnapshot customer, string correlationId, Guid inquiryId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The review link of the caller's inquiry (docs/55 section 3.1), issued by the daily run: a fresh single-use token
+    /// for `/r#&lt;token&gt;`, replacing the one before. The link works only for this account, so handing out a new token
+    /// leaks nothing. 404 `review_request.not_found` when no open link waits.
+    /// </summary>
+    Task<string> OpenReviewLinkAsync(AccountSnapshot customer, Guid inquiryId, CancellationToken cancellationToken);
 
     Task<InquiryListView> ListForBusinessAsync(TenantContext tenant, string? status, CancellationToken cancellationToken);
 
@@ -236,7 +246,7 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
     public async Task<InquiryDetailView> GetMineAsync(AccountSnapshot customer, Guid inquiryId, CancellationToken cancellationToken)
     {
         var organizationId = await OrganizationOfMineAsync(customer, inquiryId, cancellationToken);
-        await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, customer.UserAccountId, null, cancellationToken);
+        await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, customer.UserAccountId, organizationId, cancellationToken);
         var detail = await ReadDetailAsync(unitOfWork, organizationId, inquiryId, "customer", cancellationToken);
         var names = await BusinessNamesAsync([organizationId], cancellationToken);
         return detail with { Business = names.GetValueOrDefault(organizationId) ?? new InquiryBusinessView("", "עסק שאינו פעיל") };
@@ -304,6 +314,29 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
         await unitOfWork.CommitAsync(cancellationToken);
         var names = await BusinessNamesAsync([organizationId], cancellationToken);
         return detail with { Business = names.GetValueOrDefault(organizationId) ?? new InquiryBusinessView("", "עסק שאינו פעיל") };
+    }
+
+    public async Task<string> OpenReviewLinkAsync(AccountSnapshot customer, Guid inquiryId, CancellationToken cancellationToken)
+    {
+        var organizationId = await OrganizationOfMineAsync(customer, inquiryId, cancellationToken);
+        await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, customer.UserAccountId, organizationId, cancellationToken);
+        var (token, hash) = SecretToken.New(ReviewService.TokenBytes);
+        await using (var update = unitOfWork.Command(
+            """
+            UPDATE marketplace.review_requests SET token_hash = $4
+            WHERE organization_id = $1 AND inquiry_id = $2 AND customer_account_id = $3 AND source = 'inquiry'
+              AND used_at IS NULL AND expires_at > now()
+            """,
+            organizationId, inquiryId, customer.UserAccountId, hash))
+        {
+            if (await update.ExecuteNonQueryAsync(cancellationToken) == 0)
+            {
+                throw new DomainRuleViolationException(ViolationKind.NotFound, "review_request.not_found", "There is no review link for this inquiry.");
+            }
+        }
+
+        await unitOfWork.CommitAsync(cancellationToken);
+        return token;
     }
 
     // ---- business side ----------------------------------------------------------------------------------------------
@@ -386,6 +419,12 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
                 cancellationToken);
         }
 
+        // The first answer changes the median reply time, which the directory shows and ranks by (docs/54 section 4).
+        if (!state.Replied)
+        {
+            await DirectoryIndex.RefreshAsync(unitOfWork, tenant.OrganizationId, message.CreatedAt, cancellationToken);
+        }
+
         await unitOfWork.CommitAsync(cancellationToken);
         return message;
     }
@@ -447,14 +486,14 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
 
     // ---- shared -----------------------------------------------------------------------------------------------------
 
-    private sealed record LockedInquiry(string Status, Guid? CustomerPersonId, DateTimeOffset CustomerReadAt, DateTimeOffset? BusinessReadAt);
+    private sealed record LockedInquiry(string Status, Guid? CustomerPersonId, DateTimeOffset CustomerReadAt, DateTimeOffset? BusinessReadAt, bool Replied);
 
     /// <summary>The inquiry's row, locked; for the customer only their own (<paramref name="customerAccountId"/>).</summary>
     private static async Task<LockedInquiry> LockAsync(UnitOfWork unitOfWork, Guid organizationId, Guid inquiryId, Guid? customerAccountId, CancellationToken cancellationToken)
     {
         await using var command = unitOfWork.Command(
             """
-            SELECT status, customer_person_id, customer_read_at, business_read_at FROM marketplace.inquiries
+            SELECT status, customer_person_id, customer_read_at, business_read_at, first_reply_at IS NOT NULL FROM marketplace.inquiries
             WHERE organization_id = $1 AND id = $2 AND ($3::uuid IS NULL OR customer_account_id = $3)
             FOR UPDATE
             """,
@@ -469,7 +508,8 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
             reader.GetString(0),
             reader.GetGuid(1),
             await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken),
-            await reader.IsDBNullAsync(3, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken));
+            await reader.IsDBNullAsync(3, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken),
+            reader.GetBoolean(4));
     }
 
     private static async Task ChangeStatusAsync(UnitOfWork unitOfWork, Guid organizationId, Guid inquiryId, string status, CancellationToken cancellationToken)
@@ -739,7 +779,13 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
         detail = detail with { Messages = messages };
         if (reader != "business")
         {
-            return detail;
+            await using var link = unitOfWork.Command(
+                """
+                SELECT 1 FROM marketplace.review_requests
+                WHERE organization_id = $1 AND inquiry_id = $2 AND source = 'inquiry' AND used_at IS NULL AND expires_at > now()
+                """,
+                organizationId, inquiryId);
+            return detail with { ReviewAvailable = await link.ExecuteScalarAsync(cancellationToken) is not null };
         }
 
         // Rule R-6: after the inquiry, the business sees who wrote and how to reach them.
