@@ -1,5 +1,10 @@
 # ערכת הפיילוט
 
+> **Inherited from Tempo, not for use.** This pilot kit was written for Tempo's studio pilot (studio owners,
+> classes, passes, trainees) and copied into ProMarket on 2026-12-24. It does not describe ProMarket and must not be
+> sent to professionals or customers. ProMarket's launch plan is in [docs/58](../58_Roadmap_and_Build_Plan.md); its
+> legal drafts are in [docs/legal](../legal/README.md).
+
 החומרים שמלווים סטודיו בפיילוט של ProMarket: מהשיחה הראשונה ועד ההרשמה הראשונה של מתאמן.
 כל הקבצים בעברית, ובלי פרטים אמיתיים: שמות, טלפונים, כתובות ומחירים מופיעים כמקום ריק בסוגריים
 מרובעים, למשל [שם הסטודיו] או [מחיר לאחר הפיילוט].

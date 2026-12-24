@@ -1,6 +1,10 @@
 # ProMarket brand: the logo and the mark
 
-Kris's logo (2026-10-18, board #347): three leaves above the word PROMARKET.
+> **Inherited from Tempo.** These files are Tempo's logo (drawn by Kris, 2026-10-18, Tempo board #347), renamed by
+> the copy. ProMarket has no logo of its own yet; task C-3 in [docs/58](../../58_Roadmap_and_Build_Plan.md) replaces
+> them. The notes below on safe areas and the SVG redraw still apply to any mark.
+
+Tempo's logo: three leaves above the word mark.
 
 | File | What it is |
 |---|---|

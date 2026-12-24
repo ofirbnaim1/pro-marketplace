@@ -1,5 +1,11 @@
 # Identity, Organization and Membership LLD (Phase 1)
 
+> **Inherited from Tempo.** Written for Tempo, a studio-management product, and copied into ProMarket on
+> 2026-12-24. The platform-core technical content still applies. Studio features and examples (classes, passes,
+> members of a studio) and decisions credited to Tempo's team (for example Kris) do not: the studio vertical is being
+> removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
+> [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
+
 > **Status:** Draft for review, 2026-10-14
 > **Audience:** Engineering, AI coding agents
 > **Inputs:** `04_Multi_Tenant_Architecture.md`, `07_Database_Architecture.md`, `09_Authentication_&_Authorization.md`,
@@ -383,7 +389,7 @@ transaction, sets the RLS values and commits.
 ### 7.5 Migration
 
 One migration, `0002_identity_organizations_audit.sql`, creates all of the above. Later Phase 1 changes are new
-numbered scripts. Only Kris's machine writes migrations during Phase 1 (`docs/claude-memory/project-status.md`).
+numbered scripts. For ProMarket, only one developer writes a new migration at a time (CLAUDE.md).
 
 ## 8. API
 
@@ -466,12 +472,12 @@ LLD, before the implementation. The frontend builds against it (`docs/claude-mem
 
 - A person creates the operator in the Cognito operator pool, reads the new user's `sub`, and inserts the row into
   `platform_admin.operators` with issuer, `sub` and email, in the Neon SQL editor. There is no API for it in Phase 1.
-  The steps are in `docs/claude-memory/backend-patterns.md`.
+  Tempo kept the steps in a `backend-patterns.md` memory file that was not copied to ProMarket.
 - Every platform request must match an active row by issuer and `sub`; anything else gets 403
   `operator.not_registered`.
 - Why not link by email on the first session: access tokens carry no email, and reading it would need
   `AdminGetUser` on the operator pool. The API's role keeps that right on the customer pool only.
-- Kris is the first operator.
+- In Tempo, Kris was the first operator. ProMarket's operators are registered the same way by its owner.
 
 ## 10. Cross-cutting
 

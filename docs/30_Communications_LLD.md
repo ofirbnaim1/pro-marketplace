@@ -1,9 +1,15 @@
 # Communications LLD (Phase 4, part one: notifications)
 
+> **Inherited from Tempo.** Written for Tempo, a studio-management product, and copied into ProMarket on
+> 2026-12-24. The platform-core technical content still applies. Studio features and examples (classes, passes,
+> members of a studio) and decisions credited to Tempo's team (for example Kris) do not: the studio vertical is being
+> removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
+> [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
+
 > **Status:** Proposed (night board #136, B7). On 2026-10-16 Kris approved building steps 1 to 4 and 6 of section
 > 13 with D-3, D-4, D-5, D-6, D-8 and D-9 as provisional defaults (day board #176). D-1, D-2 and D-7 wait for Kris,
 > so step 5 (email) is not built.
-> **Audience:** Kris, Ofir, the agents.
+> **Audience:** Engineering, AI coding agents (written for Tempo's team).
 > **Scope rule:** Platform Core stays industry-neutral; a studio's wording lives in its templates, not in code.
 > **Decision policy:** Statements marked **Proposed** become **Decision** when Kris accepts them (or stays silent
 > on the default, as with docs/27 to docs/29). Statements marked **Open** need Kris.
@@ -43,7 +49,7 @@ Out, and where it goes:
 - **$0 until revenue (ADR-0021).** Email needs a domain and SES; both are decisions in section 14. SES is
   pay-per-use at fractions of a cent per message (verify the current price before the first send); web push costs
   nothing (the browser vendors deliver it); the inbox costs a row. So the pilot can run on inbox + push alone.
-- **Public repo, private people.** Templates render names from the database at send time; the delivery row keeps
+- **No personal data in the repository.** Templates render names from the database at send time; the delivery row keeps
   ids, never the rendered text or the address (docs/29 section 10 rule, same as the audit log). Logs carry
   delivery ids only.
 - **One worker, one queue (ADR-0008).** Delivery is a message on the work queue, like the daily jobs, not a new

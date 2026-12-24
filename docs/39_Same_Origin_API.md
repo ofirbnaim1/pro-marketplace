@@ -1,5 +1,11 @@
 # Same-origin API: what the CORS preflight costs, and the options
 
+> **Inherited from Tempo.** Written for Tempo, a studio-management product, and copied into ProMarket on
+> 2026-12-24. The platform-core technical content still applies. Studio features and examples (classes, passes,
+> members of a studio) and decisions credited to Tempo's team (for example Kris) do not: the studio vertical is being
+> removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
+> [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
+
 Board #553 (K6, W-6), 2026-11-01. **A design note only: nothing is built.** Board #537 K1 found that a member's
 first visit spends more time on round trips than in the handler, and part of that is the CORS preflight. The apps
 are on `*.pages.dev` (Cloudflare Pages, ADR-0027) and the API is on `*.execute-api.eu-central-1.amazonaws.com`, so

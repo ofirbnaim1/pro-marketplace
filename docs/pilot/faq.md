@@ -1,5 +1,13 @@
 # שאלות נפוצות
 
+> **Inherited from Tempo, not for use.** This pilot kit was written for Tempo's studio pilot (studio owners,
+> classes, passes, trainees) and copied into ProMarket on 2026-12-24. It does not describe ProMarket and must not be
+> sent to professionals or customers. ProMarket's launch plan is in [docs/58](../58_Roadmap_and_Build_Plan.md); its
+> legal drafts are in [docs/legal](../legal/README.md).
+
+> The console's help screen (`apps/admin-web/src/features/help`) still reads this file at build time, so
+> its questions stay until the help content is rewritten for ProMarket.
+
 השאלות והתשובות שמופיעות במסך "עזרה ויצירת קשר" בקונסולה. כל שאלה היא כותרת, ומתחתיה תשובה של משפט
 אחד עד ארבעה. המסך קורא את הקובץ הזה בזמן הבנייה, אז עורכים רק כאן. שינוי כאן לבדו לא מפעיל פריסה
 (`paths-ignore` מדלג על `docs/**`), והוא מגיע למסך רק בפריסה הבאה של האפליקציה.
