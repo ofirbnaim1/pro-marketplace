@@ -3,7 +3,7 @@ import { Banner, Card, CardTitle, Chip, Icon, cx, type ChipTone } from "../../sh
 import { MAX_ROWS, type CsvFile, type ReadProblem } from "./csv";
 import styles from "./import.module.css";
 
-/* What the people import and the pass import (docs/40 section 9) share on screen. */
+/* What the people import shows on screen (docs/34 section 4). */
 
 export function FileCard({
   picked,

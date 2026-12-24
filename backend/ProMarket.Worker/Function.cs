@@ -10,12 +10,10 @@ using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.PlatformAdmin;
 using ProMarket.Worker.Consumers.SmokeTest;
 using ProMarket.Platform.Modules.Retention.Application;
-using ProMarket.Platform.Modules.Scheduling.Application;
 using ProMarket.Platform.Modules.Notifications.Application;
 using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using ProMarket.Worker.Consumers.Notifications;
 using ProMarket.Worker.Consumers.Retention;
-using ProMarket.Worker.Consumers.Scheduling;
 using ProMarket.Worker.Consumers.Tripwire;
 
 [assembly: LambdaSerializer(typeof(DefaultLambdaJsonSerializer))]
@@ -37,7 +35,7 @@ public class Function
         .WriteTo.Console(new RenderedCompactJsonFormatter())
         .CreateLogger();
 
-    // Built on first use: only the tripwire and scheduling messages touch the database.
+    // Built on first use: the tripwire, retention and notification messages touch the database.
     // DATABASE_HOST, DATABASE_NAME and DATABASE_PLATFORM_PASSWORD_PARAMETER
     // come from the stack; ALARM_TOPIC_ARN only where alarms email the owner.
     private static readonly ConfiguredDataSourceProvider DataSources = new(Environment.GetEnvironmentVariable);
@@ -58,7 +56,6 @@ public class Function
                 Logger,
                 new HourlyBackupTripwire(DataSources),
                 Environment.GetEnvironmentVariable("ALARM_TOPIC_ARN") is { Length: > 0 } topic ? new SnsOwnerAlert(topic) : null),
-            [MessageTypes.SchedulingDaily] = new SchedulingDailyMessageHandler(Logger, new SchedulingDailyJob(DataSources, TimeProvider.System)),
             [MessageTypes.RetentionDaily] = new RetentionMessageHandler(Logger, new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default)),
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(

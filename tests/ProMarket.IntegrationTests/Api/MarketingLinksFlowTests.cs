@@ -48,25 +48,14 @@ public sealed class MarketingLinksFlowTests(PostgresFixture postgres) : IClassFi
         var slug = $"studio-{Guid.NewGuid():N}"[..20];
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("owner"));
         var created = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו נשימה", slug }, HttpStatusCode.Created);
-        var studioPath = $"/api/v1/organizations/{created.GetProperty("id").GetGuid()}";
+        var studioId = created.GetProperty("id").GetGuid();
+        var studioPath = $"/api/v1/organizations/{studioId}";
         var dana = await JoinAsync(client, studioPath, "dana", "staff");
         var lior = await JoinAsync(client, studioPath, "lior", "staff");
         await JoinAsync(client, studioPath, "noga", "client");
-        var card = await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "שיעור ניסיון", entries = 1, validDays = 14 }, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true, introProductId = card.GetProperty("id").GetGuid() });
-        var type = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "פילאטיס", category = "pilates", color = "rose", defaultMinutes = 50 }, HttpStatusCode.Created);
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).DateTime).AddDays(2);
-        async Task<Guid> SessionAsync(string start, Guid instructor) =>
-            (await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-            {
-                classTypeId = type.GetProperty("id").GetGuid(),
-                localDate = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                localStart = start,
-                instructorMembershipId = instructor,
-                capacity = 8
-            }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var danasClass = await SessionAsync("08:00", dana);
-        var liorsClass = await SessionAsync("09:00", lior);
+        await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
+        var danasClass = await StudioRows.SessionAsync(db, studioId, DateTimeOffset.UtcNow.AddDays(2), dana);
+        var liorsClass = await StudioRows.SessionAsync(db, studioId, DateTimeOffset.UtcNow.AddDays(2).AddHours(1), lior);
 
         // 1. The owner shares the week; Dana shares her own class; neither a member nor Dana may share Lior's (M-4).
         var week = await SendAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = "story", template = "week" }, HttpStatusCode.Created);
@@ -90,9 +79,8 @@ public sealed class MarketingLinksFlowTests(PostgresFixture postgres) : IClassFi
 
         // 2. Maya arrives from the week's story, joins, and books Dana's class from Dana's WhatsApp; she attends.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("maya"));
-        await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("maya"), new { src = week.GetProperty("code").GetString() });
-        var booking = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions/{danasClass}/bookings", Customer("maya"), new { src = hers.GetProperty("code").GetString() }, HttpStatusCode.Created);
-        await db.AsMasterAsync("UPDATE scheduling.bookings SET status = 'attended' WHERE id = $1", booking.GetProperty("id").GetGuid());
+        var maya = (await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("maya"), new { src = week.GetProperty("code").GetString() })).GetProperty("membershipId").GetGuid();
+        await StudioRows.AttendedBookingAsync(db, studioId, danasClass, maya, hers.GetProperty("id").GetGuid());
 
         // 3. The report: per channel and per link, for the owner only (reports.view).
         (await RawAsync(client, HttpMethod.Get, $"{studioPath}/reports/sources", Customer("dana"))).StatusCode.Should().Be(HttpStatusCode.Forbidden);

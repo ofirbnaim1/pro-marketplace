@@ -4,7 +4,6 @@ using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Organizations.Application;
 using ProMarket.Platform.Modules.Organizations.Infrastructure;
-using ProMarket.Platform.Modules.Scheduling.Application;
 using Xunit;
 
 namespace ProMarket.IntegrationTests.DatabaseMigrator;
@@ -43,60 +42,6 @@ public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixtur
             .Should().Contain("legalName").And.NotContain("515151515");
         var invalid = () => service.UpdateAccountAsync(owner, new BillingAccountChanges(null, null, "12"), null, CancellationToken.None);
         (await invalid.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("businessId.invalid");
-    }
-
-    [Fact]
-    public async Task ARoomAboveThePlanLimit_IsRefused_AndAnOverrideRaisesIt()
-    {
-        await using var db = await MigratedDatabase.CreateAsync(postgres);
-        var owner = await StudioAsync(db);
-        var timetable = new TimetableService(db, TimeProvider.System);
-        await db.AsMasterAsync(
-            "INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES ($1, 'rooms.max', '1', 'test', $2, now())",
-            owner.OrganizationId, Guid.CreateVersion7());
-
-        await timetable.CreateRoomAsync(owner, new NewRoom("Main hall", 20), CancellationToken.None);
-        var second = () => timetable.CreateRoomAsync(owner, new NewRoom("Small room", 6), CancellationToken.None);
-
-        (await second.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("entitlement.limit_reached");
-        await db.AsMasterAsync("UPDATE billing.entitlement_overrides SET value = '2' WHERE organization_id = $1", owner.OrganizationId);
-        (await second()).Name.Should().Be("Small room");
-    }
-
-    [Fact]
-    public async Task ParallelCreations_StopAtTheLimit_AndUnarchivingCountsAsCreating()
-    {
-        await using var db = await MigratedDatabase.CreateAsync(postgres);
-        var owner = await StudioAsync(db);
-        var timetable = new TimetableService(db, TimeProvider.System);
-        await db.AsMasterAsync(
-            "INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES ($1, 'rooms.max', '2', 'test', $2, now())",
-            owner.OrganizationId, Guid.CreateVersion7());
-
-        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => Task.Run(async () =>
-        {
-            try
-            {
-                await timetable.CreateRoomAsync(owner, new NewRoom($"Room {i}", 8), CancellationToken.None);
-                return "created";
-            }
-            catch (DomainRuleViolationException e)
-            {
-                return e.Code;
-            }
-        })));
-
-        results.Count(r => r == "created").Should().Be(2);
-        results.Where(r => r != "created").Should().OnlyContain(r => r == "entitlement.limit_reached");
-        var rooms = await timetable.ListRoomsAsync(owner, CancellationToken.None);
-        await timetable.UpdateRoomAsync(owner, rooms[0].Id, new RoomChanges(null, null, "archived"), null, CancellationToken.None);
-        await timetable.CreateRoomAsync(owner, new NewRoom("Replacement", 8), CancellationToken.None);
-        var reactivate = () => timetable.UpdateRoomAsync(owner, rooms[0].Id, new RoomChanges(null, null, "active"), null, CancellationToken.None);
-        var limit = (await reactivate.Should().ThrowAsync<DomainRuleViolationException>()).Which;
-        limit.Code.Should().Be("entitlement.limit_reached");
-        limit.Extensions!["key"].Should().Be("rooms.max");
-        limit.Extensions["limit"].Should().Be(2L);
-        await timetable.UpdateRoomAsync(owner, rooms[1].Id, new RoomChanges("Renamed", null, "active"), null, CancellationToken.None);
     }
 
     [Fact]

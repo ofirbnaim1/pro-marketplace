@@ -26,8 +26,7 @@ namespace ProMarket.IntegrationTests.Api;
 
 /// <summary>
 /// The public studio page (docs/37 section 4.2, MK2) through the real API host and a migrated PostgreSQL 18: off until
-/// the owner turns it on, the studio's face, classes as availability buckets (M-10), an instructor only with their
-/// consent (M-14), no person's data, bad ranges, and the per-address limit. Fictional people only.
+/// the owner turns it on, the studio's face with no person's data, and the per-address limit. Fictional people only.
 /// </summary>
 public sealed class PublicStudioPageFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
@@ -39,7 +38,7 @@ public sealed class PublicStudioPageFlowTests(PostgresFixture postgres) : IClass
     public void Dispose() => rsa.Dispose();
 
     [Fact]
-    public async Task ThePublicPage_ShowsTheStudioAndItsClassesAsBuckets_ToAnyone_AndNothingAboutPeople()
+    public async Task ThePublicPage_ShowsTheStudiosFace_ToAnyone_AndNothingAboutPeople()
     {
         PublicRateLimitFilter.Reset();
         await using var db = await MigratedDatabase.CreateAsync(postgres);
@@ -50,82 +49,22 @@ public sealed class PublicStudioPageFlowTests(PostgresFixture postgres) : IClass
         var created = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו נשימה", slug }, HttpStatusCode.Created);
         var studioPath = $"/api/v1/organizations/{created.GetProperty("id").GetGuid()}";
         var publicPath = $"/api/v1/public/studios/{slug}";
-        var danaId = await JoinAsync(client, studioPath, "dana", "staff");
-        await JoinAsync(client, studioPath, "lior", "staff");
-        var card = await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "שיעור ניסיון", entries = 10, validDays = 30, priceAgorot = 5000 }, HttpStatusCode.Created);
-        string[] members = ["m1", "m2", "m3"];
-        foreach (var member in members)
-        {
-            await JoinAsync(client, studioPath, member, "client");
-            var person = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/people?query={member}@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
-            await SendAsync(client, HttpMethod.Post, $"{studioPath}/people/{person}/passes", Customer("owner"), new { productId = card.GetProperty("id").GetGuid() }, HttpStatusCode.Created);
-        }
 
-        // 1. Off by default (M-7): the page and its sessions are 404, like an unknown studio.
+        // 1. Off by default (M-7): the page is 404, like an unknown studio.
         (await client.GetAsync(publicPath)).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await client.GetAsync($"{publicPath}/sessions")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        // 2. On, with an intro offer: the studio's face, and exactly these keys.
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true, introProductId = card.GetProperty("id").GetGuid() });
+        // 2. On: the studio's face, and exactly these keys.
+        await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
         var page = await client.GetAsync(publicPath);
         page.StatusCode.Should().Be(HttpStatusCode.OK);
         page.Headers.CacheControl!.ToString().Should().Contain("max-age=300");
         var studio = JsonSerializer.Deserialize<JsonElement>(await page.Content.ReadAsStringAsync());
         studio.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("slug", "name", "appName", "accentId", "logoUrl", "coverUrl", "timeZone", "introOffer", "openJoin");
         studio.GetProperty("name").GetString().Should().Be("סטודיו נשימה");
-        studio.GetProperty("introOffer").GetProperty("name").GetString().Should().Be("שיעור ניסיון");
-        studio.GetProperty("introOffer").GetProperty("priceAgorot").GetInt32().Should().Be(5000);
+        studio.GetProperty("introOffer").ValueKind.Should().Be(JsonValueKind.Null);
         studio.GetProperty("openJoin").GetBoolean().Should().BeTrue();
 
-        // 3. Four classes in three days: open, few (with the number), full, cancelled. Only Dana gave her consent (M-14).
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).DateTime).AddDays(3);
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/me/staff-profile", Customer("dana"), new { headline = "פילאטיס", instagramHandle = "dana.example", publicProfile = true });
-        var type = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "פילאטיס מכשירים", category = "pilates", color = "rose", defaultMinutes = 50 }, HttpStatusCode.Created);
-        async Task<string> SessionAsync(string start, int capacity, Guid instructor) =>
-            $"{studioPath}/sessions/" + (await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-            {
-                classTypeId = type.GetProperty("id").GetGuid(),
-                localDate = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                localStart = start,
-                instructorMembershipId = instructor,
-                capacity
-            }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var open = await SessionAsync("08:00", 10, danaId);
-        var few = await SessionAsync("09:00", 4, danaId);
-        var full = await SessionAsync("10:00", 2, danaId);
-        var cancelled = await SessionAsync("11:00", 10, danaId);
-        await SendAsync(client, HttpMethod.Post, $"{few}/bookings", Customer("m1"), new { }, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{full}/bookings", Customer("m2"), new { }, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{full}/bookings", Customer("m3"), new { }, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{cancelled}/cancel", Customer("owner"), new { reason = "חג" });
-
-        var date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var list = JsonSerializer.Deserialize<JsonElement>(await client.GetStringAsync($"{publicPath}/sessions?from={date}&to={date}")).GetProperty("items").EnumerateArray().ToList();
-        list.Should().HaveCount(4);
-        list.Select(s => s.GetProperty("availability").GetString()).Should().Equal("open", "few", "full", "cancelled");
-        list[1].GetProperty("spotsLeft").GetInt32().Should().Be(3);
-        list[0].GetProperty("spotsLeft").ValueKind.Should().Be(JsonValueKind.Null, "a count shows only when few are left");
-        list[2].GetProperty("waitlistOpen").GetBoolean().Should().BeTrue();
-        list[0].GetProperty("instructor").GetProperty("displayName").GetString().Should().NotBeNullOrEmpty();
-        list[0].GetProperty("instructor").GetProperty("instagramHandle").GetString().Should().Be("dana.example");
-        foreach (var session in list)
-        {
-            session.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
-                ["id", "startsAt", "minutes", "classType", "roomName", "coverUrl", "instructor", "availability", "spotsLeft", "waitlistOpen", "event", "past", "alternatives"],
-                "no roster, booking count or person beyond a consenting instructor");
-        }
-
-        // Dana takes her consent back: the class shows without her.
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/me/staff-profile", Customer("dana"), new { headline = "פילאטיס", publicProfile = false });
-        var one = JsonSerializer.Deserialize<JsonElement>(await client.GetStringAsync($"{publicPath}/sessions/{open.Split('/')[^1]}"));
-        one.GetProperty("instructor").ValueKind.Should().Be(JsonValueKind.Null);
-
-        // 4. Bad ranges and another studio's class.
-        (await client.GetAsync($"{publicPath}/sessions?from={date}&to={day.AddDays(14):yyyy-MM-dd}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await client.GetAsync($"{publicPath}/sessions?from=yesterday")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await client.GetAsync($"{publicPath}/sessions/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-
-        // 5. A burst from one address is cut at the limit. The window is a calendar minute, so start the burst early in one.
+        // 3. A burst from one address is cut at the limit. The window is a calendar minute, so start the burst early in one.
         if (DateTimeOffset.UtcNow.Second > 40)
         {
             await Task.Delay(TimeSpan.FromSeconds(61 - DateTimeOffset.UtcNow.Second));
@@ -141,14 +80,6 @@ public sealed class PublicStudioPageFlowTests(PostgresFixture postgres) : IClass
         statuses.Take(PublicRateLimitFilter.PerMinute).Should().AllSatisfy(s => s.Should().Be(HttpStatusCode.OK));
         statuses[^1].Should().Be(HttpStatusCode.TooManyRequests);
         PublicRateLimitFilter.Reset();
-    }
-
-    private async Task<Guid> JoinAsync(HttpClient client, string studioPath, string subject, string role)
-    {
-        var invitation = await SendAsync(client, HttpMethod.Post, $"{studioPath}/invitations", Customer("owner"), new { email = $"{subject}@example.com", role }, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer(subject));
-        var membership = await SendAsync(client, HttpMethod.Post, "/api/v1/invitations/accept", Customer(subject), new { token = invitation.GetProperty("link").GetString()!.Split('#')[^1] });
-        return membership.GetProperty("membershipId").GetGuid();
     }
 
     private WebApplicationFactory<Program> Factory(MigratedDatabase db)

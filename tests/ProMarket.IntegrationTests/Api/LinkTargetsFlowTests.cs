@@ -28,7 +28,7 @@ namespace ProMarket.IntegrationTests.Api;
 /// Share links by intent (board #404 SL-1, SL-8, SL-9, SK4) through the real API host and a migrated PostgreSQL 18: a
 /// studio link leads to a class, an offer, the prices or the week, checked against the studio; the report counts by
 /// target; a member's invite shows her first name only while she leaves it on; the public lookup says where a code
-/// leads and nothing else; preview covers redirect to the studio's own picture or icon. Fictional people only.
+/// leads and nothing else; the preview cover redirects to the studio's own picture or icon. Fictional people only.
 /// </summary>
 public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
@@ -45,23 +45,14 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var (studioPath, slug, _) = await StudioAsync(client, "owner");
-        var (otherPath, _, _) = await StudioAsync(client, "owner-b");
+        var (studioPath, slug, studioId) = await StudioAsync(client, "owner");
+        var (_, _, otherId) = await StudioAsync(client, "owner-b");
         var publicPath = $"/api/v1/public/studios/{slug}";
         await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
-        var type = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "פילאטיס", category = "pilates", color = "rose", defaultMinutes = 50 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var session = await SessionAsync(client, studioPath, type, 2, "18:00", 8);
-        var otherType = (await SendAsync(client, HttpMethod.Post, $"{otherPath}/class-types", Customer("owner-b"), new { name = "יוגה", category = "yoga", color = "sage", defaultMinutes = 60 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var foreignSession = (await SendAsync(client, HttpMethod.Post, $"{otherPath}/sessions", Customer("owner-b"), new
-        {
-            classTypeId = otherType,
-            localDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "08:00",
-            capacity = 8
-        }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var offer = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "3 שיעורי ניסיון", entries = 3, validDays = 35 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var unlisted = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "פנימי", entries = 1, validDays = 7 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        await db.AsMasterAsync("UPDATE scheduling.pass_products SET public_listed = true, newcomers_only = true, public_order = 0 WHERE id = $1", offer);
+        var session = await StudioRows.SessionAsync(db, studioId, DateTimeOffset.UtcNow.AddDays(2));
+        var foreignSession = await StudioRows.SessionAsync(db, otherId, DateTimeOffset.UtcNow.AddDays(3));
+        var offer = await StudioRows.ProductAsync(db, studioId, "3 שיעורי ניסיון", listed: true);
+        var unlisted = await StudioRows.ProductAsync(db, studioId, "פנימי");
         var links = $"{studioPath}/marketing/links";
 
         // 1. Each target has its own address; the id must belong to the studio and fit the kind.
@@ -116,15 +107,12 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         byTarget["offer"].Should().Be(1);
         report.GetProperty("byLink").EnumerateArray().Select(l => l.GetProperty("target").GetProperty("kind").GetString()).Should().Contain("offer");
 
-        // 5. Preview covers: the studio's icon when there is no picture, as a cacheable redirect.
+        // 5. The preview cover: the studio's icon when there is no picture, as a cacheable redirect.
         var noRedirects = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var cover = await noRedirects.GetAsync($"{publicPath}/cover");
         cover.StatusCode.Should().Be(HttpStatusCode.Redirect);
         cover.Headers.Location!.ToString().Should().Be($"/api/v1/public/studios/{slug}/icons/512?v=0");
         cover.Headers.CacheControl!.Public.Should().BeTrue();
-        var classCover = await noRedirects.GetAsync($"{publicPath}/sessions/{session}/cover");
-        classCover.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        (await noRedirects.GetAsync($"{publicPath}/sessions/{foreignSession}/cover")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -134,12 +122,11 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var (studioPath, slug, _) = await StudioAsync(client, "owner");
+        var (studioPath, slug, studioId) = await StudioAsync(client, "owner");
         var publicPath = $"/api/v1/public/studios/{slug}";
         await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
-        var type = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "פילאטיס", category = "pilates", color = "rose", defaultMinutes = 50 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var session = await SessionAsync(client, studioPath, type, 2, "18:00", 8);
-        var gift = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "שיעור מתנה", entries = 1, validDays = 30 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        var session = await StudioRows.SessionAsync(db, studioId, DateTimeOffset.UtcNow.AddDays(2));
+        var gift = await StudioRows.ProductAsync(db, studioId, "שיעור מתנה");
 
         // Noga's name is her own; Maya never typed one, so the studio holds the start of her email ("maya").
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("noga"));
@@ -201,19 +188,6 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         var created = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer(owner), new { displayName = "סטודיו נשימה", slug }, HttpStatusCode.Created);
         var id = created.GetProperty("id").GetGuid();
         return ($"/api/v1/organizations/{id}", slug, id);
-    }
-
-    private async Task<Guid> SessionAsync(HttpClient client, string studioPath, Guid classType, int days, string start, int capacity)
-    {
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).DateTime).AddDays(days);
-        var session = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-        {
-            classTypeId = classType,
-            localDate = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = start,
-            capacity
-        }, HttpStatusCode.Created);
-        return session.GetProperty("id").GetGuid();
     }
 
     private WebApplicationFactory<Program> Factory(MigratedDatabase db)
