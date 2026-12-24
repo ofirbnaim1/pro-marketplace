@@ -27,9 +27,10 @@ client in `packages/api-client` is refreshed in the same PR (CI checks it).
 
 ## 3. Database (schema `marketplace`)
 
-Built in migration `0045_marketplace.sql` (task M-1). The tenant column is `organization_id`, as in every inherited
-table, so `platform_admin.delete_organization` (migration 0023) removes a business's rows with its organization.
-Tenant tables have row-level security for the app role in the pattern of `0025_tags_and_notes.sql` (the current
+Built in migration `0045_marketplace.sql` (task M-1), now part of the baseline `0001_baseline.sql` (docs/57 SR-6). The
+tenant column is `organization_id`, as in every inherited table, so `platform_admin.delete_organization` removes a
+business's rows with its organization. Tenant tables have row-level security for the app role in the pattern of the
+people tags and notes tables (the current
 organization only, for read and write) and a `USING (true)` policy with SELECT only for the platform role. Reference
 tables (trades, cities) are global: no `organization_id`, no row-level security, SELECT for both runtime roles, and
 written only by migrations. There is no separate public database role: anonymous public reads run as the platform role

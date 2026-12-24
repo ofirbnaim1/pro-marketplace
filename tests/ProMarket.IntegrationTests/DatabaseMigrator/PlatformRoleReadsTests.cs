@@ -7,9 +7,9 @@ using Xunit;
 namespace ProMarket.IntegrationTests.DatabaseMigrator;
 
 /// <summary>
-/// SR-16 (#565, migration 0044): `promarket_platform` runs in the API Lambda, which holds the health key, so it reads
-/// only what its own code reads in `people`, `scheduling` and `notifications`: the retention job, the tripwire, the
-/// reminder, delivery and daily scheduling jobs, the public studio directory and the operator console.
+/// SR-16 (#565): `promarket_platform` runs in the API Lambda, so it reads only what its own code reads in `people` and
+/// `notifications`: the retention job, the tripwire, the delivery job, the public studio directory and the operator
+/// console.
 /// </summary>
 public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
@@ -24,23 +24,13 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
         "notifications.preferences", // delivery
         "notifications.push_subscriptions", // delivery
         "notifications.quiet_hours", // delivery
-        "notifications.reminder_switches", // reminders
-        "notifications.requests", // delivery, reminders, retention
-        "notifications.studio_settings", // delivery, reminders
-        "notifications.templates", // notification texts
-        "scheduling.booking_policies", // daily materialize
-        "scheduling.bookings", // reminders, daily job
-        "scheduling.class_types", // delivery, notification texts
-        "scheduling.pass_freezes", // notification texts
-        "scheduling.passes", // reminders, notification texts
-        "scheduling.rooms", // notification texts
-        "scheduling.sessions", // reminders, delivery, daily job
-        "scheduling.templates" // daily materialize
+        "notifications.requests", // delivery, retention
+        "notifications.studio_settings", // delivery
+        "notifications.templates" // notification texts
     ];
 
     // Tables the platform role reads only some columns of.
     private static readonly string[] PeopleColumns = ["display_name", "id", "membership_id", "organization_id", "status"];
-    private static readonly string[] HealthDeclarationColumns = ["superseded_at"];
 
     [Fact]
     public async Task Platform_ReadsOnlyTheTablesItsCodeReads()
@@ -54,7 +44,7 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
             """
             SELECT n.nspname || '.' || c.relname
             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE n.nspname IN ('people', 'scheduling', 'notifications') AND c.relkind IN ('r', 'p', 'v')
+            WHERE n.nspname IN ('people', 'notifications') AND c.relkind IN ('r', 'p', 'v')
               AND has_table_privilege('promarket_platform', c.oid, 'SELECT')
             ORDER BY 1
             """);
@@ -62,10 +52,8 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
         tables.Should().Equal(ReadableTables);
     }
 
-    [Theory]
-    [InlineData("people.people")]
-    [InlineData("people.health_declarations")]
-    public async Task Platform_ReadsOnlyTheColumnsItsCodeReads(string table)
+    [Fact]
+    public async Task Platform_ReadsOnlyThePeopleColumnsItsCodeReads()
     {
         var database = await MigrateAsync();
         await using var connection = postgres.ConnectAsMaster(database);
@@ -80,19 +68,17 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
               AND has_column_privilege('promarket_platform', a.attrelid, a.attnum, 'SELECT')
             ORDER BY 1
             """,
-            table);
+            "people.people");
 
-        columns.Should().Equal(table == "people.people" ? PeopleColumns : HealthDeclarationColumns);
+        columns.Should().Equal(PeopleColumns);
     }
 
     [Theory]
     [InlineData("SELECT count(*) FROM people.contact_points")]
     [InlineData("SELECT count(*) FROM people.consents")]
     [InlineData("SELECT count(*) FROM people.person_notes")]
-    [InlineData("SELECT count(*) FROM scheduling.pass_products")]
-    [InlineData("SELECT count(*) FROM notifications.session_messages")]
-    [InlineData("SELECT answers_ciphertext FROM people.health_declarations")]
-    [InlineData("SELECT has_yes FROM people.health_declarations")]
+    [InlineData("SELECT count(*) FROM notifications.reminder_switches")]
+    [InlineData("SELECT given_name FROM people.people")]
     public async Task Platform_IsRefusedWhatItsCodeDoesNotRead(string sql)
     {
         var database = await MigrateAsync();
@@ -106,18 +92,6 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
         };
 
         (await read.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(InsufficientPrivilege);
-    }
-
-    [Fact]
-    public async Task Platform_StillRunsTheRetentionDeleteOfSupersededDeclarations()
-    {
-        var database = await MigrateAsync();
-
-        await using var connection = ConnectAsPlatform(database);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(
-            "DELETE FROM people.health_declarations WHERE superseded_at IS NOT NULL AND superseded_at <= now()", connection);
-        (await command.ExecuteNonQueryAsync()).Should().Be(0);
     }
 
     private readonly (string Username, string Password) platform = ("promarket_platform", PostgresFixture.RolePassword());
