@@ -34,7 +34,9 @@ public sealed class ArchitectureTests
         "/api/v1/public/studios/{slug}/cover",
         // The marketplace's trades and cities (docs/52 section 5): global reference data, no person.
         "/api/v1/public/trades",
-        "/api/v1/public/cities"
+        "/api/v1/public/cities",
+        // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
+        "/api/v1/public/businesses/{slug}"
     ];
 
     [Fact]

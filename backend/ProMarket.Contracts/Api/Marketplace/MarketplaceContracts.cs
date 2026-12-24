@@ -43,3 +43,18 @@ public sealed record SetBusinessTradesRequest(IReadOnlyList<Guid>? TradeIds);
 
 /// <summary>`SetBusinessCitiesRequest`.</summary>
 public sealed record SetBusinessCitiesRequest(IReadOnlyList<Guid>? CityIds);
+
+/// <summary>`PublicBusinessPicture`: a picture of work; the URL is signed and lives an hour.</summary>
+public sealed record PublicBusinessPictureResponse(Uri Url, string? Caption);
+
+/// <summary>`PublicBusiness`: a published business page as anyone sees it (docs/52 section 5, task M-2). Public fields only.</summary>
+public sealed record PublicBusinessResponse(
+    string Slug,
+    string DisplayName,
+    string? About,
+    int? YearsInBusiness,
+    bool Verified,
+    IReadOnlyList<TradeResponse> Trades,
+    IReadOnlyList<CityResponse> Cities,
+    IReadOnlyList<PriceLineResponse> PriceLines,
+    IReadOnlyList<PublicBusinessPictureResponse> Pictures);

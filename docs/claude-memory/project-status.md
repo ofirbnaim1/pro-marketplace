@@ -23,6 +23,7 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 ## In progress
 
 - M-1 (PR #7, merged 2026-12-24): migration `0045_marketplace.sql` (trades, cities, businesses keyed by `organization_id` with RLS; launch trades and Sharon cities seeded), public trades/cities routes and the owner's business page, trades and cities routes; public page by slug is M-2.
+- M-2 (2026-12-24): `GET /api/v1/public/businesses/{slug}` (anonymous, platform role; published = stored R-1 `listed` rechecked at read time: organization active, approved, live subscription; unknown and unpublished are the same 404 `business.not_found`) and the client-web page `/p/<slug>` in `src/features/business`; console editing of the page, the SEO worker (M-4) and contact (`/p/<slug>/contact`) are still open.
 
 ## Next
 

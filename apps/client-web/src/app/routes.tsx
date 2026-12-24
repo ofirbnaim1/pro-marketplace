@@ -42,5 +42,7 @@ export const routes: RouteObject[] = [
   // signed in is asked to sign in or sign up first, and the link's secret waits in sessionStorage.
   { path: "/invite", ...lazyScreen(() => import("../features/invitations/InvitePage"), "InvitePage") },
   { path: "/join", ...lazyScreen(() => import("../features/join/JoinPage"), "JoinPage") },
+  // A business's public page (docs/51 section 3, task M-2): open to anyone, a published page only.
+  { path: "/p/:slug", ...lazyScreen(() => import("../features/business/BusinessPage"), "BusinessPage") },
   { path: "*", element: <NotFoundPage /> },
 ];
