@@ -1,0 +1,28 @@
+{
+  "name": "@promarket/design-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ProMarket design tokens and CSS primitives shared by admin-web, client-web and platform-admin-web.",
+  "type": "module",
+  "files": [
+    "css",
+    "fonts",
+    "tokens",
+    "README.md"
+  ],
+  "exports": {
+    "./tokens.css": "./css/tokens.css",
+    "./base.css": "./css/base.css",
+    "./components.css": "./css/components.css",
+    "./tokens.json": "./tokens/tokens.json"
+  },
+  "scripts": {
+    "build": "node scripts/build-tokens.mjs",
+    "dev": "node scripts/build-tokens.mjs",
+    "lint": "node scripts/check-tokens.mjs && eslint .",
+    "test": "node scripts/check-tokens.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

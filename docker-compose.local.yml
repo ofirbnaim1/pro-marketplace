@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    # #115: no process in the container may gain privileges (setuid).
+    security_opt:
+      - no-new-privileges:true
+    # Weekly Semgrep (#667 K0): the root filesystem is read-only. PostgreSQL writes only to
+    # its data volume below, its socket and lock in /var/run/postgresql, and /tmp.
+    read_only: true
+    tmpfs:
+      - /var/run/postgresql
+      - /tmp
+    environment:
+      POSTGRES_DB: promarket
+      POSTGRES_USER: promarket
+      POSTGRES_PASSWORD: promarket
+    ports:
+      - "5432:5432"
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18/docker and
+      # refuse a mount at .../data. A volume left from PostgreSQL 17 must be
+      # removed first: docker compose -f docker-compose.local.yml down -v
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U promarket"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    security_opt:
+      - no-new-privileges:true
+    # Read-only root filesystem. Azurite keeps its blobs in /data, which was never a volume
+    # (gone with the container), so a tmpfs there keeps the same behaviour.
+    read_only: true
+    tmpfs:
+      - /data
+      - /tmp
+    ports:
+      - "10000:10000"
+      - "10001:10001"
+      - "10002:10002"
+
+volumes:
+  postgres_data:

@@ -1,0 +1,26 @@
+# Decisions already made
+
+The owner made these. Don't re-open them without a new reason; record any change here and, for architecture, in an ADR.
+
+## Product (2026-12-21 to 2026-12-24)
+
+- **P-1:** revenue is a flat monthly subscription paid by the professional. No commission, no pay-per-lead at launch.
+- **P-2:** the customer chooses from a rated directory, like Midrag. No automatic routing to N professionals.
+- **P-3:** paid extra leads (shared with at most two, refunds for invalid leads, fixed price, monthly cap) is a phase 3
+  option only.
+- **P-4:** launch area Raanana, Kfar Saba, Hod Hasharon, Herzliya; two or three trades.
+- **P-5:** $0 recurring cost until 20 paying businesses (ADR-0021 kept).
+- **P-6:** independent repository; code copied once from Tempo; no shared history, packages or environments.
+- **P-7:** Hebrew, right to left, phone first; every console works at 360 px and 1280 px (Tempo D15 kept).
+
+## Architecture
+
+- The Tempo stack is kept: .NET 10 on Lambda, Neon Postgres with RLS, Cognito Essentials with our own sign-in screen,
+  React 19 + Vite PWAs on Cloudflare Pages, AWS CDK in TypeScript, GitHub Actions with OIDC (ADRs 0001 to 0028).
+- Each professional's business is an organization (tenant). Customers are global accounts. The directory is the only
+  cross-tenant read model (docs/54).
+
+## Open
+
+D-1 name and domain, D-2 phone sign-in, D-3 launch trades, D-4 payment provider, D-5 WhatsApp cost
+(`docs/58_Roadmap_and_Build_Plan.md`).
