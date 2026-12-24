@@ -22,7 +22,7 @@ test("the folded tab bar keeps the names of its links", async ({ browser }, test
 
     await page.mouse.wheel(0, 600);
     await expect(bar).toHaveClass(/tp-tabbar--compact/);
-    for (const name of ["בית", "מערכת", "הזמנות", "פרופיל"]) {
+    for (const name of ["בית", "פרופיל"]) {
       await expect(bar.getByRole("link", { name, exact: true })).toBeVisible();
     }
     // The label is gone from sight, not from the tree.

@@ -59,11 +59,8 @@ describe("the member app's manifest", () => {
     for (const shot of manifest.screenshots) expect(pngSize(shot.src), shot.src).toEqual(declared(shot));
   });
 
-  it("offers my classes and my check-in code as shortcuts, inside the app's scope", () => {
-    expect(manifest.shortcuts.map((shortcut) => [shortcut.name, shortcut.url])).toEqual([
-      ["השיעורים שלי", "/bookings"],
-      ["כרטיס הכניסה", "/?open=checkin"],
-    ]);
+  it("offers the inbox as a shortcut, inside the app's scope", () => {
+    expect(manifest.shortcuts.map((shortcut) => [shortcut.name, shortcut.url])).toEqual([["התראות", "/inbox"]]);
     for (const shortcut of manifest.shortcuts)
       for (const icon of shortcut.icons ?? []) expect(pngSize(icon.src), icon.src).toEqual(declared(icon));
   });

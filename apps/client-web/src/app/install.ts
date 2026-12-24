@@ -84,27 +84,6 @@ export function useInstall(): { way: InstallWay; prompt: typeof promptInstall } 
   return { way: useSyncExternalStore(subscribe, currentWay), prompt: promptInstall };
 }
 
-const dismissedKey = "promarket.install.dismissedAt";
-const dismissDays = 30;
-
-/** "Not now" on the install card holds for 30 days. */
-export function installDismissed(now = Date.now()): boolean {
-  try {
-    const at = Number(window.localStorage.getItem(dismissedKey));
-    return at > 0 && now - at < dismissDays * 24 * 60 * 60 * 1000;
-  } catch {
-    return false;
-  }
-}
-
-export function dismissInstall(now = Date.now()): void {
-  try {
-    window.localStorage.setItem(dismissedKey, String(now));
-  } catch {
-    // Private mode without storage: the card simply comes back next time.
-  }
-}
-
 export function resetInstallForTests(): void {
   deferred = null;
   installed = false;

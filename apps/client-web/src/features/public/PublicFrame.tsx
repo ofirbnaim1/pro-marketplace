@@ -1,13 +1,10 @@
 import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { Link } from "react-router";
 import { ButtonLink, EmptyState, Skeleton } from "../../shared/design-system";
-import { usePublicProducts, type PublicStudio } from "./publicStudio";
+import type { PublicStudio } from "./publicStudio";
 import styles from "./public.module.css";
 
-/**
- * A public page: the studio's logo and name at the top, linking to its week, and a small nav to the week and the
- * prices (SL-5).
- */
+/** A public page: the business's logo and name at the top, linking to its page. */
 export function PublicFrame({ studio, children }: { studio: PublicStudio | null; children: ReactNode }) {
   return (
     <main className={`tp-page ${styles.page}`}>
@@ -17,10 +14,7 @@ export function PublicFrame({ studio, children }: { studio: PublicStudio | null;
   );
 }
 
-/** "מחירים" shows once the studio lists a product (P-3): an empty prices page is not worth a link. */
 function StudioHeader({ studio }: { studio: PublicStudio }) {
-  const products = usePublicProducts(studio.slug);
-  const hasPrices = (products.data?.length ?? 0) > 0;
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.brand}>
@@ -29,16 +23,6 @@ function StudioHeader({ studio }: { studio: PublicStudio }) {
           <bdi>{studio.name}</bdi>
         </span>
       </Link>
-      <nav className={styles.nav} aria-label="עמודי הסטודיו">
-        <NavLink to="/" end className={styles.navLink}>
-          מערכת
-        </NavLink>
-        {hasPrices && (
-          <NavLink to="/prices" className={styles.navLink}>
-            מחירים
-          </NavLink>
-        )}
-      </nav>
     </header>
   );
 }
@@ -59,7 +43,7 @@ export function StudioNotFound() {
     <main className="tp-page tp-page--center">
       <EmptyState
         icon="info"
-        title="הסטודיו לא נמצא"
+        title="העסק לא נמצא"
         titleAs="h1"
         action={
           <ButtonLink to="/login" variant="secondary">
@@ -67,7 +51,7 @@ export function StudioNotFound() {
           </ButtonLink>
         }
       >
-        ייתכן שהקישור שגוי או שהעמוד של הסטודיו לא פעיל.
+        ייתכן שהקישור שגוי או שהעמוד של העסק לא פעיל.
       </EmptyState>
     </main>
   );

@@ -1,68 +1,35 @@
 // ProMarket's service worker: web push only (docs/30 section 4.3). No caching, no fetch handler.
 //
-// The push payload carries ids, the class's name and start for class notices, and since docs/30 step 7 the title and
-// plain body rendered from the studio's template. Without those (older payloads, and announcements, whose text stays
-// in the inbox) the text is written here per kind. Keep the kinds in step with InboxScreen.tsx.
+// The push payload carries ids and, since docs/30 step 7, the title and plain body rendered from the business's
+// template. Without those (older payloads, and announcements, whose text stays in the inbox) the text is written here
+// per kind. Every notice opens the inbox. Keep the kinds in step with InboxScreen.tsx.
 
 /* global self */
 
 const titles = {
-  "booking.promoted": "התפנה מקום ונרשמת",
-  "booking.promotion_failed": "התפנה מקום, אבל אין כרטיסייה בתוקף",
-  "booking.moved": "הסטודיו העביר אותך לשיעור אחר",
-  "session.cancelled": "הסטודיו ביטל שיעור",
-  "session.message": "הודעה מהסטודיו על השיעור",
-  "waitlist.expired": "לא התפנה מקום",
-  "pass.frozen": "המנוי הוקפא",
-  "reminder.class_tomorrow": "תזכורת: יש לך שיעור מחר",
-  "reminder.class_soon": "תזכורת: השיעור מתחיל בקרוב",
-  "reminder.pass_ending": "המנוי או הכרטיסייה עומדים לפוג",
-  "reminder.entries_low": "נשארו מעט כניסות בכרטיסייה",
-  "studio.announcement": "הודעה חדשה מהסטודיו",
-  "member.milestone": "הגעת לאבן דרך",
-  "member.referral_rewarded": "חברה שהזמנת הגיעה לשיעור הראשון",
+  "studio.announcement": "הודעה חדשה",
 };
 
-const passBodies = {
-  "pass.frozen": "הפרטים בתיבת ההודעות באפליקציה.",
-  "reminder.pass_ending": "כדי להמשיך להירשם לשיעורים, פנו לסטודיו לחידוש.",
-  "reminder.entries_low": "כדי להמשיך להירשם לשיעורים, פנו לסטודיו לכרטיסייה חדשה.",
+const bodies = {
   "studio.announcement": "הפרטים בתיבת ההודעות באפליקציה.",
-  "member.milestone": "הכרטיס שלך מוכן באפליקציה.",
-  "member.referral_rewarded": "קיבלת כרטיסייה מהסטודיו.",
 };
 
 const text = (value) => (typeof value === "string" && value.trim() ? value.trim() : null);
 
-function classLine(session) {
-  if (!session || !session.classTypeName) return "";
-  const startsAt = new Date(session.startsAt);
-  if (Number.isNaN(startsAt.getTime())) return session.classTypeName;
-  const when = new Intl.DateTimeFormat("he-IL", {
-    weekday: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(startsAt);
-  return `${session.classTypeName}, ${when}`;
-}
-
 /** What a push shows, or null for a kind this version does not know (it stays in the inbox). */
 function notice(payload) {
   if (!payload || typeof payload !== "object" || !(payload.kind in titles)) return null;
-  const data = payload.data || {};
   const params = new URLSearchParams();
   if (payload.organizationId) params.set("studio", payload.organizationId);
   if (payload.inboxItemId) params.set("notification", payload.inboxItemId);
-  const path = data.sessionId ? `/classes/${encodeURIComponent(data.sessionId)}` : "/inbox";
   return {
     title: text(payload.title) || titles[payload.kind],
     options: {
-      body: text(payload.body) || passBodies[payload.kind] || classLine(payload.session),
+      body: text(payload.body) || bodies[payload.kind],
       dir: "rtl",
       lang: "he",
       tag: payload.inboxItemId || undefined,
-      data: { url: `${path}?${params}` },
+      data: { url: `/inbox?${params}` },
     },
   };
 }

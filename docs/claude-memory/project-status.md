@@ -15,6 +15,11 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - Frontend: `check:generated`, build, test and lint of every workspace except e2e: green.
 - .NET: not built locally (no SDK in the workspace); the first PR's CI job "Backend (.NET)" is the check.
 
+## Studio removal progress
+
+- SR-1 (2026-12-24): the customer app `apps/client-web` has no studio screens left (booking, classes, passes, room
+  map, buddies, health declaration, milestones, check-in QR, referral); home is a placeholder until docs/51's search.
+
 ## Next
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

@@ -11,7 +11,7 @@ function sessionCarriesTimeZone(answer: unknown): boolean {
 }
 
 // Board #530, O1: the member app takes the studio's time zone from the session, like the console since #526, so
-// home, book, bookings and profile never read the studio's record for it.
+// home, inbox and profile never read the studio's record for it.
 test("client-web: no screen reads the studio record for its time zone", async ({ page }, testInfo) => {
   const studioRecord = /^\/api\/v1\/organizations\/[0-9a-f-]{36}$/;
   const reads: string[] = [];
@@ -27,8 +27,7 @@ test("client-web: no screen reads the studio record for its time zone", async ({
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   test.skip(!sessionCarriesTimeZone(await (await session).json()), "the API doesn't carry the time zone yet (#524)");
   for (const [path, heading] of [
-    ["/book", "מערכת שיעורים"],
-    ["/bookings", "ההזמנות שלי"],
+    ["/inbox", "התראות"],
     ["/profile", null],
   ] as const) {
     await page.goto(path);

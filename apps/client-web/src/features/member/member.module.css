@@ -8,16 +8,6 @@
 .profile {
   gap: 16px;
 }
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .header {
   display: flex;
   justify-content: space-between;
@@ -49,16 +39,6 @@
   font-size: 30px;
   line-height: 36px;
 }
-.sectionHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.sectionTitle {
-  font-size: 18px;
-  line-height: 26px;
-}
 .list {
   display: flex;
   flex-direction: column;
@@ -69,105 +49,6 @@
 }
 .list > li {
   min-width: 0;
-}
-.weekButtons {
-  display: flex;
-  gap: 8px;
-}
-
-.next {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.nextTitle {
-  font-size: 24px;
-  line-height: 30px;
-  font-weight: 800;
-}
-.nextActions {
-  display: flex;
-  gap: 10px;
-  margin-top: 8px;
-  flex-wrap: wrap;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: flex-start;
-}
-
-.chips {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 4px;
-}
-.classCard {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.sheetDetails {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 6px;
-}
-.sheetDetail {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.sheetNote {
-  margin-top: 14px;
-}
-.sheetActions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 18px;
-}
-
-.plan {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.planHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.passList {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.passStrip {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-.passLines {
-  display: flex;
-  flex-direction: column;
-  font-weight: 600;
-}
-.planName {
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 800;
 }
 .studio {
   display: flex;
@@ -251,68 +132,18 @@
   overflow-wrap: anywhere;
 }
 
-/* The health declaration (docs/31 section 13). */
-.healthStatus {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-.healthStatus p {
-  margin: 0;
-  line-height: 1.55;
-}
-.healthForm {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.healthForm > p {
-  margin: 0;
-}
-.healthActions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* On a computer (the app frame, D15, #485): home and profile in two columns, the main one at the start (the next
-   class and the week; the passes) and a narrower one beside it (the pace and the pass; the studio and the settings).
-   On a phone and a tablet both wrappers drop out of the box tree, so the page is the same single column as before. */
-.lead,
+/* The profile's settings column drops out of the box tree, so the page is one column on every screen. */
 .aside {
   display: contents;
 }
 @media (min-width: 1024px) {
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    column-gap: 28px;
-    align-items: start;
-  }
-  .split > * {
-    grid-column: 1 / -1;
-  }
-  .split > .lead,
-  .split > .aside {
-    display: flex;
-    flex-direction: column;
-    row-gap: inherit;
-    min-width: 0;
-  }
-  .split > .lead {
-    grid-column: 1;
-  }
-  .split > .aside {
-    grid-column: 2;
-  }
-  /* A list screen (book, bookings, inbox) keeps a reading width instead of rows 840px long. */
+  /* A list screen (the inbox) keeps a reading width instead of rows 840px long. */
   :global(.tp-app) .screen.narrow {
     max-width: 680px;
   }
 }
 
-/* Warm Glass home (D16, docs/design/mockups/premium-2026-10-17/Main.dc.html) */
+/* The member's picture in the header (D16). */
 .meLink {
   border-radius: 999px;
   flex: none;
@@ -321,186 +152,6 @@
   box-shadow:
     0 0 0 2px var(--surface),
     0 0 0 3.5px var(--rose);
-}
-.heroLink {
-  color: #ffffff;
-  text-decoration: none;
-}
-.heroLink:hover {
-  color: #ffffff;
-  text-decoration: none;
-}
-.heroPanel {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px;
-  border-radius: 28px;
-  color: var(--ink);
-}
-.heroPanelText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 14px;
-}
-.heroPanelText .tp-caption,
-.heroPanelText :global(.tp-caption) {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.heroDate {
-  width: 58px;
-  height: 58px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow-raise-sm);
-  line-height: 1;
-}
-.heroDate :global(.tp-display) {
-  font-size: 22px;
-}
-.heroDate small {
-  font-size: 10px;
-  color: var(--ink-muted);
-}
-.heroActions {
-  display: flex;
-  gap: 10px;
-  padding-inline: 8px;
-}
-.dayHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  padding-top: 4px;
-}
-.dayTitle {
-  font: inherit;
-  margin: 0;
-}
-.pace {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.paceMonths {
-  margin-top: -8px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ink-muted);
-  text-align: center;
-  white-space: nowrap;
-}
-.paceStats {
-  display: flex;
-  gap: 28px;
-}
-.paceStats > span {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.paceStats b {
-  font-size: 40px;
-  line-height: 40px;
-  font-weight: 300;
-}
-.passHead {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-.passHead h3 {
-  font-size: 17px;
-  line-height: 22px;
-  color: #ffffff;
-}
-.passBody {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 18px;
-}
-.passBody b {
-  font-size: 58px;
-  line-height: 50px;
-}
-.classHero {
-  min-height: 300px;
-}
-.note {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  box-shadow:
-    var(--shadow-raise),
-    inset 0 0 0 1px color-mix(in srgb, var(--rose) 45%, transparent);
-}
-.instructor {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.instructorHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.instructorHead > span:last-child {
-  display: flex;
-  flex-direction: column;
-}
-.instructorLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.done {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-.doneCheck {
-  width: 64px;
-  height: 64px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(180deg, var(--brand-light), var(--brand));
-  box-shadow:
-    0 0 0 8px color-mix(in srgb, var(--brand-glow) 70%, transparent),
-    0 16px 30px -12px color-mix(in srgb, var(--brand-ink) 90%, transparent);
-}
-.done :global(.tp-ticket) {
-  width: 100%;
-}
-.ticketBody {
-  padding: 16px;
-}
-.ticketFacts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 10px;
-  margin: 0;
-}
-.ticketFacts dd {
-  margin: 0;
-  font-weight: 600;
 }
 .avatarPick {
   position: relative;
@@ -530,53 +181,8 @@
   width: 13px;
   height: 13px;
 }
-.buddy {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.referralActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.buddyCode {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-.buddyCode :global(.tp-display) {
-  font-size: 28px;
-  letter-spacing: 0.08em;
-}
-.buddyForm {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-.buddyForm > :first-child {
-  flex: 1;
-}
 
 /* Installing the app from inside it (board #347, P-3). */
-.installCard {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.installIcon {
-  flex: none;
-  border-radius: 11px;
-  box-shadow: 0 0 0 1px var(--line);
-}
-.installTitle {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 22px;
-}
 .installSteps {
   display: grid;
   gap: 14px;
@@ -604,92 +210,10 @@
   font-size: 14px;
 }
 
-/* "שמרנו לך מקום" (board ח). */
-.booked {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.bookedSummary {
-  margin: 0;
-  color: var(--ink-muted);
-}
-.bookedNotes {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.bookedNotes li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.bookedNoteIcon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-}
-.bookedNoteIcon :global(.tp-icon) {
-  width: 18px;
-  height: 18px;
-}
-.bookedActions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.installOffer {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--radius-xl);
-  background: var(--surface-sunken);
-}
-.installLater {
-  align-self: center;
-}
-
-/* "פתיחה בדפדפן" after booking inside an in-app browser (SL-7, board ו). */
+/* "פתיחה בדפדפן" inside an in-app browser (SL-7, board ו). */
 .openInBrowser {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-}
-
-/* The milestone card (docs/37 section 8.2): the 1080x1920 canvas shown at phone size. */
-.milestone {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  text-align: center;
-}
-.milestoneCard {
-  /* Short enough that the share buttons stay above the tab bar on a phone. */
-  width: min(100%, 360px, calc(60svh * 9 / 16));
-  height: auto;
-  aspect-ratio: 9 / 16;
-  border-radius: 20px;
-  box-shadow: var(--shadow-float);
-}
-.milestoneActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-/* The story card's button, a third action, takes the whole row. */
-.bookedActions > :last-child:nth-child(odd) {
-  grid-column: 1 / -1;
 }

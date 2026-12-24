@@ -65,13 +65,9 @@ const routes: { app: "admin-web" | "client-web"; name: string; url: () => string
   { app: "admin-web", name: "reports", url: () => console_("/reports") },
   { app: "client-web", name: "login", url: () => `${clientUrl}/login`, signedIn: false },
   { app: "client-web", name: "home", url: () => `${clientUrl}/` },
-  { app: "client-web", name: "book", url: () => `${clientUrl}/book` },
-  { app: "client-web", name: "class", url: () => `${clientUrl}/classes/${sessionId}` },
-  { app: "client-web", name: "bookings", url: () => `${clientUrl}/bookings` },
   { app: "client-web", name: "inbox", url: () => `${clientUrl}/inbox` },
   { app: "client-web", name: "profile", url: () => `${clientUrl}/profile` },
   { app: "client-web", name: "notifications", url: () => `${clientUrl}/profile/notifications` },
-  { app: "client-web", name: "health", url: () => `${clientUrl}/profile/health` },
 ];
 
 for (const route of routes) {

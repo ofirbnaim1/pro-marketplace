@@ -2,8 +2,6 @@
 // ahead (board #530, O2) without importing the routes.
 export const memberScreens = {
   home: () => import("../features/member/HomeScreen"),
-  book: () => import("../features/member/BookScreen"),
-  bookings: () => import("../features/member/BookingsScreen"),
   inbox: () => import("../features/member/InboxScreen"),
   profile: () => import("../features/member/ProfileScreen"),
 };

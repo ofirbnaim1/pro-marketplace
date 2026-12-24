@@ -22,19 +22,19 @@ function renderAt(
 
 describe("protected routes", () => {
   it("sends a signed-out visitor to /login and remembers the page", async () => {
-    const router = renderAt("/bookings", signedOutAuth());
+    const router = renderAt("/inbox", signedOutAuth());
     expect(await screen.findByRole("heading", { name: "ברוכים הבאים ל־ProMarket" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
-    expect(router.state.location.search).toBe("?returnTo=%2Fbookings");
+    expect(router.state.location.search).toBe("?returnTo=%2Finbox");
   });
 
   it("starts the Hosted UI sign-in from /login with the remembered page", async () => {
     const redirect = vi.fn();
     const flowStorage = memoryStorage();
-    renderAt("/login?returnTo=%2Fbookings", signedOutAuth({ redirect, flowStorage }));
+    renderAt("/login?returnTo=%2Finbox", signedOutAuth({ redirect, flowStorage }));
     await userEvent.click(screen.getByRole("button", { name: "התחברות" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
-    expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({ returnTo: "/bookings" });
+    expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({ returnTo: "/inbox" });
   });
 
   it("does not follow a returnTo that leaves the app", async () => {
@@ -86,11 +86,11 @@ describe("/auth/callback", () => {
         new Response(JSON.stringify({ access_token: "a", refresh_token: "r", expires_in: 3600 }), { status: 200 }),
       );
     const auth = signedOutAuth({ redirect, flowStorage, fetch });
-    await auth.signIn("/bookings");
+    await auth.signIn("/inbox");
     const state = new URL(redirect.mock.calls[0]![0] as string).searchParams.get("state")!;
 
     const router = renderAt(`/auth/callback?code=c0de&state=${state}`, auth);
-    await waitFor(() => expect(router.state.location.pathname).toBe("/bookings"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/inbox"));
     expect(auth.isSignedIn).toBe(true);
   });
 
@@ -177,14 +177,14 @@ describe("branded_login (docs/36)", () => {
     );
     const calls = cognitoStub();
     const storage = memoryStorage();
-    const router = renderAt("/login?returnTo=%2Fbookings", signedOutAuth({ storage }));
+    const router = renderAt("/login?returnTo=%2Finbox", signedOutAuth({ storage }));
 
     await userEvent.type(await screen.findByLabelText("אימייל"), "noga@example.com");
     await userEvent.click(screen.getByRole("button", { name: "המשך" }));
     await userEvent.type(await screen.findByLabelText("סיסמה"), password);
     await userEvent.click(screen.getByRole("button", { name: "כניסה" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/bookings"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/inbox"));
     expect(calls).toEqual(["InitiateAuth", "RespondToAuthChallenge"]);
     expect(JSON.parse(storage.getItem("promarket.client-web.session")!)).toMatchObject({
       accessToken: "access-from-cognito",
@@ -198,10 +198,10 @@ describe("branded_login (docs/36)", () => {
     vi.stubEnv("VITE_BRANDED_LOGIN", "true");
     const redirect = vi.fn();
     const flowStorage = memoryStorage();
-    renderAt("/login?returnTo=%2Fbookings", signedOutAuth({ redirect, flowStorage }));
+    renderAt("/login?returnTo=%2Finbox", signedOutAuth({ redirect, flowStorage }));
     await userEvent.click(await screen.findByRole("button", { name: "כניסה בדרך הרגילה" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
-    expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({ returnTo: "/bookings" });
+    expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({ returnTo: "/inbox" });
   });
 
   it("opens the sign-up step from a sign-up button elsewhere in the app", async () => {

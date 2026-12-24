@@ -17,30 +17,16 @@ export const routes: RouteObject[] = [
         element: <RequireAccount />,
         children: [
           {
-            // Every member screen reads the studio API: docs/29 (timetable, bookings, waitlist), docs/30 (inbox,
-            // preferences) and docs/31 (health declaration, progress).
+            // The customer screens: a placeholder home until docs/51's search lands, the inbox and the profile with
+            // its notification preferences (docs/30).
             element: <MemberLayout />,
             children: [
               { path: "/", ...lazyScreen(memberScreens.home, "HomeScreen") },
-              { path: "/book", ...lazyScreen(memberScreens.book, "BookScreen") },
-              {
-                path: "/classes/:sessionId",
-                ...lazyScreen(() => import("../features/member/ClassScreen"), "ClassScreen"),
-              },
-              { path: "/bookings", ...lazyScreen(memberScreens.bookings, "BookingsScreen") },
               { path: "/inbox", ...lazyScreen(memberScreens.inbox, "InboxScreen") },
-              {
-                path: "/milestone/:count",
-                ...lazyScreen(() => import("../features/member/MilestoneScreen"), "MilestoneScreen"),
-              },
               { path: "/profile", ...lazyScreen(memberScreens.profile, "ProfileScreen") },
               {
                 path: "/profile/notifications",
                 ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),
-              },
-              {
-                path: "/profile/health",
-                ...lazyScreen(() => import("../features/member/HealthDeclarationScreen"), "HealthDeclarationScreen"),
               },
             ],
           },
@@ -48,12 +34,7 @@ export const routes: RouteObject[] = [
       },
     ],
   },
-  // A studio's public pages under `/s/<slug>/` (docs/37 section 4.1): open to anyone; a member is sent on to the
-  // member app's own screens. `/` is the public page for a visitor, from <RequireAuth>.
-  { path: "/c/:sessionId", ...lazyScreen(() => import("../features/public/PublicClassPage"), "PublicClassPage") },
-  { path: "/week/:date", ...lazyScreen(() => import("../features/public/PublicStudioPage"), "PublicWeekPage") },
-  { path: "/o/:productId", ...lazyScreen(() => import("../features/public/PublicOfferPage"), "PublicOfferPage") },
-  { path: "/prices", ...lazyScreen(() => import("../features/public/PublicPricesPage"), "PublicPricesPage") },
+  // A business's own app is `/s/<slug>/`: its public page is `/` for a visitor, from <RequireAuth> (docs/37).
   { path: "/login", ...lazyScreen(() => import("../auth/LoginPage"), "LoginPage") },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.clientWeb).
   { path: "/auth/callback", element: <CallbackPage /> },

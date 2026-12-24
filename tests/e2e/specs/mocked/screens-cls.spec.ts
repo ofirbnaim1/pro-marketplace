@@ -28,20 +28,8 @@ interface Screen {
 }
 
 const screens: Screen[] = [
-  {
-    app: "client-web",
-    name: "member/home",
-    path: "/",
-    reads: ["/me/home"],
-  },
-  { app: "client-web", name: "member/book", path: "/book", reads: ["/sessions", "/booking-policy", "/me/passes"] },
-  { app: "client-web", name: "member/bookings", path: "/bookings", reads: ["/me/bookings", "/me/notifications"] },
-  {
-    app: "client-web",
-    name: "member/profile",
-    path: "/profile",
-    reads: ["/me/profile", "/me/passes", "/me/progress", "/me/health-declaration", "/me/buddies", "/me/share-link"],
-  },
+  { app: "client-web", name: "member/home", path: "/", reads: ["/me/profile", "/me/notifications"] },
+  { app: "client-web", name: "member/profile", path: "/profile", reads: ["/me/profile"] },
   { app: "client-web", name: "member/inbox", path: "/inbox", reads: ["/me/notifications"] },
   { app: "admin-web", name: "console/schedule", path: `/o/${mockedSlug}/schedule`, reads: ["/sessions"] },
   { app: "admin-web", name: "console/people", path: `/o/${mockedSlug}/people`, reads: ["/people", "/tags"] },

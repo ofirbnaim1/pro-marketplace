@@ -12,24 +12,14 @@ import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
 
 const tabs: TabBarLink[] = [
   { to: "/", label: "בית", icon: "home" },
-  { to: "/book", label: "מערכת", icon: "calendar" },
-  { to: "/bookings", label: "הזמנות", icon: "list" },
   { to: "/profile", label: "פרופיל", icon: "user" },
 ];
 
 /** A computer has room for the inbox in the menu too; on a phone it is the bell on the home screen. */
-const sideTabs: TabBarLink[] = [...tabs.slice(0, 3), { to: "/inbox", label: "התראות", icon: "bell" }, ...tabs.slice(3)];
-
-const book: TabBarLink = { to: "/book", label: "הרשמה לשיעור", icon: "plus" };
+const sideTabs: TabBarLink[] = [tabs[0]!, { to: "/inbox", label: "התראות", icon: "bell" }, tabs[1]!];
 
 /** The tabs' screens and the inbox (the bell on a phone), loaded ahead once the first screen has painted. */
-const tabScreens = [
-  memberScreens.home,
-  memberScreens.book,
-  memberScreens.bookings,
-  memberScreens.inbox,
-  memberScreens.profile,
-];
+const tabScreens = [memberScreens.home, memberScreens.inbox, memberScreens.profile];
 
 /**
  * The member app's frame. On a phone or an upright tablet: the page, then the fixed bottom tab bar. On a computer or a
@@ -51,7 +41,7 @@ export function MemberLayout() {
           <Outlet />
           <PrefetchScreens loads={tabScreens} />
         </Suspense>
-        <TabBar items={tabs} action={book} />
+        <TabBar items={tabs} />
       </>
     );
   }
@@ -59,7 +49,6 @@ export function MemberLayout() {
     <div className="tp-app">
       <SideNav
         items={sideTabs}
-        action={book}
         header={
           <div className="tp-sidenav__head">
             {logoUrl ? (
@@ -82,8 +71,8 @@ export function MemberLayout() {
 }
 
 /**
- * A tapped push notification opens `/inbox` or the class with `?studio=…&notification=…` (public/sw.js): show that
- * studio in the generic app, mark that inbox item read, then drop the parameters.
+ * A tapped push notification opens `/inbox` with `?studio=…&notification=…` (public/sw.js): show that studio in the
+ * generic app, mark that inbox item read, then drop the parameters.
  */
 function useOpenedNotification() {
   const [params, setParams] = useSearchParams();

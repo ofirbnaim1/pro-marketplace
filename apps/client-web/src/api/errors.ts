@@ -9,17 +9,6 @@ const messages: Record<string, string> = {
   "invitation.not_found": "ההזמנה לא נמצאה. ייתכן שפג תוקפה או שבוטלה. בקשו מהסטודיו הזמנה חדשה.",
   "invitation.expired": "פג התוקף של ההזמנה. בקשו מהסטודיו הזמנה חדשה.",
   "invitation.email_mismatch": "ההזמנה נשלחה לכתובת מייל אחרת. התחברו עם הכתובת שאליה נשלחה.",
-  // Booking and the waitlist (docs/29 section 9).
-  "session.not_found": "השיעור לא נמצא. ייתכן שהוסר מהמערכת.",
-  "session.full": "השיעור מלא ורשימת ההמתנה שלו סגורה.",
-  "session.cancelled": "הסטודיו ביטל את השיעור הזה.",
-  "booking.not_found": "ההרשמה לא נמצאה. ייתכן שכבר בוטלה.",
-  "booking.duplicate": "כבר נרשמתם לשיעור הזה, או שאתם ברשימת ההמתנה שלו.",
-  "booking.closed": "השיעור כבר התחיל, ואי אפשר להירשם אליו.",
-  "booking.not_open": "ההרשמה לשיעור הזה עוד לא נפתחה.",
-  "booking.no_valid_pass":
-    "אין כרטיסייה או מנוי בתוקף לשיעור הזה. אם המנוי מוקפא, אי אפשר להירשם בימי ההקפאה. פנו לסטודיו.",
-  "booking.not_cancellable": "אי אפשר לבטל את ההרשמה הזו. ייתכן שהשיעור כבר התחיל.",
   "person.not_found": "לא מצאנו את הרשומה שלך בסטודיו. פנו לסטודיו.",
   "person.read_only": "הרשומה שלך בסטודיו לא פעילה. פנו לסטודיו.",
   // Deleting the login (docs/32 section 9).
@@ -31,16 +20,8 @@ const messages: Record<string, string> = {
   // Notification preferences (docs/30 section 7).
   "preferences.inbox_required": "תיבת ההודעות באפליקציה תמיד פעילה, ואי אפשר לכבות אותה.",
   "quietHours.invalid": "שעת הסיום של השעות השקטות צריכה להיות שונה משעת ההתחלה.",
-  // The health declaration (docs/31 section 9).
-  "health.declaration_required": "הסטודיו מבקש הצהרת בריאות חתומה לפני ההרשמה לשיעורים. אפשר למלא אותה עכשיו, בפרופיל.",
-  "health.form_version_stale": "הטופס עודכן בינתיים. עברו על השאלות שוב וחתמו.",
-  "health.answers_incomplete": "צריך לענות על כל השאלות.",
-  "health.confirmation_required": "צריך לאשר לפני החתימה.",
-  "health.signed_name_invalid": "צריך לכתוב שם מלא, בין 2 ל-100 תווים.",
-  "health.guardian_name_required": "צריך לכתוב את השם המלא של ההורה או האפוטרופוס.",
-  "health.key_unavailable": "אי אפשר לשמור את ההצהרה כרגע. נסו שוב בעוד כמה דקות.",
   "join.closed": "הסטודיו מצרף מתאמנים בהזמנה בלבד. בקשו מהסטודיו קישור הצטרפות.",
-  "billing.restricted": "ההרשמה לשיעורים בסטודיו מושהית כרגע. אפשר עדיין לראות ולבטל הזמנות קיימות.",
+  "billing.restricted": "הפעילות של העסק מושהית כרגע. אפשר עדיין לראות את מה שכבר קיים.",
 };
 
 /** The sentence for a Problem code, when the app has one. */

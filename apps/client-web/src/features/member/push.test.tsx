@@ -252,49 +252,25 @@ describe("the service worker", () => {
   new Function("self", source)(worker);
   const notice = worker.promarketNotice as (payload: unknown) => Notice;
 
-  it("writes a class notice from ids, linking the class and the inbox item", () => {
-    const shown = notice({
-      kind: "booking.promoted",
-      organizationId: "org-1",
-      inboxItemId: "item-1",
-      data: { sessionId: "session-1", bookingId: "booking-1" },
-      session: { classTypeName: "יוגה", startsAt: "2026-10-19T09:00:00Z" },
-    });
-    expect(shown?.title).toBe("התפנה מקום ונרשמת");
-    expect(shown?.options.body).toMatch(/^יוגה, /);
-    expect(shown?.options.data.url).toBe("/classes/session-1?studio=org-1&notification=item-1");
+  it("writes an announcement from its kind, opening the inbox item", () => {
+    const shown = notice({ kind: "studio.announcement", organizationId: "org-1", inboxItemId: "item-1", data: {} });
+    expect(shown?.title).toBe("הודעה חדשה");
+    expect(shown?.options.body).toBe("הפרטים בתיבת ההודעות באפליקציה.");
+    expect(shown?.options.data.url).toBe("/inbox?studio=org-1&notification=item-1");
   });
 
-  it("opens the inbox for a pass notice, and shows nothing for an unknown kind", () => {
-    const shown = notice({
-      kind: "reminder.entries_low",
-      organizationId: "org-1",
-      inboxItemId: "item-2",
-      data: { passId: "pass-1" },
-    });
-    expect(shown?.options.body).toBe("כדי להמשיך להירשם לשיעורים, פנו לסטודיו לכרטיסייה חדשה.");
-    expect(shown?.options.data.url).toBe("/inbox?studio=org-1&notification=item-2");
-    // Celebrations (docs/37 section 8.2) open the inbox, where the item links her card.
-    expect(notice({ kind: "member.milestone", data: {} })?.title).toBe("הגעת לאבן דרך");
-    expect(notice({ kind: "member.referral_rewarded", data: {} })?.options.body).toBe("קיבלת כרטיסייה מהסטודיו.");
+  it("shows the business's title and body when the payload carries them", () => {
+    const worded = notice({ kind: "studio.announcement", title: "שעות חדשות", body: "פתוחים גם בשישי", data: {} });
+    expect(worded?.title).toBe("שעות חדשות");
+    expect(worded?.options.body).toBe("פתוחים גם בשישי");
+    expect(worded?.options.data.url).toBe("/inbox?");
+  });
+
+  it("shows nothing for a kind it does not know, the studio's class and pass kinds included", () => {
+    for (const kind of ["booking.promoted", "reminder.class_soon", "reminder.entries_low", "member.milestone"])
+      expect(notice({ kind, data: { sessionId: "session-1" } })).toBeNull();
     expect(notice({ kind: "something.new", data: {} })).toBeNull();
     expect(notice(null)).toBeNull();
-  });
-
-  it("shows the studio's title and body when the payload carries them, and a pointer for an announcement", () => {
-    const worded = notice({
-      kind: "reminder.class_soon",
-      title: "עוד מעט ויניאסה",
-      body: "נתראה בעוד שעה",
-      data: { sessionId: "session-1" },
-      session: { classTypeName: "ויניאסה", startsAt: "2026-10-19T09:00:00Z" },
-    });
-    expect(worded?.title).toBe("עוד מעט ויניאסה");
-    expect(worded?.options.body).toBe("נתראה בעוד שעה");
-    const announcement = notice({ kind: "studio.announcement", organizationId: "org-1", data: {} });
-    expect(announcement?.title).toBe("הודעה חדשה מהסטודיו");
-    expect(announcement?.options.body).toBe("הפרטים בתיבת ההודעות באפליקציה.");
-    expect(announcement?.options.data.url).toBe("/inbox?studio=org-1");
   });
 
   it("listens for push and notification clicks", () => {

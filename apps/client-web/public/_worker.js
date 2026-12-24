@@ -18,24 +18,15 @@ export function isPreviewCrawler(userAgent) {
   return typeof userAgent === "string" && CRAWLER_PATTERN.test(userAgent);
 }
 
-const UUID = "[0-9a-fA-F-]{36}";
-
 /**
- * Parses /s/<slug>/..., the four shared-link targets. Returns null for anything else.
- * @returns {{ slug: string, kind: "schedule" | "session" | "offer" | "prices", id: string | null } | null}
+ * Parses /s/<slug>/, the business's public page, the one shared-link target. Returns null for anything else.
+ * @returns {{ slug: string, kind: "page" } | null}
  */
 export function previewRoute(pathname) {
   const match = /^\/s\/([a-z0-9][a-z0-9-]{0,62})(\/.*)?$/.exec(pathname);
   if (!match) return null;
-  const slug = match[1];
   const rest = (match[2] ?? "").replace(/\/+$/, "");
-  if (rest === "") return { slug, kind: "schedule", id: null };
-  if (rest === "/prices") return { slug, kind: "prices", id: null };
-  const session = new RegExp(`^/c/(${UUID})$`).exec(rest);
-  if (session) return { slug, kind: "session", id: session[1] };
-  const offer = new RegExp(`^/o/(${UUID})$`).exec(rest);
-  if (offer) return { slug, kind: "offer", id: offer[1] };
-  return null;
+  return rest === "" ? { slug: match[1], kind: "page" } : null;
 }
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -87,26 +78,6 @@ const PREVIEW_HEADERS = {
   "referrer-policy": "strict-origin-when-cross-origin",
 };
 
-function formatWhen(startsAt, timeZone) {
-  try {
-    return new Intl.DateTimeFormat("he-IL", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone,
-    }).format(new Date(startsAt));
-  } catch {
-    return "";
-  }
-}
-
-function shekels(agorot) {
-  const value = agorot / 100;
-  return `${Number.isInteger(value) ? value : value.toFixed(2)} ₪`;
-}
-
 async function getJson(fetchFn, url) {
   const response = await fetchFn(url, { headers: { accept: "application/json" } });
   if (!response.ok) return null;
@@ -127,41 +98,16 @@ async function buildPreview(route, url, apiBase, fetchFn) {
 
   const inviter = typeof link?.inviterFirstName === "string" && link.inviterFirstName ? link.inviterFirstName : null;
   const headline = (name) => (inviter ? `${inviter} מזמינה אותך · ${name}` : name);
-  const origin = `${url.origin}/s/${route.slug}`;
-  let title = headline(studio.name);
-  let description = `לוח השיעורים והרשמה ב${studio.name}`;
-  let pageUrl = `${origin}/`;
   // C-2: always an image. Without a cover the API's /cover redirects to the studio's 512 px icon (its logo, or its
   // initials on its accent), so every preview has a picture at no cost of its own.
-  let image = `${studioPath}/cover`;
-  let largeImage = Boolean(studio.coverUrl);
-
-  if (route.kind === "session") {
-    const session = await getJson(fetchFn, `${studioPath}/sessions/${route.id}`);
-    if (!session?.classType?.name) return null;
-    title = headline(`${session.classType.name} · ${studio.name}`);
-    const when = formatWhen(session.startsAt, studio.timeZone);
-    description = [when, session.event?.description].filter(Boolean).join(" · ") || description;
-    pageUrl = `${origin}/c/${route.id}`;
-    if (session.coverUrl) {
-      image = `${studioPath}/sessions/${route.id}/cover`;
-      largeImage = true;
-    }
-  } else if (route.kind === "offer") {
-    const detail = await getJson(fetchFn, `${studioPath}/products/${route.id}`);
-    const product = detail?.product;
-    if (!product?.name) return null;
-    title = headline(`${product.name} · ${studio.name}`);
-    description =
-      [product.priceAgorot == null ? null : shekels(product.priceAgorot), product.blurb].filter(Boolean).join(" · ") ||
-      description;
-    pageUrl = `${origin}/o/${route.id}`;
-  } else if (route.kind === "prices") {
-    title = headline(`מחירון · ${studio.name}`);
-    description = `כרטיסיות ומנויים ב${studio.name}`;
-    pageUrl = `${origin}/prices`;
-  }
-  return { title, description, image, largeImage, url: pageUrl, siteName: studio.appName || studio.name };
+  return {
+    title: headline(studio.name),
+    description: `הצטרפות ל${studio.name}`,
+    image: `${studioPath}/cover`,
+    largeImage: Boolean(studio.coverUrl),
+    url: `${url.origin}/s/${route.slug}/`,
+    siteName: studio.appName || studio.name,
+  };
 }
 
 /**

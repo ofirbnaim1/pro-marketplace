@@ -3,26 +3,20 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
-import { installDismissed, dismissInstall, listenForInstall, resetInstallForTests } from "../../app/install";
+import { listenForInstall, resetInstallForTests } from "../../app/install";
 import { routes } from "../../app/routes";
 import { apiStub } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
-import { createStudio, sessionIds, testNow } from "../../test/studio";
+import { createStudio, testNow } from "../../test/studio";
 
-// Board #347, P-3: never on the first visit. The member app offers itself after a booking (a card on the home that
-// can be dismissed for 30 days) and always in the profile. Android and desktop take the browser's own prompt; an
-// iPhone gets the steps. Nothing shows when the app already runs installed.
+// Board #347, P-3: never on the first visit, so the member app offers itself in the profile only. Android and desktop
+// take the browser's own prompt; an iPhone gets the steps. Nothing shows when the app already runs installed.
 
 const iphone =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
-const day = 24 * 60 * 60 * 1000;
 
-function renderAt(url: string, { booked = true } = {}) {
+function renderAt(url: string) {
   const studio = createStudio();
-  if (!booked) {
-    const bookings = Object.keys(studio.routes).find((key) => key.endsWith("/me/bookings"))!;
-    studio.routes[bookings] = { items: [] };
-  }
   render(
     <div dir="rtl">
       <App
@@ -121,75 +115,11 @@ describe("installing the app from the profile (P-3)", () => {
   });
 });
 
-describe("the install offer after booking a class (board ח)", () => {
-  it("takes the browser's prompt from the 'place held' dialog", async () => {
-    const event = offerInstall();
-    renderAt(`/classes/${sessionIds.prenatal}`);
-    await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור" }));
-    await userEvent.click(screen.getByRole("button", { name: "אישור ההרשמה" }));
-    const done = await screen.findByRole("dialog", { name: /שמרנו לך מקום/ });
-    const offer = within(done).getByRole("region", { name: "סטודיו נשימה במסך הבית" });
-    await userEvent.click(within(offer).getByRole("button", { name: "הוספה למסך הבית" }));
-    expect(event.prompt).toHaveBeenCalledOnce();
-  });
-
-  it("goes for 30 days on 'later'", async () => {
+describe("the home (P-3)", () => {
+  it("offers no install card, even when the browser offers a prompt", async () => {
     offerInstall();
-    renderAt(`/classes/${sessionIds.prenatal}`);
-    await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור" }));
-    await userEvent.click(screen.getByRole("button", { name: "אישור ההרשמה" }));
-    const done = await screen.findByRole("dialog", { name: /שמרנו לך מקום/ });
-    await userEvent.click(within(done).getByRole("button", { name: "אחר כך" }));
-    expect(within(done).queryByRole("region", { name: "סטודיו נשימה במסך הבית" })).not.toBeInTheDocument();
-    expect(installDismissed()).toBe(true);
-  });
-
-  it("points Instagram's browser on Android to Chrome instead (SL-7, board ו)", async () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
-      "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A.240805.005; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36 Instagram 390.0.0.43.81 Android",
-    );
-    offerInstall();
-    renderAt(`/classes/${sessionIds.prenatal}`);
-    await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור" }));
-    await userEvent.click(screen.getByRole("button", { name: "אישור ההרשמה" }));
-    const done = await screen.findByRole("dialog", { name: /שמרנו לך מקום/ });
-    expect(within(done).queryByRole("region", { name: "סטודיו נשימה במסך הבית" })).not.toBeInTheDocument();
-    expect(within(done).getByRole("link", { name: "פתיחה בדפדפן" }).getAttribute("href")).toMatch(
-      /^intent:\/\/.+#Intent;scheme=https?;package=com\.android\.chrome;/,
-    );
-  });
-});
-
-describe("the install card on the home (P-3)", () => {
-  it("is not there before the member has booked a class", async () => {
-    offerInstall();
-    renderAt("/", { booked: false });
-    await screen.findByText("אין לך שיעור קרוב");
-    expect(screen.queryByRole("region", { name: "ProMarket על המסך הראשי" })).not.toBeInTheDocument();
-  });
-
-  it("offers the install after a booking, and 'not now' keeps it away for 30 days", async () => {
-    const event = offerInstall("dismissed");
     renderAt("/");
-    const card = await screen.findByRole("region", { name: "ProMarket על המסך הראשי" });
-    await userEvent.click(within(card).getByRole("button", { name: "התקנה" }));
-    expect(event.prompt).toHaveBeenCalledOnce();
-
-    offerInstall();
-    await userEvent.click(
-      within(await screen.findByRole("region", { name: "ProMarket על המסך הראשי" })).getByRole("button", {
-        name: "לא עכשיו",
-      }),
-    );
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("region", { name: "ProMarket על המסך הראשי" })).not.toBeInTheDocument();
-    expect(installDismissed()).toBe(true);
-    // The profile row stays: it is the permanent way in.
-  });
-
-  it("remembers a dismissal for 30 days, not longer", () => {
-    const now = Date.UTC(2026, 9, 18);
-    dismissInstall(now);
-    expect(installDismissed(now + 29 * day)).toBe(true);
-    expect(installDismissed(now + 30 * day)).toBe(false);
   });
 });
