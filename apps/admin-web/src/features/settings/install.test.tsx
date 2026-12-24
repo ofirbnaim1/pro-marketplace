@@ -52,7 +52,7 @@ afterEach(() => {
 describe("installing the console from the settings (P-3)", () => {
   it("takes the browser's own prompt, and the row goes once installed", async () => {
     renderSettings();
-    await screen.findByRole("heading", { level: 1, name: "הגדרות הסטודיו" });
+    await screen.findByRole("heading", { level: 1, name: "הגדרות העסק" });
     expect(screen.queryByRole("button", { name: /התקנת האפליקציה/ })).not.toBeInTheDocument();
 
     const event = offerInstall();
@@ -86,7 +86,7 @@ describe("installing the console from the settings (P-3)", () => {
       })),
     );
     renderSettings();
-    await screen.findByRole("heading", { level: 1, name: "הגדרות הסטודיו" });
+    await screen.findByRole("heading", { level: 1, name: "הגדרות העסק" });
     offerInstall();
     expect(screen.queryByRole("button", { name: /התקנת האפליקציה/ })).not.toBeInTheDocument();
   });
@@ -95,7 +95,7 @@ describe("installing the console from the settings (P-3)", () => {
 describe("a prompt the browser rejects", () => {
   it("does not leave the row offering a prompt that is gone", async () => {
     renderSettings();
-    await screen.findByRole("heading", { level: 1, name: "הגדרות הסטודיו" });
+    await screen.findByRole("heading", { level: 1, name: "הגדרות העסק" });
     const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
       prompt: vi.fn(() => Promise.reject(new Error("NotAllowedError"))),
       userChoice: new Promise(() => {}),

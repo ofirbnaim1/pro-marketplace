@@ -12,7 +12,7 @@ import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
 
 const tabs: TabBarLink[] = [
   { to: "/", label: "בית", icon: "home" },
-  { to: "/profile", label: "פרופיל", icon: "user" },
+  { to: "/me", label: "פרופיל", icon: "user" },
 ];
 
 /** A computer has room for the inbox in the menu too; on a phone it is the bell on the home screen. */
@@ -55,7 +55,7 @@ export function MemberLayout() {
               <img className="tp-rail__logo tp-rail__logo--sm" src={logoUrl} alt="" />
             ) : (
               <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-                {(studio?.name ?? "ProMarket").replace(/^סטודיו\s+/, "").charAt(0)}
+                {(studio?.name ?? "ProMarket").charAt(0)}
               </span>
             )}
             <strong>{studio?.name ?? "ProMarket"}</strong>

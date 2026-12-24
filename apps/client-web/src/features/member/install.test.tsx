@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("installing the app from the profile (P-3)", () => {
   it("takes the browser's own prompt, keeps Chrome's banner away, and goes once installed", async () => {
-    renderAt("/profile");
+    renderAt("/me");
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: /התקנת האפליקציה/ })).not.toBeInTheDocument();
 
@@ -79,7 +79,7 @@ describe("installing the app from the profile (P-3)", () => {
 
   it("shows an iPhone the steps: Share, then Add to Home Screen", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(iphone);
-    renderAt("/profile");
+    renderAt("/me");
     await userEvent.click(await screen.findByRole("button", { name: /התקנת האפליקציה/ }));
 
     const sheet = await screen.findByRole("dialog", { name: "התקנה באייפון" });
@@ -99,7 +99,7 @@ describe("installing the app from the profile (P-3)", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
       `${iphone.replace(" Safari/604.1", "")} Instagram 390.0.0.27.80`,
     );
-    renderAt("/profile");
+    renderAt("/me");
     await screen.findByRole("heading", { level: 1 });
     offerInstall();
     expect(screen.queryByRole("button", { name: /התקנת האפליקציה/ })).not.toBeInTheDocument();
@@ -108,7 +108,7 @@ describe("installing the app from the profile (P-3)", () => {
   it("says nothing when the app already runs installed", async () => {
     runInstalled();
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(iphone);
-    renderAt("/profile");
+    renderAt("/me");
     await screen.findByRole("heading", { level: 1 });
     offerInstall();
     expect(screen.queryByRole("button", { name: /התקנת האפליקציה/ })).not.toBeInTheDocument();

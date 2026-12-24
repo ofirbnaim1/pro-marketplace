@@ -38,7 +38,7 @@ test.setTimeout(180_000);
 const run = Date.now().toString(36);
 const owner = newUser("sync7", "owner", run);
 const staff = newUser("sync7", "staff", run);
-const studioName = `e2e-sync7 סטודיו ${run}`;
+const studioName = `e2e-sync7 עסק ${run}`;
 const slug = `e2e-sync7-${run}`;
 const batchTag = "e2e-ייבוא";
 const staffTag = "e2e-בוקר";
@@ -117,10 +117,10 @@ test.afterAll(async () => {
 test("1. the owner imports a made-up file with a batch tag: 3 created, 1 exists, 1 repeated, 1 invalid", async () => {
   const testInfo = test.info();
   await signIn(ownerPage, adminUrl, owner);
-  await expect(ownerPage.getByRole("heading", { name: "פתיחת סטודיו חדש" })).toBeVisible();
-  await ownerPage.getByRole("textbox", { name: /שם הסטודיו/ }).fill(studioName);
+  await expect(ownerPage.getByRole("heading", { name: "פתיחת עסק חדש" })).toBeVisible();
+  await ownerPage.getByRole("textbox", { name: /שם העסק/ }).fill(studioName);
   await ownerPage.getByRole("textbox", { name: /כתובת/ }).fill(slug);
-  await ownerPage.getByRole("button", { name: "פתיחת הסטודיו" }).click();
+  await ownerPage.getByRole("button", { name: "פתיחת העסק" }).click();
   await ownerPage.waitForURL((url) => url.pathname.startsWith(`/o/${slug}`), { timeout: 30_000 });
   const me = await ok<{ memberships: { organization: { id: string; slug: string } }[] }>(ownerPage, "GET", "/me");
   organizationId = me.memberships.find((membership) => membership.organization.slug === slug)!.organization.id;
@@ -159,7 +159,7 @@ test("1. the owner imports a made-up file with a batch tag: 3 created, 1 exists,
   await expect(ownerPage.getByRole("heading", { name: "הבדיקה" })).toBeFocused({ timeout: 30_000 });
   const totals = ownerPage.getByRole("list", { name: /סיכום 6 השורות/ });
   await expect(totals).toContainText("3 ייווצרו");
-  await expect(totals).toContainText("1 כבר בסטודיו");
+  await expect(totals).toContainText("1 כבר בעסק");
   await expect(totals).toContainText("1 כפולים בקובץ");
   await expect(totals).toContainText("1 לא תקינים");
   const results = ownerPage.getByRole("table", { name: "התוצאה לכל שורה" });
@@ -169,7 +169,7 @@ test("1. the owner imports a made-up file with a batch tag: 3 created, 1 exists,
   await expectFits(ownerPage, desktop, "console import, the check");
 
   await ownerPage.getByRole("button", { name: "ייבוא 3 אנשים" }).click();
-  await expect(ownerPage.getByRole("heading", { name: "3 אנשים נוספו לסטודיו" })).toBeVisible({ timeout: 30_000 });
+  await expect(ownerPage.getByRole("heading", { name: "3 אנשים נוספו לעסק" })).toBeVisible({ timeout: 30_000 });
   await expect(ownerPage.getByText("כל מי שנוסף קיבל את התגית")).toBeVisible();
   await expectNoSeriousA11yViolations(ownerPage, testInfo, "console import, done");
 

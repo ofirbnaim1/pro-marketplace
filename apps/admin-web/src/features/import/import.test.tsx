@@ -132,7 +132,7 @@ describe("importing a file", () => {
     const results = screen.getByRole("table", { name: "התוצאה לכל שורה" });
     const [, maya, ron, tal] = within(results).getAllByRole("row");
     expect(maya).toHaveTextContent("ייווצר");
-    expect(ron).toHaveTextContent("כבר בסטודיו");
+    expect(ron).toHaveTextContent("כבר בעסק");
     expect(within(ron!).getByRole("link", { name: "רון ניסיון" })).toHaveAttribute(
       "href",
       `/o/neshima/people/${existingId}`,
@@ -141,7 +141,7 @@ describe("importing a file", () => {
     expect(tal).toHaveTextContent("מספר הטלפון לא תקין");
 
     await userEvent.click(screen.getByRole("button", { name: "ייבוא אדם אחד" }));
-    expect(await screen.findByRole("heading", { name: "אדם אחד נוסף לסטודיו" })).toHaveFocus();
+    expect(await screen.findByRole("heading", { name: "אדם אחד נוסף לעסק" })).toHaveFocus();
     expect(importCalls(api)[1]).toMatchObject({ dryRun: false, rows: importCalls(api)[0]!.rows });
     expect(screen.getByRole("link", { name: "מאיה דמו" })).toHaveAttribute("href", `/o/neshima/people/${createdId}`);
     expect(screen.getByText(/לא נשלחו הזמנות או הודעות/)).toBeInTheDocument();
@@ -186,7 +186,9 @@ describe("importing a file", () => {
     const tagId = "0199e5a1-0000-7000-8000-000000000911";
     const { api } = renderAt("/o/neshima/people/import", {
       [`GET ${base}/tags`]: {
-        items: [{ id: tagId, name: "ייבוא 17.10", color: 2, peopleCount: 0, createdAt: "2026-10-17T08:00:00Z", version: "1" }],
+        items: [
+          { id: tagId, name: "ייבוא 17.10", color: 2, peopleCount: 0, createdAt: "2026-10-17T08:00:00Z", version: "1" },
+        ],
       },
       [`POST ${base}/people/import`]: async (request: Request) =>
         json(((await request.json()) as { dryRun: boolean }).dryRun ? dryRun : committed),
@@ -195,7 +197,7 @@ describe("importing a file", () => {
     await userEvent.selectOptions(await screen.findByRole("combobox", { name: "תגית לכל מי שייווסף" }), "ייבוא 17.10");
     await userEvent.click(screen.getByRole("button", { name: "בדיקת 3 השורות" }));
     await userEvent.click(await screen.findByRole("button", { name: "ייבוא אדם אחד" }));
-    expect(await screen.findByRole("heading", { name: "אדם אחד נוסף לסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "אדם אחד נוסף לעסק" })).toBeInTheDocument();
     expect(importCalls(api).map((call) => (call as { tagId?: string }).tagId)).toEqual([tagId, tagId]);
     expect(screen.getByText("כל מי שנוסף קיבל את התגית")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "לרשימה המסוננת לפי התגית" })).toHaveAttribute(
@@ -231,7 +233,7 @@ describe("importing a file", () => {
     renderAt("/o/neshima/people/import", { [`POST ${base}/people/import`]: problem(402, "billing.restricted") });
     await userEvent.upload(await screen.findByLabelText("בחירת קובץ"), file(csv));
     await userEvent.click(await screen.findByRole("button", { name: "בדיקת 3 השורות" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("המנוי של הסטודיו מושהה");
+    expect(await screen.findByRole("alert")).toHaveTextContent("המנוי של העסק מושהה");
     expect(screen.queryByRole("heading", { name: "הבדיקה" })).not.toBeInTheDocument();
   });
 });

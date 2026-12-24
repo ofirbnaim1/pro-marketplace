@@ -13,7 +13,7 @@ for (const theme of ["light", "dark"] as const) {
       const tile = document.createElement("div");
       tile.className = "tp-empty";
       tile.id = "probe-empty";
-      tile.innerHTML = `<p class="tp-empty__title">עוד אין כאן כלום</p><p>פתחו סטודיו חדש, או בקשו הזמנה לצוות.</p>`;
+      tile.innerHTML = `<p class="tp-empty__title">עוד אין כאן כלום</p><p>פתחו עסק חדש, או בקשו הזמנה לצוות.</p>`;
       document.body.prepend(tile);
     }, theme);
     const results = await new AxeBuilder({ page }).include("#probe-empty").withRules(["color-contrast"]).analyze();

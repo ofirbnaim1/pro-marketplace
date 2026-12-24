@@ -117,7 +117,7 @@ export function PeoplePage() {
             ? "לא נמצא אף אחד."
             : status === "archived"
               ? "אין אנשים בארכיון."
-              : "עוד אין אנשים בסטודיו."}
+              : "עוד אין אנשים בעסק."}
         </p>
       ) : (
         <TableScroll label="אנשים">
@@ -170,7 +170,9 @@ function PersonRow({ person }: { person: Person }) {
       <td data-label="מייל" data-empty={!person.primaryEmail || undefined}>
         {person.primaryEmail ? <bdi className="tp-ltr">{person.primaryEmail}</bdi> : "—"}
       </td>
-      <td data-label="מקור" className="tp-cell-nowrap">{sourceLabel[person.source]}</td>
+      <td data-label="מקור" className="tp-cell-nowrap">
+        {sourceLabel[person.source]}
+      </td>
       <td data-label="תגיות" data-empty={!person.tags?.length || undefined}>
         <TagChips tags={person.tags} />
       </td>
@@ -255,7 +257,7 @@ function NewPersonDialog({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="אדם חדש"
-      description="למשל מי שהגיע לסטודיו בלי האפליקציה. אפשר להזמין לאפליקציה גם מאוחר יותר."
+      description="למשל מי שהגיע לעסק בלי האפליקציה. אפשר להזמין לאפליקציה גם מאוחר יותר."
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>

@@ -31,7 +31,7 @@ const template = (inboxSource: "default" | "studio" = "default") => ({
   group: "reminders",
   locale: "he",
   variables: ["person.firstName", "studio.name", "session.classTypeName", "link.session"],
-  sampleValues: { "person.firstName": "נועה", "studio.name": "סטודיו נשימה", "session.classTypeName": "ויניאסה" },
+  sampleValues: { "person.firstName": "נועה", "studio.name": "נשימה מיזוג אוויר", "session.classTypeName": "ויניאסה" },
   channels: {
     inbox: text("השיעור מתחיל בקרוב", "היי {{person.firstName}}, {{session.classTypeName}} מתחיל בקרוב.", inboxSource),
     push: text("השיעור מתחיל בקרוב", "{{session.classTypeName}} מתחיל בקרוב."),
@@ -68,8 +68,10 @@ describe("notification templates", () => {
     renderAt("/o/neshima/settings");
     const card = await screen.findByRole("region", { name: "נוסחי ההודעות" });
     const reminders = await within(card).findByRole("region", { name: "תזכורות" });
-    expect(within(reminders).getByText("נוסח של הסטודיו בתיבה")).toBeInTheDocument();
-    expect(within(within(card).getByRole("region", { name: "הרשמות" })).getByText("נוסח ProMarket")).toBeInTheDocument();
+    expect(within(reminders).getByText("נוסח של העסק בתיבה")).toBeInTheDocument();
+    expect(
+      within(within(card).getByRole("region", { name: "הרשמות" })).getByText("נוסח ProMarket"),
+    ).toBeInTheDocument();
     const celebrations = within(card).getByRole("region", { name: "חגיגות" });
     expect(within(celebrations).getByRole("link", { name: "אבן דרך במספר השיעורים" })).toBeInTheDocument();
 
@@ -79,7 +81,7 @@ describe("notification templates", () => {
 
   it("is not shown to staff without settings.manage", async () => {
     const api = renderAt("/o/neshima/settings", {}, "staff");
-    await screen.findByRole("heading", { level: 1, name: "הגדרות הסטודיו" });
+    await screen.findByRole("heading", { level: 1, name: "הגדרות העסק" });
     expect(screen.queryByRole("region", { name: "נוסחי ההודעות" })).not.toBeInTheDocument();
     expect(api.requests.some((request) => request.url.endsWith("/notification-templates"))).toBe(false);
   });
@@ -94,9 +96,9 @@ describe("notification templates", () => {
 
     await userEvent.click(subject);
     await userEvent.type(subject, " ב");
-    await userEvent.click(screen.getByRole("button", { name: "שם הסטודיו" }));
+    await userEvent.click(screen.getByRole("button", { name: "שם העסק" }));
     expect(subject).toHaveValue("השיעור מתחיל בקרוב ב{{studio.name}}");
-    expect(preview).toHaveTextContent("השיעור מתחיל בקרוב בסטודיו נשימה");
+    expect(preview).toHaveTextContent("השיעור מתחיל בקרוב בנשימה מיזוג אוויר");
 
     await userEvent.click(screen.getByRole("button", { name: "שמירת הנוסח" }));
     await screen.findByText("הנוסח נשמר");
@@ -149,7 +151,7 @@ describe("notification templates", () => {
       [`GET ${base}/notification-templates/reminder.class_soon`]: template("studio"),
       [`PUT ${base}/notification-templates/reminder.class_soon`]: json(template()),
     });
-    await screen.findByText("נוסח של הסטודיו");
+    await screen.findByText("נוסח של העסק");
     await userEvent.click(screen.getByRole("button", { name: "חזרה לנוסח של ProMarket" }));
     await screen.findByText("הנוסח חזר לנוסח של ProMarket");
     await waitFor(() => expect(putOf(api).body).toEqual({ locale: "he", inbox: null, push: null }));

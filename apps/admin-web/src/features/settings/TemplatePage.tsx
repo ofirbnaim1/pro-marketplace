@@ -73,7 +73,7 @@ export function TemplatePage() {
       </header>
       {!allowed ? (
         <Banner tone="info" icon="info">
-          רק מי שמנהל את הגדרות הסטודיו יכול לשנות את נוסחי ההודעות.
+          רק מי שמנהל את הגדרות העסק יכול לשנות את נוסחי ההודעות.
         </Banner>
       ) : template.isError ? (
         isNotFound(template.error) ? (
@@ -214,7 +214,7 @@ function TemplateForm({ template }: { template: NotificationTemplate }) {
         <div className="tp-stack" style={{ paddingBlockStart: 12 }}>
           <div>
             <Chip tone={source === "studio" ? "brand" : "neutral"}>
-              {source === "studio" ? "נוסח של הסטודיו" : "נוסח ProMarket"}
+              {source === "studio" ? "נוסח של העסק" : "נוסח ProMarket"}
             </Chip>
           </div>
           <Card as="section" aria-label={`עריכה: ${channels.find((item) => item.value === channel)?.label}`}>

@@ -15,7 +15,7 @@ const organizationId = studio.organization.id;
 const base = `/api/v1/organizations/${organizationId}`;
 
 const brand = (overrides: Record<string, unknown> = {}) => ({
-  appName: "סטודיו נשימה",
+  appName: "נשימה מיזוג אוויר",
   accentId: "sage",
   iconBackground: "paper",
   logoUrl: null,
@@ -49,7 +49,7 @@ function renderSettings(routesForApi: Record<string, unknown>) {
   return api;
 }
 
-const card = () => screen.findByRole("region", { name: "המיתוג של הסטודיו" });
+const card = () => screen.findByRole("region", { name: "המיתוג של העסק" });
 const preview = () => screen.getByRole("figure", { name: "תצוגה במסך הבית" });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -62,10 +62,10 @@ describe("the studio's brand in the settings", () => {
     });
     const region = await card();
     const name = await within(region).findByRole("textbox", { name: /שם האפליקציה/ });
-    expect(name).toHaveValue("סטודיו נשימה");
+    expect(name).toHaveValue("נשימה מיזוג אוויר");
     // No icon yet: the studio's initials on its accent, as the API draws them (W-2).
-    expect(within(preview()).getByText("סנ")).toBeInTheDocument();
-    expect(within(preview()).getByText("סטודיו נשימה")).toBeInTheDocument();
+    expect(within(preview()).getByText("נמ")).toBeInTheDocument();
+    expect(within(preview()).getByText("נשימה מיזוג אוויר")).toBeInTheDocument();
     expect(within(region).queryByRole("group", { name: "רקע הסמל" })).not.toBeInTheDocument();
     expect(within(region).getByRole("button", { name: "שמירת המיתוג" })).toBeDisabled();
 
@@ -181,7 +181,7 @@ describe("the studio's brand in the settings", () => {
 
 describe("the initials of a studio without an icon (StudioIcons.Initials)", () => {
   it.each([
-    ["סטודיו נשימה", "סנ"],
+    ["נשימה מיזוג אוויר", "נמ"],
     ["Flow", "FL"],
     ["yoga by the sea", "YB"],
     ["Studio-9 Pilates", "SP"],

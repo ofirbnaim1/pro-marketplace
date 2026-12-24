@@ -35,8 +35,8 @@ describe("deleting my account from the console's account page", () => {
   it("deletes with the typed email and signs out", async () => {
     const { api, redirect } = renderPage();
     const dialog = await confirmWith("dana@example.com");
-    expect(dialog).toHaveTextContent("נמחקים: ההתחברות, הגישה לכל הסטודיואים וההתראות בטלפון.");
-    expect(dialog).toHaveTextContent("נשארים בסטודיו: הרשומה שלך, השיעורים, הנוכחות, הכרטיסיות, המנויים וההודעות");
+    expect(dialog).toHaveTextContent("נמחקים: ההתחברות, הגישה לכל העסקים וההתראות בטלפון.");
+    expect(dialog).toHaveTextContent("נשארים בעסק: הרשומה שלך, הפניות וההודעות");
     await waitFor(() => expect(deleteBodies(api)).toEqual([{ confirmEmail: "dana@example.com" }]));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(expect.stringMatching(/\/logout\?/)));
   });
@@ -62,7 +62,7 @@ describe("deleting my account from the console's account page", () => {
       ),
     );
     const dialog = await confirmWith("dana@example.com");
-    const link = await within(dialog).findByRole("link", { name: "העברת הבעלות בסטודיו נשימה" });
+    const link = await within(dialog).findByRole("link", { name: "העברת הבעלות בנשימה מיזוג אוויר" });
     expect(link).toHaveAttribute("href", `/o/${studio.slug}`);
     expect(redirect).not.toHaveBeenCalled();
   });

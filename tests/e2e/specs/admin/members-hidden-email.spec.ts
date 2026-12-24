@@ -30,7 +30,7 @@ for (const width of [360, 390, 1280]) {
     });
 
     await page.goto(`/o/${studioSlug}`);
-    const table = page.getByRole("table", { name: "חברי הסטודיו" });
+    const table = page.getByRole("table", { name: "חברי העסק" });
     await expect(table).toBeVisible();
     const row = table.getByRole("row").filter({ hasText: "מושעה" }).last();
     await row.scrollIntoViewIfNeeded();

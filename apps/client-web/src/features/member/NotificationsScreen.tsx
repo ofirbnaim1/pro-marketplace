@@ -26,22 +26,17 @@ import { DevicePush } from "./DevicePush";
 import styles from "./member.module.css";
 
 const groupText: Record<NotificationGroup, { label: string; hint: string }> = {
-  bookings: { label: "ההרשמות שלי", hint: "נרשמת, עברת מרשימת ההמתנה, שיעור בוטל או השתנה" },
-  reminders: { label: "תזכורות", hint: "לפני שיעור, ולפני שהכרטיסייה או המנוי נגמרים" },
-  studio: { label: "הודעות מהסטודיו", hint: "הודעות לרשומים לשיעור ועדכונים מהסטודיו" },
-  celebrations: {
-    label: "חגיגות: אבני דרך וחברות שהבאת",
-    hint: "השיעור ה-10, ה-25, ה-50 ואילך, וכשחברה שהזמנת מגיעה לשיעור הראשון שלה",
-  },
+  bookings: { label: "הפניות שלי", hint: "תשובות ועדכונים על פניות ששלחת לבעלי מקצוע" },
+  reminders: { label: "תזכורות", hint: "למשל בקשה לכתוב ביקורת אחרי שהעבודה הסתיימה" },
+  studio: { label: "הודעות מהעסק", hint: "הודעות ועדכונים מבעלי המקצוע" },
+  celebrations: { label: "חגיגות", hint: "" },
 };
 
-const reminderText: Record<keyof ReminderSwitches, string> = {
-  classTomorrow: "ערב לפני שיעור",
-  classSoon: "זמן קצר לפני שיעור",
-  passEnding: "לפני שהמנוי או הכרטיסייה פגים",
-  entriesLow: "כשנשארות מעט כניסות בכרטיסייה",
-};
-const reminderKeys = Object.keys(reminderText) as (keyof ReminderSwitches)[];
+/**
+ * The groups this app offers. `celebrations` (class milestones, referrals) and the studio reminder switches (class,
+ * pass) left with the studio vertical (docs/57, C-4); the API still keeps them, and a save sends them back as stored.
+ */
+const shownGroups: NotificationGroup[] = ["bookings", "reminders", "studio"];
 
 interface Draft {
   push: Record<NotificationGroup, boolean>;
@@ -62,8 +57,8 @@ function draftOf(preferences: NotificationPreferences): Draft {
 }
 
 /**
- * The member's notification preferences in their studio (docs/30 sections 5, 7 and 12): push per group (the inbox
- * is always on), push on this device, the reminders the studio offers, and quiet hours.
+ * The customer's notification preferences with a business (docs/30 sections 5, 7 and 12): push per group (the inbox
+ * is always on), push on this device, and quiet hours.
  */
 export function NotificationsScreen() {
   const me = useAccount();
@@ -71,7 +66,7 @@ export function NotificationsScreen() {
   const preferences = useNotificationPreferences(studio?.organization.id);
   const navigate = useNavigate();
   const location = useLocation();
-  const back = () => (location.key === "default" ? navigate("/profile") : navigate(-1));
+  const back = () => (location.key === "default" ? navigate("/me") : navigate(-1));
 
   return (
     <main
@@ -83,7 +78,7 @@ export function NotificationsScreen() {
         <h1 className={styles.title}>העדפות התראות</h1>
       </div>
       {!studio ? (
-        <p className="tp-muted">ההגדרות יופיעו אחרי ההצטרפות לסטודיו.</p>
+        <p className="tp-muted">ההגדרות יופיעו אחרי ההצטרפות לעסק.</p>
       ) : preferences.isError ? (
         <Banner tone="danger" icon="info">
           {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
@@ -116,7 +111,6 @@ function PreferencesForm({
   const save = useSaveNotificationPreferences(organizationId, preferences.version);
   const toast = useToast();
   const studioWindow = preferences.studioQuietHours;
-  const offered = reminderKeys.filter((key) => preferences.studioReminders[key]);
   const ownWindowValid = draft.quietHours === null || isTimeWindowValid(draft.quietHours);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
@@ -151,7 +145,7 @@ function PreferencesForm({
         </h2>
         <p className="tp-caption tp-muted">כל הודעה מגיעה תמיד גם לתיבת ההודעות באפליקציה.</p>
         <DevicePush organizationId={organizationId} />
-        {(Object.keys(groupText) as NotificationGroup[]).map((group) => (
+        {shownGroups.map((group) => (
           <div key={group}>
             <div className="tp-setting">
               {/* Read once, through the switch: its name is the label, its description the hint. */}
@@ -174,45 +168,17 @@ function PreferencesForm({
         ))}
       </Card>
 
-      {offered.length > 0 && (
-        <Card as="section" tone="cream" className={styles.settings} aria-labelledby="reminders">
-          <h2 id="reminders" className={`tp-label tp-muted ${styles.settingsTitle}`}>
-            תזכורות
-          </h2>
-          {offered.map((key) => (
-            <div key={key}>
-              <div className="tp-setting">
-                <span className={styles.settingText} aria-hidden="true">
-                  <span>{reminderText[key]}</span>
-                </span>
-                <Toggle
-                  label={reminderText[key]}
-                  hideLabel
-                  checked={draft.reminders[key]}
-                  onChange={(event) =>
-                    setDraft({ ...draft, reminders: { ...draft.reminders, [key]: event.target.checked } })
-                  }
-                />
-              </div>
-              <hr className="tp-divider" />
-            </div>
-          ))}
-        </Card>
-      )}
-
       <Card as="section" tone="cream" className={styles.settings} aria-labelledby="quiet-hours">
         <h2 id="quiet-hours" className={`tp-label tp-muted ${styles.settingsTitle}`}>
           שעות שקטות
         </h2>
-        <p className="tp-caption tp-muted">
-          בשעות האלה תזכורות והודעות מהסטודיו מחכות לבוקר. הודעה על שיעור שלך שמתחיל בשעות האלה תגיע מיד.
-        </p>
+        <p className="tp-caption tp-muted">בשעות האלה תזכורות והודעות מהעסק מחכות לבוקר.</p>
         <div role="radiogroup" aria-labelledby="quiet-hours">
           <Radio
             name="quiet-hours"
             label={
               <>
-                כמו בסטודיו{" "}
+                כמו שהעסק קבע{" "}
                 <span className="tp-ltr" dir="ltr">
                   {studioWindow.startsLocal}–{studioWindow.endsLocal}
                 </span>
@@ -236,7 +202,7 @@ function PreferencesForm({
             onChange={(quietHours) => setDraft({ ...draft, quietHours })}
           />
         )}
-        <p className="tp-caption tp-muted">השעות לפי שעון הסטודיו. ההעדפות נשמרות ב{studioName}.</p>
+        <p className="tp-caption tp-muted">השעות לפי שעון העסק. ההעדפות נשמרות ב{studioName}.</p>
       </Card>
 
       <Button block disabled={!dirty || !ownWindowValid} loading={save.isPending} onClick={submit}>

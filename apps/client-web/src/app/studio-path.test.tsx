@@ -24,7 +24,7 @@ const gal = {
   organization: {
     id: "0199e5a1-0000-7000-8000-000000000013",
     slug: "gal",
-    displayName: "סטודיו גל",
+    displayName: "גל אינסטלציה",
     status: "active" as const,
   },
 };
@@ -41,8 +41,8 @@ const brand = (slug: string, body: Record<string, unknown>) => ({
 const studioRoutes = () => ({
   ...createStudio().routes,
   "POST /api/v1/session": twoStudios,
-  ...manifest("neshima", { name: "סטודיו נשימה", short_name: "נשימה", theme_color: "#4A7088" }),
-  ...manifest("gal", { name: "סטודיו גל", short_name: "גל", theme_color: "#7a607c" }),
+  ...manifest("neshima", { name: "נשימה מיזוג אוויר", short_name: "נשימה", theme_color: "#4A7088" }),
+  ...manifest("gal", { name: "גל אינסטלציה", short_name: "גל", theme_color: "#7a607c" }),
   ...brand("neshima", {
     slug: "neshima",
     appName: "נשימה",
@@ -118,12 +118,12 @@ describe("a studio's path", () => {
 describe("a studio's own app (/s/<slug>/)", () => {
   it("shows that studio only, with its name and accent, and keeps the links under its path", async () => {
     renderAt("/", { slug: "neshima" });
-    expect(await screen.findByText("סטודיו נשימה", { selector: ".tp-eyebrow" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /החלפת סטודיו/ })).not.toBeInTheDocument();
+    expect(await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /החלפת עסק/ })).not.toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe("נשימה"));
     expect(accent()).toBe("ocean");
     const nav = screen.getByRole("navigation", { name: "ניווט" });
-    expect(within(nav).getByRole("link", { name: "פרופיל" })).toHaveAttribute("href", "/s/neshima/profile");
+    expect(within(nav).getByRole("link", { name: "פרופיל" })).toHaveAttribute("href", "/s/neshima/me");
   });
 
   it("says a studio the API does not know is not found, in ProMarket's look", async () => {
@@ -172,7 +172,7 @@ describe("a studio's own app (/s/<slug>/)", () => {
     const restore = screenWidth(1280);
     onTestFinished(restore);
     renderAt("/", { slug: "neshima" });
-    await screen.findByText("סטודיו נשימה", { selector: ".tp-eyebrow" });
+    await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" });
     const logo = await waitFor(() => {
       const img = document.querySelector<HTMLImageElement>(".tp-sidenav__head img");
       expect(img).not.toBeNull();
@@ -201,12 +201,12 @@ describe("a studio's own app (/s/<slug>/)", () => {
 describe("the generic app's studio switcher", () => {
   it("switches a member of two studios, remembers the choice and wears the studio's accent", async () => {
     renderAt("/");
-    const switcher = await screen.findByRole("button", { name: /^סטודיו נשימה.*החלפת סטודיו$/ });
+    const switcher = await screen.findByRole("button", { name: /^נשימה מיזוג אוויר.*החלפת עסק$/ });
     await waitFor(() => expect(accent()).toBe("ocean"));
 
     await userEvent.click(switcher);
-    await userEvent.click(screen.getByRole("menuitem", { name: "סטודיו גל" }));
-    expect(await screen.findByRole("button", { name: /^סטודיו גל.*החלפת סטודיו$/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "גל אינסטלציה" }));
+    expect(await screen.findByRole("button", { name: /^גל אינסטלציה.*החלפת עסק$/ })).toBeInTheDocument();
     expect(window.localStorage.getItem("promarket.client-web.studio")).toBe(gal.organization.id);
     await waitFor(() => expect(accent()).toBe("plum"));
   });
@@ -227,7 +227,7 @@ describe("the generic app's studio switcher", () => {
         now={testNow}
       />,
     );
-    expect(await screen.findByText("סטודיו נשימה", { selector: ".tp-eyebrow" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /החלפת סטודיו/ })).not.toBeInTheDocument();
+    expect(await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /החלפת עסק/ })).not.toBeInTheDocument();
   });
 });

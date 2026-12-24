@@ -41,7 +41,7 @@ export function SettingsPage() {
   const sections: { id: string; label: string; card: ReactNode }[] = [
     {
       id: "settings-studio",
-      label: "פרטי הסטודיו",
+      label: "פרטי העסק",
       card: organization.isError ? (
         <Banner tone="danger" icon="info">
           {errorMessage(organization.error, "לא הצלחנו לטעון את ההגדרות. נסו שוב.")}
@@ -54,7 +54,7 @@ export function SettingsPage() {
       ),
     },
     { id: "settings-brand", label: "מיתוג", card: <BrandCard /> },
-    { id: "settings-notifications", label: "התראות ותזכורות", card: <NotificationSettingsCard /> },
+    { id: "settings-notifications", label: "התראות", card: <NotificationSettingsCard /> },
     // The cards that render nothing without a permission have no place in the index either.
     ...(studio.can("organization.settings.manage")
       ? [{ id: "settings-templates", label: "נוסחי ההודעות", card: <TemplatesCard /> }]
@@ -68,7 +68,7 @@ export function SettingsPage() {
     <>
       <header>
         <span className="tp-eyebrow">ניהול</span>
-        <h1>הגדרות הסטודיו</h1>
+        <h1>הגדרות העסק</h1>
       </header>
       {/* On a computer an index of the sections beside them; on a phone the wrappers are `display: contents` (#488). */}
       <div className={styles.layout}>
@@ -166,9 +166,9 @@ function SettingsForm({ organization }: { organization: Organization }) {
   };
 
   return (
-    <Card as="section" aria-label="הגדרות הסטודיו">
+    <Card as="section" aria-label="הגדרות העסק">
       <form className="tp-stack" onSubmit={submit} noValidate>
-        <Field label="שם הסטודיו" required error={submitted ? nameError : undefined}>
+        <Field label="שם העסק" required error={submitted ? nameError : undefined}>
           <Input
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}

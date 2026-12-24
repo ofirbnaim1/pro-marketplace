@@ -76,7 +76,7 @@ describe("people list", () => {
     const row = within(table).getAllByRole("row")[1]!;
     expect(row).toHaveTextContent("נועה לוי");
     expect(row).toHaveTextContent("050-123-4567");
-    expect(row).toHaveTextContent("הוספה בסטודיו");
+    expect(row).toHaveTextContent("הוספה בעסק");
     expect(within(row).getByRole("link", { name: "נועה לוי" })).toHaveAttribute(
       "href",
       `/o/neshima/people/${personId}`,

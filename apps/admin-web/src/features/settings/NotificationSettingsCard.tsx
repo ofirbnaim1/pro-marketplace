@@ -3,33 +3,14 @@ import { unwrap, type Schemas } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import {
-  Banner,
-  Button,
-  Card,
-  Field,
-  isTimeWindowValid,
-  Select,
-  Skeleton,
-  TimeRange,
-  Toggle,
-  useToast,
-} from "../../shared/design-system";
+import { Banner, Button, Card, isTimeWindowValid, Skeleton, TimeRange, useToast } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 
 type NotificationSettings = Schemas["NotificationSettings"];
-type ReminderTiming = Schemas["ReminderTiming"];
-
-const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
-
-/** The reminder job ticks hourly from 07:00 to 21:00 studio time (#199), so the evening reminder goes on the hour. */
-const sendTimes = (current: string) => {
-  const hours = range(12, 21).map((hour) => `${String(hour).padStart(2, "0")}:00`);
-  return hours.includes(current) ? hours : [...hours, current].sort();
-};
 
 /**
- * The studio's quiet hours and reminder timing (docs/30 D-4, D-5). Everyone with `organization.view` sees them;
+ * The business's quiet hours (docs/30 D-4). The studio reminders (class, pass) are no longer offered here (docs/57,
+ * C-4); the API still keeps their timing, which a save sends back unchanged until SR-7 removes it. Everyone with `organization.view` sees them;
  * `organization.settings.manage` changes them.
  */
 export function NotificationSettingsCard() {
@@ -64,7 +45,6 @@ function NotificationSettingsForm({ settings }: { settings: NotificationSettings
   const studio = useStudio();
   const editable = studio.can("organization.settings.manage");
   const [quietHours, setQuietHours] = useState(settings.quietHours);
-  const [reminders, setReminders] = useState(settings.reminders);
 
   const save = useMutation({
     mutationKey: [studio.organizationId, "notifications.settings.update"],
@@ -82,132 +62,25 @@ function NotificationSettingsForm({ settings }: { settings: NotificationSettings
   });
 
   const quietValid = isTimeWindowValid(quietHours);
-  const changed =
-    JSON.stringify({ quietHours, reminders }) !==
-    JSON.stringify({ quietHours: settings.quietHours, reminders: settings.reminders });
-
-  const setReminder = <K extends keyof ReminderTiming>(key: K, value: Partial<ReminderTiming[K]>) =>
-    setReminders({ ...reminders, [key]: { ...reminders[key], ...value } });
+  const changed = JSON.stringify(quietHours) !== JSON.stringify(settings.quietHours);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (quietValid && changed) save.mutate({ quietHours, reminders });
+    if (quietValid && changed) save.mutate({ quietHours, reminders: settings.reminders });
   };
 
-  const numberSelect = (
-    label: string,
-    value: number,
-    options: number[],
-    unit: (n: number) => string,
-    onChange: (n: number) => void,
-    enabled: boolean,
-  ) => (
-    <Field label={label}>
-      <Select value={value} onChange={(event) => onChange(Number(event.target.value))} disabled={!editable || !enabled}>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {unit(option)}
-          </option>
-        ))}
-      </Select>
-    </Field>
-  );
-
   return (
-    <Card as="section" aria-label="התראות ותזכורות">
+    <Card as="section" aria-label="התראות">
       <form className="tp-stack" onSubmit={submit} noValidate>
-        <h2>התראות ותזכורות</h2>
+        <h2>התראות</h2>
 
         <fieldset className="tp-stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="tp-label">שעות שקטות</legend>
           <p className="tp-caption tp-muted">
-            בשעות האלה תזכורות והודעות מהסטודיו מחכות לסוף החלון. הודעה על שיעור שמתחיל בתוך החלון יוצאת מיד. כל מתאמן
-            יכול לקבוע שעות משלו. השעות לפי אזור הזמן של הסטודיו (<bdi className="tp-ltr">{settings.timeZone}</bdi>).
+            בשעות האלה תזכורות והודעות מהעסק מחכות לסוף החלון. כל לקוח יכול לקבוע שעות משלו. השעות לפי אזור הזמן של העסק
+            (<bdi className="tp-ltr">{settings.timeZone}</bdi>).
           </p>
           <TimeRange label="שעות שקטות" value={quietHours} disabled={!editable} onChange={setQuietHours} />
-        </fieldset>
-
-        <fieldset className="tp-stack" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="tp-label">תזכורות למתאמנים</legend>
-          <p className="tp-caption tp-muted">
-            תזכורת שכבויה כאן לא נשלחת לאף אחד. תזכורת פעילה נשלחת לכל מי שלא כיבה אותה אצלו.
-          </p>
-
-          <div role="group" aria-label="ערב לפני שיעור" className="tp-stack">
-            <Toggle
-              label="ערב לפני שיעור"
-              checked={reminders.classTomorrow.enabled}
-              disabled={!editable}
-              onChange={(event) => setReminder("classTomorrow", { enabled: event.target.checked })}
-            />
-            <Field label="שעת השליחה" help="התזכורות יוצאות בשעות עגולות, בין 12:00 ל־21:00.">
-              <Select
-                value={reminders.classTomorrow.sendAtLocal}
-                onChange={(event) => setReminder("classTomorrow", { sendAtLocal: event.target.value })}
-                disabled={!editable || !reminders.classTomorrow.enabled}
-              >
-                {sendTimes(reminders.classTomorrow.sendAtLocal).map((time) => (
-                  <option key={time} value={time}>
-                    {time}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-
-          <div role="group" aria-label="זמן קצר לפני שיעור" className="tp-stack">
-            <Toggle
-              label="זמן קצר לפני שיעור"
-              checked={reminders.classSoon.enabled}
-              disabled={!editable}
-              onChange={(event) => setReminder("classSoon", { enabled: event.target.checked })}
-            />
-            {numberSelect(
-              "כמה זמן לפני",
-              reminders.classSoon.hoursBefore,
-              range(1, 12),
-              (n) => (n === 1 ? "שעה" : n === 2 ? "שעתיים" : `${n} שעות`),
-              (hoursBefore) => setReminder("classSoon", { hoursBefore }),
-              reminders.classSoon.enabled,
-            )}
-            <p className="tp-caption tp-muted">
-              התזכורות יוצאות בין 07:00 ל־21:00, ולכן שיעור שמתחיל לפני 07:00 מקבל רק את התזכורת של הערב שלפני.
-            </p>
-          </div>
-
-          <div role="group" aria-label="לפני שהמנוי או הכרטיסייה פגים" className="tp-stack">
-            <Toggle
-              label="לפני שהמנוי או הכרטיסייה פגים"
-              checked={reminders.passEnding.enabled}
-              disabled={!editable}
-              onChange={(event) => setReminder("passEnding", { enabled: event.target.checked })}
-            />
-            {numberSelect(
-              "כמה ימים לפני",
-              reminders.passEnding.daysBefore,
-              range(1, 30),
-              (n) => (n === 1 ? "יום" : n === 2 ? "יומיים" : `${n} ימים`),
-              (daysBefore) => setReminder("passEnding", { daysBefore }),
-              reminders.passEnding.enabled,
-            )}
-          </div>
-
-          <div role="group" aria-label="כשנשארות מעט כניסות בכרטיסייה" className="tp-stack">
-            <Toggle
-              label="כשנשארות מעט כניסות בכרטיסייה"
-              checked={reminders.entriesLow.enabled}
-              disabled={!editable}
-              onChange={(event) => setReminder("entriesLow", { enabled: event.target.checked })}
-            />
-            {numberSelect(
-              "כשנשארות",
-              reminders.entriesLow.entriesLeft,
-              range(1, 5),
-              (n) => (n === 1 ? "כניסה אחת" : `${n} כניסות`),
-              (entriesLeft) => setReminder("entriesLow", { entriesLeft }),
-              reminders.entriesLow.enabled,
-            )}
-          </div>
         </fieldset>
 
         {save.isError && (
