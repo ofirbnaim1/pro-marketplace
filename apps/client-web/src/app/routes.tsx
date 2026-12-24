@@ -44,5 +44,8 @@ export const routes: RouteObject[] = [
   { path: "/join", ...lazyScreen(() => import("../features/join/JoinPage"), "JoinPage") },
   // A business's public page (docs/51 section 3, task M-2): open to anyone, a published page only.
   { path: "/p/:slug", ...lazyScreen(() => import("../features/business/BusinessPage"), "BusinessPage") },
+  // A review link, <app>/r#<token> (docs/55 section 3, task M-8): public; writing asks to sign in first, and the token
+  // waits in sessionStorage.
+  { path: "/r", ...lazyScreen(() => import("../features/reviews/ReviewLinkPage"), "ReviewLinkPage") },
   { path: "*", element: <NotFoundPage /> },
 ];
