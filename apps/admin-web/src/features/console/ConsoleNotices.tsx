@@ -9,14 +9,17 @@ import { useStudio } from "./studio";
  * The states that block the studio's pages as a whole, once above the page (each page still shows its own error):
  * an owner or admin without MFA gets 403 `auth.mfa_required` on every studio route (docs/27 section 3.6, A-5), and a
  * restricted subscription answers writes with 402 `billing.restricted` (docs/28 section 4). The subscription state
- * comes from GET /me when it carries it, or from a request that already answered 402.
+ * comes from GET /me when it carries it, or from a request that already answered 402. A failed renewal (`past_due`)
+ * blocks nothing but is shown to those who see the billing page, with the way there.
  */
 export function ConsoleNotices() {
-  const { membership, organizationId } = useStudio();
+  const { membership, organizationId, slug, can } = useStudio();
   const mfa = useProblemCode(["auth.mfa_required"], organizationId);
   const restricted =
     useProblemCode(["billing.restricted"], organizationId) || subscriptionStateOf(membership) === "restricted";
-  if (!mfa && !restricted) return null;
+  // docs/28 section 3: a failed renewal keeps everything working, but the owner sees it on every page until it is paid.
+  const pastDue = !restricted && can("billing.view") && subscriptionStateOf(membership) === "past_due";
+  if (!mfa && !restricted && !pastDue) return null;
   return (
     <>
       {mfa && (
@@ -34,6 +37,18 @@ export function ConsoleNotices() {
       {restricted && (
         <Banner tone="warning" icon="credit-card">
           {codeMessage("billing.restricted")}
+        </Banner>
+      )}
+      {pastDue && (
+        <Banner tone="warning" icon="credit-card">
+          <div className="tp-stack" style={{ gap: 8 }}>
+            <span>החיוב האחרון של המנוי נכשל. העסק עדיין מופיע בחיפוש, אבל כדאי לעדכן את אמצעי התשלום.</span>
+            <div>
+              <ButtonLink to={`/o/${slug}/billing`} variant="secondary" size="sm" icon="credit-card">
+                למנוי ולתשלום
+              </ButtonLink>
+            </div>
+          </div>
         </Banner>
       )}
     </>

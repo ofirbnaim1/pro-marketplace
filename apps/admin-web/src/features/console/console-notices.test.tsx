@@ -58,6 +58,17 @@ describe("console notices", () => {
     expect(warnings()[0]).toHaveTextContent("המנוי של העסק מושהה");
   });
 
+  it("tells the owner a renewal failed and links to the billing page, while everything keeps working", async () => {
+    renderAt({}, membershipAs("owner", { subscriptionState: "past_due" }));
+    expect(await screen.findByRole("table", { name: "חברי העסק" })).toBeInTheDocument();
+    expect(warnings()).toHaveLength(1);
+    expect(warnings()[0]).toHaveTextContent("החיוב האחרון של המנוי נכשל");
+    expect(within(warnings()[0]!).getByRole("link", { name: "למנוי ולתשלום" })).toHaveAttribute(
+      "href",
+      "/o/neshima/billing",
+    );
+  });
+
   it.each([undefined, null, "active", "trialing"])("shows nothing for subscription state %s", async (state) => {
     renderAt({}, membershipAs("owner", { subscriptionState: state }));
     expect(await screen.findByRole("table", { name: "חברי העסק" })).toBeInTheDocument();
