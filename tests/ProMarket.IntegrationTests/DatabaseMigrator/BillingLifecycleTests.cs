@@ -291,6 +291,12 @@ public sealed class BillingLifecycleTests(PostgresFixture postgres) : IClassFixt
         (await operators.SimulateAsync(caller, owner.OrganizationId, SimulatedBillingEvents.PaymentSucceeded, None)).State.Should().Be("active");
 
         (await operators.ListAsync("active", None)).Select(s => s.Slug).Should().Equal("manual-pay");
+
+        // A business in its trial that never reached a checkout has no billing account; the operator sees it all the same.
+        var trial = await ListedBusinessAsync(db, "trial-only");
+        await db.AsMasterAsync("DELETE FROM billing.billing_accounts WHERE organization_id = $1 RETURNING 1", trial.OrganizationId);
+        (await operators.ListAsync("trialing", None)).Should().ContainSingle(s => s.Slug == "trial-only")
+            .Which.Should().BeEquivalentTo(new { Provider = "manual", HasPaymentMethod = false }, o => o.ExcludingMissingMembers());
         var badReason = () => operators.GrantCreditAsync(caller, owner.OrganizationId, "no", None);
         (await badReason.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("reason.invalid");
         (await db.AsMasterAsync("SELECT count(*) FROM audit.audit_events WHERE organization_id = $1 AND actor_type = 'operator'", owner.OrganizationId)).Should().BeOfType<long>().Which.Should().BeGreaterThan(3);

@@ -244,7 +244,7 @@ public sealed class OperatorBillingService(
         await using var command = unitOfWork.Command(
             """
             SELECT DISTINCT ON (o.id) o.id, o.slug, o.display_name, p.key, p.display_name, v.price_minor, s.state, s.trial_ends_at, s.current_period_end,
-                   s.grace_ends_at, s.cancel_at_period_end, pp.key, a.provider, a.payment_method_ref IS NOT NULL,
+                   s.grace_ends_at, s.cancel_at_period_end, pp.key, coalesce(a.provider, 'manual'), a.payment_method_ref IS NOT NULL,
                    (SELECT count(*) FROM billing.credits c WHERE c.organization_id = o.id AND c.applied_at IS NULL)::int,
                    coalesce(b.listed, false)
             FROM organizations.organizations o
@@ -253,7 +253,8 @@ public sealed class OperatorBillingService(
             JOIN billing.plans p ON p.id = v.plan_id
             LEFT JOIN billing.plan_versions pv ON pv.id = s.pending_plan_version_id
             LEFT JOIN billing.plans pp ON pp.id = pv.plan_id
-            JOIN billing.billing_accounts a ON a.organization_id = o.id
+            -- A business in its trial has no billing account until its first checkout; it is listed all the same.
+            LEFT JOIN billing.billing_accounts a ON a.organization_id = o.id
             LEFT JOIN marketplace.businesses b ON b.organization_id = o.id
             WHERE ($1::uuid IS NULL OR o.id = $1)
             ORDER BY o.id, (s.state <> 'canceled') DESC, s.created_at DESC
