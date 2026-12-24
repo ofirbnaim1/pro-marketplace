@@ -37,7 +37,8 @@ info:
 
     **Restricted studios.** When a studio's subscription is `restricted`, every write on a studio route
     (POST, PUT, PATCH, DELETE) answers 402 `billing.restricted`, whether or not the operation lists 402, except:
-    cancelBooking, exportPerson, erasePerson, recordMyConsent, updateBillingAccount, removeMember,
+    cancelBooking, exportPerson, erasePerson, recordMyConsent, updateBillingAccount, changePlan, cancelSubscription,
+    resumeSubscription, removeMember,
     start/cancel/accept/declineOwnershipTransfer, revokeInvitation and disableJoinLink (docs/28 section 4).
     Reads always work. `GET /me` carries each studio's `subscriptionState` and `entitlements`.
 
@@ -2536,14 +2537,302 @@ paths:
               schema: { $ref: "#/components/schemas/PlanList" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /api/v1/organizations/{organizationId}/billing/plans:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Billing]
+      operationId: listPlanChoices
+      summary: "The plans this business may choose now, and what choosing each does (`billing.view`)"
+      description: >-
+        docs/53 section 2. `change` is `checkout` (pay on the provider's page first), `upgrade` (now, the prorated
+        difference charged to the saved card), `downgrade` (at the end of the paid month), `scheduled` (already
+        chosen for the end of the month) or `current`. `unavailableReason` is `billing.founders_full`,
+        `billing.founders_needs_area` (no service city yet) or `billing.provider_unavailable` (no online payment).
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanChoiceList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/organizations/{organizationId}/billing/plan:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Billing]
+      operationId: changePlan
+      summary: "Choose a plan (`billing.manage`; allowed while restricted)"
+      description: >-
+        `outcome` is `checkout` (send the owner to `checkoutUrl`, the provider's hosted page; the subscription changes
+        only when the provider's webhook confirms the payment, never on the redirect back), `upgraded`, `scheduled`
+        or `unchanged` (choosing the current plan also withdraws a scheduled downgrade or cancellation). 409
+        `billing.founders_full`, `billing.founders_needs_area`, `billing.payment_failed` (an upgrade's charge was
+        declined); 503 `billing.provider_unavailable` when payments are manual.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePlanRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanChange" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/organizations/{organizationId}/billing/cancel:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Billing]
+      operationId: cancelSubscription
+      summary: "Cancel at the end of the paid month or trial (`billing.manage`); a restricted subscription ends now"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BillingOverview" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/billing/resume:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Billing]
+      operationId: resumeSubscription
+      summary: "Withdraw a scheduled cancellation (`billing.manage`)"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BillingOverview" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/billing/invoices:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Billing]
+      operationId: listInvoices
+      summary: "The payment history, newest first, at most 100 (`billing.view`)"
+      description: >-
+        Charges, failed attempts and credited months. ProMarket issues no tax documents (docs/53 section 5):
+        `documentNumber` and `documentUrl` are the provider's document, when it has one.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/organizations/{organizationId}/billing/checkouts/{checkoutId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - name: checkoutId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Billing]
+      operationId: getCheckout
+      summary: "One hosted-page payment and its status, for the page the owner returns to (`billing.view`)"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Checkout" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/webhooks/billing/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string, enum: [fake, grow, payplus] }
+    post:
+      tags: [Billing]
+      operationId: receiveBillingWebhook
+      summary: "A payment provider's event (no token: the provider's signature)"
+      description: >-
+        docs/28 section 6.2. Verified by the provider's adapter (the fake provider: `X-Fake-Signature`, HMAC-SHA256
+        of the body), stored once per provider event id and applied; a repeated event answers `duplicate` and changes
+        nothing. 404 for a provider that is not enabled; 400 `billing.webhook_invalid` for a bad signature or body.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: Received.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookAck" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/public/fake-payments/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema: { type: string, minLength: 16, maxLength: 64 }
+    get:
+      tags: [Billing]
+      operationId: getFakeCheckout
+      summary: "The fake provider's hosted page: what is being paid (development and tests only)"
+      description: >-
+        Decision D-4: until Grow or PayPlus is connected, the console's `/pay/fake/{token}` plays the provider's page.
+        404 when the fake provider is off or the token is unknown. No person's data.
+      security: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FakeCheckout" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    post:
+      tags: [Billing]
+      operationId: completeFakeCheckout
+      summary: "Pay, decline or leave the fake page; the outcome arrives as the provider's signed webhook"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompleteFakeCheckoutRequest" }
+      responses:
+        "200":
+          description: Where the console continues.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompleteFakeCheckout" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/platform/subscriptions:
+    get:
+      tags: [Platform]
+      operationId: platformListSubscriptions
+      summary: "Every business's subscription, those that need attention first"
+      security:
+        - operatorToken: []
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/SubscriptionState" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorSubscriptionList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/platform/organizations/{organizationId}/billing/credits:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Platform]
+      operationId: platformGrantCredit
+      summary: "Grant a free month, used at the next renewal (the lead guarantee by hand, docs/53 section 4; audited)"
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReasonRequest" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorSubscription" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/platform/organizations/{organizationId}/billing/simulate:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Platform]
+      operationId: platformSimulateBilling
+      summary: "Fake provider only: make the renewal due now, or send a signed payment event"
+      description: >-
+        `renewal_due` ends whatever ends next (trial, period, retry or grace) now and runs the daily job for this
+        business; `payment_succeeded` / `payment_failed` send the fake provider's webhook. 404
+        `billing.simulation_unavailable` with any other provider.
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SimulateBillingRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorSubscription" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/platform/billing/daily-job:
+    post:
+      tags: [Platform]
+      operationId: platformRunBillingJob
+      summary: "Run the daily billing job now (it is idempotent; the worker runs it every morning)"
+      security:
+        - operatorToken: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BillingJobSummary" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/platform/organizations/{organizationId}/billing/plan:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
     put:
       tags: [Platform]
       operationId: platformSetPlan
-      x-promarket-planned: true
-      summary: "Move a studio to a plan version (audited)"
+      summary: "Move a business to a plan version now, without a charge (audited with the reason)"
       security:
         - operatorToken: []
       requestBody:
@@ -2556,7 +2845,7 @@ paths:
           description: OK.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/BillingOverview" }
+              schema: { $ref: "#/components/schemas/OperatorSubscription" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -2569,8 +2858,7 @@ paths:
     post:
       tags: [Platform]
       operationId: platformRecordPayment
-      x-promarket-planned: true
-      summary: "Record a manual payment (audited)"
+      summary: "Record a manual payment: the next month is paid (a trial moves to Pro, a canceled business starts again)"
       security:
         - operatorToken: []
       requestBody:
@@ -2583,7 +2871,7 @@ paths:
           description: Created.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/BillingOverview" }
+              schema: { $ref: "#/components/schemas/OperatorSubscription" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -4412,7 +4700,7 @@ components:
       required: [id, planKey, displayName, priceMinor, currency, interval, entitlements]
       properties:
         id: { type: string, format: uuid }
-        planKey: { type: string, examples: [pilot] }
+        planKey: { type: string, enum: [trial, founders, pro, team] }
         displayName: { type: string }
         priceMinor: { type: integer, description: "Agorot, VAT included (B-7)." }
         currency: { type: string, examples: [ILS] }
@@ -4429,11 +4717,11 @@ components:
 
     BillingOverview:
       type: object
-      required: [plan, state, provider, entitlements, version]
+      required: [plan, state, provider, entitlements, version, cancelAtPeriodEnd, creditMonths, onlinePayments]
       properties:
         plan: { $ref: "#/components/schemas/PlanVersion" }
         state: { $ref: "#/components/schemas/SubscriptionState" }
-        provider: { type: string, examples: [manual] }
+        provider: { type: string, enum: [manual, fake, grow, payplus] }
         trialEndsAt: { type: [string, "null"], format: date-time }
         currentPeriodEnd: { type: [string, "null"], format: date-time }
         graceEndsAt: { type: [string, "null"], format: date-time }
@@ -4443,6 +4731,17 @@ components:
         cardLast4: { type: [string, "null"] }
         entitlements: { $ref: "#/components/schemas/Entitlements" }
         version: { type: string }
+        currentPeriodStart: { type: [string, "null"], format: date-time }
+        cancelAtPeriodEnd: { type: boolean, description: "The subscription ends at currentPeriodEnd (or trialEndsAt)." }
+        pendingPlan:
+          description: A downgrade that takes effect at the end of the paid month.
+          oneOf:
+            - { $ref: "#/components/schemas/PlanVersion" }
+            - { type: "null" }
+        nextChargeAt: { type: [string, "null"], format: date-time }
+        nextChargeMinor: { type: [integer, "null"], description: "0 when a free month (credit) pays the next renewal." }
+        creditMonths: { type: integer, minimum: 0, description: "Free months waiting for the next renewals (lead guarantee or operator)." }
+        onlinePayments: { type: boolean, description: "False when payments are manual (no provider); choosing a plan then answers 503." }
 
     UpdateBillingAccountRequest:
       type: object
@@ -4467,6 +4766,153 @@ components:
         method: { type: string, enum: [transfer, cash, check, other] }
         reference: { type: string, maxLength: 100 }
         reason: { type: string, minLength: 5, maxLength: 500 }
+
+    PlanChoice:
+      type: object
+      required: [plan, current, available, change]
+      properties:
+        plan: { $ref: "#/components/schemas/PlanVersion" }
+        current: { type: boolean }
+        available: { type: boolean }
+        unavailableReason: { type: [string, "null"], examples: [billing.founders_full] }
+        change: { type: string, enum: [checkout, upgrade, downgrade, scheduled, current] }
+
+    PlanChoiceList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/PlanChoice" }
+
+    ChangePlanRequest:
+      type: object
+      required: [planKey]
+      properties:
+        planKey: { type: string, enum: [founders, pro, team] }
+
+    PlanChange:
+      type: object
+      required: [outcome, billing]
+      properties:
+        outcome: { type: string, enum: [checkout, upgraded, scheduled, unchanged] }
+        checkoutId: { type: [string, "null"], format: uuid }
+        checkoutUrl: { type: [string, "null"], description: "The provider's hosted page (the fake provider: a console path)." }
+        billing: { $ref: "#/components/schemas/BillingOverview" }
+
+    Invoice:
+      type: object
+      required: [id, number, kind, status, amountMinor, currency, planName, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        kind: { type: string, enum: [subscription, proration, credit, manual] }
+        status: { type: string, enum: [paid, failed, credited] }
+        amountMinor: { type: integer }
+        currency: { type: string, examples: [ILS] }
+        planName: { type: string }
+        periodStart: { type: [string, "null"], format: date-time }
+        periodEnd: { type: [string, "null"], format: date-time }
+        documentNumber: { type: [string, "null"] }
+        documentUrl: { type: [string, "null"] }
+        failureCode: { type: [string, "null"], examples: [card_declined] }
+        createdAt: { type: string, format: date-time }
+
+    InvoiceList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Invoice" }
+
+    Checkout:
+      type: object
+      required: [id, status, planKey, planName, amountMinor, currency, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, succeeded, failed, canceled, expired] }
+        planKey: { type: string }
+        planName: { type: string }
+        amountMinor: { type: integer }
+        currency: { type: string }
+        createdAt: { type: string, format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+
+    FakeCheckout:
+      type: object
+      required: [businessName, planName, amountMinor, currency, status]
+      properties:
+        businessName: { type: string }
+        planName: { type: string }
+        amountMinor: { type: integer }
+        currency: { type: string }
+        status: { type: string, enum: [pending, succeeded, failed, canceled, expired] }
+
+    CompleteFakeCheckoutRequest:
+      type: object
+      required: [outcome]
+      properties:
+        outcome: { type: string, enum: [succeeded, failed, canceled] }
+        declineRenewals: { type: boolean, description: "Save a card whose later renewals are declined." }
+
+    CompleteFakeCheckout:
+      type: object
+      required: [returnUrl]
+      properties:
+        returnUrl: { type: string, description: "The console path to continue at, e.g. /o/<slug>/billing?checkout=<id>." }
+
+    WebhookAck:
+      type: object
+      required: [result]
+      properties:
+        result: { type: string, enum: [received, duplicate, ignored] }
+
+    OperatorSubscription:
+      type: object
+      required: [organizationId, slug, businessName, planKey, planName, priceMinor, state, cancelAtPeriodEnd, provider, hasPaymentMethod, creditMonths, listed]
+      properties:
+        organizationId: { type: string, format: uuid }
+        slug: { type: string }
+        businessName: { type: string }
+        planKey: { type: string }
+        planName: { type: string }
+        priceMinor: { type: integer }
+        state: { $ref: "#/components/schemas/SubscriptionState" }
+        trialEndsAt: { type: [string, "null"], format: date-time }
+        currentPeriodEnd: { type: [string, "null"], format: date-time }
+        graceEndsAt: { type: [string, "null"], format: date-time }
+        cancelAtPeriodEnd: { type: boolean }
+        pendingPlanKey: { type: [string, "null"] }
+        provider: { type: string }
+        hasPaymentMethod: { type: boolean }
+        creditMonths: { type: integer }
+        listed: { type: boolean }
+
+    OperatorSubscriptionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/OperatorSubscription" }
+
+    SimulateBillingRequest:
+      type: object
+      required: [event]
+      properties:
+        event: { type: string, enum: [renewal_due, payment_succeeded, payment_failed] }
+
+    BillingJobSummary:
+      type: object
+      required: [renewed, credited, failed, restricted, canceled, guaranteesGranted]
+      properties:
+        renewed: { type: integer }
+        credited: { type: integer }
+        failed: { type: integer }
+        restricted: { type: integer }
+        canceled: { type: integer }
+        guaranteesGranted: { type: integer }
 
     SetEntitlementOverrideRequest:
       type: object

@@ -1845,6 +1845,250 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The plans this business may choose now, and what choosing each does (`billing.view`)
+         * @description docs/53 section 2. `change` is `checkout` (pay on the provider's page first), `upgrade` (now, the prorated difference charged to the saved card), `downgrade` (at the end of the paid month), `scheduled` (already chosen for the end of the month) or `current`. `unavailableReason` is `billing.founders_full`, `billing.founders_needs_area` (no service city yet) or `billing.provider_unavailable` (no online payment).
+         */
+        get: operations["listPlanChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a plan (`billing.manage`; allowed while restricted)
+         * @description `outcome` is `checkout` (send the owner to `checkoutUrl`, the provider's hosted page; the subscription changes only when the provider's webhook confirms the payment, never on the redirect back), `upgraded`, `scheduled` or `unchanged` (choosing the current plan also withdraws a scheduled downgrade or cancellation). 409 `billing.founders_full`, `billing.founders_needs_area`, `billing.payment_failed` (an upgrade's charge was declined); 503 `billing.provider_unavailable` when payments are manual.
+         */
+        post: operations["changePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel at the end of the paid month or trial (`billing.manage`); a restricted subscription ends now */
+        post: operations["cancelSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a scheduled cancellation (`billing.manage`) */
+        post: operations["resumeSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The payment history, newest first, at most 100 (`billing.view`)
+         * @description Charges, failed attempts and credited months. ProMarket issues no tax documents (docs/53 section 5): `documentNumber` and `documentUrl` are the provider's document, when it has one.
+         */
+        get: operations["listInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/checkouts/{checkoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                checkoutId: string;
+            };
+            cookie?: never;
+        };
+        /** One hosted-page payment and its status, for the page the owner returns to (`billing.view`) */
+        get: operations["getCheckout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/billing/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "fake" | "grow" | "payplus";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A payment provider's event (no token: the provider's signature)
+         * @description docs/28 section 6.2. Verified by the provider's adapter (the fake provider: `X-Fake-Signature`, HMAC-SHA256 of the body), stored once per provider event id and applied; a repeated event answers `duplicate` and changes nothing. 404 for a provider that is not enabled; 400 `billing.webhook_invalid` for a bad signature or body.
+         */
+        post: operations["receiveBillingWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/fake-payments/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The fake provider's hosted page: what is being paid (development and tests only)
+         * @description Decision D-4: until Grow or PayPlus is connected, the console's `/pay/fake/{token}` plays the provider's page. 404 when the fake provider is off or the token is unknown. No person's data.
+         */
+        get: operations["getFakeCheckout"];
+        put?: never;
+        /** Pay, decline or leave the fake page; the outcome arrives as the provider's signed webhook */
+        post: operations["completeFakeCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every business's subscription, those that need attention first */
+        get: operations["platformListSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/organizations/{organizationId}/billing/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant a free month, used at the next renewal (the lead guarantee by hand, docs/53 section 4; audited) */
+        post: operations["platformGrantCredit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/organizations/{organizationId}/billing/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fake provider only: make the renewal due now, or send a signed payment event
+         * @description `renewal_due` ends whatever ends next (trial, period, retry or grace) now and runs the daily job for this business; `payment_succeeded` / `payment_failed` send the fake provider's webhook. 404 `billing.simulation_unavailable` with any other provider.
+         */
+        post: operations["platformSimulateBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/daily-job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the daily billing job now (it is idempotent; the worker runs it every morning) */
+        post: operations["platformRunBillingJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/organizations/{organizationId}/billing/plan": {
         parameters: {
             query?: never;
@@ -1855,7 +2099,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Move a studio to a plan version (audited) */
+        /** Move a business to a plan version now, without a charge (audited with the reason) */
         put: operations["platformSetPlan"];
         post?: never;
         delete?: never;
@@ -1875,7 +2119,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record a manual payment (audited) */
+        /** Record a manual payment: the next month is paid (a trial moves to Pro, a canceled business starts again) */
         post: operations["platformRecordPayment"];
         delete?: never;
         options?: never;
@@ -3221,8 +3465,8 @@ export interface components {
         PlanVersion: {
             /** Format: uuid */
             id: string;
-            /** @example pilot */
-            planKey: string;
+            /** @enum {string} */
+            planKey: "trial" | "founders" | "pro" | "team";
             displayName: string;
             /** @description Agorot, VAT included (B-7). */
             priceMinor: number;
@@ -3238,8 +3482,8 @@ export interface components {
         BillingOverview: {
             plan: components["schemas"]["PlanVersion"];
             state: components["schemas"]["SubscriptionState"];
-            /** @example manual */
-            provider: string;
+            /** @enum {string} */
+            provider: "manual" | "fake" | "grow" | "payplus";
             /** Format: date-time */
             trialEndsAt?: string | null;
             /** Format: date-time */
@@ -3253,6 +3497,20 @@ export interface components {
             cardLast4?: string | null;
             entitlements: components["schemas"]["Entitlements"];
             version: string;
+            /** Format: date-time */
+            currentPeriodStart?: string | null;
+            /** @description The subscription ends at currentPeriodEnd (or trialEndsAt). */
+            cancelAtPeriodEnd: boolean;
+            /** @description A downgrade that takes effect at the end of the paid month. */
+            pendingPlan?: components["schemas"]["PlanVersion"] | null;
+            /** Format: date-time */
+            nextChargeAt?: string | null;
+            /** @description 0 when a free month (credit) pays the next renewal. */
+            nextChargeMinor?: number | null;
+            /** @description Free months waiting for the next renewals (lead guarantee or operator). */
+            creditMonths: number;
+            /** @description False when payments are manual (no provider); choosing a plan then answers 503. */
+            onlinePayments: boolean;
         };
         UpdateBillingAccountRequest: {
             /** Format: email */
@@ -3272,6 +3530,130 @@ export interface components {
             method: "transfer" | "cash" | "check" | "other";
             reference?: string;
             reason: string;
+        };
+        PlanChoice: {
+            plan: components["schemas"]["PlanVersion"];
+            current: boolean;
+            available: boolean;
+            /** @example billing.founders_full */
+            unavailableReason?: string | null;
+            /** @enum {string} */
+            change: "checkout" | "upgrade" | "downgrade" | "scheduled" | "current";
+        };
+        PlanChoiceList: {
+            items: components["schemas"]["PlanChoice"][];
+        };
+        ChangePlanRequest: {
+            /** @enum {string} */
+            planKey: "founders" | "pro" | "team";
+        };
+        PlanChange: {
+            /** @enum {string} */
+            outcome: "checkout" | "upgraded" | "scheduled" | "unchanged";
+            /** Format: uuid */
+            checkoutId?: string | null;
+            /** @description The provider's hosted page (the fake provider: a console path). */
+            checkoutUrl?: string | null;
+            billing: components["schemas"]["BillingOverview"];
+        };
+        Invoice: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** @enum {string} */
+            kind: "subscription" | "proration" | "credit" | "manual";
+            /** @enum {string} */
+            status: "paid" | "failed" | "credited";
+            amountMinor: number;
+            /** @example ILS */
+            currency: string;
+            planName: string;
+            /** Format: date-time */
+            periodStart?: string | null;
+            /** Format: date-time */
+            periodEnd?: string | null;
+            documentNumber?: string | null;
+            documentUrl?: string | null;
+            /** @example card_declined */
+            failureCode?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InvoiceList: {
+            items: components["schemas"]["Invoice"][];
+        };
+        Checkout: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "succeeded" | "failed" | "canceled" | "expired";
+            planKey: string;
+            planName: string;
+            amountMinor: number;
+            currency: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+        };
+        FakeCheckout: {
+            businessName: string;
+            planName: string;
+            amountMinor: number;
+            currency: string;
+            /** @enum {string} */
+            status: "pending" | "succeeded" | "failed" | "canceled" | "expired";
+        };
+        CompleteFakeCheckoutRequest: {
+            /** @enum {string} */
+            outcome: "succeeded" | "failed" | "canceled";
+            /** @description Save a card whose later renewals are declined. */
+            declineRenewals?: boolean;
+        };
+        CompleteFakeCheckout: {
+            /** @description The console path to continue at, e.g. /o/<slug>/billing?checkout=<id>. */
+            returnUrl: string;
+        };
+        WebhookAck: {
+            /** @enum {string} */
+            result: "received" | "duplicate" | "ignored";
+        };
+        OperatorSubscription: {
+            /** Format: uuid */
+            organizationId: string;
+            slug: string;
+            businessName: string;
+            planKey: string;
+            planName: string;
+            priceMinor: number;
+            state: components["schemas"]["SubscriptionState"];
+            /** Format: date-time */
+            trialEndsAt?: string | null;
+            /** Format: date-time */
+            currentPeriodEnd?: string | null;
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            cancelAtPeriodEnd: boolean;
+            pendingPlanKey?: string | null;
+            provider: string;
+            hasPaymentMethod: boolean;
+            creditMonths: number;
+            listed: boolean;
+        };
+        OperatorSubscriptionList: {
+            items: components["schemas"]["OperatorSubscription"][];
+        };
+        SimulateBillingRequest: {
+            /** @enum {string} */
+            event: "renewal_due" | "payment_succeeded" | "payment_failed";
+        };
+        BillingJobSummary: {
+            renewed: number;
+            credited: number;
+            failed: number;
+            restricted: number;
+            canceled: number;
+            guaranteesGranted: number;
         };
         SetEntitlementOverrideRequest: {
             /** @description A number, boolean or string, as the key defines. */
@@ -6719,6 +7101,352 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    listPlanChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanChoiceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanChange"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    cancelSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    resumeSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                checkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checkout"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    receiveBillingWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "fake" | "grow" | "payplus";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Received. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getFakeCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FakeCheckout"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    completeFakeCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteFakeCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Where the console continues. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompleteFakeCheckout"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformListSubscriptions: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["SubscriptionState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorSubscriptionList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformGrantCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorSubscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSimulateBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateBillingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorSubscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformRunBillingJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingJobSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     platformSetPlan: {
         parameters: {
             query?: never;
@@ -6740,7 +7468,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingOverview"];
+                    "application/json": components["schemas"]["OperatorSubscription"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -6771,7 +7499,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingOverview"];
+                    "application/json": components["schemas"]["OperatorSubscription"];
                 };
             };
             400: components["responses"]["BadRequest"];
