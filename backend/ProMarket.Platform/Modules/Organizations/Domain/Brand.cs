@@ -15,12 +15,12 @@ public static class Brand
     public const string DefaultIconBackground = "paper";
 
     /// <summary>The design system's `paper` (light), the icon's default ground.</summary>
-    public const string PaperHex = "#fbfaf8";
+    public const string PaperHex = "#ffffff";
 
     /// <summary>Each accent's light `--brand`, the ground of an icon on the accent and the manifest's theme colour.</summary>
     public static readonly IReadOnlyDictionary<string, string> Accents = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["sage"] = "#56735b",
+        ["sage"] = "#24185c",
         ["olive"] = "#6b6e43",
         ["ocean"] = "#4a7088",
         ["plum"] = "#7a607c",

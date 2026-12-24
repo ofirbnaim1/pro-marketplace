@@ -95,7 +95,7 @@ public sealed class BrandFlowTests(PostgresFixture postgres) : IClassFixture<Pos
             store.Keys.Should().Contain(MediaKeys.Icon(studioId, icon, size.Name));
         }
 
-        (await CornerAsync(studioId, icon)).Should().Be(SKColor.Parse("#fbfaf8"), "the icon starts on paper");
+        (await CornerAsync(studioId, icon)).Should().Be(SKColor.Parse("#ffffff"), "the icon starts on paper");
         var withIcon = await SendAsync(client, HttpMethod.Get, $"{studioPath}/brand", Customer("owner"));
         withIcon.GetProperty("iconUrl").GetString().Should().Contain(MediaKeys.Icon(studioId, icon, "512"));
         withIcon.GetProperty("version").GetString().Should().Be("3");
