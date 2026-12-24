@@ -8,7 +8,10 @@ using ProMarket.Platform.Modules.Audit;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-/// <summary>A new studio link: where it leads (SL-1) is `TargetKind` and `TargetId`; a bare `SessionId` still means a session.</summary>
+/// <summary>
+/// A new link: where it leads (SL-1) is `TargetKind`. The class and offer targets (`SessionId`, `TargetId`) went with the
+/// scheduling module (docs/57 SR-6) and are refused; the contract drops them in SR-7.
+/// </summary>
 public sealed record NewMarketingLink(string? Channel, string? Template, Guid? SessionId, string? TargetKind = null, Guid? TargetId = null);
 
 /// <summary>A link with its source code; <paramref name="Slug"/> lets the API write the members-app URL.</summary>
@@ -36,9 +39,9 @@ public sealed record SourceReportView(int Days, IReadOnlyList<ChannelSourceView>
 
 /// <summary>
 /// Links that count (docs/37 section 6, MK4): every share gets its own code, and the report "מאיפה הגיעו ההרשמות"
-/// counts new members (first touch) and bookings (last touch) per channel and per link, live under RLS. Owners and
-/// admins make links for any class (`marketing.publish`); an instructor only for their own sessions
-/// (`marketing.publish.own`, M-4).
+/// counts new members (first touch) per channel and per link, live under RLS. Owners and admins make links
+/// (`marketing.publish`). The booking counts and an instructor's links for their own classes (`marketing.publish.own`)
+/// went with the scheduling module (docs/57 SR-6): bookings and attended are always 0 until the contract drops them.
 /// </summary>
 public interface IMarketingLinkService
 {
@@ -70,45 +73,13 @@ public sealed partial class MarketingLinkService(IDataSourceProvider dataSources
             throw new DomainRuleViolationException(ViolationKind.Validation, "template.invalid", "Unknown template.", "template");
         }
 
-        var (kind, targetId) = Target(link);
-        var sessionTarget = kind == "session" ? targetId : null;
-        var everyClass = tenant.Has(Permissions.MarketingPublish);
-        if (!everyClass && (!tenant.Has(Permissions.MarketingPublishOwn) || sessionTarget is null))
+        var kind = Target(link);
+        if (!tenant.Has(Permissions.MarketingPublish))
         {
             throw Denied();
         }
 
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
-        if (kind == "offer")
-        {
-            // An offer link leads to a product this studio lists (SL-4); RLS keeps another studio's out.
-            await using var offer = unitOfWork.Command(
-                "SELECT 1 FROM scheduling.pass_products WHERE organization_id = $1 AND id = $2 AND public_listed AND status = 'active'",
-                tenant.OrganizationId, targetId);
-            if (await offer.ExecuteScalarAsync(cancellationToken) is null)
-            {
-                throw new DomainRuleViolationException(ViolationKind.Validation, "target.invalid", "Choose an offer the studio lists.", "target");
-            }
-        }
-
-        if (sessionTarget is { } sessionId)
-        {
-            await using var session = unitOfWork.Command(
-                "SELECT instructor_membership_id FROM scheduling.sessions WHERE organization_id = $1 AND id = $2",
-                tenant.OrganizationId, sessionId);
-            await using var reader = await session.ExecuteReaderAsync(cancellationToken);
-            if (!await reader.ReadAsync(cancellationToken))
-            {
-                throw new DomainRuleViolationException(ViolationKind.NotFound, "session.not_found", "Class not found.");
-            }
-
-            var instructor = reader.IsDBNull(0) ? (Guid?)null : reader.GetGuid(0);
-            if (!everyClass && instructor != tenant.MembershipId)
-            {
-                throw Denied();
-            }
-        }
-
         string slug;
         await using (var read = unitOfWork.Command("SELECT slug FROM organizations.organizations WHERE id = $1", tenant.OrganizationId))
         {
@@ -127,13 +98,11 @@ public sealed partial class MarketingLinkService(IDataSourceProvider dataSources
             {
                 await using var insert = unitOfWork.Command(
                     """
-                    INSERT INTO marketing.links (organization_id, id, code, channel, template, session_id, target_kind, target_id, created_by, created_at)
-                    VALUES ($1, $2, $3, $4, $5, $6, $8, $9, $7, now())
+                    INSERT INTO marketing.links (organization_id, id, code, channel, template, target_kind, created_by, created_at)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, now())
                     RETURNING created_at
                     """,
-                    tenant.OrganizationId, id, code, channel, template, sessionTarget, tenant.MembershipId, kind, targetId);
-                insert.Parameters[5].NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid;
-                insert.Parameters[8].NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid;
+                    tenant.OrganizationId, id, code, channel, template, kind, tenant.MembershipId);
                 await using var inserted = await insert.ExecuteReaderAsync(cancellationToken);
                 await inserted.ReadAsync(cancellationToken);
                 createdAt = inserted.GetFieldValue<DateTimeOffset>(0);
@@ -153,30 +122,20 @@ public sealed partial class MarketingLinkService(IDataSourceProvider dataSources
             new AuditEvent(tenant.OrganizationId, "user", tenant.UserAccountId, "marketing.link.created", "marketing_link", id, tenant.CorrelationId, new { channel, template, target = kind }),
             cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
-        return new MarketingLinkView(id, code, channel, template, sessionTarget, slug, createdAt, kind, targetId);
+        return new MarketingLinkView(id, code, channel, template, null, slug, createdAt, kind);
     }
 
-    public static readonly IReadOnlyList<string> TargetKinds = ["session", "schedule", "offer", "prices"];
+    public static readonly IReadOnlyList<string> TargetKinds = ["schedule", "prices"];
 
-    /// <summary>
-    /// SL-1: a session or an offer names its id, the week and the prices name none. Without a target a session id still
-    /// means the session, and nothing means the week (one release).
-    /// </summary>
-    private static (string Kind, Guid? Id) Target(NewMarketingLink link)
+    /// <summary>SL-1: the page or the prices, neither with an id; nothing means the page.</summary>
+    private static string Target(NewMarketingLink link)
     {
-        if (link.TargetKind is null)
+        if (link.SessionId is not null || link.TargetId is not null || (link.TargetKind is { } kind && !TargetKinds.Contains(kind)))
         {
-            return link.SessionId is { } session ? ("session", session) : ("schedule", null);
+            throw new DomainRuleViolationException(ViolationKind.Validation, "target.invalid", "Choose where the link leads.", "target");
         }
 
-        var invalid = new DomainRuleViolationException(ViolationKind.Validation, "target.invalid", "Choose where the link leads.", "target");
-        if (!TargetKinds.Contains(link.TargetKind))
-        {
-            throw invalid;
-        }
-
-        var needsId = link.TargetKind is "session" or "offer";
-        return needsId == link.TargetId.HasValue ? (link.TargetKind, link.TargetId) : throw invalid;
+        return link.TargetKind ?? "schedule";
     }
 
     public async Task<SourceReportView> ReportAsync(TenantContext tenant, int days, CancellationToken cancellationToken)
@@ -195,20 +154,12 @@ public sealed partial class MarketingLinkService(IDataSourceProvider dataSources
                 FROM organizations.memberships m, since
                 WHERE m.organization_id = $1 AND m.source_link_id IS NOT NULL AND m.created_at >= since.at
                 GROUP BY 1
-            ),
-            booked AS (
-                SELECT b.source_link_id AS link, count(*) AS n, count(*) FILTER (WHERE b.status = 'attended') AS attended
-                FROM scheduling.bookings b, since
-                WHERE b.organization_id = $1 AND b.source_link_id IS NOT NULL AND b.created_at >= since.at
-                GROUP BY 1
             )
-            SELECT l.id, l.code, l.channel, l.template, l.session_id, l.created_at,
-                   coalesce(m.n, 0), coalesce(b.n, 0), coalesce(b.attended, 0), l.target_kind, l.target_id
+            SELECT l.id, l.code, l.channel, l.template, l.created_at, coalesce(m.n, 0), l.target_kind
             FROM marketing.links l
             LEFT JOIN members m ON m.link = l.id
-            LEFT JOIN booked b ON b.link = l.id
-            WHERE l.organization_id = $1 AND (m.n IS NOT NULL OR b.n IS NOT NULL OR l.created_at >= (SELECT at FROM since))
-            ORDER BY coalesce(m.n, 0) + coalesce(b.n, 0) DESC, l.created_at DESC
+            WHERE l.organization_id = $1 AND (m.n IS NOT NULL OR l.created_at >= (SELECT at FROM since))
+            ORDER BY coalesce(m.n, 0) DESC, l.created_at DESC
             LIMIT 200
             """,
             tenant.OrganizationId, days);
@@ -218,17 +169,15 @@ public sealed partial class MarketingLinkService(IDataSourceProvider dataSources
             while (await reader.ReadAsync(cancellationToken))
             {
                 string? template = reader.IsDBNull(3) ? null : reader.GetString(3);
-                Guid? session = reader.IsDBNull(4) ? null : reader.GetGuid(4);
                 links.Add(new LinkSourceView(
                     reader.GetGuid(0),
                     reader.GetString(1),
                     reader.GetString(2),
                     template,
-                    session,
-                    reader.GetFieldValue<DateTimeOffset>(5),
-                    new SourceCountsView((int)reader.GetInt64(6), (int)reader.GetInt64(7), (int)reader.GetInt64(8)),
-                    reader.GetString(9),
-                    reader.IsDBNull(10) ? null : reader.GetGuid(10)));
+                    null,
+                    reader.GetFieldValue<DateTimeOffset>(4),
+                    new SourceCountsView((int)reader.GetInt64(5), 0, 0),
+                    reader.GetString(6)));
             }
         }
 
@@ -259,7 +208,7 @@ public sealed partial class MarketingLinkService(IDataSourceProvider dataSources
     }
 
     private static DomainRuleViolationException Denied() =>
-        new(ViolationKind.Forbidden, "permission.denied", "You can share links for your own classes only.");
+        new(ViolationKind.Forbidden, "permission.denied", "You can't make the studio's links.");
 
     [GeneratedRegex("^[a-z_]{1,32}$")]
     private static partial Regex TemplatePattern();

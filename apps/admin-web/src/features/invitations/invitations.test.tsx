@@ -112,7 +112,7 @@ describe("invitations", () => {
     const options = within(screen.getByRole("dialog"))
       .getAllByRole("option")
       .map((option) => option.textContent);
-    expect(options).toEqual(["מתאמן", "צוות"]);
+    expect(options).toEqual(["לקוח", "צוות"]);
   });
 
   it("revokes a pending invitation", async () => {
@@ -137,7 +137,7 @@ describe("invitations", () => {
         return new Response(null, { status: 204 });
       },
     });
-    const card = await screen.findByRole("region", { name: "קישור הצטרפות למתאמנים" });
+    const card = await screen.findByRole("region", { name: "קישור הצטרפות ללקוחות" });
     expect(await within(card).findByText("כבוי")).toBeInTheDocument();
     await userEvent.click(within(card).getByRole("button", { name: "יצירת קישור" }));
     expect(await within(card).findByRole("textbox", { name: "קישור ההצטרפות החדש" })).toHaveValue(
@@ -159,7 +159,7 @@ describe("invitations", () => {
       [`PUT ${base}/join-link`]: () =>
         json({ link: "http://localhost:5174/join#new", createdAt: "2026-10-15T08:00:00Z" }),
     });
-    const card = await screen.findByRole("region", { name: "קישור הצטרפות למתאמנים" });
+    const card = await screen.findByRole("region", { name: "קישור הצטרפות ללקוחות" });
     expect(await within(card).findByText(/הקישור מוצג רק כשהוא נוצר/)).toBeInTheDocument();
 
     await userEvent.click(within(card).getByRole("button", { name: "החלפת הקישור" }));
@@ -178,8 +178,8 @@ describe("invitations", () => {
 
   it("shows the section in the navigation only to members who can invite", async () => {
     renderAs("staff", {}, "/o/neshima");
-    const nav = await screen.findByRole("navigation", { name: "ניהול הסטודיו" });
+    const nav = await screen.findByRole("navigation", { name: "ניהול העסק" });
     expect(within(nav).queryByRole("link", { name: "הזמנות" })).not.toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "חברי הסטודיו" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "חברי העסק" })).toBeInTheDocument();
   });
 });

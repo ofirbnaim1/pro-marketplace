@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "ProMarket · ניהול הסטודיו",
+  "name": "ProMarket · ניהול העסק",
   "short_name": "ProMarket ניהול",
-  "description": "ניהול העסק: האנשים, הצוות וההגדרות.",
+  "description": "ניהול העסק ב־ProMarket לבעלי מקצוע: הלקוחות, הצוות וההגדרות.",
   "lang": "he",
   "dir": "rtl",
   "start_url": "/",
@@ -22,14 +22,14 @@
       "sizes": "780x1688",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "היום בסטודיו, בטלפון"
+      "label": "לוח הבקרה של העסק, בטלפון"
     },
     {
       "src": "/screenshots/today-wide.png",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "היום בסטודיו, במחשב"
+      "label": "לוח הבקרה של העסק, במחשב"
     }
   ],
   "shortcuts": [

@@ -140,7 +140,7 @@ export function CommandPalette({ sections, onClose }: { sections: PaletteSection
   return createPortal(
     <>
       <div className="tp-scrim" aria-hidden="true" onClick={onClose} />
-      <div className="tp-cmdk" role="dialog" aria-modal="true" aria-label="חיפוש בסטודיו">
+      <div className="tp-cmdk" role="dialog" aria-modal="true" aria-label="חיפוש בעסק">
         <input
           ref={input}
           className="tp-cmdk__input"

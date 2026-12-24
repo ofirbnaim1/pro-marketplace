@@ -31,17 +31,17 @@ async function showAs(page: Page, stage: Stage) {
 for (const width of [360, 390, 1280]) {
   test(`setup checklist at ${width} px: before, a new studio, and half done`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 360 ? 780 : width === 390 ? 844 : 900 });
-    const region = page.getByRole("region", { name: "מכינים את הסטודיו" });
+    const region = page.getByRole("region", { name: "מכינים את העסק" });
 
     // Before: the home as it was, which is what an owner sees after closing the checklist.
     await page.goto(`/o/${studioSlug}`);
-    await expect(page.getByRole("table", { name: "חברי הסטודיו" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "חברי העסק" })).toBeVisible();
     if (await region.isVisible()) await region.getByRole("button", { name: "סגירת רשימת ההכנה" }).click();
     await expect(region).toBeHidden();
     // The table is masked: dev holds sign-ups, and a picture never carries their addresses.
     await page.screenshot({
       path: testInfo.outputPath(`before-${width}.png`),
-      mask: [page.getByRole("table", { name: "חברי הסטודיו" })],
+      mask: [page.getByRole("table", { name: "חברי העסק" })],
     });
 
     for (const stage of ["new", "half"] as const) {
@@ -61,7 +61,7 @@ for (const width of [360, 390, 1280]) {
     await region.getByRole("button", { name: "סגירת רשימת ההכנה" }).click();
     await expect(region).toBeHidden();
     await page.reload();
-    await expect(page.getByRole("table", { name: "חברי הסטודיו" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "חברי העסק" })).toBeVisible();
     await expect(region).toBeHidden();
   });
 }

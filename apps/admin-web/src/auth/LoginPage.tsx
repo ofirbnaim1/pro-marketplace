@@ -18,9 +18,9 @@ export function LoginPage() {
           P
         </span>
         <h1>
-          ניהול הסטודיו ב־<bdi>ProMarket</bdi>
+          ניהול העסק ב־<bdi>ProMarket</bdi>
         </h1>
-        <p className="tp-muted">התחברו כדי לנהל את הסטודיו: החברים, ההזמנות וההגדרות.</p>
+        <p className="tp-muted">התחברו כדי לנהל את העסק: החברים, ההזמנות וההגדרות.</p>
         <SignInButtons returnTo={returnTo} />
       </div>
     </main>

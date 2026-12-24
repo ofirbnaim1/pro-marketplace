@@ -11,9 +11,9 @@ test("ownership screen: the smoke user is the studio's owner, and the handover d
   page,
 }, testInfo) => {
   await page.goto(`/o/${studioSlug}`);
-  await expect(page.getByRole("heading", { level: 1, name: "חברי הסטודיו" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "חברי העסק" })).toBeVisible();
 
-  const table = page.getByRole("table", { name: "חברי הסטודיו" });
+  const table = page.getByRole("table", { name: "חברי העסק" });
   const ownerRow = table.getByRole("row").filter({ has: page.getByRole("cell", { name: "בעלים", exact: true }) });
   await expect(ownerRow).toHaveCount(1);
   await expect(ownerRow.getByText("פעיל", { exact: true })).toBeVisible();

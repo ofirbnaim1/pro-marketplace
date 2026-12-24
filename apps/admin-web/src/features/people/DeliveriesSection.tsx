@@ -28,7 +28,7 @@ const statusLabel: Record<Delivery["status"], { label: string; tone: ChipTone }>
 
 /** Why a delivery was skipped (docs/30 section 7); an error code from the provider shows as it came. */
 const reasonLabel: Record<string, string> = {
-  preference_off: "כבוי בהעדפות של המתאמן",
+  preference_off: "כבוי בהעדפות של הלקוח",
   quiet_hours: "בשעות השקט",
   no_subscription: "אין טלפון רשום להתראות",
   undeliverable: "הכתובת לא מקבלת הודעות",
@@ -39,7 +39,7 @@ const reasonLabel: Record<string, string> = {
 /** Kinds that have no editable template, so the templates list does not name them. */
 const otherKinds: Record<string, string> = {
   "session.message": "הודעה לרשומים לשיעור",
-  "studio.announcement": "הודעה לכל הסטודיו",
+  "studio.announcement": "הודעה לכל העסק",
 };
 
 /**
@@ -81,7 +81,7 @@ export function DeliveriesSection({ personId }: { personId: string }) {
         <Skeleton height={120} />
       ) : deliveries.data.items.length === 0 ? (
         <EmptyState icon="bell" title="עוד לא נשלחו התראות.">
-          תזכורות, עדכוני הרשמה והודעות מהסטודיו יופיעו כאן.
+          תזכורות, עדכונים והודעות מהעסק יופיעו כאן.
         </EmptyState>
       ) : (
         <TableScroll label="התראות אחרונות">

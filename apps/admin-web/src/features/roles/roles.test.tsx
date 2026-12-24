@@ -20,7 +20,7 @@ const roles = {
     {
       id: "00000000-0000-7000-8000-000000000004",
       key: "client",
-      displayName: "מתאמן",
+      displayName: "לקוח",
       isSystem: true,
       permissions: ["organization.view", "future.permission"],
     },
@@ -44,16 +44,16 @@ describe("roles", () => {
 
     const owner = await screen.findByRole("region", { name: "בעלים" });
     expect(within(owner).getByText("התפקיד שלך")).toBeInTheDocument();
-    expect(within(owner).getByRole("list", { name: "ההרשאות של בעלים" })).toHaveTextContent("העברת הבעלות על הסטודיו");
+    expect(within(owner).getByRole("list", { name: "ההרשאות של בעלים" })).toHaveTextContent("העברת הבעלות על העסק");
 
-    const client = screen.getByRole("region", { name: "מתאמן" });
+    const client = screen.getByRole("region", { name: "לקוח" });
     expect(within(client).queryByText("התפקיד שלך")).not.toBeInTheDocument();
     expect(within(client).getByText("future.permission")).toBeInTheDocument();
     expect(
       within(owner)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["צפייה בפרטי הסטודיו", "העברת הבעלות על הסטודיו"]);
+    ).toEqual(["צפייה בפרטי העסק", "העברת הבעלות על העסק"]);
     expect(screen.getByRole("link", { name: "תפקידים" })).toHaveAttribute("aria-current", "page");
   });
 });

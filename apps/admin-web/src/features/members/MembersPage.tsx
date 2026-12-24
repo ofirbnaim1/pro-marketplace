@@ -91,7 +91,7 @@ export function MembersPage() {
       entries.push({ label: "העברת הבעלות", onSelect: () => setDialog({ kind: "transfer", member }) });
     if (canRemove(actor, member))
       entries.push("separator", {
-        label: "הסרה מהסטודיו",
+        label: "הסרה מהעסק",
         danger: true,
         onSelect: () => setDialog({ kind: "remove", member }),
       });
@@ -102,7 +102,7 @@ export function MembersPage() {
     <>
       <header>
         <span className="tp-eyebrow">ניהול</span>
-        <h1>חברי הסטודיו</h1>
+        <h1>חברי העסק</h1>
       </header>
 
       <OutgoingTransferBanner />
@@ -121,9 +121,9 @@ export function MembersPage() {
           <Skeleton height={48} />
         </div>
       ) : (
-        <TableScroll label="חברי הסטודיו">
+        <TableScroll label="חברי העסק">
           <table className="tp-table tp-table--stack">
-            <caption className="tp-sr-only">חברי הסטודיו</caption>
+            <caption className="tp-sr-only">חברי העסק</caption>
             <thead>
               <tr>
                 <th scope="col">שם</th>

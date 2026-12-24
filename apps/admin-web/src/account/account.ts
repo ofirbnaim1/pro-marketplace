@@ -62,7 +62,7 @@ export function nameOf(me: Me): string {
   return me.displayName?.trim() || me.email.split("@")[0] || me.email;
 }
 
-const roleNames: Record<Schemas["Role"], string> = { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "מתאמן" };
+const roleNames: Record<Schemas["Role"], string> = { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "לקוח" };
 
 /** The system roles' Hebrew names, as migration 0005 stores them. */
 export function roleName(role: Schemas["Role"]): string {
@@ -82,7 +82,7 @@ export function systemRoleOf(roles: readonly RoleSummary[] | undefined): Schemas
   return systemRoles.find((key) => (roles ?? []).some((role) => role.isSystem && role.key === key)) ?? null;
 }
 
-/** The names of a membership's roles, as the studio sees them: "מנהל", or "מנהל · מדריך". */
+/** The names of a membership's roles, as the studio sees them: "מנהל", or "מנהל · צוות". */
 export function rolesLabel(roles: readonly RoleSummary[] | undefined): string {
   return (roles ?? []).map((role) => role.displayName).join(" · ") || "ללא תפקיד";
 }

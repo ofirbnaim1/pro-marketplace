@@ -72,7 +72,7 @@ describe("protected routes", () => {
 
   it("keeps /invite and /join public", async () => {
     renderAt("/invite#tok_QW5faW52aXRhdGlvbi10b2tlbi1mb3ItdGVzdHM", signedOutAuth());
-    expect(await screen.findByRole("heading", { name: "הוזמנת לסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנת לעסק" })).toBeInTheDocument();
   });
 });
 

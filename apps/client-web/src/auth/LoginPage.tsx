@@ -41,7 +41,7 @@ export function LoginPage() {
           P
         </span>
         <h1>ברוכים הבאים ל־ProMarket</h1>
-        <p className="tp-muted">התחברו כדי לראות את השיעורים וההזמנות שלכם.</p>
+        <p className="tp-muted">התחברו כדי לראות את הפניות שלכם לבעלי מקצוע ואת ההודעות מהם.</p>
         <SignInButtons returnTo={returnTo} />
       </div>
     </main>

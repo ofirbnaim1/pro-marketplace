@@ -13,7 +13,7 @@ const safariIos =
 describe("OpenInBrowserCard (SL-7, board ו)", () => {
   it("links Android to Chrome, saying the place is kept", () => {
     render(<OpenInBrowserCard url={url} agent={instagramAndroid} />);
-    expect(screen.getByText(/המקום שמור/)).toBeInTheDocument();
+    expect(screen.getByText(/להוסיף את האפליקציה למסך הבית/)).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "פתיחה בדפדפן" });
     expect(link.getAttribute("href")).toMatch(
       /^intent:\/\/promarket-members\.pages\.dev\/s\/studio-breath\/c\/7f3a#Intent;scheme=https;package=com\.android\.chrome;/,

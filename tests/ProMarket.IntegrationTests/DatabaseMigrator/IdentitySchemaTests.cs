@@ -148,29 +148,6 @@ public sealed class IdentitySchemaTests(PostgresFixture postgres) : IClassFixtur
         (await update.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(InsufficientPrivilege);
     }
 
-    [Theory]
-    [InlineData("has_yes = false")]
-    [InlineData("answers_ciphertext = '\\x00'::bytea")]
-    [InlineData("signed_at = now()")]
-    [InlineData("organization_id = organization_id")]
-    public async Task App_MayUpdateOnlyTheHealthDeclarationColumnsTheCodeChanges(string assignment)
-    {
-        // SR-15 (#565, migration 0043): superseding, the medical approval and a merge of two people are the only
-        // updates (HealthDeclarationService, PersonLifecycleService). A signed declaration is never rewritten.
-        var db = await MigrateAndSeedAsync();
-
-        await AsAsync(db, db.App, userA, tenantA, async connection =>
-            (await ExecuteAsync(
-                connection,
-                "UPDATE people.health_declarations SET superseded_at = now(), medical_approval_on = NULL, medical_approval_by = NULL, person_id = person_id WHERE organization_id = $1",
-                tenantA)).Should().Be(0));
-
-        var update = () => AsAsync(db, db.App, userA, tenantA, connection =>
-            ExecuteAsync(connection, $"UPDATE people.health_declarations SET {assignment} WHERE organization_id = $1", tenantA));
-
-        (await update.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(InsufficientPrivilege);
-    }
-
     [Fact]
     public async Task App_CreatingAStudio_MayOnlyNameItselfAsCreator()
     {
@@ -494,15 +471,15 @@ public sealed class IdentitySchemaTests(PostgresFixture postgres) : IClassFixtur
     private async Task<Database> MigrateAndSeedAsync()
     {
         var name = await postgres.CreateDatabaseAsync();
-        var app = ("promarket_app", Guid.NewGuid().ToString("N"));
-        var platform = ("promarket_platform", Guid.NewGuid().ToString("N"));
+        var app = ("promarket_app", PostgresFixture.RolePassword());
+        var platform = ("promarket_platform", PostgresFixture.RolePassword());
 
         await MigrationRunner.RunAsync(
             new DatabaseEndpoint(postgres.Host, postgres.Port, name, SslMode.Disable),
             postgres.Master,
             app,
             platform,
-            ("promarket_migrator", Guid.NewGuid().ToString("N")),
+            ("promarket_migrator", PostgresFixture.RolePassword()),
             new NullUpgradeLog(),
             CancellationToken.None);
 

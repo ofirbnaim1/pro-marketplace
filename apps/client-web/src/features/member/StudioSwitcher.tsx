@@ -25,7 +25,7 @@ export function StudioSwitcher({ studio }: { studio: Studio }) {
         onSelect: () => chooseStudio(organization.id),
       }))}
     >
-      <span className="tp-sr-only">, החלפת סטודיו</span>
+      <span className="tp-sr-only">, החלפת עסק</span>
       <Icon name="chevron-down" />
     </DropdownMenu>
   );

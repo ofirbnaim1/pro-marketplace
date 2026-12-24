@@ -43,7 +43,7 @@ export const sampleMe: Me = {
       organization: {
         id: "0199e5a1-0000-7000-8000-000000000003",
         slug: "neshima",
-        displayName: "סטודיו נשימה",
+        displayName: "נשימה מיזוג אוויר",
         status: "active",
       },
     },
@@ -52,7 +52,7 @@ export const sampleMe: Me = {
 
 type SystemRole = "owner" | "admin" | "staff" | "client";
 
-const systemRoleNames: Record<SystemRole, string> = { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "מתאמן" };
+const systemRoleNames: Record<SystemRole, string> = { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "לקוח" };
 
 /** A system role as `roles` carries it (migration 0005's fixed ids, features/roles/catalog.ts). */
 export function roleSummary(role: SystemRole) {

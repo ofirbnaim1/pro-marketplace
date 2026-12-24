@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { unwrap } from "@promarket/api-client";
 import { Fragment, useMemo } from "react";
-import faqMarkdown from "../../../../../docs/pilot/faq.md?raw";
+import faqMarkdown from "./faq.md?raw";
 import { useApi } from "../../api/ApiProvider";
 import { Card, CardTitle, Icon } from "../../shared/design-system";
 import { parseFaq } from "./faq";

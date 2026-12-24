@@ -28,7 +28,7 @@ export function InvitePage() {
     return (
       <main className="tp-page tp-page--center">
         <div className="tp-card tp-stack">
-          <h1>הוזמנת לסטודיו</h1>
+          <h1>הוזמנת לעסק</h1>
           <p className="tp-muted">כדי לראות את ההזמנה ולאשר אותה, התחברו או הירשמו עם כתובת המייל שאליה נשלחה.</p>
           <SignInButtons returnTo="/invite" />
         </div>

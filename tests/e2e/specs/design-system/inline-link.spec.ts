@@ -15,7 +15,7 @@ for (const theme of ["light", "dark"] as const) {
       const stage = document.createElement("section");
       stage.id = "pv-inline-link";
       stage.innerHTML =
-        '<p class="tp-caption tp-muted">כל התגיות של הסטודיו כבר כאן. <a href="#tags">לניהול התגיות</a></p>' +
+        '<p class="tp-caption tp-muted">כל התגיות של העסק כבר כאן. <a href="#tags">לניהול התגיות</a></p>' +
         '<p>אפשר לקרוא <a href="#terms">את התנאים</a> לפני ההרשמה.</p>';
       document.body.prepend(stage);
     });

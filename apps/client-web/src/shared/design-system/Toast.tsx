@@ -42,7 +42,7 @@ export interface ToastProviderProps {
 }
 
 /**
- * Short confirmations ("נרשמת לשיעור"). The region is always in the page and polite, so screen
+ * Short confirmations ("הפנייה נשלחה"). The region is always in the page and polite, so screen
  * readers announce each new toast. Errors that block the person belong in a Banner, not a toast.
  */
 export function ToastProvider({ children, duration = 5000, label = "הודעות" }: ToastProviderProps) {

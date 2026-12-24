@@ -48,7 +48,7 @@ public sealed class RoleEndpointTests : IDisposable
         var body = await response.Content.ReadFromJsonAsync<RoleListResponse>();
         body!.Items.Select(r => r.Key).Should().Equal("owner", "admin", "staff", "client");
         body.Items.Should().OnlyContain(r => r.IsSystem);
-        body.Items.Single(r => r.Key == "client").Permissions.Should().Equal(Permissions.OrganizationView, Permissions.ScheduleView);
+        body.Items.Single(r => r.Key == "client").Permissions.Should().Equal(Permissions.OrganizationView);
     }
 
     [Fact]

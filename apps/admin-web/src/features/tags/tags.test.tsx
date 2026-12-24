@@ -50,7 +50,7 @@ const mine = {
 };
 const theirs = {
   id: "0199e5a1-0000-7000-8000-000000000921",
-  body: "שילמה על כרטיסייה במזומן",
+  body: "שילמה על התיקון במזומן",
   createdAt: "2026-10-16T09:00:00Z",
   authorMembershipId: "0199e5a1-0000-7000-8000-000000000099",
   authorName: null,
@@ -77,7 +77,14 @@ function renderAt(
   return api;
 }
 
-const staff = ["organization.view", "members.view", "people.view", "people.manage", "people.notes.view", "people.notes.manage"];
+const staff = [
+  "organization.view",
+  "members.view",
+  "people.view",
+  "people.manage",
+  "people.notes.view",
+  "people.notes.manage",
+];
 const sent = (api: ReturnType<typeof apiStub>, method: string, path: string) =>
   api.requests.filter((request) => request.method === method && new URL(request.url).pathname === `${org}${path}`);
 
@@ -135,10 +142,11 @@ describe("staff notes on the person card", () => {
     const api = renderAt(`/o/neshima/people/${personId}`, routesForNotes, staff, "staff");
     const section = await screen.findByRole("region", { name: "הערות צוות" });
     const list = await within(section).findByRole("list", { name: "הערות" });
-    expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      expect.stringContaining("מעדיפה את השורה הראשונה"),
-      expect.stringContaining("שילמה על כרטיסייה במזומן"),
-    ]);
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([expect.stringContaining("מעדיפה את השורה הראשונה"), expect.stringContaining("שילמה על התיקון במזומן")]);
     // The author by name, or by role once the membership is gone.
     expect(within(list).getByText(/דנה כהן/)).toBeInTheDocument();
     expect(within(list).getByText(/בעלים/)).toBeInTheDocument();

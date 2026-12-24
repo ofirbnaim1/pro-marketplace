@@ -44,7 +44,7 @@ function readScreen({ queryClient, api, pathname, studioSlug }: FirstReads, me: 
     case "/inbox":
       void queryClient.prefetchQuery(inboxQuery(api, id));
       break;
-    case "/profile":
+    case "/me":
       void queryClient.prefetchQuery(myProfileQuery(api, id));
       break;
   }
