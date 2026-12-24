@@ -187,12 +187,14 @@ public sealed class AccountDeletionServiceTests(PostgresFixture postgres) : ICla
     /// <summary>A booking, a pass and a push subscription for the person.</summary>
     private static async Task HistoryAsync(MigratedDatabase db, TenantContext owner, Guid person)
     {
-        var classType = await new ProMarket.Platform.Modules.Scheduling.Application.TimetableService(db, TimeProvider.System)
-            .CreateClassTypeAsync(owner, new ProMarket.Platform.Modules.Scheduling.Application.NewClassType("פילאטיס", "pilates", "rose", 50, null), CancellationToken.None);
+        var classType = Guid.CreateVersion7();
+        await db.AsMasterAsync(
+            "INSERT INTO scheduling.class_types (organization_id, id, name, category, color, default_minutes, status, created_at, updated_at) VALUES ($1, $2, 'פילאטיס', 'pilates', 'rose', 50, 'active', now(), now())",
+            owner.OrganizationId, classType);
         var session = Guid.CreateVersion7();
         await db.AsMasterAsync(
             "INSERT INTO scheduling.sessions (organization_id, id, local_date, class_type_id, starts_at, ends_at, capacity, status, created_at, updated_at) VALUES ($1, $2, current_date, $3, now(), now() + interval '50 minutes', 8, 'scheduled', now(), now())",
-            owner.OrganizationId, session, classType.Id);
+            owner.OrganizationId, session, classType);
         await db.AsMasterAsync(
             "INSERT INTO scheduling.bookings (organization_id, id, session_id, person_id, status, booked_by, created_at, updated_at) VALUES ($1, $2, $3, $4, 'attended', $5, now(), now())",
             owner.OrganizationId, Guid.CreateVersion7(), session, person, owner.MembershipId);

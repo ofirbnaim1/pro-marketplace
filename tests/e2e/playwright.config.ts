@@ -38,24 +38,10 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], baseURL: clientUrl, storageState: sessionStatePath },
     },
     {
-      // The SYNC 2 demo flow crosses both apps, so it takes absolute URLs; both at phone width.
-      name: "sync2",
-      testDir: "./specs/sync2",
-      dependencies: ["sign-in"],
-      use: { ...devices["Pixel 7"], storageState: sessionStatePath },
-    },
-    {
       // The design system's preview page from disk (no app, no sign-in): axe on the primitives at phone width.
       name: "design-system",
       testDir: "./specs/design-system",
       use: { ...devices["Pixel 7"] },
-    },
-    {
-      // SYNC 3, notifications (day board #176): both apps at phone width, absolute URLs.
-      name: "sync3",
-      testDir: "./specs/sync3",
-      dependencies: ["sign-in"],
-      use: { ...devices["Pixel 7"], storageState: sessionStatePath },
     },
     {
       // SYNC 4, communications (day board #208): templates, an announcement and its delivery lines, at phone width.
@@ -63,21 +49,6 @@ export default defineConfig({
       testDir: "./specs/sync4",
       dependencies: ["sign-in"],
       use: { ...devices["Pixel 7"], storageState: sessionStatePath },
-    },
-    {
-      // SYNC 5, pilot readiness (day board #232, X4): the health declaration, its booking gate and the member's
-      // progress, both apps at phone width.
-      name: "sync5",
-      testDir: "./specs/sync5",
-      dependencies: ["sign-in"],
-      use: { ...devices["Pixel 7"], storageState: sessionStatePath },
-    },
-    {
-      // SYNC 6, owner reports and deleting a login (day board #253, Y3): a fresh e2e owner and member sign in
-      // through the Hosted UI themselves, so no smoke-user session; both apps at phone width.
-      name: "sync6",
-      testDir: "./specs/sync6",
-      use: { ...devices["Pixel 7"] },
     },
     {
       // Board #347, O1: both apps install on a phone, by Chrome's own check; no sign-in.
@@ -89,30 +60,6 @@ export default defineConfig({
       // 360px sign in through the Hosted UI themselves; each sizes its own context (support/screens.ts).
       name: "sync7",
       testDir: "./specs/sync7",
-    },
-    {
-      // SYNC 8, E10 buddies, spots and check-in (day board #347, O4): a fresh e2e owner at 1280px and 360px and two
-      // members at 360px sign in through the Hosted UI themselves; each sizes its own context (support/screens.ts).
-      name: "sync8",
-      testDir: "./specs/sync8",
-    },
-    {
-      // SYNC 9, the screens of boards #445 and #471 (day board #481, O1): OwnerLive, the "I'm in" card, the member
-      // home's week and pace, and today's legend, with fresh users like sync8.
-      name: "sync9",
-      testDir: "./specs/sync9",
-    },
-    {
-      // Pilot dry run P3 (board #584, O5): a fresh e2e owner at 1280px and 390px and a member on a Pixel 7 sign in
-      // through the Hosted UI themselves and use the screens only; minutes and clicks are measured.
-      name: "pilot-p3",
-      testDir: "./specs/pilot-p3",
-    },
-    {
-      // Pilot rehearsal (board #667, O2-2 and O2-3): docs/pilot/owner-first-hour.md and the member's first visit, with
-      // a self sign-up through the dev allow list. One screen per run: E2E_REHEARSAL=computer (1280) or phone (390).
-      name: "pilot-n24",
-      testDir: "./specs/pilot-n24",
     },
     {
       // The console build on a made-up origin with every API answer mocked (support/mocked-console.ts): no dev, no

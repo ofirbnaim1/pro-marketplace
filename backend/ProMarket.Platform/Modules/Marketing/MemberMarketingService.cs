@@ -1,4 +1,3 @@
-using System.Globalization;
 using Npgsql;
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
@@ -6,22 +5,12 @@ using ProMarket.Platform.BuildingBlocks.Tenancy;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-public sealed record MyMilestonesView(
-    int Attended,
-    IReadOnlyList<int> Reached,
-    int? Next,
-    double HoursOnTheMat,
-    int LongestWeekStreak,
-    string? UsualTime,
-    string? TopInstructor);
-
 /// <summary>The member's own referral link (null until made) and the name of the studio's bring-a-friend reward.</summary>
 public sealed record MyShareLinkView(MarketingLinkView? Link, string? RewardProductName);
 
 /// <summary>
-/// The member's own side of stage B (docs/37 sections 8.2 and 8.5): their own share links (one per channel, reused)
-/// and their milestones, computed live under RLS from attended bookings (no table, no job). Nothing here shows
-/// another member.
+/// The member's own side of stage B (docs/37 section 8.5): their own share links (one per channel, reused). Nothing
+/// here shows another member.
 /// </summary>
 public interface IMemberMarketingService
 {
@@ -36,8 +25,6 @@ public interface IMemberMarketingService
     /// made one, and the reward the public link lookup names for it.
     /// </summary>
     Task<MyShareLinkView> ReadShareLinkAsync(TenantContext tenant, string? channel, CancellationToken cancellationToken);
-
-    Task<MyMilestonesView> MilestonesAsync(TenantContext tenant, CancellationToken cancellationToken);
 }
 
 public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IMemberMarketingService
@@ -157,66 +144,6 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
             ? null
             : new MarketingLinkView(reader.GetGuid(1), reader.GetString(2), "referral", null, null, reader.GetString(0), reader.GetFieldValue<DateTimeOffset>(3), Kind(null), null, reader.GetBoolean(4));
         return new MyShareLinkView(link, reader.IsDBNull(5) ? null : reader.GetString(5));
-    }
-
-    public async Task<MyMilestonesView> MilestonesAsync(TenantContext tenant, CancellationToken cancellationToken)
-    {
-        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
-        Guid person;
-        await using (var me = unitOfWork.Command("SELECT id FROM people.people WHERE organization_id = $1 AND membership_id = $2", tenant.OrganizationId, tenant.MembershipId))
-        {
-            person = await me.ExecuteScalarAsync(cancellationToken) as Guid?
-                ?? throw new DomainRuleViolationException(ViolationKind.NotFound, "person.not_found", "You have no member record in this studio.");
-        }
-
-        var zone = await Scheduling.Application.TimetableService.StudioZoneAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
-        var classes = new List<(DateTime Local, double Hours, string? Instructor)>();
-        await using (var read = unitOfWork.Command(
-            """
-            SELECT s.starts_at, s.ends_at, CASE WHEN sp.public_profile THEN pe.display_name END
-            FROM scheduling.bookings b
-            JOIN scheduling.sessions s ON s.organization_id = b.organization_id AND s.id = b.session_id
-            LEFT JOIN organizations.staff_profiles sp ON sp.organization_id = s.organization_id AND sp.membership_id = s.instructor_membership_id
-            LEFT JOIN people.people pe ON pe.organization_id = s.organization_id AND pe.membership_id = s.instructor_membership_id
-            WHERE b.organization_id = $1 AND b.person_id = $2 AND b.status = 'attended'
-            ORDER BY s.starts_at
-            """,
-            tenant.OrganizationId, person))
-        await using (var reader = await read.ExecuteReaderAsync(cancellationToken))
-        {
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                var starts = reader.GetFieldValue<DateTimeOffset>(0);
-                var ends = reader.GetFieldValue<DateTimeOffset>(1);
-                classes.Add((TimeZoneInfo.ConvertTime(starts, zone).DateTime, (ends - starts).TotalHours, reader.IsDBNull(2) ? null : reader.GetString(2)));
-            }
-        }
-
-        return Compute(classes);
-    }
-
-    /// <summary>The milestone card's numbers from the attended classes in local time (docs/37 section 8.2, M-16).</summary>
-    public static MyMilestonesView Compute(IReadOnlyList<(DateTime Local, double Hours, string? Instructor)> classes)
-    {
-        var attended = classes.Count;
-        var reached = AttendanceEffects.Milestones.Where(m => m <= attended).ToList();
-        int? next = AttendanceEffects.Milestones.FirstOrDefault(m => m > attended) is var n and > 0 ? n : null;
-        var usual = classes.GroupBy(c => c.Local.ToString("HH:mm", CultureInfo.InvariantCulture))
-            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key).FirstOrDefault();
-        var instructor = classes.Where(c => c.Instructor is not null).GroupBy(c => c.Instructor!)
-            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key).FirstOrDefault();
-
-        // Weeks run Sunday to Saturday, as in Israel; a run counts weeks in a row with at least one class.
-        var weeks = classes.Select(c => DateOnly.FromDateTime(c.Local.Date.AddDays(-(int)c.Local.DayOfWeek)).DayNumber / 7).Distinct().Order().ToList();
-        var longest = 0;
-        var run = 0;
-        for (var i = 0; i < weeks.Count; i++)
-        {
-            run = i > 0 && weeks[i] == weeks[i - 1] + 1 ? run + 1 : 1;
-            longest = Math.Max(longest, run);
-        }
-
-        return new MyMilestonesView(attended, reached, next, Math.Round(classes.Sum(c => c.Hours), 1), longest, usual, instructor);
     }
 
     private Task<UnitOfWork> BeginAsync(TenantContext tenant, CancellationToken cancellationToken) =>

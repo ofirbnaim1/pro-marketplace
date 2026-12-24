@@ -1,12 +1,8 @@
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
-using ProMarket.Platform.Modules.Audit;
 
-namespace ProMarket.Platform.Modules.Scheduling.Application;
-
-/// <summary><paramref name="RequireHealthDeclaration"/> is always set on a read; on an update, null keeps the current value (docs/31 section 10).</summary>
-public sealed record BookingPolicyView(int FreeCancelHours, int WaitlistCutoffHours, int BookingHorizonDays, bool WaitlistEnabled, long Version, bool? RequireHealthDeclaration = null);
+namespace ProMarket.Platform.Modules.Notifications.Application;
 
 /// <summary>
 /// <paramref name="Text"/> is the staff message for a `session.message` item (docs/29 section 16.2) or the text of a `studio.announcement`; null for every other kind.
@@ -17,16 +13,9 @@ public sealed record InboxItemView(Guid Id, string Kind, Guid? SessionId, Guid? 
 
 public sealed record InboxPage(IReadOnlyList<InboxItemView> Items, int UnreadCount, Guid? NextBefore);
 
-/// <summary>
-/// The studio's booking policy (docs/29 section 6.1; no row means the defaults) and a member's in-app inbox
-/// (section 3; delivery by push and email comes in Phase 4).
-/// </summary>
-public interface IStudioSettingsService
+/// <summary>A member's in-app inbox (docs/30 section 3): their own items, newest first, and marking them read.</summary>
+public interface IInboxService
 {
-    Task<BookingPolicyView> GetPolicyAsync(TenantContext tenant, CancellationToken cancellationToken);
-
-    Task<BookingPolicyView> UpdatePolicyAsync(TenantContext tenant, BookingPolicyView policy, long? expectedVersion, CancellationToken cancellationToken);
-
     Task<InboxPage> ListInboxAsync(TenantContext tenant, Guid? before, int limit, CancellationToken cancellationToken);
 
     Task MarkReadAsync(TenantContext tenant, Guid itemId, CancellationToken cancellationToken);
@@ -34,51 +23,8 @@ public interface IStudioSettingsService
     Task MarkAllReadAsync(TenantContext tenant, CancellationToken cancellationToken);
 }
 
-public sealed class StudioSettingsService(IDataSourceProvider dataSources) : IStudioSettingsService
+public sealed class InboxService(IDataSourceProvider dataSources) : IInboxService
 {
-    public async Task<BookingPolicyView> GetPolicyAsync(TenantContext tenant, CancellationToken cancellationToken)
-    {
-        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
-        return await ReadPolicyAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
-    }
-
-    public async Task<BookingPolicyView> UpdatePolicyAsync(TenantContext tenant, BookingPolicyView policy, long? expectedVersion, CancellationToken cancellationToken)
-    {
-        Range(policy.FreeCancelHours, 0, 72, "freeCancelHours");
-        Range(policy.WaitlistCutoffHours, 0, 24, "waitlistCutoffHours");
-        Range(policy.BookingHorizonDays, 1, 56, "bookingHorizonDays");
-
-        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
-        var current = await ReadPolicyAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
-        if (expectedVersion is { } expected && expected != current.Version)
-        {
-            throw new DomainRuleViolationException(ViolationKind.Conflict, "concurrency.conflict", "Someone changed this in the meantime. Reload and try again.");
-        }
-
-        var requireHealthDeclaration = policy.RequireHealthDeclaration ?? current.RequireHealthDeclaration ?? false;
-        await using (var upsert = unitOfWork.Command(
-            """
-            INSERT INTO scheduling.booking_policies (organization_id, free_cancel_hours, waitlist_cutoff_hours, booking_horizon_days, waitlist_enabled, require_health_declaration, updated_at, version)
-            VALUES ($1, $2, $3, $4, $5, $6, now(), 1)
-            ON CONFLICT (organization_id) DO UPDATE
-            SET free_cancel_hours = $2, waitlist_cutoff_hours = $3, booking_horizon_days = $4, waitlist_enabled = $5,
-                require_health_declaration = $6, updated_at = now(), version = scheduling.booking_policies.version + 1
-            """,
-            tenant.OrganizationId, policy.FreeCancelHours, policy.WaitlistCutoffHours, policy.BookingHorizonDays, policy.WaitlistEnabled, requireHealthDeclaration))
-        {
-            await upsert.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        await AuditWriter.WriteAsync(
-            unitOfWork,
-            new AuditEvent(tenant.OrganizationId, "user", tenant.UserAccountId, "booking_policy.updated", "organization", tenant.OrganizationId, tenant.CorrelationId,
-                new { policy.FreeCancelHours, policy.WaitlistCutoffHours, policy.BookingHorizonDays, policy.WaitlistEnabled, RequireHealthDeclaration = requireHealthDeclaration }),
-            cancellationToken);
-        var updated = await ReadPolicyAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
-        await unitOfWork.CommitAsync(cancellationToken);
-        return updated;
-    }
-
     public async Task<InboxPage> ListInboxAsync(TenantContext tenant, Guid? before, int limit, CancellationToken cancellationToken)
     {
         limit = Math.Clamp(limit, 1, 100);
@@ -168,33 +114,10 @@ public sealed class StudioSettingsService(IDataSourceProvider dataSources) : ISt
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    private static async Task<BookingPolicyView> ReadPolicyAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
-    {
-        await using var command = unitOfWork.Command(
-            """
-            SELECT coalesce(p.free_cancel_hours, 6), coalesce(p.waitlist_cutoff_hours, 2), coalesce(p.booking_horizon_days, 14),
-                   coalesce(p.waitlist_enabled, true), coalesce(p.version, 0), coalesce(p.require_health_declaration, false)
-            FROM (SELECT 1) one
-            LEFT JOIN scheduling.booking_policies p ON p.organization_id = $1
-            """,
-            organizationId);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        await reader.ReadAsync(cancellationToken);
-        return new BookingPolicyView(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetBoolean(3), reader.GetInt64(4), reader.GetBoolean(5));
-    }
-
     private static async Task<Guid?> MyPersonAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken)
     {
         await using var command = unitOfWork.Command("SELECT id FROM people.people WHERE organization_id = $1 AND membership_id = $2", tenant.OrganizationId, tenant.MembershipId);
         return await command.ExecuteScalarAsync(cancellationToken) as Guid?;
-    }
-
-    private static void Range(int value, int min, int max, string field)
-    {
-        if (value < min || value > max)
-        {
-            throw new DomainRuleViolationException(ViolationKind.Validation, $"{field}.invalid", $"Use {min} to {max}.", field);
-        }
     }
 
     private Task<UnitOfWork> BeginAsync(TenantContext tenant, CancellationToken cancellationToken) =>

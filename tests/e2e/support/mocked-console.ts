@@ -153,19 +153,7 @@ export async function layoutShift(page: Page): Promise<number> {
 
 /** The signed-in owner of one studio, with every permission the console checks. */
 export function ownerAccount(timeZone = "Asia/Jerusalem") {
-  return account("owner", timeZone, [
-    "members.view",
-    "schedule.view",
-    "passes.view",
-    "organization.settings.manage",
-    "reports.view",
-    "people.view",
-    "schedule.manage",
-    "bookings.manage",
-    "attendance.mark",
-    "passes.manage",
-    "members.invite.staff",
-  ]);
+  return account("owner", timeZone, ["members.view", "organization.settings.manage", "people.view", "members.invite.staff"]);
 }
 
 /** A member (client) of one studio. */

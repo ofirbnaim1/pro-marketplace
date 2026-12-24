@@ -27,7 +27,6 @@ public static class MarketingEndpoints
         // A read, so off the link limit (S-A): the profile's card reads it on every visit ([O]'s finding on board #530).
         tenant.MapGet("/me/share-link", ReadShareLinkAsync).RequirePermission(Permissions.ScheduleView).WithName("readMyShareLink").Produces<MyShareLinkResponse>();
         tenant.MapPost("/me/share-link", ShareLinkAsync).RequirePermission(Permissions.ScheduleView).WithName("getMyShareLink").Produces<MarketingLinkResponse>();
-        tenant.MapGet("/me/milestones", MilestonesAsync).RequirePermission(Permissions.ScheduleView).WithName("getMyMilestones").Produces<MyMilestonesResponse>();
         tenant.MapGet("/reports/sources", ReportAsync).RequirePermission(Permissions.ReportsView).WithName("getSourceReport").Produces<SourceReportResponse>();
 
         return endpoints;
@@ -112,12 +111,6 @@ public static class MarketingEndpoints
         return Results.Ok(new MyShareLinkResponse(
             mine.Link is { } link ? LinkResponse(link, apps) : null,
             mine.RewardProductName is { } product ? new PublicLinkRewardResponse(product) : null));
-    }
-
-    private static async Task<IResult> MilestonesAsync(HttpContext httpContext, IMemberMarketingService members)
-    {
-        var m = await members.MilestonesAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted);
-        return Results.Ok(new MyMilestonesResponse(m.Attended, m.Reached, m.Next, m.HoursOnTheMat, m.LongestWeekStreak, m.UsualTime, m.TopInstructor));
     }
 
     private static async Task<IResult> ReportAsync(HttpContext httpContext, int? days, IMarketingLinkService links)

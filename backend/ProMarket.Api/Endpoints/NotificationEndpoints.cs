@@ -11,7 +11,7 @@ using ProMarket.Platform.Modules.Notifications.Infrastructure;
 namespace ProMarket.Api.Endpoints;
 
 /// <summary>
-/// A member's notification preferences and the studio's quiet hours and reminder timing (docs/30 sections 7 and
+/// A member's in-app inbox, their notification preferences and the studio's quiet hours and reminder timing (docs/30 sections 7 and
 /// 9), the member's push devices and the environment's VAPID public key (section 4.3).
 /// </summary>
 public static class NotificationEndpoints
@@ -20,6 +20,9 @@ public static class NotificationEndpoints
     {
         var tenant = endpoints.MapTenantGroup();
 
+        tenant.MapGet("/me/notifications", ListInboxAsync).RequirePermission(Permissions.OrganizationView).WithName("listMyNotifications").Produces<InboxPageResponse>();
+        tenant.MapPost("/me/notifications/read-all", MarkAllReadAsync).RequirePermission(Permissions.OrganizationView).WithName("markAllNotificationsRead").Produces(StatusCodes.Status204NoContent);
+        tenant.MapPost("/me/notifications/{itemId:guid}/read", MarkReadAsync).RequirePermission(Permissions.OrganizationView).WithName("markNotificationRead").Produces(StatusCodes.Status204NoContent);
         tenant.MapGet("/me/notification-preferences", GetMineAsync).RequirePermission(Permissions.OrganizationView).WithName("getMyNotificationPreferences").Produces<NotificationPreferencesResponse>();
         tenant.MapPut("/me/notification-preferences", UpdateMineAsync).RequirePermission(Permissions.OrganizationView).WithName("updateMyNotificationPreferences").Produces<NotificationPreferencesResponse>();
         tenant.MapGet("/notification-settings", GetSettingsAsync).RequirePermission(Permissions.OrganizationView).WithName("getNotificationSettings").Produces<NotificationSettingsResponse>();
@@ -36,6 +39,41 @@ public static class NotificationEndpoints
         endpoints.MapAccountGroup().MapGet("/push/vapid-public-key", VapidPublicKeyAsync).WithName("getVapidPublicKey").Produces<VapidPublicKeyResponse>();
 
         return endpoints;
+    }
+
+    private static async Task<IResult> ListInboxAsync(HttpContext httpContext, Guid? before, int? limit, IInboxService inbox)
+    {
+        var page = await inbox.ListInboxAsync(TenantRouteFilter.Current(httpContext), before, limit ?? 50, httpContext.RequestAborted);
+        return Results.Ok(ToResponse(page));
+    }
+
+    internal static InboxPageResponse ToResponse(InboxPage page) =>
+        new(
+            [.. page.Items.Select(i => new InboxItemResponse(
+                i.Id,
+                i.Kind,
+                new InboxItemDataResponse(i.SessionId, i.BookingId, i.PassId),
+                i.CreatedAt,
+                i.ReadAt,
+                i.SessionId is { } id && i.SessionStartsAt is { } at && i.SessionLocalDate is { } day
+                    ? new InboxSessionResponse(id, at, i.ClassTypeName ?? "", day, i.SessionStatus ?? "scheduled", i.RoomName, i.InstructorName)
+                    : null,
+                i.Text,
+                i.Title,
+                i.Body))],
+            page.UnreadCount,
+            page.NextBefore);
+
+    private static async Task<IResult> MarkReadAsync(HttpContext httpContext, Guid itemId, IInboxService inbox)
+    {
+        await inbox.MarkReadAsync(TenantRouteFilter.Current(httpContext), itemId, httpContext.RequestAborted);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> MarkAllReadAsync(HttpContext httpContext, IInboxService inbox)
+    {
+        await inbox.MarkAllReadAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> GetMineAsync(HttpContext httpContext, INotificationPreferencesService preferences) =>

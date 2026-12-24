@@ -15,7 +15,7 @@ namespace ProMarket.UnitTests.Api;
 
 /// <summary>
 /// Restricted mode in the tenant filter (docs/28 section 4, B-8): a restricted studio reads, and only the
-/// allowlisted writes (cancel a booking, export, billing details) still work.
+/// allowlisted writes (export, billing details) still work.
 /// </summary>
 [Collection(ApiHostGroup.Name)]
 public sealed class RestrictedModeTests : IDisposable
@@ -81,7 +81,7 @@ public sealed class RestrictedModeTests : IDisposable
             .Order(StringComparer.Ordinal);
 
         allowed.Should().Equal(
-            "acceptOwnershipTransfer", "cancelBooking", "cancelOwnershipTransfer", "declineOwnershipTransfer", "disableJoinLink",
+            "acceptOwnershipTransfer", "cancelOwnershipTransfer", "declineOwnershipTransfer", "disableJoinLink",
             "erasePerson", "exportPerson", "recordMyConsent", "removeMember", "revokeInvitation", "startOwnershipTransfer",
             "updateBillingAccount");
     }

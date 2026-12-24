@@ -1,4 +1,3 @@
-using ProMarket.Contracts.Api.Health;
 using ProMarket.Contracts.Api.Authorization;
 
 namespace ProMarket.Contracts.Api.People;
@@ -89,50 +88,14 @@ public sealed record ResolveDuplicateRequest(string? Resolution, Guid? SurvivorP
 
 public sealed record ExportOrganizationResponse(Guid Id, string DisplayName);
 
-/// <summary>`ExportBooking`: one booking in the export, with the class name and when it starts.</summary>
-public sealed record ExportBookingResponse(Guid Id, Guid SessionId, string ClassName, DateTimeOffset StartsAt, string Status, bool LateCancel, string? CancelReason, DateTimeOffset CreatedAt);
-
-/// <summary>`ExportPass`: one pass in the export, with the product's name and kind.</summary>
-public sealed record ExportPassResponse(Guid Id, string ProductName, string Kind, DateOnly StartsOn, DateOnly EndsOn, int? Entries, int EntriesUsed, string Status, DateTimeOffset CreatedAt);
-
 /// <summary>`PersonExport`: everything the studio holds about one person.</summary>
 public sealed record PersonExportResponse(
     DateTimeOffset ExportedAt,
     ExportOrganizationResponse Organization,
     PersonDetailResponse Person,
     IReadOnlyList<ConsentResponse> ConsentHistory,
-    IReadOnlyList<ExportBookingResponse> Bookings,
-    IReadOnlyList<ExportPassResponse> Passes,
-    IReadOnlyList<ExportHealthDeclarationResponse> HealthDeclarations,
-    bool HealthAnswersWithheld,
-    string? HealthAnswersWithheldReason,
     IReadOnlyList<string> Tags,
-    IReadOnlyList<ExportNoteResponse> Notes,
-    IReadOnlyList<BuddyResponse>? Buddies = null);
-
-/// <summary>`Buddy`: a member linked by mutual consent (docs/33 section 4).</summary>
-public sealed record BuddyResponse(Guid PersonId, string DisplayName, DateTimeOffset Since);
-
-public sealed record BuddyListResponse(IReadOnlyList<BuddyResponse> Items);
-
-/// <summary>`BuddyCode`: shown once to the member who shares it.</summary>
-public sealed record BuddyCodeResponse(string Code, DateTimeOffset ExpiresAt);
-
-public sealed record LinkBuddyRequest(string? Code);
-
-/// <summary>`ExportHealthDeclaration`: answers and names only when the exporting member holds `health.view` (docs/31 section 11).</summary>
-public sealed record ExportHealthDeclarationResponse(
-    Guid DeclarationId,
-    int FormVersion,
-    string Status,
-    string SignerRole,
-    DateTimeOffset SignedAt,
-    DateTimeOffset ExpiresAt,
-    DateTimeOffset? SupersededAt,
-    DateOnly? MedicalApprovalOn,
-    IReadOnlyList<HealthAnswerResponse>? Answers,
-    string? SignedName,
-    string? GuardianName);
+    IReadOnlyList<ExportNoteResponse> Notes);
 
 /// <summary>The body of erase (`ReasonRequest`).</summary>
 public sealed record ErasePersonRequest(string? Reason);

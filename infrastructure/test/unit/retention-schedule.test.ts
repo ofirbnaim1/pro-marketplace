@@ -10,7 +10,7 @@ function messagingTemplate(): Template {
 }
 
 describe("The daily retention job (night board #136, B4)", () => {
-  it("sends a retention.daily message to the work queue once a night, after the scheduling job", () => {
+  it("sends a retention.daily message to the work queue once a night", () => {
     const schedules = Object.values(messagingTemplate().findResources("AWS::Scheduler::Schedule"));
     const retention = schedules.find((s) => s.Properties.Name === "promarket-dev-retention-daily");
     expect(retention).toBeDefined();
@@ -18,7 +18,7 @@ describe("The daily retention job (night board #136, B4)", () => {
     expect(retention!.Properties.ScheduleExpressionTimezone).toBe("Asia/Jerusalem");
     expect(retention!.Properties.Target.Arn).toBe("arn:aws:scheduler:::aws-sdk:sqs:sendMessage");
     expect(JSON.stringify(retention!.Properties.Target.Input)).toContain("retention.daily");
-    // One schedule per message: the three daily ones (tripwire, scheduling, retention) and the hourly reminders.
-    expect(schedules).toHaveLength(4);
+    // One schedule per message: the two daily ones (tripwire, retention) and the hourly reminders.
+    expect(schedules).toHaveLength(3);
   });
 });

@@ -3,7 +3,6 @@ using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Audit;
 using ProMarket.Platform.Modules.Notifications.Domain;
 using ProMarket.Platform.Modules.Notifications.Infrastructure;
-using ProMarket.Platform.Modules.Scheduling.Domain;
 
 namespace ProMarket.Platform.Modules.Notifications.Application;
 
@@ -109,7 +108,7 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
             DateTimeOffset? nextAttempt = null;
             if (decision.Status == "queued")
             {
-                nextAttempt = decision.NotBeforeLocal is { } local ? StudioTime.ToInstant(DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local), zone) : now;
+                nextAttempt = decision.NotBeforeLocal is { } local ? LocalTime.ToInstant(DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local), zone) : now;
             }
 
             skipped += decision.Status == "skipped" ? 1 : 0;

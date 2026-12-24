@@ -26,6 +26,19 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 
 ## Next
 
+- SR-3 (2026-12-24): the studio API endpoints (booking, check-in, class, instructor, pass and pass import, progress,
+  schedule, spot, buddy, health declaration, insight, member home, studio report) and their OpenAPI paths and schemas
+  are gone; the in-app inbox moved to `NotificationEndpoints`/`InboxService`; PublicStudio keeps the page, brand,
+  manifest, icons, links and cover (no public sessions or products; open join no longer grants a pass or books).
+- SR-4 (2026-12-24): `Modules/Scheduling`, buddies, health declarations (service, forms, cipher, keys), the worker's
+  scheduling consumer and its EventBridge schedule, and Marketing's session reads, milestones and attendance effects
+  are gone; the person export and erase no longer touch bookings, passes, buddies or health. Left for SR-6/SR-7:
+  Notifications (class/pass reminders, inbox session fields), Marketing links (session/offer targets, booking counts,
+  product rewards), Media (class cover, instructor photo) and Retention still read `scheduling.*` or
+  `people.health_declarations` in SQL; permissions like `schedule.view` still exist.
+- SR-5 (2026-12-24): tests of the removed code are gone (unit Scheduling, health, pass import, report; integration
+  flows and scheduling service tests; e2e sync2/3/5/6/8/9, pilot-p3, pilot-n24, pass import, health preview). Flows
+  that still need class, pass or booking rows write them in SQL (`tests/ProMarket.IntegrationTests/Api/StudioRows.cs`).
 - SR-2 (2026-12-24): the console's studio screens (timetable, classes, rooms, passes, publishing, reports, health
   declaration, booking policy) are gone from `apps/admin-web`; `/o/:slug/today` is a Hebrew placeholder dashboard.
 

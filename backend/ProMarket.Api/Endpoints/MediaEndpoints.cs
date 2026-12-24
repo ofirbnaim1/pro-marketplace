@@ -1,5 +1,5 @@
 using ProMarket.Api.Tenancy;
-using ProMarket.Contracts.Api.Scheduling;
+using ProMarket.Contracts.Api.Media;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Media;
 
