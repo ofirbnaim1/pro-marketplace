@@ -1,14 +1,14 @@
 import type { Schemas } from "@promarket/api-client";
 import { useId, useRef, useState } from "react";
 import { errorMessage } from "../api/errors";
-import { useRemovePicture, useUploadPicture } from "../features/console/experience";
+import { useRemovePicture, useUploadPicture } from "../features/console/media";
 import { Banner, Button, Icon } from "./design-system";
 
 const accepted = ["image/jpeg", "image/png", "image/webp"];
 const maxBytes = 8 * 1024 * 1024;
 
 /**
- * A picture for a class type, an instructor or the studio (docs/33 section 6): the current one, and a button that
+ * A picture for the studio (docs/33 section 6): the current one, and a button that
  * uploads a new one at once. The server re-encodes it, so what shows after is what members see. With `removeLabel`
  * it can also be taken away (the studio's logo and icon, docs/35 section 2).
  */

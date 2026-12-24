@@ -1,11 +1,10 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ProMarketApiError, unwrap } from "@promarket/api-client";
 import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
+import { useApi } from "../../api/ApiProvider";
 import { Avatar, Icon, type IconName } from "../../shared/design-system";
-import { useStudioTimeZone } from "../../shared/studio/timeZone";
-import { dateIn, formatDate } from "../../shared/utilities/dates";
-import { clockTime } from "../../shared/utilities/times";
-import { useSearch } from "./experience";
 import { useStudio } from "./studio";
 
 export interface PaletteSection {
@@ -25,7 +24,7 @@ interface Option {
 
 const PaletteOpener = createContext<(() => void) | null>(null);
 
-/** Lets a page open the console's palette from its own search field (the today page's top bar). */
+/** Lets a page open the console's palette from its own search field. */
 export const CommandPaletteProvider = PaletteOpener.Provider;
 
 /** Opens the palette; null outside the console frame. */
@@ -49,19 +48,40 @@ export function useCommandPalette() {
   return { open, setOpen };
 }
 
+/** People by name, email or phone, from two letters (GET /people with `query`; only with `people.view`). */
+function usePeopleSearch(q: string) {
+  const api = useApi();
+  const studio = useStudio();
+  const { organizationId } = studio;
+  const term = q.trim();
+  return useQuery({
+    queryKey: ["studio", organizationId, "people", "palette", term],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/organizations/{organizationId}/people", {
+          params: { path: { organizationId }, query: { query: term, status: "active", limit: 8 } },
+        }),
+      ).then((page) => page.items),
+    enabled: term.length >= 2 && studio.can("people.view"),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    // A 403 or 404 means the caller can't see it, so there is nothing to retry.
+    retry: (failures, error) => failures < 1 && !(error instanceof ProMarketApiError && error.status < 500),
+  });
+}
+
 /**
- * Search people and the coming classes, or jump to a section, from the keyboard: arrows move, Enter opens, Escape
+ * Search people, or jump to a section, from the keyboard: arrows move, Enter opens, Escape
  * closes. A combobox over a list box, so a screen reader hears each option as it moves.
  */
 export function CommandPalette({ sections, onClose }: { sections: PaletteSection[]; onClose: () => void }) {
   const studio = useStudio();
   const navigate = useNavigate();
-  const { timeZone } = useStudioTimeZone();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const search = useSearch(q);
+  const search = usePeopleSearch(q);
   const term = q.trim();
 
   useEffect(() => {
@@ -82,23 +102,14 @@ export function CommandPalette({ sections, onClose }: { sections: PaletteSection
       icon: section.icon,
     }));
   const found = term.length >= 2 ? search.data : undefined;
-  const people: Option[] = (found?.people ?? []).map((person) => ({
+  const people: Option[] = (found ?? []).map((person) => ({
     key: `person-${person.id}`,
     to: `${base}/people/${person.id}`,
     label: person.displayName,
     hint: "כרטיס אדם",
     person,
   }));
-  const classes: Option[] = (found?.sessions ?? []).map((session) => ({
-    key: `session-${session.id}`,
-    to: `${base}/schedule/sessions/${session.id}`,
-    label: session.className,
-    hint: timeZone
-      ? `${formatDate(dateIn(session.startsAt, timeZone))} · ${clockTime(session.startsAt, timeZone)}${session.instructorName ? ` · ${session.instructorName}` : ""}`
-      : undefined,
-    icon: "calendar",
-  }));
-  const options = [...people, ...classes, ...sectionOptions];
+  const options = [...people, ...sectionOptions];
   const current = Math.min(active, Math.max(0, options.length - 1));
 
   const go = (option: Option | undefined) => {
@@ -138,8 +149,8 @@ export function CommandPalette({ sections, onClose }: { sections: PaletteSection
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={options[current] ? `${listId}-${current}` : undefined}
-          aria-label="חיפוש אנשים, שיעורים ומסכים"
-          placeholder="חיפוש אנשים, שיעורים ומסכים…"
+          aria-label="חיפוש אנשים ומסכים"
+          placeholder="חיפוש אנשים ומסכים…"
           value={q}
           onChange={(event) => {
             setQ(event.target.value);

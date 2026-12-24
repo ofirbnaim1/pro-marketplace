@@ -97,13 +97,10 @@ export function permissionsOf(membership: MyMembership): ReadonlySet<string> {
   return new Set(membership.permissions ?? []);
 }
 
-/**
- * Where the console opens a studio: the day's classes for anyone who sees the timetable (owners, admins and coaches,
- * D15), else the member list.
- */
+/** Where the console opens a studio: its dashboard (a placeholder until docs/51 section 3.2). */
 export function studioHome(membership: MyMembership): string {
   const slug = membership.organization.slug;
-  return permissionsOf(membership).has("schedule.view") ? `/o/${slug}/today` : `/o/${slug}`;
+  return `/o/${slug}/today`;
 }
 
 /** The studios this console serves: live memberships whose roles can see the member list (owner, admin, staff). */

@@ -16,28 +16,18 @@ const empty = {
   [`GET ${org}/brand`]: { appName: "סטודיו נשימה", accentId: "sage", customized: false, version: "1" },
   [`GET ${org}`]: { ...studio.organization, timeZone: "Asia/Jerusalem", joinLinkEnabled: false, version: "1" },
   [`GET ${org}/people`]: { items: [], nextBefore: null },
-  [`GET ${org}/rooms`]: { items: [] },
-  [`GET ${org}/class-types`]: { items: [] },
-  [`GET ${org}/schedule-templates`]: { items: [] },
-  [`GET ${org}/pass-products`]: { items: [] },
-  [`GET ${org}/sessions`]: { items: [] },
 };
 
-/** Half way: a room, a class type and a pass, the brand set and the join link on. */
+/** Half way: the brand set and the join link on. */
 const half = {
   ...empty,
   [`GET ${org}/brand`]: { appName: "סטודיו נשימה", accentId: "rose", customized: true, version: "2" },
   [`GET ${org}`]: { ...studio.organization, timeZone: "Asia/Jerusalem", joinLinkEnabled: true, version: "2" },
-  [`GET ${org}/rooms`]: { items: [{ id: "r1", name: "האולם" }] },
-  [`GET ${org}/class-types`]: { items: [{ id: "c1", name: "פילאטיס" }] },
-  [`GET ${org}/pass-products`]: { items: [{ id: "p1", name: "כרטיסיית 10" }] },
 };
 
 const done = {
   ...half,
   [`GET ${org}/people`]: { items: [{ id: "x1" }], nextBefore: null },
-  [`GET ${org}/schedule-templates`]: { items: [{ id: "t1" }] },
-  [`GET ${org}/sessions`]: { items: [{ id: "s1", bookedCount: 1 }] },
 };
 
 function renderAs(role: "owner" | "staff", api: Record<string, unknown>) {
@@ -55,60 +45,52 @@ const titles = (region: HTMLElement) =>
     .map((item) => item.querySelector(".tp-row__title")?.textContent);
 
 describe("the owner's setup checklist", () => {
-  it("starts a new studio at one of nine, on the way to the first booking, with every step linking to its screen", async () => {
+  it("starts a new studio at one of four, with every step linking to its screen", async () => {
     renderAs("owner", empty);
     const region = await checklist();
-    expect(within(region).getByText("1 מתוך 9 שלבים. הבא בתור: סוג שיעור.")).toBeInTheDocument();
+    expect(within(region).getByText("1 מתוך 4 שלבים. הבא בתור: קישור הצטרפות.")).toBeInTheDocument();
     expect(within(region).getByRole("progressbar", { name: "ההתקדמות בהכנת הסטודיו" })).toHaveAttribute(
       "aria-valuenow",
       "1",
     );
-    // docs/42 option A (board #651, EV-3): what a booking needs first, the join link before the people, and the brand
-    // and the room last, marked as able to wait.
-    expect(titles(region)).toEqual([
-      "סוג שיעור",
-      "שיעורים קבועים",
-      "כרטיסייה או מנוי",
-      "קישור הצטרפות",
-      "מתאמנים",
-      "הרשמה ראשונה",
-      "לוגו וצבעים",
-      "חדר",
-      "פרטי הסטודיו",
-    ]);
-    expect(within(region).getAllByText("אפשר אחר כך")).toHaveLength(2);
+    // The join link before the people it brings, and the brand last, marked as able to wait.
+    expect(titles(region)).toEqual(["קישור הצטרפות", "לקוחות", "לוגו וצבעים", "פרטי הסטודיו"]);
+    expect(within(region).getAllByText("אפשר אחר כך")).toHaveLength(1);
     expect(within(region).getByRole("link", { name: /^לוגו וצבעים.*אפשר אחר כך/ })).toHaveAttribute(
       "href",
       "/o/neshima/settings#settings-brand",
     );
-    expect(within(region).getByRole("link", { name: /^חדר/ })).toHaveAttribute("href", "/o/neshima/rooms");
-    expect(within(region).getByRole("link", { name: /^מתאמנים/ })).toHaveAttribute("href", "/o/neshima/people/import");
+    expect(within(region).getByRole("link", { name: /^קישור הצטרפות/ })).toHaveAttribute(
+      "href",
+      "/o/neshima/invitations",
+    );
+    expect(within(region).getByRole("link", { name: /^לקוחות/ })).toHaveAttribute("href", "/o/neshima/people/import");
   });
 
   it("puts what is left first and marks what is done", async () => {
     renderAs("owner", half);
     const region = await checklist();
-    expect(within(region).getByText("6 מתוך 9 שלבים. הבא בתור: שיעורים קבועים.")).toBeInTheDocument();
-    expect(titles(region).slice(0, 4)).toEqual(["שיעורים קבועים", "מתאמנים", "הרשמה ראשונה", "פרטי הסטודיו"]);
-    expect(within(region).getAllByText("בוצע")).toHaveLength(6);
+    expect(within(region).getByText("3 מתוך 4 שלבים. הבא בתור: לקוחות.")).toBeInTheDocument();
+    expect(titles(region)).toEqual(["לקוחות", "פרטי הסטודיו", "קישור הצטרפות", "לוגו וצבעים"]);
+    expect(within(region).getAllByText("בוצע")).toHaveLength(3);
     expect(within(region).queryByText("אפשר אחר כך")).not.toBeInTheDocument();
   });
 
-  it("once the first booking is in, offers what was left to wait", async () => {
+  it("once the people are in, offers what was left to wait", async () => {
     renderAs("owner", {
       ...done,
       [`GET ${org}/brand`]: { appName: "סטודיו נשימה", accentId: "sage", customized: false, version: "1" },
-      [`GET ${org}/rooms`]: { items: [] },
     });
     const region = await checklist();
-    expect(within(region).getByText("7 מתוך 9 שלבים. הבא בתור: לוגו וצבעים.")).toBeInTheDocument();
-    expect(titles(region).slice(0, 2)).toEqual(["לוגו וצבעים", "חדר"]);
+    expect(within(region).getByText("3 מתוך 4 שלבים. הבא בתור: לוגו וצבעים.")).toBeInTheDocument();
+    expect(titles(region).slice(0, 1)).toEqual(["לוגו וצבעים"]);
+    expect(within(region).getAllByText("אפשר אחר כך")).toHaveLength(1);
   });
 
   it("hides when every step is done", async () => {
     const stub = renderAs("owner", done);
     await screen.findByRole("heading", { name: "חברי הסטודיו" });
-    await waitFor(() => expect(stub.requests.some((r) => new URL(r.url).pathname.endsWith("/sessions"))).toBe(true));
+    await waitFor(() => expect(stub.requests.some((r) => new URL(r.url).pathname.endsWith("/people"))).toBe(true));
     expect(screen.queryByRole("region", { name: "מכינים את הסטודיו" })).not.toBeInTheDocument();
   });
 
@@ -120,8 +102,8 @@ describe("the owner's setup checklist", () => {
   });
 
   it("stays out of the way when a read fails", async () => {
-    const { [`GET ${org}/rooms`]: _rooms, ...withoutRooms } = empty;
-    renderAs("owner", withoutRooms);
+    const { [`GET ${org}/people`]: _people, ...withoutPeople } = empty;
+    renderAs("owner", withoutPeople);
     await screen.findByRole("heading", { name: "חברי הסטודיו" });
     await waitFor(() => expect(screen.queryByRole("region", { name: "מכינים את הסטודיו" })).not.toBeInTheDocument());
   });
