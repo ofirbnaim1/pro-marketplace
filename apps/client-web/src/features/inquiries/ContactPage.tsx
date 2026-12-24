@@ -1,0 +1,233 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate, useParams } from "react-router";
+import { meQuery } from "../../account/account";
+import { useApi } from "../../api/ApiProvider";
+import { useAuth } from "../../auth/AuthProvider";
+import {
+  Banner,
+  Button,
+  ButtonLink,
+  EmptyState,
+  Field,
+  Input,
+  Segmented,
+  Select,
+  Skeleton,
+  Textarea,
+} from "../../shared/design-system";
+import { isBusinessNotFound, isBusinessSlug, usePublicBusiness, type PublicBusiness } from "../business/publicBusiness";
+import {
+  clearDraft,
+  inquiryError,
+  saveDraft,
+  takeDraft,
+  urgencyLabels,
+  useCreateInquiry,
+  type InquiryUrgency,
+} from "./inquiries";
+import styles from "./inquiries.module.css";
+
+const urgencies: InquiryUrgency[] = ["today", "this_week", "flexible"];
+
+/**
+ * `/p/<slug>/contact` (docs/51 journey 2.1 steps 4 and 5, task M-5): a short form to the one business the customer chose
+ * (P-2). Anyone can fill it; signing in is asked for only on send, and what was typed waits in this tab meanwhile.
+ */
+export function ContactPage() {
+  const { slug = "" } = useParams();
+  const business = usePublicBusiness(isBusinessSlug(slug) ? slug : "");
+
+  if (!isBusinessSlug(slug) || (business.isError && isBusinessNotFound(business.error))) {
+    return (
+      <main className="tp-page tp-page--center">
+        <EmptyState
+          icon="info"
+          title="העסק לא נמצא"
+          titleAs="h1"
+          action={
+            <ButtonLink to="/" variant="secondary">
+              לדף הבית
+            </ButtonLink>
+          }
+        >
+          ייתכן שהקישור שגוי או שהעמוד של העסק לא פעיל כרגע.
+        </EmptyState>
+      </main>
+    );
+  }
+  if (business.isError) {
+    return (
+      <main className={`tp-page ${styles.narrowPage}`}>
+        <EmptyState
+          icon="info"
+          title="לא הצלחנו לטעון את העמוד"
+          titleAs="h1"
+          action={
+            <Button variant="secondary" onClick={() => void business.refetch()}>
+              נסו שוב
+            </Button>
+          }
+        >
+          בדקו את החיבור לאינטרנט ונסו שוב.
+        </EmptyState>
+      </main>
+    );
+  }
+  if (!business.data) {
+    return (
+      <main className={`tp-page ${styles.narrowPage}`} aria-busy="true" aria-label="טוען את הטופס">
+        <Skeleton height={36} width={220} />
+        <Skeleton height={240} />
+      </main>
+    );
+  }
+  return <ContactForm business={business.data} />;
+}
+
+function ContactForm({ business }: { business: PublicBusiness }) {
+  const { isSignedIn } = useAuth();
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const create = useCreateInquiry();
+  const slug = business.slug;
+
+  const [tradeId, setTradeId] = useState(business.trades[0]?.id ?? "");
+  const [cityId, setCityId] = useState(business.cities.length === 1 ? business.cities[0]!.id : "");
+  const [description, setDescription] = useState("");
+  const [urgency, setUrgency] = useState<InquiryUrgency>("this_week");
+  const [preferredTime, setPreferredTime] = useState("");
+  const [neighbourhood, setNeighbourhood] = useState("");
+  const [errors, setErrors] = useState<{ city?: string; description?: string }>({});
+  const [failure, setFailure] = useState<string | null>(null);
+
+  // Back from signing in: the form as it was.
+  useEffect(() => {
+    const draft = takeDraft(slug);
+    if (!draft) return;
+    if (draft.tradeId && business.trades.some((t) => t.id === draft.tradeId)) setTradeId(draft.tradeId);
+    if (draft.cityId && business.cities.some((c) => c.id === draft.cityId)) setCityId(draft.cityId);
+    if (draft.description) setDescription(draft.description);
+    if (draft.urgency) setUrgency(draft.urgency);
+    if (draft.preferredTime) setPreferredTime(draft.preferredTime);
+    if (draft.neighbourhood) setNeighbourhood(draft.neighbourhood);
+  }, [slug, business]);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setFailure(null);
+    const found: typeof errors = {};
+    if (!cityId) found.city = "בחרו עיר.";
+    if (description.trim().length < 10) found.description = "תארו את העבודה בכמה מילים (לפחות 10 תווים).";
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    const draft = {
+      businessSlug: slug,
+      tradeId,
+      cityId,
+      description: description.trim(),
+      urgency,
+      preferredTime: preferredTime.trim() || null,
+      neighbourhood: neighbourhood.trim() || null,
+    };
+    if (!isSignedIn) {
+      saveDraft(slug, draft);
+      void navigate(`/login?returnTo=${encodeURIComponent(`/p/${slug}/contact`)}`);
+      return;
+    }
+    try {
+      // The first visit after signing up creates the account (POST /session) before anything else.
+      await queryClient.fetchQuery(meQuery(api));
+      const inquiry = await create.mutateAsync(draft);
+      clearDraft(slug);
+      void navigate(`/me/inquiries/${inquiry.id}`, { replace: true });
+    } catch (error) {
+      setFailure(inquiryError(error));
+    }
+  };
+
+  return (
+    <main className={`tp-page ${styles.narrowPage}`}>
+      <header className={styles.formHead}>
+        <span className="tp-eyebrow">פנייה לבעל מקצוע</span>
+        <h1 className={styles.title}>
+          <bdi>{business.displayName}</bdi>
+        </h1>
+        <p className="tp-muted">הפנייה נשלחת רק לעסק הזה. העסק יענה לך כאן, בצ׳אט של הפנייה.</p>
+      </header>
+
+      <form className={`tp-card ${styles.form}`} onSubmit={(event) => void submit(event)} noValidate>
+        {failure && (
+          <Banner tone="danger" icon="info">
+            {failure}
+          </Banner>
+        )}
+        {business.trades.length > 1 && (
+          <Field label="סוג העבודה" required>
+            <Select value={tradeId} onChange={(event) => setTradeId(event.target.value)}>
+              {business.trades.map((trade) => (
+                <option key={trade.id} value={trade.id}>
+                  {trade.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <Field label="עיר" required error={errors.city}>
+          <Select value={cityId} onChange={(event) => setCityId(event.target.value)}>
+            <option value="" disabled>
+              בחרו עיר
+            </option>
+            {business.cities.map((city) => (
+              <option key={city.id} value={city.id}>
+                {city.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="מה צריך לעשות?" required error={errors.description} help="למשל: המזגן בסלון מטפטף מים.">
+          <Textarea
+            rows={4}
+            maxLength={1500}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </Field>
+        <div className="tp-field">
+          <span className="tp-field__label" aria-hidden="true">
+            כמה דחוף?
+          </span>
+          <Segmented
+            label="כמה דחוף?"
+            block
+            options={urgencies.map((value) => ({ value, label: urgencyLabels[value] }))}
+            value={urgency}
+            onChange={setUrgency}
+          />
+        </div>
+        <div className={styles.twoFields}>
+          <Field label="מתי נוח לך?" help="לא חובה. למשל: בבקרים.">
+            <Input maxLength={80} value={preferredTime} onChange={(event) => setPreferredTime(event.target.value)} />
+          </Field>
+          <Field label="שכונה או רחוב" help="לא חובה.">
+            <Input maxLength={80} value={neighbourhood} onChange={(event) => setNeighbourhood(event.target.value)} />
+          </Field>
+        </div>
+        <p className="tp-caption tp-muted">
+          עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך.
+        </p>
+        <div className={styles.actions}>
+          <Button type="submit" block disabled={create.isPending}>
+            {isSignedIn ? "שליחת הפנייה" : "המשך לשליחה"}
+          </Button>
+          <ButtonLink to={`/p/${slug}`} variant="ghost" block>
+            חזרה לעמוד העסק
+          </ButtonLink>
+        </div>
+        {!isSignedIn && <p className="tp-caption tp-muted">לפני השליחה נבקש ממך להתחבר. מה שכתבת יישמר.</p>}
+      </form>
+    </main>
+  );
+}

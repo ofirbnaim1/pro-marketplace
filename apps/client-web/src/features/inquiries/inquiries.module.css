@@ -1,0 +1,165 @@
+/* The contact form, "My inquiries" and the chat (task M-5). Colors and controls come from @promarket/design-system;
+   this file only places them. One column on a phone (360 px); the same column, centred, on a computer (D15). */
+.narrowPage,
+.listPage,
+.chatPage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+  margin-inline: auto;
+  width: 100%;
+}
+.formHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.title a {
+  color: inherit;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.twoFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 640px) {
+  .twoFields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.row[data-unread] .rowName,
+.row[data-unread] .rowPreview {
+  font-weight: 700;
+}
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.rowTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.rowName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowPreview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.chatHead {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.chatTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* The other side's messages sit at the start (right in Hebrew), the reader's own at the end. */
+.message {
+  align-self: flex-start;
+  max-width: min(85%, 520px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise-sm);
+}
+.message[data-mine] {
+  align-self: flex-end;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+.body {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.photo {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+.time {
+  font-size: 11px;
+  opacity: 0.7;
+  align-self: flex-end;
+}
+.receipt {
+  margin: -4px 0 0;
+  text-align: end;
+}
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: sticky;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
+  padding-block: 8px;
+}
+@media (min-width: 1024px) {
+  .composer {
+    bottom: 0;
+  }
+}
+.composerActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}

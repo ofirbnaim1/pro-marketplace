@@ -4,4 +4,5 @@ export const memberScreens = {
   home: () => import("../features/member/HomeScreen"),
   inbox: () => import("../features/member/InboxScreen"),
   profile: () => import("../features/member/ProfileScreen"),
+  inquiries: () => import("../features/inquiries/MyInquiriesScreen"),
 };

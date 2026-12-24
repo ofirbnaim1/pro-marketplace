@@ -8,6 +8,17 @@ export interface TabBarLink {
   to: string;
   label: string;
   icon: IconName;
+  /** A count on the link, e.g. unread conversations; nothing is shown at 0. */
+  count?: { value: number; label: string };
+}
+
+function LinkCount({ count }: { count: TabBarLink["count"] }) {
+  if (!count || count.value <= 0) return null;
+  return (
+    <span className="tp-chip tp-chip--count" role="img" aria-label={count.label}>
+      {count.value > 99 ? "99+" : count.value}
+    </span>
+  );
 }
 
 export interface TabBarProps {
@@ -25,6 +36,7 @@ export function TabBar({ items, action, label = "ניווט" }: TabBarProps) {
     <NavLink key={item.to} to={item.to} end className="tp-tabbar__item">
       <Icon name={item.icon} />
       <span>{item.label}</span>
+      <LinkCount count={item.count} />
     </NavLink>
   );
   return (
@@ -78,6 +90,7 @@ export function SideNav({ items, action, label = "ניווט", header }: SideNav
           <NavLink key={item.to} to={item.to} end className="tp-nav__item">
             <Icon name={item.icon} />
             {item.label}
+            <LinkCount count={item.count} />
           </NavLink>
         ))}
       </div>
