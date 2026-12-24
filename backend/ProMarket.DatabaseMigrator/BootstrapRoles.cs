@@ -36,6 +36,12 @@ public static partial class BootstrapRoles
         await using var connection = new NpgsqlConnection(masterConnectionString);
         await connection.OpenAsync(cancellationToken);
 
+        // Roles are cluster-wide: two migrator runs against databases on the
+        // same server would otherwise race on the same role rows ("tuple
+        // concurrently updated"). A session advisory lock serialises them and
+        // is released when the connection closes.
+        await ExecuteAsync(connection, "SELECT pg_advisory_lock(7342011)", cancellationToken);
+
         await UpsertRoleAsync(connection, migratorCredentials, log, cancellationToken);
         await UpsertRoleAsync(connection, applicationCredentials, log, cancellationToken);
         await UpsertRoleAsync(connection, platformCredentials, log, cancellationToken);
