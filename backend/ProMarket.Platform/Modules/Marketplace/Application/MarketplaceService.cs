@@ -186,13 +186,23 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
     }
 
     /// <summary>Stores rule R-1's result when it differs from the stored flag, with an audit entry naming what is missing.</summary>
-    private static async Task<BusinessPageView> RefreshListingAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken)
+    private static async Task<BusinessPageView> RefreshListingAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken) =>
+        (await StoreListingAsync(unitOfWork, tenant.OrganizationId, "user", tenant.UserAccountId, tenant.CorrelationId, cancellationToken)).Page;
+
+    /// <summary>
+    /// Rule R-1 evaluated now and stored on the business, inside the caller's transaction, by either role: the owner's
+    /// page edits (app role) and subscription changes from billing, webhooks and the daily job (platform role,
+    /// docs/53 section 3). A change of the flag writes `business.listing.changed`. Nothing happens for an organization
+    /// that has no business row yet.
+    /// </summary>
+    public static async Task<(BusinessPageView Page, bool Changed)> StoreListingAsync(
+        UnitOfWork unitOfWork, Guid organizationId, string actorType, Guid? actorId, string correlationId, CancellationToken cancellationToken)
     {
-        var page = await ReadPageAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        var page = await ReadPageAsync(unitOfWork, organizationId, cancellationToken);
         int changed;
         await using (var store = unitOfWork.Command(
             "UPDATE marketplace.businesses SET listed = $2 WHERE organization_id = $1 AND listed <> $2",
-            tenant.OrganizationId,
+            organizationId,
             page.Listed))
         {
             changed = await store.ExecuteNonQueryAsync(cancellationToken);
@@ -200,10 +210,13 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
 
         if (changed > 0)
         {
-            await AuditAsync(unitOfWork, tenant, "business.listing.changed", new { listed = page.Listed, missing = page.ListingMissing }, cancellationToken);
+            await AuditWriter.WriteAsync(
+                unitOfWork,
+                new AuditEvent(organizationId, actorType, actorId, "business.listing.changed", "business", organizationId, correlationId, new { listed = page.Listed, missing = page.ListingMissing }),
+                cancellationToken);
         }
 
-        return page;
+        return (page, changed > 0);
     }
 
     private static async Task ReplacePriceLinesAsync(UnitOfWork unitOfWork, Guid organizationId, IReadOnlyList<CleanPriceLine> lines, CancellationToken cancellationToken)
@@ -244,7 +257,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
         await lockRow.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static async Task<BusinessPageView> ReadPageAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    public static async Task<BusinessPageView> ReadPageAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
     {
         string slug;
         string displayName;

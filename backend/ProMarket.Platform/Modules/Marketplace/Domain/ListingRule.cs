@@ -14,7 +14,7 @@ public sealed record ListingDecision(bool Listed, IReadOnlyList<string> Missing)
 
 /// <summary>
 /// Rule R-1 (docs/51 section 4): a business appears in the directory only when it is approved, its subscription is
-/// `trialing` or `active`, and its page has a name, a trade, a city and at least one picture. The service stores the
+/// `trialing` or `active` (or `past_due` during rule R-2's grace), and its page has a name, a trade, a city and at least one picture. The service stores the
 /// result in `marketplace.businesses.listed` after every change of the page; the client never sets it.
 /// </summary>
 public static class ListingRule
@@ -34,7 +34,8 @@ public static class ListingRule
             missing.Add(Verification);
         }
 
-        if (facts.SubscriptionState is not ("trialing" or "active"))
+        // R-2: `past_due` stays listed during its 7 days of grace; the daily billing job then restricts it.
+        if (facts.SubscriptionState is not ("trialing" or "active" or "past_due"))
         {
             missing.Add(Subscription);
         }

@@ -15,6 +15,9 @@ using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using ProMarket.Worker.Consumers.Notifications;
 using ProMarket.Worker.Consumers.Retention;
 using ProMarket.Worker.Consumers.Tripwire;
+using ProMarket.Platform.Modules.Billing;
+using ProMarket.Platform.Modules.Billing.Providers;
+using ProMarket.Worker.Consumers.Billing;
 
 [assembly: LambdaSerializer(typeof(DefaultLambdaJsonSerializer))]
 
@@ -58,6 +61,10 @@ public class Function
                 Environment.GetEnvironmentVariable("ALARM_TOPIC_ARN") is { Length: > 0 } topic ? new SnsOwnerAlert(topic) : null),
             [MessageTypes.RetentionDaily] = new RetentionMessageHandler(Logger, new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default)),
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
+            [MessageTypes.BillingDaily] = new BillingDailyMessageHandler(
+                Logger,
+                new BillingDailyJob(DataSources, PaymentProviders.FromConfiguration(Environment.GetEnvironmentVariable), new SqlLeadActivity(DataSources)),
+                TimeProvider.System),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(
                 Logger,
                 new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync))
