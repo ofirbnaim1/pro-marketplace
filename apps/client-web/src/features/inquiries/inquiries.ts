@@ -130,6 +130,18 @@ export function useCloseInquiry(id: string) {
   });
 }
 
+/**
+ * The inquiry's review link (docs/55 section 3.1): a fresh single-use token each call, for this account only. The
+ * caller opens `/r#<token>`, where the review is written.
+ */
+export function useOpenReviewLink(id: string) {
+  const api = useApi();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST("/api/v1/me/inquiries/{inquiryId}/review-link", { params: { path: { inquiryId: id } } })),
+  });
+}
+
 const inquiryMessages: Record<string, string> = {
   "inquiry.daily_limit": "שלחת היום את מספר הפניות המרבי. אפשר לשלוח שוב מחר.",
   "inquiry.business_limit": "כבר פנית לעסק הזה השבוע. אפשר להמשיך בשיחה הקיימת ב„הפניות שלי”.",
@@ -138,6 +150,7 @@ const inquiryMessages: Record<string, string> = {
   "inquiry.city_not_served": "העסק לא עובד בעיר הזו. בחרו מהרשימה.",
   "inquiry.closed": "הפנייה סגורה, ואי אפשר לשלוח בה הודעות.",
   "inquiry.not_found": "הפנייה לא נמצאה.",
+  "review_request.not_found": "הקישור לביקורת כבר לא בתוקף.",
   "business.not_found": "העסק לא נמצא, או שהעמוד שלו לא פעיל כרגע.",
   "message.body_too_long": "הודעה יכולה להכיל עד 2000 תווים.",
 };

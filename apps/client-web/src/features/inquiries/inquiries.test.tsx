@@ -44,6 +44,7 @@ const inquiry: Schemas["Inquiry"] = {
   ],
   business: { slug: "mizug-hasharon", displayName: "מיזוג השרון" },
   customer: null,
+  reviewAvailable: false,
 };
 
 const list: Schemas["InquiryList"] = {

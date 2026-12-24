@@ -19,6 +19,7 @@ import {
   useCloseInquiry,
   useMarkInquiryRead,
   useMyInquiry,
+  useOpenReviewLink,
   useSendMessage,
   type Inquiry,
 } from "./inquiries";
@@ -66,6 +67,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
   const navigate = useNavigate();
   const send = useSendMessage(inquiry.id);
   const close = useCloseInquiry(inquiry.id);
+  const reviewLink = useOpenReviewLink(inquiry.id);
   const { mutate: markRead } = useMarkInquiryRead(inquiry.id);
   const [text, setText] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
@@ -96,6 +98,12 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
       setFailure(inquiryError(error));
     }
   };
+
+  const writeReview = () =>
+    reviewLink.mutate(undefined, {
+      onSuccess: ({ token }) => void navigate({ pathname: "/r", hash: `#${token}` }),
+      onError: (error) => setFailure(inquiryError(error)),
+    });
 
   const business = inquiry.business;
   return (
@@ -147,6 +155,18 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
       </ol>
       {seen && <p className={`tp-caption tp-muted ${styles.receipt}`}>העסק קרא</p>}
       <div ref={end} />
+
+      {inquiry.reviewAvailable && (
+        <section className={`tp-card tp-stack ${styles.reviewAsk}`} aria-labelledby="review-ask">
+          <h2 id="review-ask">
+            איך היה עם <bdi>{business?.displayName ?? "העסק"}</bdi>?
+          </h2>
+          <p className="tp-muted">דירוג קצר עוזר ללקוחות אחרים לבחור בעל מקצוע.</p>
+          <Button type="button" icon="star" disabled={reviewLink.isPending} onClick={writeReview}>
+            כתיבת ביקורת
+          </Button>
+        </section>
+      )}
 
       {closed ? (
         <Banner tone="info" icon="info">
