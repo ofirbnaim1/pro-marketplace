@@ -1,6 +1,7 @@
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Audit;
+using ProMarket.Platform.Modules.Identity.PhoneSignIn;
 
 namespace ProMarket.Platform.Modules.Identity.Application;
 
@@ -26,8 +27,8 @@ public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IA
     public async Task DeleteMineAsync(SignIn signIn, string? confirmEmail, CancellationToken cancellationToken)
     {
         await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, null, null, cancellationToken);
-        var (accountId, email) = await FindAsync(unitOfWork, signIn, cancellationToken);
-        if (!string.Equals(confirmEmail?.Trim(), email, StringComparison.OrdinalIgnoreCase))
+        var (accountId, email, phone) = await FindAsync(unitOfWork, signIn, cancellationToken);
+        if (!Confirms(confirmEmail, email, phone))
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "account.confirmation_mismatch", "Type your account's email to confirm.", "confirmEmail");
         }
@@ -113,7 +114,31 @@ public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IA
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    private static async Task<(Guid Id, string Email)> FindAsync(UnitOfWork unitOfWork, SignIn signIn, CancellationToken cancellationToken)
+    /// <summary>The account's email as typed, or, for an account that signs in by phone (M-6), its phone number in any spelling.</summary>
+    private static bool Confirms(string? typed, string? email, string? phone)
+    {
+        var value = typed?.Trim() ?? string.Empty;
+        if (value.Length == 0)
+        {
+            return false;
+        }
+
+        if (email is not null && string.Equals(value, email, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        try
+        {
+            return phone is not null && IsraeliMobile.Normalize(value) == phone;
+        }
+        catch (DomainRuleViolationException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<(Guid Id, string? Email, string? Phone)> FindAsync(UnitOfWork unitOfWork, SignIn signIn, CancellationToken cancellationToken)
     {
         // Row-level security hides the account until its id is set (migration 0040), so the sign-in names the
         // account through the SECURITY DEFINER lookup, and the row is then locked as that account.
@@ -125,10 +150,14 @@ public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IA
         }
 
         await AsAccountAsync(unitOfWork, accountId, cancellationToken);
-        await using var command = unitOfWork.Command("SELECT email FROM identity.user_accounts WHERE id = $1 FOR UPDATE", accountId);
-        return await command.ExecuteScalarAsync(cancellationToken) is string email
-            ? (accountId, email)
-            : throw NotProvisioned();
+        await using var command = unitOfWork.Command("SELECT email, phone_e164 FROM identity.user_accounts WHERE id = $1 FOR UPDATE", accountId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            throw NotProvisioned();
+        }
+
+        return (accountId, await reader.IsDBNullAsync(0, cancellationToken) ? null : reader.GetString(0), await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1));
     }
 
     private static DomainRuleViolationException NotProvisioned() =>

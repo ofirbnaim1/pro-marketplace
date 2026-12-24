@@ -83,7 +83,7 @@ public static class AccountEndpoints
         return Results.Ok(await MeAsync(account, memberships, httpContext.RequestAborted));
     }
 
-    private static async Task<MeResponse> MeAsync(AccountView account, IMembershipDirectory memberships, CancellationToken cancellationToken)
+    internal static async Task<MeResponse> MeAsync(AccountView account, IMembershipDirectory memberships, CancellationToken cancellationToken)
     {
         var studios = await memberships.ListForAccountAsync(account.Id, cancellationToken);
         return new MeResponse(
@@ -93,7 +93,9 @@ public static class AccountEndpoints
             account.DisplayName,
             account.Locale,
             StoredValue.Of(account.Status),
-            [.. studios.Select(ToResponse)]);
+            [.. studios.Select(ToResponse)],
+            account.Phone,
+            account.PhoneVerified);
     }
 
     /// <summary>`MyMembership`: also the answer to accepting an invitation or joining by link.</summary>
@@ -118,6 +120,7 @@ public static class AccountEndpoints
         [FromBody] DeleteMeRequest request,
         IAccountDeletionService deletion,
         ICognitoUserDeleter cognito,
+        PhoneSignInIssuers phoneIssuers,
         TimeProvider clock,
         Serilog.ILogger log)
     {
@@ -129,6 +132,12 @@ public static class AccountEndpoints
 
         StepUp.Require(httpContext, clock);
         await deletion.DeleteMineAsync(signIn, request.ConfirmEmail, httpContext.RequestAborted);
+        if (phoneIssuers.Issuers.Contains(signIn.Issuer))
+        {
+            // A phone sign-in has no user in the customer pool; its tokens die with the account row.
+            return Results.NoContent();
+        }
+
         try
         {
             await cognito.DeleteAsync(signIn.Issuer, signIn.Username, CancellationToken.None);
@@ -147,7 +156,7 @@ public static class AccountEndpoints
     /// The sign-in behind a validated customer access token. Cognito access
     /// tokens carry `username` (what AdminGetUser takes) and `auth_time`.
     /// </summary>
-    private static SignIn? SignInOf(HttpContext httpContext)
+    internal static SignIn? SignInOf(HttpContext httpContext)
     {
         var user = httpContext.User;
         var issuer = user.FindFirst("iss")?.Value;

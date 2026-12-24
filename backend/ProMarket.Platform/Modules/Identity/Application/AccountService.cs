@@ -6,8 +6,20 @@ using ProMarket.Platform.Modules.Audit;
 
 namespace ProMarket.Platform.Modules.Identity.Application;
 
-/// <summary>The internal account (identity.user_accounts).</summary>
-public sealed record AccountView(Guid Id, string Email, bool EmailVerified, string? DisplayName, string Locale, AccountStatus Status);
+/// <summary>
+/// The internal account (identity.user_accounts). <paramref name="Email"/> is null for an account made by phone
+/// sign-in (M-6) until the person adds one; <paramref name="Phone"/> is the verified sign-in phone in E.164.
+/// </summary>
+public sealed record AccountView(Guid Id, string? Email, bool EmailVerified, string? DisplayName, string Locale, AccountStatus Status, string? Phone = null, bool PhoneVerified = false);
+
+/// <summary>
+/// The token issuers of phone sign-in (the API's <c>IPhoneSessionIssuer</c>). Their accounts are made by phone sign-in
+/// and have no Cognito user in the customer pool to read, so a session from them never asks Cognito for the email.
+/// </summary>
+public sealed record PhoneSignInIssuers(IReadOnlySet<string> Issuers)
+{
+    public static readonly PhoneSignInIssuers None = new(new HashSet<string>(StringComparer.Ordinal));
+}
 
 /// <summary>A Cognito sign-in as the API sees it: issuer, `sub`, and the Cognito username for AdminGetUser.</summary>
 public sealed record SignIn(string Issuer, string Subject, string Username, DateTimeOffset? AuthTime, string CorrelationId);
@@ -36,7 +48,7 @@ public interface IAccountService
     Task<AccountView> UpdateAsync(Guid accountId, string? displayName, string? locale, CancellationToken cancellationToken);
 }
 
-public sealed class AccountService(IDataSourceProvider dataSources, ICognitoUserReader cognito) : IAccountService
+public sealed class AccountService(IDataSourceProvider dataSources, ICognitoUserReader cognito, PhoneSignInIssuers? phoneIssuers = null) : IAccountService
 {
     public static readonly IReadOnlySet<string> Locales = new HashSet<string>(StringComparer.Ordinal) { "he-IL", "en-US" };
 
@@ -45,7 +57,7 @@ public sealed class AccountService(IDataSourceProvider dataSources, ICognitoUser
     // The account id is not known yet, so row-level security would hide the row; the SECURITY DEFINER lookup
     // returns the one account linked to this sign-in (migration 0040).
     private const string SelectByIdentity =
-        "SELECT id, email, email_verified, display_name, locale, status, identity_synced_at FROM identity.find_account_by_external_identity($1, $2)";
+        "SELECT id, email, email_verified, display_name, locale, status, identity_synced_at, phone_e164, phone_verified FROM identity.find_account_by_external_identity($1, $2)";
 
     public async Task<AccountView> StartSessionAsync(SignIn signIn, CancellationToken cancellationToken)
     {
@@ -58,9 +70,21 @@ public sealed class AccountService(IDataSourceProvider dataSources, ICognitoUser
                 throw new DomainRuleViolationException(ViolationKind.Forbidden, "account.disabled", "This account is disabled.");
             }
 
+            // A phone sign-in's account is ours alone: no Cognito user in the customer pool to refresh from.
+            if ((phoneIssuers ?? PhoneSignInIssuers.None).Issuers.Contains(signIn.Issuer))
+            {
+                return account;
+            }
+
             return signIn.AuthTime is { } authTime && authTime > syncedAt
                 ? await RefreshAsync(account, signIn, cancellationToken)
                 : account;
+        }
+
+        if ((phoneIssuers ?? PhoneSignInIssuers.None).Issuers.Contains(signIn.Issuer))
+        {
+            // Phone sign-in makes the account and links the sign-in before it hands out a token.
+            throw new DomainRuleViolationException(ViolationKind.NotFound, "account.not_provisioned", "Sign in again.");
         }
 
         var user = await cognito.GetAsync(signIn.Issuer, signIn.Username, cancellationToken);
@@ -106,7 +130,7 @@ public sealed class AccountService(IDataSourceProvider dataSources, ICognitoUser
                 updated_at = now(),
                 version = version + 1
             WHERE id = $1
-            RETURNING id, email, email_verified, display_name, locale, status, identity_synced_at
+            RETURNING id, email, email_verified, display_name, locale, status, identity_synced_at, phone_e164, phone_verified_at IS NOT NULL
             """,
             accountId,
             displayName,
@@ -190,11 +214,13 @@ public sealed class AccountService(IDataSourceProvider dataSources, ICognitoUser
 
         var account = new AccountView(
             reader.GetGuid(0),
-            reader.GetString(1),
+            await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1),
             reader.GetBoolean(2),
             await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetString(3),
             reader.GetString(4),
-            StoredValue.Parse<AccountStatus>(reader.GetString(5)));
+            StoredValue.Parse<AccountStatus>(reader.GetString(5)),
+            await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetString(7),
+            reader.GetBoolean(8));
         return (account, await reader.GetFieldValueAsync<DateTimeOffset>(6, cancellationToken));
     }
 }

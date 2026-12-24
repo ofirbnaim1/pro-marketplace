@@ -41,8 +41,15 @@ public static class StoredValue
         value.ToString().ToLowerInvariant();
 }
 
-/// <summary>An account as the tenant filter needs it. <paramref name="MfaEnabled"/> is as of the last sign-in.</summary>
-public sealed record AccountSnapshot(Guid UserAccountId, AccountStatus Status, bool EmailVerified, bool MfaEnabled = false);
+/// <summary>
+/// An account as the tenant filter needs it. <paramref name="MfaEnabled"/> is as of the last sign-in.
+/// <paramref name="PhoneVerified"/>: the account signs in with a verified phone (docs/56 section 3, M-6).
+/// </summary>
+public sealed record AccountSnapshot(Guid UserAccountId, AccountStatus Status, bool EmailVerified, bool MfaEnabled = false, bool PhoneVerified = false)
+{
+    /// <summary>A verified email or a verified phone: enough to open a business (a professional may sign in by phone only).</summary>
+    public bool ContactVerified => EmailVerified || PhoneVerified;
+}
 
 /// <summary>
 /// A caller's membership in one studio, with the studio's status and the union

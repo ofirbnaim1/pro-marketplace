@@ -45,6 +45,8 @@ try
         preserveStaticLogger: true);
 
     builder.Services.AddProMarketApi();
+    // Phone sign-in's code sender and session issuer (docs/56 section 3, M-6): off unless configured.
+    builder.Services.AddPhoneSignIn(builder.Configuration);
     // Pictures (docs/33 section 6, D17): the environment's bucket when deployed, none locally.
     builder.Services.AddSingleton<IMediaStore>(builder.Configuration["MEDIA_BUCKET"] is { Length: > 0 } bucket
         ? new S3MediaStore(new AmazonS3Client(), bucket)
@@ -83,6 +85,7 @@ try
     app.MapOpenApi().AllowAnonymous();
     app.MapHealthEndpoints();
     app.MapAccountEndpoints();
+    app.MapPhoneSignInEndpoints();
     app.MapOrganizationEndpoints();
     app.MapBrandEndpoints();
     app.MapPublicStudioEndpoints();

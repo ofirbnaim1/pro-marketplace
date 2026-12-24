@@ -8,12 +8,14 @@ namespace ProMarket.Contracts.Api.Account;
 /// </summary>
 public sealed record MeResponse(
     Guid Id,
-    string Email,
+    string? Email,
     bool EmailVerified,
     string? DisplayName,
     string Locale,
     string Status,
-    IReadOnlyList<MyMembershipResponse> Memberships);
+    IReadOnlyList<MyMembershipResponse> Memberships,
+    string? Phone = null,
+    bool PhoneVerified = false);
 
 /// <summary>
 /// One studio the caller belongs to, for the studio switcher (`MyMembership`).

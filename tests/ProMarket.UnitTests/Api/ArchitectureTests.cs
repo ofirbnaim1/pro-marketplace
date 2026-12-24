@@ -36,7 +36,12 @@ public sealed class ArchitectureTests
         "/api/v1/public/trades",
         "/api/v1/public/cities",
         // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
-        "/api/v1/public/businesses/{slug}"
+        "/api/v1/public/businesses/{slug}",
+        // Phone sign-in (docs/56 section 3, M-6): sending and checking a code and renewing the session happen before
+        // there is a token. Limited per address and per phone; the answers never say whether a phone has an account.
+        "/api/v1/auth/phone/start",
+        "/api/v1/auth/phone/verify",
+        "/api/v1/auth/phone/refresh"
     ];
 
     [Fact]
