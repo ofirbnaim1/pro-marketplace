@@ -46,6 +46,12 @@ var log = new SerilogUpgradeLog(Log.Logger);
 
 try
 {
+    // Local development only (tools/local/dev-all.mjs): create the database on a fresh PostgreSQL.
+    if (string.Equals(Environment.GetEnvironmentVariable("DATABASE_CREATE_IF_MISSING"), "true", StringComparison.OrdinalIgnoreCase))
+    {
+        await LocalDatabase.CreateIfMissingAsync(endpoint, masterCredentials, CancellationToken.None);
+    }
+
     var result = await MigrationRunner.RunAsync(
         endpoint,
         masterCredentials,
@@ -56,6 +62,13 @@ try
         CancellationToken.None);
 
     Console.WriteLine($"Migration successful. Applied: {string.Join(", ", result.AppliedScripts)}");
+
+    // Local development only: demo data files (tools/database/seed-local-*.sql), run as the master user after the
+    // migrations, with promarket.allow_demo_seed on for that session. The deployed migrator (Function.cs) never does.
+    if (Environment.GetEnvironmentVariable("DATABASE_SEED_FILES") is { Length: > 0 } seedFiles)
+    {
+        await LocalDatabase.SeedAsync(endpoint, masterCredentials, seedFiles.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), CancellationToken.None);
+    }
     return 0;
 }
 catch (Exception ex)
