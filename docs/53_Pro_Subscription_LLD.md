@@ -51,3 +51,44 @@ on a simple report, and a monthly cap protects the budget. It needs its own LLD 
 
 Plan seeding, entitlement reads per state, the founders cap per area, the lead-guarantee job (with and without
 inquiries, duplicate runs), webhook idempotency and signature failures.
+
+## 8. As built (task M-9, 2026-12-24)
+
+Decision D-4: the adapter is built with a fake provider now; Grow or PayPlus is connected later.
+
+- **Plans** (migration `0109_plans.sql`): `trial` (0, 30 days, not sold), `founders` (4900 agorot, `price.locked`),
+  `pro` (6900), `team` (12900), monthly, VAT included. Entitlements: `directory.listed`, `inquiries.enabled`,
+  `reviews.enabled`, `review_requests.max` (20 trial, 100 paid), `report.monthly`, `staff.max` (3 = the owner and two
+  helpers; team 6 = the owner and five staff), `areas.max` (1; team 3), `price.locked`. The Tempo `pilot` plan is gone;
+  live pilot subscriptions moved to a 30-day trial. The founders cap (50) counts live and scheduled founders
+  subscriptions of businesses sharing a service area (`cities.area_slug`); a business with no city cannot take it.
+- **States.** `grace` is not used: a failed renewal makes `past_due` with `grace_ends_at` = +7 days, retried every
+  2 days up to 3 times; the business stays listed (R-1 now accepts `past_due`, R-2), then the daily job makes it
+  `restricted` (hidden; console writes answer 402 except paying, cancelling, resuming and the docs/28 allowlist).
+  An unpaid trial becomes `restricted` at its end; `restricted` for 90 days becomes `canceled`. Every change writes
+  `billing.subscription_events`, an audit entry, and recomputes R-1 (`MarketplaceService.StoreListingAsync`).
+- **Choosing a plan** (`POST .../billing/plan`): no saved card or not `active` → the provider's hosted page
+  (`billing.checkout_sessions`); paying during the trial keeps its free days (the paid month starts at the trial's
+  end). On `active` with a saved card: a dearer plan now, the prorated difference charged at once; a cheaper plan at
+  the end of the paid month (`pending_plan_version_id`). Choosing the current plan withdraws a scheduled change.
+  Cancel takes effect at the end of the period; resume withdraws it; a canceled business pays again into a new
+  subscription row.
+- **Provider adapter** (`Modules/Billing/Providers`): `IPaymentProvider` (CreateCheckout, Charge, Cancel,
+  ParseWebhook). `FakePaymentProvider`: the hosted page is the console's `/pay/fake/{token}` (no card fields; pay,
+  decline, leave, or save a card whose renewals fail); outcomes arrive as HMAC-signed webhooks
+  (`X-Fake-Signature`, key `PROMARKET_FAKE_PAYMENTS_SECRET` or random per process). `GrowPaymentProvider` and
+  `PayPlusPaymentProvider` are shapes with the D-4 steps as comments, never enabled. `PROMARKET_PAYMENT_PROVIDER`:
+  `fake` by default locally, on dev and in tests, `manual` elsewhere (checkout answers 503
+  `billing.provider_unavailable`; operators record payments).
+- **Webhooks**: `POST /api/v1/webhooks/billing/{provider}`, written to `billing.webhook_inbox` (unique per provider
+  event) and applied in the same transaction (no queue locally; a deployed real provider may hand rows to the worker).
+- **Payment history**: `billing.invoices` (subscription, proration, credit, manual; paid, failed, credited) with the
+  provider's document number and URL. ProMarket issues no tax documents.
+- **Lead guarantee**: at each paid renewal of a listed business, zero inquiries (task M-5's `marketplace.inquiries`,
+  in its trades and cities, during the period) adds a `billing.credits` row (unique per period), an audit entry and an
+  in-app notice to the owners; the credit pays the renewal (an invoice of kind `credit`). With no inquiry table or
+  grant the job decides nothing. Operators grant the same credit by hand.
+- **Jobs and operators**: the worker's `billing.daily` message (EventBridge Scheduler, 04:15 Israel time, free tier);
+  operator routes `GET /platform/subscriptions`, set plan, record payment, grant credit, run the job, and (fake
+  provider only) simulate `renewal_due`, `payment_succeeded`, `payment_failed`. Console: `/o/:slug/billing`
+  (owner acts, admin reads) and `/operator/subscriptions`.

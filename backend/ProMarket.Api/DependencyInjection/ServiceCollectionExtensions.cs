@@ -12,6 +12,7 @@ using ProMarket.Platform.Modules.Notifications.Application;
 using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using ProMarket.Platform.Modules.Organizations.Application;
 using ProMarket.Platform.Modules.Billing;
+using ProMarket.Platform.Modules.Billing.Providers;
 using ProMarket.Platform.Modules.Marketing;
 using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.Marketplace.Infrastructure;
@@ -69,7 +70,15 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<InquiryService>();
         services.AddSingleton<IInquiryService>(sp => sp.GetRequiredService<InquiryService>());
         services.AddSingleton<IInquiryFacts>(sp => sp.GetRequiredService<InquiryService>());
-        services.AddSingleton<IBillingService, BillingService>();
+        // Payments (docs/53 section 5, D-4): the fake provider locally and on dev, Grow and PayPlus written but off.
+        services.AddSingleton(sp => PaymentProviders.FromConfiguration(key => sp.GetRequiredService<IConfiguration>()[key]));
+        services.AddSingleton<IBillingService>(sp => new BillingService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IBillingWebhooks>(sp => new BillingWebhooks(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<ILeadActivity, SqlLeadActivity>();
+        services.AddSingleton(sp => new BillingDailyJob(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<ILeadActivity>()));
+        services.AddSingleton<IOperatorBillingService>(sp => new OperatorBillingService(
+            sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<BillingDailyJob>(),
+            sp.GetRequiredService<IBillingWebhooks>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IMediaService, MediaService>();
         services.AddSingleton<IInboxService, InboxService>();
         services.AddSingleton<INotificationPreferencesService, NotificationPreferencesService>();

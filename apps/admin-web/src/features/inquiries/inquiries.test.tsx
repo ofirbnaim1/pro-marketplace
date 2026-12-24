@@ -48,6 +48,7 @@ const inquiry: Schemas["Inquiry"] = {
   ],
   business: null,
   customer: { displayName: "נועה לוי", email: "noa@example.com", phone: null },
+  reviewAvailable: false,
 };
 
 let restore: (() => void) | undefined;

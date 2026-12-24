@@ -56,6 +56,7 @@ const sections: Section[] = [
   { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
   { to: "roles", label: "תפקידים", icon: "shield", permission: "members.view" },
   { to: "audit", label: "יומן פעולות", icon: "list", permission: "audit.view" },
+  { to: "billing", label: "המנוי שלי", icon: "credit-card", permission: "billing.view" },
   { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
 ];
 

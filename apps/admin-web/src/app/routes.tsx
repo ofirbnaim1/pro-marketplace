@@ -28,6 +28,11 @@ export const routes: RouteObject[] = [
             path: "reviews",
             ...lazyScreen(() => import("../features/operator/OperatorReviewsPage"), "OperatorReviewsPage"),
           },
+          // Every business's subscription (docs/53, task M-9).
+          {
+            path: "subscriptions",
+            ...lazyScreen(() => import("../features/operator/OperatorSubscriptionsPage"), "OperatorSubscriptionsPage"),
+          },
         ],
       },
       {
@@ -84,6 +89,8 @@ export const routes: RouteObject[] = [
                 ...lazyScreen(() => import("../features/settings/TemplatePage"), "TemplatePage"),
               },
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
+              // The business's subscription (docs/53, task M-9).
+              { path: "billing", ...lazyScreen(() => import("../features/billing/BillingPage"), "BillingPage") },
               // Reviews, review requests and verification (docs/55, task M-8).
               { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
               {
@@ -102,5 +109,7 @@ export const routes: RouteObject[] = [
   // Staff and admin invitations open here as <app>/invite#<token> (docs/26 section 5.3). Join links are for
   // clients and open the client app. Public: a visitor who is not signed in signs in or up first.
   { path: "/invite", ...lazyScreen(() => import("../features/invitations/InvitePage"), "InvitePage") },
+  // The fake payment provider's hosted page (D-4, task M-9): no sign-in, like a provider's page; the link is the secret.
+  { path: "/pay/fake/:token", ...lazyScreen(() => import("../features/billing/FakeCheckoutPage"), "FakeCheckoutPage") },
   { path: "*", element: <NotFoundPage /> },
 ];

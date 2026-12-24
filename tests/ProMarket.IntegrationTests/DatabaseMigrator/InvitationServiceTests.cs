@@ -199,6 +199,10 @@ public sealed class InvitationServiceTests(PostgresFixture postgres) : IClassFix
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var (owner, studioId) = await StudioAsync(db);
+        // Four seats: the trial's staff.max is 3 (docs/53 section 8), and this test needs the owner, an admin and two invitations.
+        await db.AsMasterAsync(
+            "INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES ($1, 'staff.max', '10', 'test', $2, now())",
+            studioId, Guid.CreateVersion7());
         var admin = await MemberAsync(db, studioId, "admin@example.com", MembershipRole.Admin);
         var service = Invitations(db);
         var staffInvite = await service.CreateAsync(admin, "new-staff@example.com", MembershipRole.Staff, CancellationToken.None);

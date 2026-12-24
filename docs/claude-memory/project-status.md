@@ -64,5 +64,11 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   yellow, pink, green; Rubik self-hosted; pill chips, white fields), original P mark and both apps' icons and
   manifest colours (`#f4f2fb`); static board `docs/design/brand/preview.html`. Token names are unchanged (the accent
   id `sage` now holds the navy brand); the backend's studio-manifest colours (`Brand.cs`) still name the old sage.
+- M-9 (2026-12-24, branch feat/m-9-plans-billing, migration 0109): ProMarket plans (trial ₪0/30 days, founders ₪49
+  capped 50 per area, pro ₪69, team ₪129) replace `pilot`; new businesses start `trialing`. Payment adapter
+  `IPaymentProvider` with `FakePaymentProvider` (console page `/pay/fake/:token`, signed webhooks) and disabled
+  Grow/PayPlus shapes; checkout, upgrade now / downgrade at period end, cancel and resume, invoices, credits, webhook
+  inbox; daily job `billing.daily` (renewals, retries, R-2 grace, restriction, cancel, lead guarantee); console
+  `/o/:slug/billing` and `/operator/subscriptions`. docs/53 section 8 is the as-built record.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

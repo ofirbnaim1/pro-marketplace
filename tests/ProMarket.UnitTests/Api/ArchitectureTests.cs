@@ -37,6 +37,11 @@ public sealed class ArchitectureTests
         "/api/v1/public/cities",
         // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
         "/api/v1/public/businesses/{slug}",
+        // Payment provider webhooks (docs/28 section 6.2, M-9): no token, the provider's signature is checked instead.
+        "/api/v1/webhooks/billing/{provider}",
+        // The fake provider's hosted page (D-4, M-9): the token is the page's secret; the plan, its price and the
+        // business's name only. 404 unless the fake provider is enabled.
+        "/api/v1/public/fake-payments/{token}",
         // The directory (docs/54, M-3): the read model's public fields of listed businesses, no person.
         "/api/v1/public/directory",
         "/api/v1/public/directory/counts",
@@ -75,7 +80,7 @@ public sealed class ArchitectureTests
             .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is not null)
             .Select(Route);
 
-        anonymous.Should().BeEquivalentTo(PublicRoutes);
+        anonymous.Distinct().Should().BeEquivalentTo(PublicRoutes, "a route may answer more than one method");
     }
 
     [Fact]

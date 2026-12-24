@@ -159,6 +159,26 @@ export class MessagingStack extends Stack {
       }
     });
 
+    // The daily billing job (docs/53, task M-9): trial ends, renewals and retries, restriction after the grace,
+    // cancellation, the lead guarantee. After midnight Israel time so a renewal date counts the whole day. Free tier.
+    new CfnSchedule(this, "BillingDailySchedule", {
+      name: resourceName(config, "billing-daily"),
+      description: "Daily billing: trial ends, renewals, retries, restriction, cancellation, lead guarantee (docs/53)",
+      scheduleExpression: "cron(15 4 * * ? *)",
+      scheduleExpressionTimezone: "Asia/Jerusalem",
+      flexibleTimeWindow: { mode: "OFF" },
+      target: {
+        arn: "arn:aws:scheduler:::aws-sdk:sqs:sendMessage",
+        roleArn: role.roleArn,
+        input: Stack.of(this).toJsonString({
+          QueueUrl: this.workQueue.queue.queueUrl,
+          MessageBody: "{}",
+          MessageAttributes: { MessageType: { DataType: "String", StringValue: "billing.daily" } }
+        }),
+        retryPolicy: { maximumRetryAttempts: 1 }
+      }
+    });
+
     // Reminders (docs/30 section 8, D-5; day board #176, P5): hourly, daytime only. Each tick wakes Neon for its
     // five-minute minimum, so 15 ticks a day instead of 24 keep the free compute hours. The job and the delivery
     // run in the same wake. A missed tick is caught by the next one, so no retry. Fourth schedule, free tier.

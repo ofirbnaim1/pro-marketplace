@@ -14,6 +14,7 @@ export function OperatorLayout() {
         <nav aria-label="תפעול" className="tp-row" style={{ gap: 16 }}>
           <NavLink to="/operator/verifications">אימות עסקים</NavLink>
           <NavLink to="/operator/reviews">דיווחים על ביקורות</NavLink>
+          <NavLink to="/operator/subscriptions">מנויים</NavLink>
         </nav>
       </header>
       <Outlet />

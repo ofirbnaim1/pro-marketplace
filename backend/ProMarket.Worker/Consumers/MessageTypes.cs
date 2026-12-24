@@ -23,4 +23,7 @@ public static class MessageTypes
 
     /// <summary>Write the due reminders and deliver them, sent hourly in the daytime by EventBridge Scheduler (day board #176, P5).</summary>
     public const string NotificationsReminders = "notifications.reminders_hourly";
+
+    /// <summary>The daily billing job: trial ends, renewals, retries, restriction, cancellation, the lead guarantee (docs/53, M-9).</summary>
+    public const string BillingDaily = "billing.daily";
 }

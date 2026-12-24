@@ -16,6 +16,9 @@ using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using ProMarket.Worker.Consumers.Notifications;
 using ProMarket.Worker.Consumers.Retention;
 using ProMarket.Worker.Consumers.Tripwire;
+using ProMarket.Platform.Modules.Billing;
+using ProMarket.Platform.Modules.Billing.Providers;
+using ProMarket.Worker.Consumers.Billing;
 
 [assembly: LambdaSerializer(typeof(DefaultLambdaJsonSerializer))]
 
@@ -63,6 +66,10 @@ public class Function
                 cancellationToken => DirectoryIndex.RebuildAsync(DataSources, TimeProvider.System, cancellationToken),
                 cancellationToken => InquiryReviewRequests.IssueDueAsync(DataSources, TimeProvider.System, cancellationToken)),
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
+            [MessageTypes.BillingDaily] = new BillingDailyMessageHandler(
+                Logger,
+                new BillingDailyJob(DataSources, PaymentProviders.FromConfiguration(Environment.GetEnvironmentVariable), new SqlLeadActivity(DataSources)),
+                TimeProvider.System),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(
                 Logger,
                 new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync))
