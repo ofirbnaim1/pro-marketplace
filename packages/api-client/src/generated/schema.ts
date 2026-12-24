@@ -1904,6 +1904,303 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/businesses/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A published business's rating and published reviews, newest first (anyone)
+         * @description docs/55 section 4, task M-8. The writer is a first name and an initial only, null for a former customer; `invited` marks a review from a review request ("invited by the business"). Held and hidden reviews are not listed and do not count in `rating`. An unknown or unpublished business is 404 `business.not_found`. `Cache-Control: public, max-age=60`. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        get: operations["listPublicBusinessReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/review-links/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a review link opens on, before signing in (anyone)
+         * @description The token is the fragment of `<client app>/r#<token>` (docs/55 section 3). 404 `review_request.not_found`; 410 `review_request.used` or `review_request.expired` (30 days). `needsPhone` is true for a link the business sent to a phone: the customer types that phone when writing. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        post: operations["previewReviewLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a review from a review link (signed-in customer)
+         * @description Rules R-3 and R-4 (docs/51): only through a review link, which is single use; a phone link only with the phone it was sent to (403 `review_request.phone_mismatch`), an inquiry link only by its customer's account (403 `review_request.wrong_account`). One review per customer per business per 90 days (409 `review.too_soon`). A member of the business's team cannot review it (403 `review.own_business`). The account needs a name (400 `review.name_required`; set it with `PATCH /me`). 400 `review.score_invalid` (each 1 to 5), `review.text_too_long` (over 2000), `phone.invalid`; 404 `review_request.not_found`; 410 `review_request.used` or `review_request.expired`; 429 above 10 reviews and reports an hour. Audit `review.published` without the text.
+         */
+        post: operations["writeReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{slug}/reviews/{reviewId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a published review (signed-in customer)
+         * @description docs/55 section 6. 400 `review.reason_invalid`, `review.note_too_long` (over 500); 404 `review.not_found`; 409 `review.already_reported` while this account's report is open. A report for `personal_data` holds the review (hidden) until an operator decides; any other reason leaves it visible.
+         */
+        post: operations["reportReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The business's reviews in every state, newest first, with its rating (`marketplace.reviews.reply`) */
+        get: operations["listBusinessReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/reviews/{reviewId}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply once, publicly (`marketplace.reviews.reply`)
+         * @description Rule R-5: one reply, never edited; the review itself cannot be changed or deleted. 400 `review.reply_required`, `review.reply_too_long` (over 1000); 404 `review.not_found`; 409 `review.already_replied`. Audit `review.replied` without the text.
+         */
+        post: operations["replyToReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/reviews/{reviewId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a review to the operators (`marketplace.reviews.reply`)
+         * @description docs/55 section 6: operators decide within 3 days; the review stays visible meanwhile unless the reason is `personal_data`. 400 `review.reason_invalid`, `review.note_too_long`; 404 `review.not_found`; 409 `review.already_reported` (one open report from the business) or `review.already_hidden`.
+         */
+        post: operations["reportBusinessReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/review-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The review requests sent, newest first, with the 30-day count (`marketplace.reviews.reply`) */
+        get: operations["listReviewRequests"];
+        put?: never;
+        /**
+         * Make a review link for a past customer's phone (`marketplace.reviews.reply`)
+         * @description docs/55 section 3.2. The link `<client app>/r#<token>` is returned once and lives 30 days; the console shares it by WhatsApp, SMS or copy from the professional's own phone (no message is sent by ProMarket until the WhatsApp channel, M-7). The phone is kept only as a keyed hash and its last four digits. 400 `phone.invalid` (an Israeli number), `review_request.label_too_long` (over 40); 409 `review_request.already_open` or `review_request.recently_reviewed` (90 days); 429 `review_request.limit_reached` (20 in 30 days).
+         */
+        post: operations["createReviewRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The business's verification state; numbers on file are masked (`marketplace.page.edit`) */
+        get: operations["getBusinessVerification"];
+        put?: never;
+        /**
+         * Submit the registration number and, for a licensed trade, the licence number (`marketplace.page.edit`)
+         * @description docs/55 section 5. The numbers are encrypted in the application and sent to the operators' queue; the status goes back to `pending`. 400 `verification.registration_required`, `verification.registration_invalid` (8 or 9 digits), `verification.licence_invalid` (4 to 12 digits), `verification.licence_required`; 409 `verification.already_approved` or `verification.already_suspended`; 503 `verification.key_unavailable`.
+         */
+        post: operations["submitBusinessVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The verification queue, oldest submission first (operator)
+         * @description `status` defaults to `pending`, which lists only businesses that submitted their numbers. No numbers here; open one case to read them. 400 `verification.status_invalid`.
+         */
+        get: operations["platformListVerifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/verifications/{organizationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One business's numbers in full, to check against the registries (operator, audited)
+         * @description Audit `business.verification.viewed_by_operator`. `Cache-Control: no-store`. 503 `verification.key_unavailable`.
+         */
+        get: operations["platformGetVerification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/verifications/{organizationId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve, reject or suspend a business (operator, audited)
+         * @description `approve` needs the numbers its trades require (409 `verification.incomplete`); `reject` and `suspend` need a reason of 5 to 500 characters (400 `reason.length`), which the owner sees. Rule R-1's listing is recomputed at once: a suspended or rejected business leaves the directory. Audit `business.verification.<status>`.
+         */
+        post: operations["platformDecideVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/review-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews with an open report, oldest report first (operator)
+         * @description docs/55 section 6; operators decide within 3 days.
+         */
+        get: operations["platformListReportedReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/reviews/{reviewId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep a review published or hide it; closes its open reports (operator, audited)
+         * @description 400 `moderation.decision_invalid`; 404 `review.not_found`. Audit `review.moderated` without the text.
+         */
+        post: operations["platformModerateReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3396,6 +3693,223 @@ export interface components {
             priceLines: components["schemas"]["PriceLine"][];
             /** @description Pictures of work, in the owner's order. */
             pictures: components["schemas"]["PublicBusinessPicture"][];
+            rating: components["schemas"]["Rating"];
+        };
+        ReviewScores: {
+            quality: number;
+            price: number;
+            time: number;
+            attitude: number;
+            /** @description The mean of the four to two decimals. */
+            overall: number;
+        };
+        /** @description From published reviews only; the scores are null while there are none (docs/55 section 4). */
+        Rating: {
+            count: number;
+            overall: number | null;
+            quality: number | null;
+            price: number | null;
+            time: number | null;
+            attitude: number | null;
+        };
+        ReviewReply: {
+            text: string;
+            /** Format: date-time */
+            repliedAt: string;
+        };
+        PublicReview: {
+            /** Format: uuid */
+            id: string;
+            /** @description First name and initial; null is a former customer. */
+            reviewerName: string | null;
+            /** @description Written from a review request the business sent. */
+            invited: boolean;
+            scores: components["schemas"]["ReviewScores"];
+            text: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            reply: components["schemas"]["ReviewReply"] | null;
+        };
+        PublicReviewPage: {
+            rating: components["schemas"]["Rating"];
+            items: components["schemas"]["PublicReview"][];
+            /** Format: uuid */
+            nextBefore: string | null;
+        };
+        ReviewLinkRequest: {
+            token: string;
+        };
+        ReviewLinkPreview: {
+            businessSlug: string;
+            businessName: string;
+            needsPhone: boolean;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        WriteReviewRequest: {
+            token: string;
+            /** @description The phone the link was sent to; needed when the preview says so. */
+            phone?: string | null;
+            scoreQuality: number;
+            scorePrice: number;
+            scoreTime: number;
+            scoreAttitude: number;
+            text?: string | null;
+        };
+        WrittenReview: {
+            /** Format: uuid */
+            reviewId: string;
+            businessSlug: string;
+            businessName: string;
+        };
+        ReportReviewRequest: {
+            /** @enum {string} */
+            reason: "abuse" | "not_a_customer" | "personal_data" | "other";
+            note?: string | null;
+        };
+        ReplyToReviewRequest: {
+            text: string;
+        };
+        BusinessReview: {
+            /** Format: uuid */
+            id: string;
+            reviewerName: string | null;
+            /** @enum {string} */
+            source: "review_request" | "inquiry";
+            scores: components["schemas"]["ReviewScores"];
+            text: string | null;
+            /** @enum {string} */
+            status: "published" | "held" | "hidden_by_operator";
+            /** Format: date-time */
+            createdAt: string;
+            reply: components["schemas"]["ReviewReply"] | null;
+            openReports: number;
+            /** @description The business's own report is open. */
+            reportedByBusiness: boolean;
+        };
+        BusinessReviewPage: {
+            rating: components["schemas"]["Rating"];
+            items: components["schemas"]["BusinessReview"][];
+            /** Format: uuid */
+            nextBefore: string | null;
+        };
+        ReviewRequest: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            source: "review_request" | "inquiry";
+            /** @description The business's own label for the customer; never public. */
+            customerName: string | null;
+            phoneLast4: string | null;
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            usedAt: string | null;
+        };
+        ReviewRequestPage: {
+            items: components["schemas"]["ReviewRequest"][];
+            /** Format: uuid */
+            nextBefore: string | null;
+            /** @description Requests sent in the last 30 days. */
+            sentInWindow: number;
+            windowLimit: number;
+        };
+        CreateReviewRequestRequest: {
+            /** @description An Israeli phone number in any common spelling. */
+            phone: string;
+            customerName?: string | null;
+        };
+        CreatedReviewRequest: {
+            request: components["schemas"]["ReviewRequest"];
+            /**
+             * Format: uri
+             * @description Shown once: <client app>/r#<token>.
+             */
+            link: string;
+        };
+        BusinessVerification: {
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "suspended";
+            /** @description One of the business's trades is licensed. */
+            licenceRequired: boolean;
+            registrationNumberMasked: string | null;
+            licenceNumberMasked: string | null;
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description The operator's reason when rejected or suspended. */
+            note: string | null;
+        };
+        SubmitVerificationRequest: {
+            registrationNumber: string;
+            licenceNumber?: string | null;
+        };
+        VerificationQueueItem: {
+            /** Format: uuid */
+            organizationId: string;
+            slug: string;
+            displayName: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "suspended";
+            trades: components["schemas"]["Trade"][];
+            licenceRequired: boolean;
+            hasLicence: boolean;
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+        };
+        VerificationQueue: {
+            items: components["schemas"]["VerificationQueueItem"][];
+        };
+        VerificationCase: {
+            business: components["schemas"]["VerificationQueueItem"];
+            registrationNumber: string | null;
+            licenceNumber: string | null;
+            note: string | null;
+        };
+        VerificationDecisionRequest: {
+            /** @enum {string} */
+            decision: "approve" | "reject" | "suspend";
+            reason?: string | null;
+        };
+        ReviewReport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reason: "abuse" | "not_a_customer" | "personal_data" | "other";
+            note: string | null;
+            /** @enum {string} */
+            reportedBy: "business" | "customer";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ModerationItem: {
+            /** Format: uuid */
+            reviewId: string;
+            /** Format: uuid */
+            organizationId: string;
+            businessSlug: string;
+            businessName: string;
+            reviewerName: string | null;
+            scores: components["schemas"]["ReviewScores"];
+            text: string | null;
+            /** @enum {string} */
+            status: "published" | "held" | "hidden_by_operator";
+            /** Format: date-time */
+            createdAt: string;
+            reply: string | null;
+            reports: components["schemas"]["ReviewReport"][];
+        };
+        ModerationQueue: {
+            items: components["schemas"]["ModerationItem"][];
+        };
+        ModerationDecisionRequest: {
+            /** @enum {string} */
+            decision: "publish" | "hide";
         };
     };
     responses: {
@@ -6805,6 +7319,483 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingOverview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPublicBusinessReviews: {
+        parameters: {
+            query?: {
+                /** @description The `id` of the last item on the previous page. */
+                before?: components["parameters"]["Before"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReviewPage"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    previewReviewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewLinkPreview"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `review_request.used` or `review_request.expired`. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    writeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Published. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrittenReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description `review_request.used` or `review_request.expired`. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    reportReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Reported. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listBusinessReviews: {
+        parameters: {
+            query?: {
+                /** @description The `id` of the last item on the previous page. */
+                before?: components["parameters"]["Before"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessReviewPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    replyToReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyToReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    reportBusinessReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listReviewRequests: {
+        parameters: {
+            query?: {
+                /** @description The `id` of the last item on the previous page. */
+                before?: components["parameters"]["Before"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewRequestPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createReviewRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReviewRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedReviewRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getBusinessVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessVerification"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    submitBusinessVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessVerification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    platformListVerifications: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected" | "suspended";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationQueue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformGetVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationCase"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    platformDecideVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationQueueItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformListReportedReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationQueue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformModerateReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationItem"];
                 };
             };
             400: components["responses"]["BadRequest"];

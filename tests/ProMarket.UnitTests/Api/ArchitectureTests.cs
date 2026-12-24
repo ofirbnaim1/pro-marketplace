@@ -36,7 +36,11 @@ public sealed class ArchitectureTests
         "/api/v1/public/trades",
         "/api/v1/public/cities",
         // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
-        "/api/v1/public/businesses/{slug}"
+        "/api/v1/public/businesses/{slug}",
+        // Published reviews (docs/55, M-8): a first name and an initial, never an account or a phone.
+        "/api/v1/public/businesses/{slug}/reviews",
+        // A review link's business and state, from the token in the link (M-8); no person.
+        "/api/v1/public/review-links/preview"
     ];
 
     [Fact]
