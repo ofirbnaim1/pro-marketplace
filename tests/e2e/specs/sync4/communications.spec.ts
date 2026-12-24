@@ -53,7 +53,7 @@ test("console: the owner words the class-soon reminder and sees it live", async 
 
   const body = page.getByRole("textbox", { name: "גוף ההודעה" });
   await body.fill(`${subject}: נתראה ב`);
-  await page.getByRole("button", { name: "שם הסטודיו" }).click();
+  await page.getByRole("button", { name: "שם העסק" }).click();
   const preview = page.getByRole("group", { name: "תצוגה מקדימה של הודעה בתיבה" });
   await expect(preview).toContainText(`${subject}: נתראה ב`);
   await expect(preview).not.toContainText("{{studio.name}}");
@@ -82,8 +82,8 @@ test("console and client-web: an announcement reaches the member and shows on th
   );
 
   await page.goto(`${adminUrl}/o/${studioSlug}/schedule`);
-  await page.getByRole("button", { name: "הודעה לכל הסטודיו" }).click();
-  const dialog = page.getByRole("dialog", { name: "הודעה לכל הסטודיו" });
+  await page.getByRole("button", { name: "הודעה לכל העסק" }).click();
+  const dialog = page.getByRole("dialog", { name: "הודעה לכל העסק" });
   await dialog.getByRole("textbox", { name: "נושא" }).fill(subject);
   await dialog.getByRole("textbox", { name: "ההודעה" }).fill("בדיקה אוטומטית של **ProMarket**. אין צורך לעשות דבר.");
   await expect(dialog.getByRole("group", { name: "תצוגה מקדימה של הודעה בתיבה" })).toContainText(subject);
@@ -114,7 +114,7 @@ test("console and client-web: an announcement reaches the member and shows on th
   if (!own) throw new Error("The smoke user has no person record in the studio.");
   await page.goto(`${adminUrl}/o/${studioSlug}/people/${own.id}`);
   const deliveries = page.locator("section[aria-labelledby='deliveries']");
-  await expect(deliveries.getByRole("row").filter({ hasText: "הודעה לכל הסטודיו" }).first()).toBeVisible();
+  await expect(deliveries.getByRole("row").filter({ hasText: "הודעה לכל העסק" }).first()).toBeVisible();
   await expect(deliveries).not.toContainText(subject);
   await expectNoSeriousA11yViolations(
     page,

@@ -234,9 +234,9 @@ public sealed class AuthorizationPeopleSchemaTests(PostgresFixture postgres) : I
     public async Task Repair0006_GivesAMembershipWithoutAssignmentItsSystemRole()
     {
         var name = await postgres.CreateDatabaseAsync();
-        var app = ("promarket_app", Guid.NewGuid().ToString("N"));
-        var platform = ("promarket_platform", Guid.NewGuid().ToString("N"));
-        var migrator = ("promarket_migrator", Guid.NewGuid().ToString("N"));
+        var app = ("promarket_app", PostgresFixture.RolePassword());
+        var platform = ("promarket_platform", PostgresFixture.RolePassword());
+        var migrator = ("promarket_migrator", PostgresFixture.RolePassword());
         var endpoint = new DatabaseEndpoint(postgres.Host, postgres.Port, name, SslMode.Disable);
         await MigrationRunner.RunAsync(
             endpoint, postgres.Master, app, platform, migrator, new NullUpgradeLog(), CancellationToken.None,
@@ -273,9 +273,9 @@ public sealed class AuthorizationPeopleSchemaTests(PostgresFixture postgres) : I
     private async Task<Database> MigrateWithPhaseOneDataAsync()
     {
         var name = await postgres.CreateDatabaseAsync();
-        var app = ("promarket_app", Guid.NewGuid().ToString("N"));
-        var platform = ("promarket_platform", Guid.NewGuid().ToString("N"));
-        var migrator = ("promarket_migrator", Guid.NewGuid().ToString("N"));
+        var app = ("promarket_app", PostgresFixture.RolePassword());
+        var platform = ("promarket_platform", PostgresFixture.RolePassword());
+        var migrator = ("promarket_migrator", PostgresFixture.RolePassword());
         var endpoint = new DatabaseEndpoint(postgres.Host, postgres.Port, name, SslMode.Disable);
 
         await MigrationRunner.RunAsync(

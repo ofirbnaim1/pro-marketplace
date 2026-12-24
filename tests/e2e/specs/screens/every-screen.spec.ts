@@ -66,8 +66,8 @@ const routes: { app: "admin-web" | "client-web"; name: string; url: () => string
   { app: "client-web", name: "login", url: () => `${clientUrl}/login`, signedIn: false },
   { app: "client-web", name: "home", url: () => `${clientUrl}/` },
   { app: "client-web", name: "inbox", url: () => `${clientUrl}/inbox` },
-  { app: "client-web", name: "profile", url: () => `${clientUrl}/profile` },
-  { app: "client-web", name: "notifications", url: () => `${clientUrl}/profile/notifications` },
+  { app: "client-web", name: "profile", url: () => `${clientUrl}/me` },
+  { app: "client-web", name: "notifications", url: () => `${clientUrl}/me/notifications` },
 ];
 
 for (const route of routes) {

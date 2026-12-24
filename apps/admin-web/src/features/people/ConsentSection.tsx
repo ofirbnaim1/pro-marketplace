@@ -35,7 +35,7 @@ const channels: { value: Channel; label: string }[] = [
 ];
 const methodLabel: Record<Consent["method"], string> = {
   self: "בחירה אישית",
-  staff_on_behalf: "נרשם על ידי הסטודיו",
+  staff_on_behalf: "נרשם על ידי העסק",
   import: "ייבוא",
 };
 
@@ -206,7 +206,7 @@ function RecordDialog({ person, onClose }: { person: PersonDetail; onClose: () =
       open
       onClose={onClose}
       title="רישום בחירה"
-      description={`בחירה של ${person.displayName}, למשל מטופס שמילאו בסטודיו. היא נשמרת כרישום של הסטודיו.`}
+      description={`בחירה של ${person.displayName}, למשל מטופס שמילאו בעסק. היא נשמרת כרישום של העסק.`}
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>

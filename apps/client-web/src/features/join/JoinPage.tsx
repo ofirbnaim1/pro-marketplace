@@ -16,7 +16,7 @@ import { useLinkSecret } from "../../shared/utilities/linkSecret";
 /** Join codes are base64url (docs/26 section 5.3); the API takes 16 to 64 characters. */
 const looksLikeCode = (code: string) => /^[\w-]{16,64}$/.test(code);
 
-const notFound = "הקישור לא תקין או שהוחלף בקישור חדש. בקשו מהסטודיו את הקישור העדכני.";
+const notFound = "הקישור לא תקין או שהוחלף בקישור חדש. בקשו מהעסק את הקישור העדכני.";
 
 export function JoinPage() {
   const { secret, clear } = useLinkSecret("join");
@@ -28,7 +28,7 @@ export function JoinPage() {
     return (
       <main className="tp-page tp-page--center">
         <div className="tp-card tp-stack">
-          <h1>הצטרפות לסטודיו</h1>
+          <h1>הצטרפות לעסק</h1>
           <p className="tp-muted">כדי להצטרף, התחברו או הירשמו.</p>
           <SignInButtons returnTo="/join" />
         </div>
@@ -84,7 +84,7 @@ function Join({ code, onUsed }: { code: string; onUsed: () => void }) {
     return (
       <main className="tp-page tp-page--center tp-stack">
         <Banner tone="danger" icon="info">
-          {isNotFound(error) ? notFound : errorMessage(error, "לא הצלחנו לטעון את פרטי הסטודיו. נסו שוב.")}
+          {isNotFound(error) ? notFound : errorMessage(error, "לא הצלחנו לטעון את פרטי העסק. נסו שוב.")}
         </Banner>
         <ButtonLink to="/" variant="secondary">
           לדף הבית
@@ -96,7 +96,7 @@ function Join({ code, onUsed }: { code: string; onUsed: () => void }) {
   if (!preview.data) {
     return (
       <main className="tp-page tp-page--center" aria-busy="true">
-        <span className="tp-sr-only">טוענים את פרטי הסטודיו…</span>
+        <span className="tp-sr-only">טוענים את פרטי העסק…</span>
         <Skeleton height={200} />
       </main>
     );
@@ -105,9 +105,9 @@ function Join({ code, onUsed }: { code: string; onUsed: () => void }) {
   return (
     <main className="tp-page tp-page--center">
       <div className="tp-card tp-stack">
-        <span className="tp-eyebrow">הצטרפות לסטודיו</span>
+        <span className="tp-eyebrow">הצטרפות לעסק</span>
         <h1>הצטרפות ל{preview.data.organization.displayName}</h1>
-        <p className="tp-muted">אחרי ההצטרפות אפשר לראות את מערכת השיעורים ולהירשם.</p>
+        <p className="tp-muted">אחרי ההצטרפות אפשר לקבל הודעות מהעסק ולפנות אליו מהאפליקציה.</p>
         {askName && !gone && (
           <NameField
             value={name}

@@ -13,10 +13,10 @@ export const systemRoleIds: Record<Schemas["Role"], string> = {
 
 /** What each permission allows, in Hebrew (docs/27 section 3.1). Keys the app does not know show as they are. */
 const permissionLabels: Record<string, string> = {
-  "organization.view": "צפייה בפרטי הסטודיו",
-  "organization.settings.manage": "עריכת הגדרות הסטודיו",
+  "organization.view": "צפייה בפרטי העסק",
+  "organization.settings.manage": "עריכת הגדרות העסק",
   "members.view": "צפייה ברשימת החברים",
-  "members.invite.staff": "הזמנת צוות ומתאמנים, וניהול קישור ההצטרפות",
+  "members.invite.staff": "הזמנת צוות ולקוחות, וניהול קישור ההצטרפות",
   "members.invite.admin": "הזמנת מנהלים",
   "members.manage": "השעיה, הסרה ושינוי תפקיד של חברים בתפקיד נמוך יותר",
   "roles.manage": "ניהול תפקידים",
@@ -27,7 +27,7 @@ const permissionLabels: Record<string, string> = {
   "people.export": "ייצוא הנתונים של אדם",
   "people.erase": "מחיקת הנתונים של אדם",
   "consent.manage": "רישום הסכמות בשם אחרים",
-  "ownership.transfer": "העברת הבעלות על הסטודיו",
+  "ownership.transfer": "העברת הבעלות על העסק",
 };
 
 export function permissionLabel(key: string): string {

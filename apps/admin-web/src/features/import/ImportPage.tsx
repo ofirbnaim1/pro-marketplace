@@ -58,7 +58,7 @@ export function ImportPage() {
   if (!studio.can("people.import")) {
     return (
       <EmptyState title="אין לך הרשאה לייבא אנשים" titleAs="h1" icon="shield">
-        ייבוא מקובץ פתוח לבעלים ולמנהלים של הסטודיו.
+        ייבוא מקובץ פתוח לבעלים ולמנהלים של העסק.
       </EmptyState>
     );
   }
@@ -169,7 +169,7 @@ function Importer() {
         <>
           <FileCard picked={picked} problem={problem} reading={reading} onChoose={(file) => void choose(file)}>
             <p>
-              קובץ <bdi>CSV</bdi> עם רשימת המתאמנים: שורה לכל אדם, ובשורה הראשונה שמות העמודות. עד{" "}
+              קובץ <bdi>CSV</bdi> עם רשימת הלקוחות: שורה לכל אדם, ובשורה הראשונה שמות העמודות. עד{" "}
               {MAX_ROWS.toLocaleString("he-IL")} שורות בכל פעם.
             </p>
           </FileCard>
@@ -358,7 +358,7 @@ function ColumnsCard({
 const outcomeChip: Record<RowResult["outcome"], { text: string; tone: ChipTone }> = {
   valid: { text: "ייווצר", tone: "success" },
   created: { text: "נוסף", tone: "success" },
-  exists: { text: "כבר בסטודיו", tone: "info" },
+  exists: { text: "כבר בעסק", tone: "info" },
   duplicate_in_file: { text: "כפול בקובץ", tone: "warning" },
   invalid: { text: "לא תקין", tone: "danger" },
 };
@@ -379,10 +379,10 @@ function reasonOf(row: RowResult): string | null {
     case "duplicate_in_file":
       return `אותו טלפון או מייל כמו בשורה ${row.duplicateOfLine}`;
     case "exists":
-      return "יש בסטודיו מישהו עם אותו טלפון או מייל. הרשומה שלו לא תשתנה.";
+      return "יש בעסק מישהו עם אותו טלפון או מייל. הרשומה שלו לא תשתנה.";
     default:
       return row.possibleDuplicate
-        ? "יש בסטודיו מישהו עם אותו שם ותאריך לידה. אחרי הייבוא אפשר לבדוק בעמוד הכפילויות."
+        ? "יש בעסק מישהו עם אותו שם ותאריך לידה. אחרי הייבוא אפשר לבדוק בעמוד הכפילויות."
         : null;
   }
 }
@@ -390,7 +390,7 @@ function reasonOf(row: RowResult): string | null {
 function Totals({ totals, done }: { totals: Schemas["ImportTotals"]; done: boolean }) {
   const items = [
     { count: done ? totals.created : totals.valid, text: done ? "נוספו" : "ייווצרו", tone: "success" as const },
-    { count: totals.exists, text: "כבר בסטודיו", tone: "info" as const },
+    { count: totals.exists, text: "כבר בעסק", tone: "info" as const },
     { count: totals.duplicateInFile, text: "כפולים בקובץ", tone: "warning" as const },
     { count: totals.invalid, text: "לא תקינים", tone: "danger" as const },
   ];
@@ -526,11 +526,7 @@ function Done({
   return (
     <Card as="section" aria-labelledby={titleId} className={styles.card}>
       <h2 id={titleId} ref={title} tabIndex={-1} className="tp-card__title">
-        {created === 0
-          ? "לא נוספו אנשים"
-          : created === 1
-            ? "אדם אחד נוסף לסטודיו"
-            : `${peopleCount(created)} נוספו לסטודיו`}
+        {created === 0 ? "לא נוספו אנשים" : created === 1 ? "אדם אחד נוסף לעסק" : `${peopleCount(created)} נוספו לעסק`}
       </h2>
       <p className="tp-caption tp-muted">
         לא נשלחו הזמנות או הודעות, ולא נרשמה הסכמה לדיוור. הזמנה לאפליקציה נשלחת מכרטיס האדם.

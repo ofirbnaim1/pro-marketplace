@@ -33,7 +33,7 @@ function renderAt(url: string, role: "owner" | "staff", width: number) {
 describe("the console on a phone or an upright tablet (D15)", () => {
   it("keeps the menu in a drawer that the top bar opens and Escape closes", async () => {
     renderAt("/o/neshima", "owner", 390);
-    const menuButton = await screen.findByRole("button", { name: "התפריט של הסטודיו" });
+    const menuButton = await screen.findByRole("button", { name: "התפריט של העסק" });
     const drawer = document.getElementById("console-menu")!;
     expect(drawer).not.toHaveAttribute("data-open");
     expect(menuButton).toHaveAttribute("aria-expanded", "false");
@@ -42,7 +42,7 @@ describe("the console on a phone or an upright tablet (D15)", () => {
     expect(drawer).toHaveAttribute("data-open");
     expect(drawer).toHaveFocus();
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
-    expect(within(drawer).getByRole("navigation", { name: "ניהול הסטודיו" })).toBeInTheDocument();
+    expect(within(drawer).getByRole("navigation", { name: "ניהול העסק" })).toBeInTheDocument();
 
     await userEvent.keyboard("{Escape}");
     expect(drawer).not.toHaveAttribute("data-open");
@@ -51,7 +51,7 @@ describe("the console on a phone or an upright tablet (D15)", () => {
 
   it("gives focus back to what opened the drawer, however it closes", async () => {
     renderAt("/o/neshima", "owner", 390);
-    const menuButton = await screen.findByRole("button", { name: "התפריט של הסטודיו" });
+    const menuButton = await screen.findByRole("button", { name: "התפריט של העסק" });
     const drawer = document.getElementById("console-menu")!;
     const more = within(screen.getByRole("navigation", { name: "קיצורי דרך" })).getByRole("button", { name: "עוד" });
 
@@ -74,8 +74,8 @@ describe("the console on a phone or an upright tablet (D15)", () => {
 
   it("closes the drawer when a section is chosen", async () => {
     const { router } = renderAt("/o/neshima", "owner", 390);
-    await userEvent.click(await screen.findByRole("button", { name: "התפריט של הסטודיו" }));
-    const nav = screen.getByRole("navigation", { name: "ניהול הסטודיו" });
+    await userEvent.click(await screen.findByRole("button", { name: "התפריט של העסק" }));
+    const nav = screen.getByRole("navigation", { name: "ניהול העסק" });
     await userEvent.click(within(nav).getByRole("link", { name: "אנשים" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/o/neshima/people"));
     expect(document.getElementById("console-menu")).not.toHaveAttribute("data-open");
@@ -107,8 +107,8 @@ describe("the console on a phone or an upright tablet (D15)", () => {
 
   it("keeps the side menu on a computer, with no top or bottom bar", async () => {
     renderAt("/o/neshima", "owner", 1280);
-    expect(await screen.findByRole("navigation", { name: "ניהול הסטודיו" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "התפריט של הסטודיו" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: "ניהול העסק" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "התפריט של העסק" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "קיצורי דרך" })).not.toBeInTheDocument();
     expect(document.getElementById("console-menu")).not.toHaveClass("tp-drawer");
   });

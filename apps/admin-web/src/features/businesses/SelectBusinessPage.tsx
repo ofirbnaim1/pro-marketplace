@@ -13,7 +13,7 @@ import { securityPath } from "../security/securityPath";
 const slugPattern = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
 /** `/select-organization` (docs/06 section 5): the studios this account manages, and opening a new one. */
-export function SelectStudioPage() {
+export function SelectBusinessPage() {
   const me = useAccount();
   const { client } = useAuth();
   const studios = consoleStudios(me);
@@ -21,7 +21,7 @@ export function SelectStudioPage() {
   return (
     <main className="tp-page tp-page--narrow tp-stack">
       <header className="tp-row" style={{ justifyContent: "space-between" }}>
-        <h1>הסטודיואים שלך</h1>
+        <h1>העסקים שלך</h1>
         <div className="tp-row">
           <ButtonLink to={securityPath} variant="ghost" icon="shield">
             אבטחת החשבון
@@ -33,15 +33,15 @@ export function SelectStudioPage() {
       </header>
 
       {studios.length === 0 ? (
-        <EmptyState title="עוד אין לך סטודיו לניהול" icon="home">
-          פתחו סטודיו חדש למטה, או בקשו מבעלי הסטודיו הזמנה לצוות.
+        <EmptyState title="עוד אין לך עסק לניהול" icon="home">
+          פתחו עסק חדש למטה, או בקשו מבעלי העסק הזמנה לצוות.
         </EmptyState>
       ) : (
-        <nav aria-label="בחירת סטודיו" className="tp-stack">
+        <nav aria-label="בחירת עסק" className="tp-stack">
           {studios.map((membership) => (
             <Link key={membership.membershipId} to={studioHome(membership)} className="tp-card tp-row">
               <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-                {membership.organization.displayName.replace(/^סטודיו\s+/, "").charAt(0)}
+                {membership.organization.displayName.charAt(0)}
               </span>
               <span className="tp-stack" style={{ gap: 2, flex: 1 }}>
                 <strong>{membership.organization.displayName}</strong>
@@ -98,9 +98,9 @@ function CreateStudio() {
   return (
     <Card as="section" aria-labelledby="new-studio">
       <form className="tp-stack" onSubmit={submit} noValidate>
-        <h2 id="new-studio">פתיחת סטודיו חדש</h2>
-        <p className="tp-muted">החשבון שלך יהיה הבעלים של הסטודיו.</p>
-        <Field label="שם הסטודיו" required error={submitted ? nameError : undefined}>
+        <h2 id="new-studio">פתיחת עסק חדש</h2>
+        <p className="tp-muted">החשבון שלך יהיה הבעלים של העסק.</p>
+        <Field label="שם העסק" required error={submitted ? nameError : undefined}>
           <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={100} />
         </Field>
         <Field
@@ -121,12 +121,12 @@ function CreateStudio() {
         </Field>
         {create.isError && !hasCode(create.error, "organization.slug_taken") && (
           <Banner tone="danger" icon="info">
-            {errorMessage(create.error, "לא הצלחנו לפתוח את הסטודיו. נסו שוב.")}
+            {errorMessage(create.error, "לא הצלחנו לפתוח את העסק. נסו שוב.")}
           </Banner>
         )}
         <div>
           <Button type="submit" icon="plus" loading={create.isPending}>
-            פתיחת הסטודיו
+            פתיחת העסק
           </Button>
         </div>
       </form>

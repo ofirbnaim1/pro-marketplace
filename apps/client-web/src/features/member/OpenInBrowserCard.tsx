@@ -12,7 +12,7 @@ export function OpenInBrowserCard({ url = window.location.href, agent }: { url?:
   const way = openInBrowserWay(url, agent);
   return (
     <Card tone="elevated" className={styles.openInBrowser}>
-      <p>המקום שמור. כדי להוסיף את הסטודיו למסך הבית, פתחו את הדף בדפדפן. שם נכנסים שוב עם קוד במייל.</p>
+      <p>כדי להוסיף את האפליקציה למסך הבית, פתחו את הדף בדפדפן. שם נכנסים שוב עם קוד במייל.</p>
       {way.kind === "android" ? (
         <a className="tp-btn tp-btn--secondary tp-btn--sm" href={way.href}>
           פתיחה בדפדפן

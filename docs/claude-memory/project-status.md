@@ -25,6 +25,8 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - M-1 (PR #7, merged 2026-12-24): migration `0045_marketplace.sql` (trades, cities, businesses keyed by `organization_id` with RLS; launch trades and Sharon cities seeded), public trades/cities routes and the owner's business page, trades and cities routes; public page by slug is M-2.
 - M-2 (2026-12-24): `GET /api/v1/public/businesses/{slug}` (anonymous, platform role; published = stored R-1 `listed` rechecked at read time: organization active, approved, live subscription; unknown and unpublished are the same 404 `business.not_found`) and the client-web page `/p/<slug>` in `src/features/business`; console editing of the page, the SEO worker (M-4) and contact (`/p/<slug>/contact`) are still open.
 
+- C-4 (2026-12-24, branch `feat/c-4-hebrew-copy-routes` on `integration/local-stack`, not merged: CI is down): Hebrew copy of both apps says עסק/לקוחות/בעלי מקצוע instead of studio words, the organization switcher is "החלפת עסק", the customer account moved to `/me` and `/me/notifications` (`/profile` paths redirect), the console's FAQ is ProMarket's (`apps/admin-web/src/features/help/faq.md`), and the studio reminder switches and audit labels are gone from the UI; notification template kinds and variables (class, pass) stay until SR-7 removes them from the API, and `/s/<slug>` stays until the public API drops `studios`.
+
 ## Next
 
 - SR-3 (2026-12-24): the studio API endpoints (booking, check-in, class, instructor, pass and pass import, progress,

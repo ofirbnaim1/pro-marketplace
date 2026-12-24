@@ -40,18 +40,18 @@ describe("choosing a studio", () => {
         ...studio.organization,
         id: "0199e5a1-0000-7000-8000-000000000010",
         slug: "other",
-        displayName: "סטודיו אחר",
+        displayName: "עסק אחר",
       },
     };
     renderAt("/select-organization", { "POST /api/v1/session": { ...sampleMe, memberships: [studio, asClient] } });
-    const list = await screen.findByRole("navigation", { name: "בחירת סטודיו" });
+    const list = await screen.findByRole("navigation", { name: "בחירת עסק" });
     expect(within(list).getAllByRole("link")).toHaveLength(1);
     expect(within(list).getByRole("link")).toHaveAttribute("href", "/o/neshima/today");
     expect(within(list).getByRole("link")).toHaveTextContent("בעלים");
   });
 
   it("opens a new studio and goes into it", async () => {
-    const created = { id: "0199e5a1-0000-7000-8000-000000000011", slug: "studio-ofri", displayName: "סטודיו עפרי" };
+    const created = { id: "0199e5a1-0000-7000-8000-000000000011", slug: "studio-ofri", displayName: "עסק עפרי" };
     const { router, api } = renderAt("/select-organization", {
       "POST /api/v1/session": { ...sampleMe, memberships: [] },
       "POST /api/v1/organizations": () =>
@@ -70,18 +70,18 @@ describe("choosing a studio", () => {
           201,
         ),
     });
-    expect(await screen.findByText("עוד אין לך סטודיו לניהול")).toBeInTheDocument();
+    expect(await screen.findByText("עוד אין לך עסק לניהול")).toBeInTheDocument();
 
-    await userEvent.type(screen.getByRole("textbox", { name: /שם הסטודיו/ }), "סטודיו עפרי");
+    await userEvent.type(screen.getByRole("textbox", { name: /שם העסק/ }), "עסק עפרי");
     await userEvent.type(screen.getByRole("textbox", { name: /כתובת/ }), "Studio-Ofri");
-    await userEvent.click(screen.getByRole("button", { name: "פתיחת הסטודיו" }));
+    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/o/studio-ofri"));
     const post = api.requests.findIndex(
       (request) => request.method === "POST" && request.url.endsWith("/api/v1/organizations"),
     );
     expect(api.bodies[post]).toEqual({
-      displayName: "סטודיו עפרי",
+      displayName: "עסק עפרי",
       slug: "studio-ofri",
       timeZone: "Asia/Jerusalem",
       defaultLocale: "he-IL",
@@ -93,14 +93,14 @@ describe("choosing a studio", () => {
       "POST /api/v1/session": { ...sampleMe, memberships: [] },
       "POST /api/v1/organizations": problem(409, "organization.slug_taken"),
     });
-    await userEvent.type(await screen.findByRole("textbox", { name: /שם הסטודיו/ }), "סטודיו");
+    await userEvent.type(await screen.findByRole("textbox", { name: /שם העסק/ }), "עסק");
     await userEvent.type(screen.getByRole("textbox", { name: /כתובת/ }), "a-");
-    await userEvent.click(screen.getByRole("button", { name: "פתיחת הסטודיו" }));
+    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק" }));
     expect(screen.getByText(/3 עד 40 תווים/)).toBeInTheDocument();
     expect(api.requests.some((request) => request.url.endsWith("/api/v1/organizations"))).toBe(false);
 
     await userEvent.type(screen.getByRole("textbox", { name: /כתובת/ }), "b");
-    await userEvent.click(screen.getByRole("button", { name: "פתיחת הסטודיו" }));
+    await userEvent.click(screen.getByRole("button", { name: "פתיחת העסק" }));
     expect(await screen.findByText("הכתובת הזו כבר תפוסה. נסו כתובת אחרת.")).toBeInTheDocument();
   });
 });
@@ -108,7 +108,7 @@ describe("choosing a studio", () => {
 describe("the console", () => {
   it("says when the studio in the address is not one the account manages", async () => {
     renderAt("/o/unknown", {});
-    expect(await screen.findByRole("heading", { level: 1, name: "הסטודיו לא נמצא" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "העסק לא נמצא" })).toBeInTheDocument();
   });
 
   it("lists the members with role, status and join date, and marks the page in the navigation", async () => {
@@ -121,14 +121,14 @@ describe("the console", () => {
         nextBefore: null,
       },
     });
-    const table = await screen.findByRole("table", { name: "חברי הסטודיו" });
+    const table = await screen.findByRole("table", { name: "חברי העסק" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent("דנה כהן");
     expect(rows[0]).toHaveTextContent("בעלים");
     expect(rows[0]).toHaveTextContent("14.10.2026");
     expect(rows[1]).toHaveTextContent("member2");
     expect(within(rows[1]!).getByText("מושעה")).toHaveClass("tp-chip--warning");
-    expect(screen.getByRole("link", { name: "חברי הסטודיו" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "חברי העסק" })).toHaveAttribute("aria-current", "page");
   });
 
   it("loads the next page with the keyset cursor", async () => {

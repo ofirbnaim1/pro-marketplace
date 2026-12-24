@@ -32,7 +32,7 @@ describe("the console's manifest", () => {
   it("names the app in Hebrew with a stable id, on Warm Glass paper", () => {
     expect(manifest).toMatchObject({
       id: "/",
-      name: "ProMarket · ניהול הסטודיו",
+      name: "ProMarket · ניהול העסק",
       short_name: "ProMarket ניהול",
       lang: "he",
       dir: "rtl",

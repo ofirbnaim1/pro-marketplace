@@ -141,15 +141,15 @@ public sealed class PersistenceTests(PostgresFixture postgres) : IClassFixture<P
     private async Task<IDataSourceProvider> MigrateAndSeedAsync()
     {
         var name = await postgres.CreateDatabaseAsync();
-        var app = ("promarket_app", Guid.NewGuid().ToString("N"));
-        var platform = ("promarket_platform", Guid.NewGuid().ToString("N"));
+        var app = ("promarket_app", PostgresFixture.RolePassword());
+        var platform = ("promarket_platform", PostgresFixture.RolePassword());
 
         await MigrationRunner.RunAsync(
             new DatabaseEndpoint(postgres.Host, postgres.Port, name, SslMode.Disable),
             postgres.Master,
             app,
             platform,
-            ("promarket_migrator", Guid.NewGuid().ToString("N")),
+            ("promarket_migrator", PostgresFixture.RolePassword()),
             new NullUpgradeLog(),
             CancellationToken.None);
 

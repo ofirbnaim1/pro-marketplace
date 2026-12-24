@@ -28,7 +28,7 @@ test("client-web: no screen reads the studio record for its time zone", async ({
   test.skip(!sessionCarriesTimeZone(await (await session).json()), "the API doesn't carry the time zone yet (#524)");
   for (const [path, heading] of [
     ["/inbox", "התראות"],
-    ["/profile", null],
+    ["/me", null],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, ...(heading ? { name: heading } : {}) })).toBeVisible();

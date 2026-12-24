@@ -16,7 +16,7 @@ const api = "/api/v1/public/studios/neshima";
 
 const publicStudio: Schemas["PublicStudio"] = {
   slug: "neshima",
-  name: "סטודיו נשימה",
+  name: "נשימה מיזוג אוויר",
   appName: "נשימה",
   accentId: "ocean",
   logoUrl: null,
@@ -85,7 +85,7 @@ describe("the source of a shared link (docs/37 section 6)", () => {
 describe("a business's public page (/s/<slug>/)", () => {
   it("shows a visitor the business and the join button, without the studio's timetable", async () => {
     const { stub } = renderStudioApp("/");
-    expect(await screen.findByRole("heading", { level: 1, name: "סטודיו נשימה" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "נשימה מיזוג אוויר" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "הצטרפות" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "השבוע הבא" })).toBeNull();
     expect(stub.requests.some((request) => request.url.includes("/sessions"))).toBe(false);
@@ -101,7 +101,7 @@ describe("a business's public page (/s/<slug>/)", () => {
     const flowStorage = memoryStorage();
     renderStudioApp("/", { auth: signedOutAuth({ redirect, flowStorage, basePath: "/s/neshima" }) });
     await userEvent.click(await screen.findByRole("button", { name: "הצטרפות" }));
-    const sheet = screen.getByRole("dialog", { name: "הצטרפות לסטודיו נשימה" });
+    const sheet = screen.getByRole("dialog", { name: "הצטרפות לנשימה מיזוג אוויר" });
     await userEvent.click(within(sheet).getByRole("button", { name: "התחברות" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
     expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({
@@ -114,8 +114,8 @@ describe("a business's public page (/s/<slug>/)", () => {
       auth: signedInAuth({ basePath: "/s/neshima" }),
       routes: { "POST /api/v1/session": notMember },
     });
-    expect(await screen.findByRole("heading", { level: 1, name: "סטודיו נשימה" })).toBeInTheDocument();
-    expect(screen.queryByText("עוד לא הצטרפת לסטודיו")).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "נשימה מיזוג אוויר" })).toBeInTheDocument();
+    expect(screen.queryByText("עוד לא הצטרפת לעסק")).not.toBeInTheDocument();
   });
 
   it("joins a signed-in visitor with the link's source, then shows the member app", async () => {
@@ -131,7 +131,7 @@ describe("a business's public page (/s/<slug>/)", () => {
         },
       },
     });
-    const sheet = await screen.findByRole("dialog", { name: "הצטרפות לסטודיו נשימה" });
+    const sheet = await screen.findByRole("dialog", { name: "הצטרפות לנשימה מיזוג אוויר" });
     await userEvent.click(within(sheet).getByRole("button", { name: "הצטרפות והמשך" }));
 
     expect(await screen.findByText("ProMarket — בקרוב: חיפוש בעלי מקצוע")).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe("a business's public page (/s/<slug>/)", () => {
       auth: signedInAuth({ basePath: "/s/neshima" }),
       routes: { "POST /api/v1/session": notMember, [`POST ${api}/join`]: problem(403, "join.closed") },
     });
-    const sheet = await screen.findByRole("dialog", { name: "הצטרפות לסטודיו נשימה" });
+    const sheet = await screen.findByRole("dialog", { name: "הצטרפות לנשימה מיזוג אוויר" });
     await userEvent.click(within(sheet).getByRole("button", { name: "הצטרפות והמשך" }));
     expect(await within(sheet).findByText(/בהזמנה בלבד/)).toBeInTheDocument();
   });
@@ -204,7 +204,7 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     });
 
     await userEvent.click(await screen.findByRole("button", { name: "הצטרפות" }));
-    const sheet = screen.getByRole("dialog", { name: "הצטרפות לסטודיו נשימה" });
+    const sheet = screen.getByRole("dialog", { name: "הצטרפות לנשימה מיזוג אוויר" });
     await userEvent.type(within(sheet).getByLabelText("שם מלא"), "נגה כהן");
     await userEvent.type(within(sheet).getByLabelText("אימייל"), "noga@example.com");
     await userEvent.type(within(sheet).getByLabelText("סיסמה"), password);
@@ -227,7 +227,7 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     vi.stubEnv("VITE_BRANDED_LOGIN", "true");
     cognitoStub({ taken: true });
     const { router } = renderStudioApp("/?reserve=1");
-    const sheet = await screen.findByRole("dialog", { name: "הצטרפות לסטודיו נשימה" });
+    const sheet = await screen.findByRole("dialog", { name: "הצטרפות לנשימה מיזוג אוויר" });
     await userEvent.type(within(sheet).getByLabelText("שם מלא"), "נגה כהן");
     await userEvent.type(within(sheet).getByLabelText("אימייל"), "noga@example.com");
     await userEvent.type(within(sheet).getByLabelText("סיסמה"), password);
@@ -262,19 +262,19 @@ describe("a member's invite (SL-8, board ה)", () => {
     renderStudioApp(url, { routes: link("נגה") });
     expect(await screen.findByText("מזמינה אותך")).toBeInTheDocument();
     expect(screen.getByText("נגה", { selector: "bdi" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "סטודיו נשימה" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "נשימה מיזוג אוויר" })).toBeInTheDocument();
   });
 
   it("shows nothing when her name is hidden", async () => {
     const { stub } = renderStudioApp(url, { routes: link(null) });
-    expect(await screen.findByRole("heading", { level: 1, name: "סטודיו נשימה" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "נשימה מיזוג אוויר" })).toBeInTheDocument();
     await waitFor(() => expect(stub.requests.some((request) => request.url.endsWith("/links/abc123xy"))).toBe(true));
     expect(screen.queryByText("מזמינה אותך")).not.toBeInTheDocument();
   });
 
   it("looks nothing up without a source", async () => {
     const { stub } = renderStudioApp("/");
-    expect(await screen.findByRole("heading", { level: 1, name: "סטודיו נשימה" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "נשימה מיזוג אוויר" })).toBeInTheDocument();
     expect(stub.requests.some((request) => request.url.includes("/links/"))).toBe(false);
   });
 

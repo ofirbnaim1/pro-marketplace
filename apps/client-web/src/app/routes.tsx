@@ -5,6 +5,7 @@ import { RequireAuth } from "../auth/RequireAuth";
 import { MemberLayout } from "../features/member/MemberLayout";
 import { lazyScreen } from "./lazyScreen";
 import { memberScreens } from "./memberScreens";
+import { KeepQueryRedirect } from "./KeepQueryRedirect";
 import { NotFoundPage } from "./NotFoundPage";
 
 // Every screen is its own chunk (board #511, S-3); the frame, the guards and the sign-in callback stay in the entry.
@@ -23,9 +24,10 @@ export const routes: RouteObject[] = [
             children: [
               { path: "/", ...lazyScreen(memberScreens.home, "HomeScreen") },
               { path: "/inbox", ...lazyScreen(memberScreens.inbox, "InboxScreen") },
-              { path: "/profile", ...lazyScreen(memberScreens.profile, "ProfileScreen") },
+              // docs/51 section 3.1: the account is `/me`.
+              { path: "/me", ...lazyScreen(memberScreens.profile, "ProfileScreen") },
               {
-                path: "/profile/notifications",
+                path: "/me/notifications",
                 ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),
               },
             ],
@@ -35,6 +37,9 @@ export const routes: RouteObject[] = [
     ],
   },
   // A business's own app is `/s/<slug>/`: its public page is `/` for a visitor, from <RequireAuth> (docs/37).
+  // Tempo's paths, kept for links already sent (notification texts still carry `/profile/notifications`) (C-4).
+  { path: "/profile", element: <KeepQueryRedirect to="/me" /> },
+  { path: "/profile/notifications", element: <KeepQueryRedirect to="/me/notifications" /> },
   { path: "/login", ...lazyScreen(() => import("../auth/LoginPage"), "LoginPage") },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.clientWeb).
   { path: "/auth/callback", element: <CallbackPage /> },

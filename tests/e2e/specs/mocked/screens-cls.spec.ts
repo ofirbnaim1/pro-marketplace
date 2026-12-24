@@ -29,7 +29,7 @@ interface Screen {
 
 const screens: Screen[] = [
   { app: "client-web", name: "member/home", path: "/", reads: ["/me/profile", "/me/notifications"] },
-  { app: "client-web", name: "member/profile", path: "/profile", reads: ["/me/profile"] },
+  { app: "client-web", name: "member/profile", path: "/me", reads: ["/me/profile"] },
   { app: "client-web", name: "member/inbox", path: "/inbox", reads: ["/me/notifications"] },
   { app: "admin-web", name: "console/people", path: `/o/${mockedSlug}/people`, reads: ["/people", "/tags"] },
 ];

@@ -2,7 +2,7 @@
   "name": "@promarket/client-web",
   "version": "0.1.0",
   "private": true,
-  "description": "ProMarket client / member PWA (Hebrew, RTL). ADR-0024.",
+  "description": "ProMarket customer PWA (Hebrew, RTL). ADR-0024.",
   "type": "module",
   "sideEffects": [
     "**/*.css"

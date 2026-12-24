@@ -43,34 +43,34 @@ describe("home on the real account", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: /^(בוקר טוב|צהריים טובים|ערב טוב), דנה$/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/סטודיו נשימה/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/נשימה מיזוג אוויר/)).not.toBeInTheDocument();
   });
 });
 
 describe("profile on the real account", () => {
   it("shows the account's name, email, studio and role", async () => {
-    renderAt("/profile", {
+    renderAt("/me", {
       "POST /api/v1/session": { ...sampleMe, displayName: "דנה כהן", email: "dana@example.com" },
     });
     expect(await screen.findByRole("heading", { level: 1, name: "דנה כהן" })).toBeInTheDocument();
     expect(screen.getByText("dana@example.com")).toBeInTheDocument();
     // On a device that never showed the passes, the cards below them wait for the passes (board #537, O2).
-    const studio = await screen.findByRole("region", { name: "הסטודיו שלך" });
-    expect(studio).toHaveTextContent("סטודיו נשימה");
-    expect(studio).toHaveTextContent("מתאמן");
-    expect(within(studio).queryByRole("button", { name: "החלפת סטודיו" })).not.toBeInTheDocument();
+    const studio = await screen.findByRole("region", { name: "העסק שלך" });
+    expect(studio).toHaveTextContent("נשימה מיזוג אוויר");
+    expect(studio).toHaveTextContent("לקוח");
+    expect(within(studio).queryByRole("button", { name: "החלפת עסק" })).not.toBeInTheDocument();
   });
 
   it("falls back to the email's name and says when there is no studio yet", async () => {
-    renderAt("/profile", {
+    renderAt("/me", {
       "POST /api/v1/session": { ...sampleMe, displayName: null, email: "new.member@example.com", memberships: [] },
     });
     expect(await screen.findByRole("heading", { level: 1, name: "new.member" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "הסטודיו שלך" })).toHaveTextContent("עוד לא הצטרפת לסטודיו");
+    expect(screen.getByRole("region", { name: "העסק שלך" })).toHaveTextContent("עוד לא הצטרפת לעסק");
   });
 
   it("changes the display name with PATCH /me", async () => {
-    const { api } = renderAt("/profile", {
+    const { api } = renderAt("/me", {
       "POST /api/v1/session": sampleMe,
       "PATCH /api/v1/me": () => json({ ...sampleMe, displayName: "נגה ר." }),
     });
@@ -91,7 +91,7 @@ describe("profile on the real account", () => {
   });
 
   it("does not send an empty name", async () => {
-    const { api } = renderAt("/profile", { "POST /api/v1/session": sampleMe });
+    const { api } = renderAt("/me", { "POST /api/v1/session": sampleMe });
     await userEvent.click(await screen.findByRole("button", { name: "עריכת פרטים" }));
     const dialog = screen.getByRole("dialog", { name: "עריכת פרטים" });
     await userEvent.clear(within(dialog).getByRole("textbox", { name: /שם לתצוגה/ }));

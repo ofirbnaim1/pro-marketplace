@@ -31,7 +31,7 @@ describe("parseFaq", () => {
         "### האם משלמים באפליקציה?",
         "",
         "לא. משלמים כמו היום,",
-        "ונותנים ב**מתן כרטיסייה**.",
+        "ישירות ל**בעל המקצוע**.",
         "",
         "שורה שנייה.",
         "",
@@ -44,7 +44,7 @@ describe("parseFaq", () => {
         items: [
           {
             question: "האם משלמים באפליקציה?",
-            answer: ["לא. משלמים כמו היום, ונותנים ב**מתן כרטיסייה**.", "שורה שנייה."],
+            answer: ["לא. משלמים כמו היום, ישירות ל**בעל המקצוע**.", "שורה שנייה."],
           },
         ],
       },
@@ -56,9 +56,11 @@ describe("the help page", () => {
   it("shows the pilot FAQ with the screen names bold, and opens an answer", async () => {
     renderHelp({ contact: null, kind: null });
     expect(await screen.findByRole("heading", { level: 1, name: "עזרה ויצירת קשר" })).toBeInTheDocument();
-    const payments = screen.getByRole("region", { name: "תשלומים" });
-    await userEvent.click(within(payments).getByText("האם המתאמנים משלמים באפליקציה?"));
-    expect(within(payments).getByText("מתן כרטיסייה או מנוי", { selector: "strong" })).toBeVisible();
+    const customers = screen.getByRole("region", { name: "לקוחות ותשלומים" });
+    await userEvent.click(within(customers).getByText("איך מעבירים רשימת לקוחות קיימת?"));
+    expect(within(customers).getByText("ייבוא מקובץ", { selector: "strong" })).toBeVisible();
+    // ProMarket's questions, not Tempo's studio pilot (C-4).
+    expect(document.body).not.toHaveTextContent(/שיעור|כרטיסייה|סטודיו|מתאמנ/);
   });
 
   it("offers an email contact as a mailto link", async () => {
@@ -85,7 +87,7 @@ describe("the help page", () => {
     ["the read fails", undefined],
   ])("leaves the contact out when %s, and keeps the questions", async (_case, contact) => {
     const { stub } = renderHelp(contact);
-    await screen.findByRole("region", { name: "תשלומים" });
+    await screen.findByRole("region", { name: "לקוחות ותשלומים" });
     await waitFor(() =>
       expect(stub.requests.some((r) => new URL(r.url).pathname === "/api/v1/support-contact")).toBe(true),
     );

@@ -34,7 +34,7 @@ test("the console menu on a phone by keyboard: closed it takes no focus, open it
     const page = await context.newPage();
     await openToday(page);
     const drawer = page.locator("#console-menu");
-    const menuButton = page.getByRole("button", { name: "התפריט של הסטודיו" });
+    const menuButton = page.getByRole("button", { name: "התפריט של העסק" });
     const more = page.getByRole("navigation", { name: "קיצורי דרך" }).getByRole("button", { name: "עוד" });
     await expect(drawer).toBeHidden();
 
@@ -84,7 +84,7 @@ test("the console menu on a phone by touch: the scrim closes it, and a section o
     const page = await context.newPage();
     await openToday(page);
     const drawer = page.locator("#console-menu");
-    const menuButton = page.getByRole("button", { name: "התפריט של הסטודיו" });
+    const menuButton = page.getByRole("button", { name: "התפריט של העסק" });
 
     await menuButton.tap();
     await expect(drawer).toHaveAttribute("data-open");
