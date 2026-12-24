@@ -27,42 +27,48 @@ client in `packages/api-client` is refreshed in the same PR (CI checks it).
 
 ## 3. Database (schema `marketplace`)
 
-All tenant tables have `tenant_id uuid not null` with composite foreign keys to the tenant's rows and RLS policies in
-the Tempo pattern (`0040_identity_row_level_security.sql` and later). Reference tables and the directory have no
-`tenant_id` and are read by the `app_public_reader` role only.
+Built in migration `0045_marketplace.sql` (task M-1). The tenant column is `organization_id`, as in every inherited
+table, so `platform_admin.delete_organization` (migration 0023) removes a business's rows with its organization.
+Tenant tables have row-level security for the app role in the pattern of `0025_tags_and_notes.sql` (the current
+organization only, for read and write) and a `USING (true)` policy with SELECT only for the platform role. Reference
+tables (trades, cities) are global: no `organization_id`, no row-level security, SELECT for both runtime roles, and
+written only by migrations. There is no separate public database role: anonymous public reads run as the platform role
+(`DatabaseRole.Platform`, as `PublicStudioDirectory` does) on the reference tables now and on a dedicated read model
+later (the directory, docs/54).
 
 ```sql
 create table marketplace.trades (
   id uuid primary key, slug text unique not null, name_he text not null,
-  licensed boolean not null default false, active boolean not null default true);
+  licensed boolean not null default false, active boolean not null default true, position smallint not null);
 
 create table marketplace.cities (
   id uuid primary key, slug text unique not null, name_he text not null,
-  area_slug text not null, active boolean not null default true);
+  area_slug text not null, active boolean not null default true, position smallint not null);
 
+-- The organization keeps the slug (/p/<slug>) and the display name; this row holds what only a business has.
 create table marketplace.businesses (
-  tenant_id uuid primary key references organizations.organizations(id),
-  slug text unique not null,            -- /p/<slug>
-  display_name text not null,
-  about text, years_in_business int,
+  organization_id uuid primary key references organizations.organizations(id),
+  about text, years_in_business smallint,
   verification_status text not null default 'pending', -- pending | approved | rejected | suspended
-  registration_number_enc bytea,        -- field-level encrypted (ADR-0026)
-  licence_number_enc bytea,
   listed boolean not null default false, -- computed by rule R-1, written by the service
-  paused_until timestamptz,             -- rule R-7
-  created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+  created_at timestamptz not null, updated_at timestamptz not null, version bigint not null default 0);
 
-create table marketplace.business_trades (tenant_id uuid, trade_id uuid, primary key (tenant_id, trade_id));
-create table marketplace.business_cities (tenant_id uuid, city_id uuid, primary key (tenant_id, city_id));
+create table marketplace.business_trades (organization_id uuid, trade_id uuid, primary key (organization_id, trade_id));
+create table marketplace.business_cities (organization_id uuid, city_id uuid, primary key (organization_id, city_id));
 
 create table marketplace.price_lines (
-  tenant_id uuid not null, id uuid not null, label text not null, price_from_ils int, price_to_ils int,
-  position int not null, primary key (tenant_id, id));
+  organization_id uuid not null, id uuid not null, label text not null, price_from_ils int, price_to_ils int,
+  position smallint not null, primary key (organization_id, id));
 
 create table marketplace.business_pictures (
-  tenant_id uuid not null, media_id uuid not null, position int not null, caption text,
-  primary key (tenant_id, media_id));
+  organization_id uuid not null, media_id uuid not null, position smallint not null, caption text,
+  primary key (organization_id, media_id),
+  foreign key (organization_id, media_id) references media.media_objects (organization_id, id));
 ```
+
+Added with the tasks that need them: `registration_number_enc` and `licence_number_enc` (field-level encrypted,
+ADR-0026) with verification (M-8), and `paused_until` for rule R-7 (M-5). Seeded launch data: trades `mizug-avir`,
+`instalator` and `chashmal` (licensed); cities `raanana`, `kfar-saba`, `hod-hasharon` and `herzliya` in area `sharon`.
 
 Inquiry, message and review tables are in docs/55 and docs/56; directory tables in docs/54.
 
@@ -79,23 +85,26 @@ Inquiry, message and review tables are in docs/55 and docs/56; directory tables 
 
 ## 5. API
 
-Tenant routes use the Tempo tenant resolution (docs/04): the business is taken from the signed-in membership, never
-from the client.
+Tenant routes use the inherited tenant resolution (docs/04 section 3, `TenantRouteFilter`): they live under
+`/api/v1/organizations/{organizationId}/`, and the organization in the path counts only when the signed-in account has
+a live membership in it (otherwise 404, so ids cannot be probed). The business is never taken from a request body.
+In the table, `/business/...` is short for `/api/v1/organizations/{organizationId}/business/...` and
+`/operator/...` for the operator routes under `/api/v1/platform/...`.
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `GET /api/v1/public/trades`, `/public/cities` | anyone | Reference data, cached 1 h |
+| `GET /api/v1/public/trades`, `/public/cities` | anyone | Reference data, cached 1 h (M-1) |
 | `GET /api/v1/public/directory?trade=&city=&cursor=` | anyone | docs/54 |
 | `GET /api/v1/public/businesses/{slug}` | anyone | Business page, public fields only, cached 5 min |
 | `GET /api/v1/public/businesses/{slug}/reviews?cursor=` | anyone | docs/55 |
-| `GET/PUT /api/v1/business/page` | owner | Edit the page |
-| `PUT /api/v1/business/trades`, `/business/cities` | owner | Trades and service areas |
-| `POST /api/v1/business/verification` | owner | Submit numbers |
-| `GET /api/v1/business/insights?month=` | owner | Monthly report |
-| `GET/POST /api/v1/operator/verifications` | operator | Approval queue |
+| `GET/PUT /business/page` | owner | Edit the page (M-1) |
+| `PUT /business/trades`, `/business/cities` | owner | Trades and service areas (M-1) |
+| `POST /business/verification` | owner | Submit numbers |
+| `GET /business/insights?month=` | owner | Monthly report |
+| `GET/POST /operator/verifications` | operator | Approval queue |
 
 Public routes follow the protections of Tempo D24: rate limits per IP at the edge and in the API, a dedicated read
-model, and a test that asserts the JSON keys so no person data leaks.
+model read as the platform role (no new database role), and a test that asserts the JSON keys so no person data leaks.
 
 ## 6. Events (outbox, docs/16)
 

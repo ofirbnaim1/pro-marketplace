@@ -37,7 +37,10 @@ public sealed class ArchitectureTests
         "/api/v1/public/studios/{slug}/sessions/{sessionId:guid}/cover",
         // The prices and offers of SL-4 and SL-5 (SK2): products the owner listed, their prices shown only, no person.
         "/api/v1/public/studios/{slug}/products",
-        "/api/v1/public/studios/{slug}/products/{productId:guid}"
+        "/api/v1/public/studios/{slug}/products/{productId:guid}",
+        // The marketplace's trades and cities (docs/52 section 5): global reference data, no person.
+        "/api/v1/public/trades",
+        "/api/v1/public/cities"
     ];
 
     [Fact]

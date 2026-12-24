@@ -15,6 +15,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - Frontend: `check:generated`, build, test and lint of every workspace except e2e: green.
 - .NET: not built locally (no SDK in the workspace); the first PR's CI job "Backend (.NET)" is the check.
 
+## In progress
+
+- M-1 (PR #7, 2026-12-24): migration `0045_marketplace.sql` (trades, cities, businesses keyed by `organization_id` with RLS; launch trades and Sharon cities seeded), public trades/cities routes and the owner's business page, trades and cities routes; public page by slug is M-2.
+
 ## Next
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

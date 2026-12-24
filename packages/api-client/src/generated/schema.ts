@@ -324,6 +324,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The active trades, in display order (anyone)
+         * @description Global reference data (docs/52 section 2). `Cache-Control: public, max-age=3600`. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        get: operations["listTrades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The active cities with their area, in display order (anyone)
+         * @description Global reference data (docs/52 section 2); the launch area only at first. `Cache-Control: public, max-age=3600`. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        get: operations["listCities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -1259,6 +1299,76 @@ export interface paths {
          *     `source = import`; an invalid row never blocks the others. No consent is recorded and nothing is sent.
          */
         post: operations["importPeople"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The business page as its owner edits it, with the listing rule now (`marketplace.page.edit`)
+         * @description The business is the organization in the path, and only a member of it gets past 404. Before the first save the page has no about text, no years, no lines and version `0`. `listing` is rule R-1 (docs/51 section 4).
+         */
+        get: operations["getBusinessPage"];
+        /**
+         * Replace the about text, the years in business and the price lines (`marketplace.page.edit`)
+         * @description 400 `business.about_too_long` (over 1500 characters), `business.years_invalid` (0 to 80), `business.too_many_price_lines` (over 20), `price_line.label_required`, `price_line.label_too_long` (over 80), `price_line.price_invalid` (0 to 1,000,000 ILS) or `price_line.range_invalid` (from above to); 409 `concurrency.conflict`. Saving the same values changes nothing. Audit `business.page.updated` with field names and the number of lines only, and `business.listing.changed` when R-1's result changes.
+         */
+        put: operations["updateBusinessPage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the business's trades, at most 5 (`marketplace.page.edit`)
+         * @description The list replaces the current one; an id sent twice counts once. 400 `trade.not_found` (not an active trade) or `business.too_many_trades`. Audit `business.trades.updated` with the trade ids.
+         */
+        put: operations["setBusinessTrades"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the cities the business serves, at most 20 (`marketplace.page.edit`)
+         * @description The list replaces the current one; an id sent twice counts once. 400 `city.not_found` (not an active city) or `business.too_many_cities`. Audit `business.cities.updated` with the city ids.
+         */
+        put: operations["setBusinessCities"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5931,6 +6041,91 @@ export interface components {
             /** @description True when more than 50 people match. */
             truncated: boolean;
         };
+        Trade: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Latin, for URLs.
+             * @example mizug-avir
+             */
+            slug: string;
+            /**
+             * @description The Hebrew name.
+             * @example מיזוג אוויר
+             */
+            name: string;
+            /** @description The trade needs a licence number for verification (docs/55). */
+            licensed: boolean;
+        };
+        TradeList: {
+            items: components["schemas"]["Trade"][];
+        };
+        City: {
+            /** Format: uuid */
+            id: string;
+            /** @example raanana */
+            slug: string;
+            /** @example רעננה */
+            name: string;
+            /**
+             * @description The area's slug.
+             * @example sharon
+             */
+            area: string;
+        };
+        CityList: {
+            items: components["schemas"]["City"][];
+        };
+        PriceLine: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @description Whole ILS including VAT (R-8). */
+            priceFromIls: number | null;
+            /** @description Null with a from price means "from". */
+            priceToIls: number | null;
+        };
+        BusinessListing: {
+            /** @description Rule R-1 (docs/51 section 4) now. */
+            listed: boolean;
+            /** @description What keeps the business out of the directory, in this order; empty when listed. */
+            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture")[];
+        };
+        BusinessPage: {
+            /** @description The organization's slug; the public page is /p/<slug>. */
+            slug: string;
+            /** @description The organization's display name. */
+            displayName: string;
+            about: string | null;
+            yearsInBusiness: number | null;
+            /** @enum {string} */
+            verificationStatus: "pending" | "approved" | "rejected" | "suspended";
+            listing: components["schemas"]["BusinessListing"];
+            trades: components["schemas"]["Trade"][];
+            cities: components["schemas"]["City"][];
+            priceLines: components["schemas"]["PriceLine"][];
+            pictureCount: number;
+            /** @description Send as If-Match on the next PUT. */
+            version: string;
+        };
+        PriceLineInput: {
+            label: string;
+            priceFromIls?: number | null;
+            priceToIls?: number | null;
+        };
+        UpdateBusinessPageRequest: {
+            /** @description Empty or null clears it. */
+            about?: string | null;
+            yearsInBusiness?: number | null;
+            /** @description The whole list, in display order; null or empty clears it. */
+            priceLines?: components["schemas"]["PriceLineInput"][] | null;
+        };
+        SetBusinessTradesRequest: {
+            tradeIds: string[];
+        };
+        SetBusinessCitiesRequest: {
+            cityIds: string[];
+        };
     };
     responses: {
         /** @description Unexpected error. */
@@ -6438,6 +6633,48 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listTrades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listCities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getMe: {
@@ -8207,6 +8444,128 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getBusinessPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateBusinessPage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessPageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setBusinessTrades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessTradesRequest"];
+            };
+        };
+        responses: {
+            /** @description The business page now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessCities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessCitiesRequest"];
+            };
+        };
+        responses: {
+            /** @description The business page now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
