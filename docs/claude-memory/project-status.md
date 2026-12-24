@@ -29,6 +29,8 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 
 - C-4 (2026-12-24, branch `feat/c-4-hebrew-copy-routes` on `integration/local-stack`, not merged: CI is down): Hebrew copy of both apps says עסק/לקוחות/בעלי מקצוע instead of studio words, the organization switcher is "החלפת עסק", the customer account moved to `/me` and `/me/notifications` (`/profile` paths redirect), the console's FAQ is ProMarket's (`apps/admin-web/src/features/help/faq.md`), and the studio reminder switches and audit labels are gone from the UI; notification template kinds and variables (class, pass) stay until SR-7 removes them from the API, and `/s/<slug>` stays until the public API drops `studios`.
 
+- Local runner (2026-12-25, branch `chore/local-runner` on `integration/local-stack`): `pnpm dev:all` (tools/local/dev-all.mjs) starts PostgreSQL 18 (Docker or PROMARKET_DB_*), migrations, demo data (directory + demo accounts SQL, reviews/verification/review link through the API), the API on 5080 and both apps (5174, 5173) with a local stand-in for the Cognito Hosted UI (`/local-auth`, PROMARKET_LOCAL_SIGN_IN) and a folder picture store (MEDIA_LOCAL_DIRECTORY); both refuse to start unless PROMARKET_ENVIRONMENT=local outside Lambda. The worker is not run locally. Steps and demo users: docs/local-run/README.md.
+
 ## Next
 
 - SR-3 (2026-12-24): the studio API endpoints (booking, check-in, class, instructor, pass and pass import, progress,
