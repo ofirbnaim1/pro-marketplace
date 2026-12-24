@@ -15,7 +15,7 @@ export function LoginPage() {
     <main className="tp-page tp-page--center">
       <div className="tp-card tp-stack">
         <span className="tp-rail__logo" aria-hidden="true">
-          T
+          P
         </span>
         <h1>
           ניהול הסטודיו ב־<bdi>ProMarket</bdi>
