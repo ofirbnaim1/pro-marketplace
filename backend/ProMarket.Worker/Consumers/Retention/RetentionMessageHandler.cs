@@ -7,9 +7,11 @@ namespace ProMarket.Worker.Consumers.Retention;
 
 /// <summary>
 /// The daily retention job (night board #136, B4). EventBridge Scheduler puts a `retention.daily` message on the
-/// work queue once a day; the work itself is <see cref="RetentionJob"/>. Logs counts only.
+/// work queue once a day; the work itself is <see cref="RetentionJob"/>. The same daily run rebuilds the marketplace
+/// directory (docs/54 section 2, M-3), which repairs drift such as a subscription that ended without a page change.
+/// Logs counts only.
 /// </summary>
-public sealed class RetentionMessageHandler(ILogger logger, RetentionJob job) : IQueueMessageHandler
+public sealed class RetentionMessageHandler(ILogger logger, RetentionJob job, Func<CancellationToken, Task<int>>? rebuildDirectory = null) : IQueueMessageHandler
 {
     public async Task HandleAsync(SQSEvent.SQSMessage record, string correlationId, ILambdaContext context)
     {
@@ -22,5 +24,11 @@ public sealed class RetentionMessageHandler(ILogger logger, RetentionJob job) : 
             announcements,
             healthDeclarations,
             correlationId);
+
+        if (rebuildDirectory is not null)
+        {
+            var listed = await rebuildDirectory(CancellationToken.None);
+            logger.Information("Directory rebuilt: {Listed} businesses listed. CorrelationId={CorrelationId}", listed, correlationId);
+        }
     }
 }

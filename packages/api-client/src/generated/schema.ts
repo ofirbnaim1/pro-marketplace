@@ -266,6 +266,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listed businesses by trade and city, ranked, a page at a time (anyone)
+         * @description The directory (docs/54, task M-3): businesses that are public now (rule R-1, organization active, approved, live subscription), ordered by ranking v1 (docs/54 section 4) with keyset paging. Trade and city are optional (a trade's or a city's landing list); an unknown one is 404 `trade.not_found` or `city.not_found`. `q` matches the name or the start of the about text. Public fields only, never a person or the organization's id. `Cache-Control: public, max-age=60`. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        get: operations["searchDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/directory/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many listed businesses serve each trade in each city (anyone)
+         * @description Every trade and city pair with at least one listed business, in the reference order: the home page's tiles, the landing pages and the sitemap (M-4). `Cache-Control: public, max-age=60`.
+         */
+        get: operations["listDirectoryCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -3397,6 +3437,49 @@ export interface components {
             /** @description Pictures of work, in the owner's order. */
             pictures: components["schemas"]["PublicBusinessPicture"][];
         };
+        /** @description One listed business in the directory (task M-3). Public fields only. */
+        DirectoryEntry: {
+            /** @description The page is /p/<slug>. */
+            slug: string;
+            displayName: string;
+            /** @description The start of the about text. */
+            summary: string | null;
+            /**
+             * Format: uri
+             * @description The first picture of work; signed
+             */
+            coverUrl: string | null;
+            /** @description Null until the business has reviews (M-8). */
+            ratingAverage: number | null;
+            ratingCount: number;
+            yearsInBusiness: number | null;
+            verified: boolean;
+            /** @description The lowest price on the price list */
+            priceFromIls: number | null;
+            /** @description Median minutes to the first reply; null until inquiries (M-5). */
+            responseMinutes: number | null;
+            trades: components["schemas"]["Trade"][];
+            cities: components["schemas"]["City"][];
+        };
+        DirectoryPage: {
+            /** @description The trade searched, or null for every trade. */
+            trade: components["schemas"]["Trade"] | null;
+            /** @description The city searched, or null for every city. */
+            city: components["schemas"]["City"] | null;
+            items: components["schemas"]["DirectoryEntry"][];
+            /** @description Pass as `cursor` for the next page; null on the last page. */
+            nextCursor: string | null;
+        };
+        DirectoryCount: {
+            /** @description The trade's slug. */
+            trade: string;
+            /** @description The city's slug. */
+            city: string;
+            businesses: number;
+        };
+        DirectoryCountList: {
+            items: components["schemas"]["DirectoryCount"][];
+        };
     };
     responses: {
         /** @description Unexpected error. */
@@ -3830,6 +3913,58 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    searchDirectory: {
+        parameters: {
+            query?: {
+                trade?: string;
+                city?: string;
+                q?: string;
+                minRating?: number;
+                /** @description The previous page's `nextCursor`, as it was. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listDirectoryCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryCountList"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };

@@ -58,3 +58,31 @@ public sealed record PublicBusinessResponse(
     IReadOnlyList<CityResponse> Cities,
     IReadOnlyList<PriceLineResponse> PriceLines,
     IReadOnlyList<PublicBusinessPictureResponse> Pictures);
+
+/// <summary>`DirectoryEntry`: one listed business in the directory (docs/54, task M-3). Public fields only.</summary>
+public sealed record DirectoryEntryResponse(
+    string Slug,
+    string DisplayName,
+    string? Summary,
+    Uri? CoverUrl,
+    decimal? RatingAverage,
+    int RatingCount,
+    int? YearsInBusiness,
+    bool Verified,
+    int? PriceFromIls,
+    int? ResponseMinutes,
+    IReadOnlyList<TradeResponse> Trades,
+    IReadOnlyList<CityResponse> Cities);
+
+/// <summary>`DirectoryPage`: a page of results, the trade and city searched, and the next page's cursor.</summary>
+public sealed record DirectoryPageResponse(
+    TradeResponse? Trade,
+    CityResponse? City,
+    IReadOnlyList<DirectoryEntryResponse> Items,
+    string? NextCursor);
+
+/// <summary>`DirectoryCount`: how many businesses serve a trade in a city.</summary>
+public sealed record DirectoryCountResponse(string Trade, string City, int Businesses);
+
+/// <summary>`DirectoryCountList`.</summary>
+public sealed record DirectoryCountListResponse(IReadOnlyList<DirectoryCountResponse> Items);

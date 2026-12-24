@@ -208,6 +208,8 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO marketplace.business_cities (organization_id, city_id) VALUES (org, '00000000-0000-7000-8000-00000000d001');
                 INSERT INTO marketplace.price_lines (organization_id, id, label, price_from_ils, position) VALUES (org, gen_random_uuid(), 'ביקור טכנאי', 250, 0);
                 INSERT INTO marketplace.business_pictures (organization_id, media_id, position) VALUES (org, picture, 0);
+                INSERT INTO marketplace.directory_entries (organization_id, slug, display_name, verified, rank_score, listed_since, updated_at) VALUES (org, 'gone-' || org::text, 'מיזוג', true, 0.5, now(), now());
+                INSERT INTO marketplace.directory_trade_city (organization_id, trade_id, city_id) VALUES (org, '00000000-0000-7000-8000-00000000c001', '00000000-0000-7000-8000-00000000d001');
             END
             $seed$;
             """.Replace("__ORG__", studio.OrganizationId.ToString(), StringComparison.Ordinal).Replace("__MEMBERSHIP__", studio.MembershipId.ToString(), StringComparison.Ordinal));

@@ -36,7 +36,10 @@ public sealed class ArchitectureTests
         "/api/v1/public/trades",
         "/api/v1/public/cities",
         // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
-        "/api/v1/public/businesses/{slug}"
+        "/api/v1/public/businesses/{slug}",
+        // The directory (docs/54, M-3): the read model's public fields of listed businesses, no person.
+        "/api/v1/public/directory",
+        "/api/v1/public/directory/counts"
     ];
 
     [Fact]

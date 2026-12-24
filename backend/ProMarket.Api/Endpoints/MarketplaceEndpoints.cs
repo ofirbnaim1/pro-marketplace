@@ -22,12 +22,17 @@ public static class MarketplaceEndpoints
     /// <summary>A business page changes with its owner's edits: five minutes in any cache, well inside the pictures' hour.</summary>
     private const string BusinessCaching = "public, max-age=300";
 
+    /// <summary>The directory follows listings within a minute (docs/54 section 3).</summary>
+    private const string DirectoryCaching = "public, max-age=60";
+
     public static IEndpointRouteBuilder MapMarketplaceEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var anyone = endpoints.MapPublicMarketplaceGroup();
         anyone.MapGet("/trades", TradesAsync).AllowAnonymous().WithName("listTrades").Produces<TradeListResponse>();
         anyone.MapGet("/cities", CitiesAsync).AllowAnonymous().WithName("listCities").Produces<CityListResponse>();
         anyone.MapGet("/businesses/{slug}", PublicBusinessAsync).AllowAnonymous().WithName("getPublicBusiness").Produces<PublicBusinessResponse>();
+        anyone.MapGet("/directory", DirectoryAsync).AllowAnonymous().WithName("searchDirectory").Produces<DirectoryPageResponse>();
+        anyone.MapGet("/directory/counts", DirectoryCountsAsync).AllowAnonymous().WithName("listDirectoryCounts").Produces<DirectoryCountListResponse>();
 
         var tenant = endpoints.MapTenantGroup();
         tenant.MapGet("/business/page", GetPageAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("getBusinessPage").Produces<BusinessPageResponse>();
@@ -74,6 +79,51 @@ public static class MarketplaceEndpoints
                 .Select(p => (Url: MediaLinks.UrlFor(page.OrganizationId, p.MediaId), p.Caption))
                 .Where(p => p.Url is not null)
                 .Select(p => new PublicBusinessPictureResponse(p.Url!, p.Caption))]));
+    }
+
+    /// <summary>
+    /// Task M-3: the directory by trade and city (both optional), free text and a minimum rating, ranked (docs/54
+    /// section 4), 20 a page by default. An unknown trade or city is 404, so a landing page for it is not found.
+    /// </summary>
+    private static async Task<IResult> DirectoryAsync(
+        HttpContext httpContext,
+        IPublicDirectory directory,
+        string? trade,
+        string? city,
+        string? q,
+        decimal? minRating,
+        string? cursor,
+        int? limit)
+    {
+        var page = await directory.SearchAsync(
+            new DirectoryQuery(trade, city, q, minRating, string.IsNullOrEmpty(cursor) ? null : cursor, limit ?? PublicDirectory.DefaultLimit),
+            httpContext.RequestAborted);
+        httpContext.Response.Headers.CacheControl = DirectoryCaching;
+        return Results.Ok(new DirectoryPageResponse(
+            page.Trade is { } t ? ToResponse(t) : null,
+            page.City is { } c ? ToResponse(c) : null,
+            [.. page.Items.Select(e => new DirectoryEntryResponse(
+                e.Slug,
+                e.DisplayName,
+                e.Summary,
+                MediaLinks.UrlFor(e.OrganizationId, e.CoverMediaId),
+                e.RatingAverage,
+                e.RatingCount,
+                e.YearsInBusiness,
+                e.Verified,
+                e.PriceFromIls,
+                e.ResponseMinutes,
+                [.. e.Trades.Select(ToResponse)],
+                [.. e.Cities.Select(ToResponse)]))],
+            page.NextCursor));
+    }
+
+    /// <summary>Every trade and city pair with a listed business, for the home page and the landing pages (M-3, M-4).</summary>
+    private static async Task<IResult> DirectoryCountsAsync(HttpContext httpContext, IPublicDirectory directory)
+    {
+        var counts = await directory.CountsAsync(httpContext.RequestAborted);
+        httpContext.Response.Headers.CacheControl = DirectoryCaching;
+        return Results.Ok(new DirectoryCountListResponse([.. counts.Select(c => new DirectoryCountResponse(c.Trade, c.City, c.Businesses))]));
     }
 
     private static async Task<IResult> GetPageAsync(HttpContext httpContext, IMarketplaceService marketplace) =>
