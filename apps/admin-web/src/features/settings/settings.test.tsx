@@ -115,8 +115,8 @@ describe("the ProMarket plan", () => {
   const billing = (overrides: Record<string, unknown> = {}) => ({
     plan: {
       id: "0199e5a1-0000-7000-8000-000000000801",
-      planKey: "pilot",
-      displayName: "פיילוט",
+      planKey: "trial",
+      displayName: "חודש ניסיון",
       priceMinor: 0,
       currency: "ILS",
       interval: "month",
@@ -133,9 +133,10 @@ describe("the ProMarket plan", () => {
   it("shows the plan and its state on the settings page", async () => {
     renderAt("/o/neshima/settings", { [`GET ${base}/billing`]: billing() });
     const card = await screen.findByRole("region", { name: "המנוי ל־ProMarket" });
-    expect(await within(card).findByText("פיילוט")).toBeInTheDocument();
+    expect(await within(card).findByText("חודש ניסיון")).toBeInTheDocument();
     expect(card).toHaveTextContent("פעיל");
     expect(card).toHaveTextContent("ללא תשלום");
+    expect(within(card).getByRole("link", { name: "ניהול המנוי" })).toHaveAttribute("href", "/o/neshima/billing");
   });
 
   it("says when a studio is restricted, with the period end", async () => {
@@ -143,7 +144,7 @@ describe("the ProMarket plan", () => {
       [`GET ${base}/billing`]: billing({ state: "restricted", currentPeriodEnd: "2026-11-01T00:00:00Z" }),
     });
     const card = await screen.findByRole("region", { name: "המנוי ל־ProMarket" });
-    expect(await within(card).findByText("מוגבל")).toBeInTheDocument();
+    expect(await within(card).findByText("מושהה")).toBeInTheDocument();
     expect(card).toHaveTextContent("התקופה הנוכחית עד 01.11.2026");
   });
 

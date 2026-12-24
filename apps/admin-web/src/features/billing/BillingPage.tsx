@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
@@ -136,20 +136,21 @@ function CheckoutResult({ checkoutId, onDone }: { checkoutId: string; onDone: ()
   const api = useApi();
   const queryClient = useQueryClient();
   const { organizationId } = useStudio();
+  // Not under the billing key: the billing data is refreshed once the provider's answer is in.
   const checkout = useQuery({
-    queryKey: ["studio", organizationId, "billing", "checkout", checkoutId],
-    queryFn: async () => {
-      const result = await unwrap(
+    queryKey: ["billing-checkout", organizationId, checkoutId],
+    queryFn: () =>
+      unwrap(
         api.GET("/api/v1/organizations/{organizationId}/billing/checkouts/{checkoutId}", {
           params: { path: { organizationId, checkoutId } },
         }),
-      );
-      if (result.status !== "pending")
-        await queryClient.invalidateQueries({ queryKey: ["studio", organizationId, "billing"] });
-      return result;
-    },
+      ),
     refetchInterval: (query) => (query.state.data?.status === "pending" ? 2000 : false),
   });
+  const settled = checkout.data && checkout.data.status !== "pending";
+  useEffect(() => {
+    if (settled) void queryClient.invalidateQueries({ queryKey: ["studio", organizationId, "billing"] });
+  }, [settled, queryClient, organizationId]);
   if (!checkout.data) return null;
   const { status, planName } = checkout.data;
   const banner =
