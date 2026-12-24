@@ -15,7 +15,8 @@
 //   PROMARKET_DB_MASTER_USER, PROMARKET_DB_MASTER_PASSWORD           default promarket / promarket (docker compose)
 //   PROMARKET_DB_ROLE_PASSWORD   password of the three runtime roles   default promarketlocaldev (letters/digits only)
 //   PROMARKET_NO_DOCKER=1        never start Docker, use the server above
-//   PROMARKET_API_PORT           default 5080 (the apps stay on 5174 and 5173, which the API's links expect)
+//   PROMARKET_API_PORT           default 5080
+//   PROMARKET_CLIENT_PORT, PROMARKET_ADMIN_PORT   default 5174 and 5173 (the API's links follow them)
 //   PROMARKET_DOTNET_CONFIGURATION  default Debug
 
 import { spawn, spawnSync } from "node:child_process";
@@ -31,8 +32,10 @@ const env = process.env;
 
 const apiPort = Number(env.PROMARKET_API_PORT ?? 5080);
 const apiUrl = `http://localhost:${apiPort}`;
-const clientUrl = "http://localhost:5174";
-const adminUrl = "http://localhost:5173";
+const clientPort = Number(env.PROMARKET_CLIENT_PORT ?? 5174);
+const adminPort = Number(env.PROMARKET_ADMIN_PORT ?? 5173);
+const clientUrl = `http://localhost:${clientPort}`;
+const adminUrl = `http://localhost:${adminPort}`;
 const configuration = env.PROMARKET_DOTNET_CONFIGURATION ?? "Debug";
 const db = {
   host: env.PROMARKET_DB_HOST ?? "localhost",
@@ -190,7 +193,7 @@ start(
     ASPNETCORE_URLS: apiUrl,
     PROMARKET_ENVIRONMENT: "local",
     PROMARKET_LOCAL_SIGN_IN: "true",
-    // Phone sign-in (M-6): codes go to this log instead of WhatsApp, once that feature is in the API.
+    // Phone sign-in (M-6): codes go to this log instead of WhatsApp.
     PROMARKET_LOCAL_PHONE_SIGN_IN: "true",
     PROMARKET_LOCAL_API_URL: apiUrl,
     MEDIA_LOCAL_DIRECTORY: join(localDir, "media"),
@@ -216,19 +219,21 @@ if (!args.has("--no-seed")) {
 
 // 6. Both apps, each calling the API through its own dev server (no CORS) and signing in on the local page.
 if (!args.has("--no-apps")) {
-  for (const [name, filter, url, clientId, color] of [
-    ["client-web", "@promarket/client-web", clientUrl, "local-client-web", "32"],
-    ["admin-web", "@promarket/admin-web", adminUrl, "local-admin-web", "33"],
+  for (const [name, filter, url, port, clientId, color] of [
+    ["client-web", "@promarket/client-web", clientUrl, clientPort, "local-client-web", "32"],
+    ["admin-web", "@promarket/admin-web", adminUrl, adminPort, "local-admin-web", "33"],
   ]) {
     start(
       name,
       "pnpm",
-      ["--filter", filter, "exec", "vite"],
+      ["--filter", filter, "exec", "vite", "--port", String(port), "--strictPort"],
       {
         PROMARKET_API_PROXY: apiUrl,
         VITE_API_URL: "",
         VITE_COGNITO_DOMAIN: `${url}/local-auth`,
         VITE_COGNITO_CLIENT_ID: clientId,
+        // Phone sign-in first (M-6), as the API runs with PROMARKET_LOCAL_PHONE_SIGN_IN; email stays one tap away.
+        VITE_PHONE_SIGN_IN: "true",
       },
       color,
     );

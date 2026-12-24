@@ -18,8 +18,8 @@ import { tokenFor, demo } from "./seed-demo-activity.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outDir = process.argv[2] ?? join(root, "docs", "local-run", "screenshots");
 const api = process.env.PROMARKET_API_URL ?? "http://localhost:5080";
-const client = "http://localhost:5174";
-const admin = "http://localhost:5173";
+const client = `http://localhost:${process.env.PROMARKET_CLIENT_PORT ?? 5174}`;
+const admin = `http://localhost:${process.env.PROMARKET_ADMIN_PORT ?? 5173}`;
 const chrome =
   process.env.CHROME ??
   [
