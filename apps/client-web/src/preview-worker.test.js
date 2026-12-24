@@ -144,7 +144,7 @@ describe("handler", () => {
   it("passes browsers, other paths and other methods to the static app", async () => {
     const cases = [
       ["/s/demo/", CHROME],
-      ["/home", WHATSAPP],
+      ["/favicon.svg", WHATSAPP],
       ["/s/demo/login", WHATSAPP],
       ["/s/demo/", WHATSAPP, "POST"],
     ];

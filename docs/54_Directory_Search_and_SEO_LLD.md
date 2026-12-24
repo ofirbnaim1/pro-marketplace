@@ -1,6 +1,6 @@
 # Directory, Search and SEO LLD
 
-> **Status:** Draft, 2026-12-24. Sections 2 to 4 built in M-3 (2026-12-24).
+> **Status:** Draft, 2026-12-24. Sections 2 to 4 built in M-3 (2026-12-24); section 5 built in M-4 (2026-12-25).
 
 ## 1. Why a read model
 
@@ -81,17 +81,39 @@ business paused by rule R-7 is not listed.
 
 ## 5. SEO pages
 
-The customer app is a Vite SPA, which search engines index poorly. Trade and city pages and business pages are
-rendered on the edge by the Cloudflare Pages worker that the client app already has (`apps/client-web/public/_worker.js`,
-used by Tempo for link previews):
+Built in task M-4 (2026-12-25). The customer app is a Vite SPA, which search engines index poorly. Trade and city
+pages and business pages are rendered on the edge by the Cloudflare Pages worker that the client app already has
+(`apps/client-web/public/_worker.js`, used by Tempo for link previews):
 
-- `GET /<trade>/<city>` and `/p/<slug>`: the worker fetches the public API (`/p/<slug>` reads
-  `GET /api/v1/public/businesses/{slug}`, built in M-2), returns full HTML with the list or page,
-  `<title>`, meta description, canonical URL, Open Graph tags and JSON-LD (`LocalBusiness`, `AggregateRating`), then
-  the SPA hydrates.
-- `GET /sitemap.xml` lists every trade and city pair with at least one listed business, and every business page.
-- `robots.txt` allows the public pages and disallows `/me` and the console.
-- Cost stays $0: Cloudflare Pages Functions free tier.
+- `GET /<trade>/<city>`, `/<trade>` and `/p/<slug>`: the worker takes the app's own `index.html` from `env.ASSETS`
+  (so its `_headers`, CSP included, and its current asset names are kept) and writes into it a Hebrew `<title>`, meta
+  description, canonical URL, `hreflang="he-IL"` and `x-default` alternates, Open Graph and Twitter tags and JSON-LD,
+  plus a small pre-rendered body (breadcrumbs, `<h1>`, the first 20 businesses or the page's about text and price
+  list) inside the empty `#root`. Every visitor gets the same HTML; React's `createRoot` replaces the body when the app
+  starts (no hydration, no user-agent switch). Lists read `GET /api/v1/public/directory` (first page of 20) and
+  `/directory/counts` (the count, and on `/<trade>` the links to its cities, named from `/public/cities`);
+  `/p/<slug>` reads `GET /api/v1/public/businesses/{slug}` (M-2, rating M-8).
+- JSON-LD: lists carry `BreadcrumbList` and `ItemList` (omitted when empty); a business carries the most specific
+  schema.org home trade type of its first trade (`HVACBusiness`, `Plumber`, `Electrician`, else `LocalBusiness`) with
+  name, url, description, up to three pictures, `areaServed` cities and a `priceRange`, plus `AggregateRating` only when
+  it has published reviews, and a `BreadcrumbList`. No address, phone, person or review text: public fields only.
+- An API 404 (unknown trade, city or business) answers 404 with the app's shell and `noindex`, so the SPA still shows
+  its own "not found". An empty list is `noindex, follow`. Any other API failure (5xx, 429, network) serves the plain
+  app untouched.
+- `GET /sitemap.xml` is a sitemap index of `/sitemaps/places.xml` (home, each trade with a listed business, each trade
+  and city pair from `/directory/counts`) and `/sitemaps/businesses.xml` (every `/p/<slug>`, paging the directory 50 at
+  a time, at most 40 pages, so 2,000 businesses, inside the free plan's 50 subrequests). `robots.txt` allows the public
+  pages, disallows `/me`, `/inbox`, `/login`, `/auth/`, `/invite`, `/join`, `/r`, `/search` and `/p/*/contact`, and
+  names the sitemap. The console is a separate origin.
+- Edge cache (Cache API, `caches.default`, free): API reads for 120 s (directory), 600 s (counts), 3600 s (cities),
+  300 s (business); sitemaps 3600 s; robots 86400 s. `index.html` is never cached by the worker, because its asset
+  names change with each deploy. Signed picture URLs live an hour, so nothing carrying one is kept longer than ten
+  minutes; a business's `og:image` is its first (signed) picture, so a preview cached by a chat app for longer than an
+  hour loses its image.
+- Routing: `_routes.json` sends `/*` to the worker except the static files and the signed-in screens (`/`, `/me`,
+  `/inbox`, `/login`, `/auth/*`, `/invite`, `/join`, `/r`, `/search`, `/profile`), so those cost no Functions request.
+- Cost stays $0: Cloudflare Pages Functions free tier (100,000 requests a day, ADR-0021). The API sees the worker's
+  Cloudflare addresses, so an uncached crawl shares one rate-limit bucket (120 a minute); a 429 serves the plain app.
 
 ## 6. Tests
 
