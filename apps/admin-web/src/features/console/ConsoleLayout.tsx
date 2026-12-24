@@ -46,11 +46,11 @@ const sections: Section[] = [
     counted: true,
   },
   // The business page (task M-2 console): the owner's.
-  { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit" },
+  { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit", quick: "דף העסק" },
   { to: "", label: "חברי העסק", icon: "users", permission: "members.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
   // Reviews and verification (docs/55, task M-8): the owner's.
-  { to: "reviews", label: "ביקורות", icon: "star", permission: "marketplace.reviews.reply" },
+  { to: "reviews", label: "ביקורות", icon: "star", permission: "marketplace.reviews.reply", quick: "ביקורות" },
   { to: "verification", label: "אימות העסק", icon: "shield", permission: "marketplace.page.edit" },
   { to: "duplicates", label: "כפילויות", icon: "users", permission: "people.merge" },
   { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
@@ -61,7 +61,7 @@ const sections: Section[] = [
 ];
 
 /** The bottom bar's order: what the professional opens most from a phone; the first four the member may open. */
-const quickOrder = ["today", "inquiries", "people", "invitations", "settings"];
+const quickOrder = ["today", "inquiries", "business", "reviews", "people", "invitations", "settings"];
 
 /** `/o/:slug/*`: the studio from the URL, its navigation, and the page. */
 export function ConsoleLayout() {
