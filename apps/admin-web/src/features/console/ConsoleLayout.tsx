@@ -54,8 +54,8 @@ const sections: Section[] = [
   { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
 ];
 
-/** The bottom bar's order: what the professional opens most from a phone. */
-const quickOrder = ["today", "inquiries", "people", "settings"];
+/** The bottom bar's order: what the professional opens most from a phone; the first four the member may open. */
+const quickOrder = ["today", "inquiries", "people", "invitations", "settings"];
 
 /** `/o/:slug/*`: the studio from the URL, its navigation, and the page. */
 export function ConsoleLayout() {
@@ -158,7 +158,8 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
     ) : null;
   const quick = quickOrder
     .map((to) => visible.find((section) => section.to === to))
-    .filter((section): section is Section => section !== undefined);
+    .filter((section): section is Section => section !== undefined)
+    .slice(0, 4);
 
   return (
     <div className={styles.frame}>
