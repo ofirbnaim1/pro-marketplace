@@ -42,12 +42,10 @@ public sealed class PublicPageSettingsFlowTests(PostgresFixture postgres) : ICla
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var (studioPath, studioId) = await StudioAsync(client, "סטודיו נשימה");
-        var (_, otherId) = await StudioAsync(client, "סטודיו אחר");
+        var (studioPath, _) = await StudioAsync(client, "סטודיו נשימה");
         await JoinByInvitationAsync(client, studioPath, "noga", "client");
         await JoinByInvitationAsync(client, studioPath, "dana", "staff");
-        var card = await StudioRows.ProductAsync(db, studioId, "שיעור ניסיון");
-        var foreign = await StudioRows.ProductAsync(db, otherId, "כרטיסייה");
+        var product = Guid.CreateVersion7();
 
         // 1. Defaults until the first save (M-7, M-9): off, open join on. Any member reads it.
         var defaults = await SendAsync(client, HttpMethod.Get, $"{studioPath}/public-page", Customer("noga"));
@@ -56,46 +54,40 @@ public sealed class PublicPageSettingsFlowTests(PostgresFixture postgres) : ICla
         defaults.GetProperty("introProductId").ValueKind.Should().Be(JsonValueKind.Null);
         defaults.GetProperty("version").GetString().Should().Be("0");
 
-        // 2. Only owners and admins change it; another studio's product or a bad weekly time is refused.
+        // 2. Only owners and admins change it. Products, listed products and the weekly story time went with the
+        // scheduling module (docs/57 SR-6): a value for one is refused, a null is fine.
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("dana"), new { enabled = true, openJoin = true })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, introProductId = foreign }, "introProductId.invalid");
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, suggestWeeklyAt = "sunday 9" }, "suggestWeeklyAt.invalid");
+        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, introProductId = product }, "introProductId.invalid");
+        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, referralRewardProductId = product }, "referralRewardProductId.invalid");
+        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, suggestWeeklyAt = "sun 09:00" }, "suggestWeeklyAt.invalid");
         await ProblemAsync(client, $"{studioPath}/public-page", new { openJoin = true }, "enabled.required");
 
         var saved = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"),
-            new { enabled = true, openJoin = false, introProductId = card, suggestWeeklyAt = "Sun 09:00" }, ifMatch: "0");
+            new { enabled = true, openJoin = false, introProductId = (Guid?)null, suggestWeeklyAt = (string?)null }, ifMatch: "0");
         saved.GetProperty("enabled").GetBoolean().Should().BeTrue();
         saved.GetProperty("openJoin").GetBoolean().Should().BeFalse();
-        saved.GetProperty("suggestWeeklyAt").GetString().Should().Be("sun 09:00");
+        saved.GetProperty("suggestWeeklyAt").ValueKind.Should().Be(JsonValueKind.Null);
         saved.GetProperty("version").GetString().Should().Be("1");
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = false, openJoin = false }, "0")).StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        // Stage B (docs/37 M-15, M-17): the studio's handle from a link, and a referral reward of its own products only.
+        // Stage B (docs/37 M-15): the studio's handle from a link.
         await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, instagramHandle = "not a handle!" }, "instagramHandle.invalid");
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, referralRewardProductId = foreign }, "referralRewardProductId.invalid");
         var stageB = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new
         {
             enabled = true,
             openJoin = false,
-            introProductId = card,
-            suggestWeeklyAt = "sun 09:00",
-            instagramHandle = "https://www.instagram.com/neshima.example/",
-            referralRewardProductId = card
+            instagramHandle = "https://www.instagram.com/neshima.example/"
         });
         stageB.GetProperty("instagramHandle").GetString().Should().Be("neshima.example");
-        stageB.GetProperty("referralRewardProductId").GetGuid().Should().Be(card);
+        stageB.GetProperty("referralRewardProductId").ValueKind.Should().Be(JsonValueKind.Null);
 
-        // A PUT keeps what it doesn't send (#396 review): a form without the stage B fields leaves them alone, and an
-        // explicit null still clears one.
+        // A PUT keeps what it doesn't send (#396 review): a form without the handle leaves it alone, and an explicit
+        // null still clears it.
         var partial = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
         partial.GetProperty("openJoin").GetBoolean().Should().BeTrue();
-        partial.GetProperty("introProductId").GetGuid().Should().Be(card);
-        partial.GetProperty("suggestWeeklyAt").GetString().Should().Be("sun 09:00");
         partial.GetProperty("instagramHandle").GetString().Should().Be("neshima.example");
-        partial.GetProperty("referralRewardProductId").GetGuid().Should().Be(card);
         var cleared = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true, instagramHandle = (string?)null });
         cleared.GetProperty("instagramHandle").ValueKind.Should().Be(JsonValueKind.Null);
-        cleared.GetProperty("referralRewardProductId").GetGuid().Should().Be(card);
 
         // 3. The audit has field names only.
         var audit = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/audit-events?limit=100", Customer("owner"))).GetProperty("items").EnumerateArray()
@@ -103,8 +95,8 @@ public sealed class PublicPageSettingsFlowTests(PostgresFixture postgres) : ICla
             .Select(e => e.GetProperty("data").GetProperty("fields").EnumerateArray().Select(f => f.GetString()).ToList())
             .ToList();
         audit.Select(fields => string.Join(',', fields.Order(StringComparer.Ordinal))).Should().BeEquivalentTo(
-            "enabled,introProductId,openJoin,suggestWeeklyAt",
-            "instagramHandle,referralRewardProductId",
+            "enabled,openJoin",
+            "instagramHandle",
             "openJoin",
             "instagramHandle");
     }

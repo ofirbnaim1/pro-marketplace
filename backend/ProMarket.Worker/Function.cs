@@ -60,7 +60,6 @@ public class Function
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(
                 Logger,
-                new ReminderJob(DataSources, TimeProvider.System),
                 new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync))
         });
 

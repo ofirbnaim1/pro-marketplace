@@ -23,7 +23,7 @@ public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixtur
         billing.Plan.PlanKey.Should().Be("pilot");
         billing.Plan.PriceMinor.Should().Be(0);
         billing.Provider.Should().Be("manual");
-        billing.Entitlements["rooms.max"].GetInt32().Should().Be(20);
+        billing.Entitlements["staff.max"].GetInt32().Should().Be(10);
         (await db.AsMasterAsync("SELECT cause FROM billing.subscription_events WHERE organization_id = $1", owner.OrganizationId)).Should().Be("studio_created");
     }
 
@@ -65,7 +65,7 @@ public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixtur
 
         var mine = (await new MembershipDirectory(db).ListForAccountAsync(owner.UserAccountId, CancellationToken.None)).Single();
         mine.SubscriptionState.Should().Be("active");
-        mine.EntitlementsJson.Should().Contain("\"staff.max\": 2").And.Contain("\"rooms.max\": 20");
+        mine.EntitlementsJson.Should().Contain("\"staff.max\": 2");
     }
 
     [Fact]

@@ -54,7 +54,7 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
                    coalesce(p.enabled, true),
                    EXISTS (SELECT 1 FROM notifications.push_subscriptions ps WHERE ps.organization_id = r.organization_id AND ps.person_id = r.person_id),
                    coalesce(q.starts_local, st.quiet_starts_local, '22:00'), coalesce(q.ends_local, st.quiet_ends_local, '08:00'),
-                   s.starts_at
+                   NULL::timestamptz
             FROM notifications.requests r
             JOIN organizations.organizations o ON o.id = r.organization_id
             LEFT JOIN notifications.preferences p
@@ -64,7 +64,6 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
                                   ELSE 'bookings' END
             LEFT JOIN notifications.quiet_hours q ON q.organization_id = r.organization_id AND q.person_id = r.person_id
             LEFT JOIN notifications.studio_settings st ON st.organization_id = r.organization_id
-            LEFT JOIN scheduling.sessions s ON s.organization_id = r.organization_id AND s.id = (r.data ->> 'sessionId')::uuid
             WHERE r.created_at > $1
               AND NOT EXISTS (SELECT 1 FROM notifications.deliveries d
                               WHERE d.organization_id = r.organization_id AND d.request_id = r.id AND d.channel = 'push')
@@ -231,9 +230,9 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
     }
 
     /// <summary>
-    /// The kind, the payload and the person's devices. The payload carries ids, the class name and start and, for a
-    /// templated kind, the rendered push title and body (docs/30 section 13 step 7; RFC 8291 keeps them from the push
-    /// service). A staff message or announcement text never goes in it.
+    /// The kind, the payload and the person's devices. The payload carries ids and, for a templated kind, the rendered
+    /// push title and body (docs/30 section 13 step 7; RFC 8291 keeps them from the push service). A staff message or
+    /// announcement text never goes in it.
     /// </summary>
     private async Task<(string Kind, byte[] Payload, List<(Guid Id, PushTarget Target)> Targets)> MessageAsync(Claimed line, CancellationToken cancellationToken)
     {
@@ -241,14 +240,11 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
         string kind;
         Guid person;
         Dictionary<string, object?> payload;
-        string data;
         await using (var command = unitOfWork.Command(
             """
-            SELECT r.kind, r.person_id, r.data::text, i.id, ct.name, s.starts_at
+            SELECT r.kind, r.person_id, r.data::text, i.id
             FROM notifications.requests r
             LEFT JOIN notifications.inbox_items i ON i.organization_id = r.organization_id AND i.request_id = r.id
-            LEFT JOIN scheduling.sessions s ON s.organization_id = r.organization_id AND s.id = (r.data ->> 'sessionId')::uuid
-            LEFT JOIN scheduling.class_types ct ON ct.organization_id = s.organization_id AND ct.id = s.class_type_id
             WHERE r.organization_id = $1 AND r.id = $2
             """,
             line.OrganizationId, line.RequestId))
@@ -257,29 +253,17 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
             await reader.ReadAsync(cancellationToken);
             kind = reader.GetString(0);
             person = reader.GetGuid(1);
-            object? session = null;
-            if (!await reader.IsDBNullAsync(5, cancellationToken))
-            {
-                session = new
-                {
-                    classTypeName = await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4),
-                    startsAt = await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken)
-                };
-            }
-
-            data = reader.GetString(2);
+            var data = reader.GetString(2);
             payload = new Dictionary<string, object?>
             {
                 ["kind"] = kind,
                 ["organizationId"] = line.OrganizationId,
                 ["inboxItemId"] = await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3),
-                ["data"] = JsonSerializer.Deserialize<JsonElement>(data),
-                ["session"] = session
+                ["data"] = JsonSerializer.Deserialize<JsonElement>(data)
             };
         }
 
-        var ids = JsonSerializer.Deserialize<Dictionary<string, Guid>>(data) ?? [];
-        if (await NotificationTexts.RenderAsync(unitOfWork, line.OrganizationId, person, kind, ids, TemplateCatalog.Push, cancellationToken) is { } words)
+        if (await NotificationTexts.RenderAsync(unitOfWork, line.OrganizationId, person, kind, TemplateCatalog.Push, cancellationToken) is { } words)
         {
             payload["title"] = words.Subject;
             payload["body"] = words.Body;
