@@ -252,7 +252,7 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
 
         // 1. Every templated kind is listed on the defaults; a member may not read or change them.
         var list = await SendAsync(client, HttpMethod.Get, templates, Customer("owner"));
-        list.GetProperty("items").GetArrayLength().Should().Be(13);
+        list.GetProperty("items").GetArrayLength().Should().Be(16);
         list.GetProperty("items").EnumerateArray().Should().OnlyContain(i => i.GetProperty("customized").GetArrayLength() == 0);
         (await RawAsync(client, HttpMethod.Get, templates, Customer("rina"))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var promoted = await SendAsync(client, HttpMethod.Get, $"{templates}/booking.promoted", Customer("owner"));
