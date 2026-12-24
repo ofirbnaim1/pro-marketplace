@@ -126,7 +126,8 @@ public sealed class MarketplaceEndpointTests : IDisposable
             [new TradeView(Guid.CreateVersion7(), "mizug-avir", "מיזוג אוויר", false)],
             [new CityView(Guid.CreateVersion7(), "raanana", "רעננה", "sharon")],
             [new PriceLineView(Guid.CreateVersion7(), "ביקור טכנאי", 250, null)],
-            [new PublicPictureView(picture, "מזגן בסלון")]));
+            [new PublicPictureView(picture, "מזגן בסלון")],
+            new RatingView(3, 4.5m, 5m, 4m, 4.5m, 4.5m)));
 
         var response = await api.CreateClient().GetAsync("/api/v1/public/businesses/mizug-hasharon");
 
@@ -134,7 +135,9 @@ public sealed class MarketplaceEndpointTests : IDisposable
         response.Headers.CacheControl!.ToString().Should().Be("public, max-age=300");
         var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         body.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
-            "slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures");
+            "slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating");
+        body.GetProperty("rating").GetProperty("count").GetInt32().Should().Be(3);
+        body.GetProperty("rating").GetProperty("overall").GetDecimal().Should().Be(4.5m);
         var pictures = body.GetProperty("pictures").EnumerateArray().ToList();
         pictures.Should().ContainSingle();
         pictures[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("url", "caption");

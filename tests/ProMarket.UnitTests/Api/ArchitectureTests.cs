@@ -39,7 +39,11 @@ public sealed class ArchitectureTests
         "/api/v1/public/businesses/{slug}",
         // The directory (docs/54, M-3): the read model's public fields of listed businesses, no person.
         "/api/v1/public/directory",
-        "/api/v1/public/directory/counts"
+        "/api/v1/public/directory/counts",
+        // Published reviews (docs/55, M-8): a first name and an initial, never an account or a phone.
+        "/api/v1/public/businesses/{slug}/reviews",
+        // A review link's business and state, from the token in the link (M-8); no person.
+        "/api/v1/public/review-links/preview"
     ];
 
     [Fact]

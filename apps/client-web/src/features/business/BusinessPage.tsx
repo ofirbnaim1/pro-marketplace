@@ -10,6 +10,7 @@ import {
   type PublicBusiness,
 } from "./publicBusiness";
 import styles from "./business.module.css";
+import { RatingLine, ReviewsSection } from "../reviews/ReviewsSection";
 
 /**
  * A business's public page, `/p/<slug>` (docs/51 section 3, docs/52 section 5, task M-2): its name, trades, service
@@ -68,6 +69,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
           ))}
         </div>
         {years && <p className="tp-muted">{years}</p>}
+        <RatingLine rating={business.rating} />
       </header>
 
       {!hasDetails && (
@@ -114,6 +116,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
               </ul>
             </section>
           )}
+          <ReviewsSection slug={business.slug} />
         </div>
 
         <div className={styles.column}>

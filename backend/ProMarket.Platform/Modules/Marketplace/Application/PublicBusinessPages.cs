@@ -20,7 +20,11 @@ public sealed record PublicBusinessView(
     IReadOnlyList<TradeView> Trades,
     IReadOnlyList<CityView> Cities,
     IReadOnlyList<PriceLineView> PriceLines,
-    IReadOnlyList<PublicPictureView> Pictures);
+    IReadOnlyList<PublicPictureView> Pictures,
+    RatingView Rating);
+
+/// <summary>A published business, as the reviews routes find it by its slug (task M-8).</summary>
+public sealed record PublishedBusiness(Guid Id, string Slug, string DisplayName);
 
 /// <summary>
 /// Finds a published business page by its slug for `GET /api/v1/public/businesses/{slug}`. Read as the platform role,
@@ -41,8 +45,14 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
     /// `active`, or `past_due` and `grace` while rule R-2's grace runs; not `restricted` or `canceled`).
     /// </summary>
     private const string PageSql =
-        """
+        $"""
         SELECT o.id, o.slug, o.display_name, b.about, b.years_in_business
+        {PublishedFrom}
+        """;
+
+    /// <summary>The published business by slug ($1); shared with the reviews routes so both mean the same thing.</summary>
+    private const string PublishedFrom =
+        """
         FROM organizations.organizations o
         JOIN marketplace.businesses b ON b.organization_id = o.id
         WHERE o.slug = $1
@@ -53,6 +63,19 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
               SELECT 1 FROM billing.subscriptions s
               WHERE s.organization_id = o.id AND s.state IN ('trialing', 'active', 'past_due', 'grace'))
         """;
+
+    /// <summary>The published business behind <paramref name="slug"/>, or null, inside the caller's platform-role unit of work.</summary>
+    internal static async Task<PublishedBusiness?> FindPublishedAsync(UnitOfWork unitOfWork, string slug, CancellationToken cancellationToken)
+    {
+        if (slug.Length is < 3 or > 40)
+        {
+            return null;
+        }
+
+        await using var command = unitOfWork.Command($"SELECT o.id, o.slug, o.display_name {PublishedFrom}", slug);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? new PublishedBusiness(reader.GetGuid(0), reader.GetString(1), reader.GetString(2)) : null;
+    }
 
     public async Task<PublicBusinessView?> FindAsync(string slug, CancellationToken cancellationToken)
     {
@@ -112,7 +135,8 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
             reader => new PublicPictureView(reader.GetGuid(0), reader.IsDBNull(1) ? null : reader.GetString(1)),
             cancellationToken);
 
-        return new PublicBusinessView(id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures);
+        var rating = await ReviewService.RatingAsync(unitOfWork, id, cancellationToken);
+        return new PublicBusinessView(id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures, rating);
     }
 
     private static async Task<List<T>> ListAsync<T>(UnitOfWork unitOfWork, string sql, Guid organizationId, Func<Npgsql.NpgsqlDataReader, T> map, CancellationToken cancellationToken)

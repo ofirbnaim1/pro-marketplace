@@ -30,9 +30,10 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         var (endpoint, result) = await MigrateFreshDatabaseAsync();
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().HaveCount(2);
+        result.AppliedScripts.Should().HaveCount(3);
         result.AppliedScripts[0].Should().EndWith("0001_baseline.sql", "the ProMarket baseline replaced Tempo's 0001 to 0045 (docs/57 SR-6)");
         result.AppliedScripts[1].Should().EndWith("0103_directory.sql");
+        result.AppliedScripts[2].Should().EndWith("0108_reviews.sql");
 
         await using var connection = postgres.ConnectAsMaster(endpoint.DatabaseName);
         await connection.OpenAsync();
@@ -75,7 +76,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
             endpoint, master, Role($"promarket_app_{suffix}"), Role($"promarket_platform_{suffix}"), Role($"promarket_migrator_{suffix}"), new NullUpgradeLog(), CancellationToken.None);
 
         result.Successful.Should().BeTrue();
-        result.AppliedScripts.Should().HaveCount(2);
+        result.AppliedScripts.Should().HaveCount(3);
 
         await using var connection = postgres.ConnectAsMaster(database);
         await connection.OpenAsync();

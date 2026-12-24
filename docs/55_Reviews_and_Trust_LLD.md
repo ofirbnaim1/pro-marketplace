@@ -1,6 +1,6 @@
 # Reviews and Trust LLD
 
-> **Status:** Draft, 2026-12-24
+> **Status:** Built in task M-8 (2026-12-24); section 8 lists where the build differs from the draft.
 
 ## 1. Principles
 
@@ -66,3 +66,33 @@ the review stays visible meanwhile unless it contains personal data. Every decis
 
 Reviews are opinions of identified customers; the terms of use and privacy policy (docs/58 task L-1) cover publishing
 them, the right to reply, and removal requests. A lawyer reviews the wording before launch.
+
+## 8. As built (task M-8, migration `0108_reviews.sql`)
+
+- **Tenancy.** The tables use `organization_id` (not `tenant_id`) with RLS for the app role, like every other tenant
+  table. A customer writes inside the business's tenant (the API sets `app.organization_id` from the review link), as
+  joining by link does. The platform role reads the link by token (never the phone hash or the business's label for
+  the customer), the reviews and reports, and may change only a review's status, a report's decision and a
+  business's verification decision.
+- **Review requests.** `review_requests` also holds `source` (`review_request` or `inquiry`), `phone_last4`,
+  `customer_label` (the business's private name for the customer), `customer_account_id` (inquiry links), `inquiry_id`
+  and `expires_at` (30 days). The phone is HMAC-SHA256 keyed by the business, so hashes never match across
+  businesses. Up to 20 requests a business in 30 days; one open link per phone; none within 90 days of that phone's
+  review. The link is `<client app>/r#<token>`, shown once; the console shares it from the professional's own
+  WhatsApp, SMS or clipboard until the WhatsApp channel (M-7) sends it.
+- **Verified customer.** Until phone sign-in (M-6) gives accounts a verified phone, the customer types the phone the
+  link was sent to and it must match the hash; an inquiry link (section 3.1) works only for its customer's account.
+  `IReviewService.IssueForInquiryAsync` issues it; task M-5 calls it 7 or 14 days after the inquiry.
+- **Reviews.** Writer shown as first name and initial, copied when written; deleting the account clears it ("former
+  customer"). The business's own team cannot review it. Same-day duplicates are refused by a unique index on
+  `created_on`; the 90-day rule is checked under an advisory lock. Statuses: `published`, `held` (reported for
+  personal data, hidden until decided) and `hidden_by_operator`.
+- **Rating.** The view `marketplace.business_ratings` (published reviews only: count, overall and the four means)
+  feeds the public page's `rating` and is the input for the directory's Bayesian average (docs/54).
+- **Moderation.** The operator decides per review (`publish` or `hide`), which closes all its open reports; audited as
+  `review.moderated` without the text.
+- **Verification.** `registration_number_enc` and `licence_number_enc` with `verification_key_version`,
+  `verification_submitted_at`, `verification_decided_at` and `verification_note` (the reason the owner sees). Key:
+  `VERIFICATION_DATA_KEY_V{n}` (base64) or an SSM SecureString under `VERIFICATION_DATA_KEY_PARAMETER_PREFIX`; a local
+  run with neither uses a fixed development key, and any other environment fails closed (503). Opening a case is
+  audited. Approval recomputes rule R-1 at once; rejection and suspension need a reason.

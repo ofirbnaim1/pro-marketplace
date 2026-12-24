@@ -1,0 +1,150 @@
+/* Reviews (docs/55, task M-8). Colors and controls come from @promarket/design-system; this file only places them.
+   Works from 360 px; the summary sits beside the list from 900 px (D15). */
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  direction: ltr;
+}
+.stars :global(.tp-icon) {
+  width: 18px;
+  height: 18px;
+}
+.starsSmall :global(.tp-icon) {
+  width: 14px;
+  height: 14px;
+}
+.starOn {
+  color: var(--cat-amber);
+  fill: currentColor;
+}
+.starOff {
+  color: var(--line-strong);
+}
+.starInput {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.starInputInvalid .starLegend {
+  color: var(--danger-ink);
+}
+.starLegend {
+  padding: 0;
+  font-weight: 600;
+}
+.starChoices {
+  display: inline-flex;
+  gap: 4px;
+  direction: ltr;
+}
+.starChoice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+.starChoice :global(.tp-icon) {
+  width: 30px;
+  height: 30px;
+}
+.starChoice:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.big {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.bar {
+  display: grid;
+  grid-template-columns: minmax(90px, auto) minmax(0, 1fr) 2.5em;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.875rem;
+}
+.bar dd {
+  margin: 0;
+}
+.track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  background: var(--cat-amber);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--line);
+}
+.reviewHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reply {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reportButton {
+  align-self: flex-start;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}

@@ -57,7 +57,8 @@ public sealed record PublicBusinessResponse(
     IReadOnlyList<TradeResponse> Trades,
     IReadOnlyList<CityResponse> Cities,
     IReadOnlyList<PriceLineResponse> PriceLines,
-    IReadOnlyList<PublicBusinessPictureResponse> Pictures);
+    IReadOnlyList<PublicBusinessPictureResponse> Pictures,
+    RatingResponse Rating);
 
 /// <summary>`DirectoryEntry`: one listed business in the directory (docs/54, task M-3). Public fields only.</summary>
 public sealed record DirectoryEntryResponse(

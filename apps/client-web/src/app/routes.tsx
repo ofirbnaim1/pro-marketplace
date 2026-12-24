@@ -49,6 +49,9 @@ export const routes: RouteObject[] = [
   { path: "/join", ...lazyScreen(() => import("../features/join/JoinPage"), "JoinPage") },
   // A business's public page (docs/51 section 3, task M-2): open to anyone, a published page only.
   { path: "/p/:slug", ...lazyScreen(() => import("../features/business/BusinessPage"), "BusinessPage") },
+  // A review link, <app>/r#<token> (docs/55 section 3, task M-8): public; writing asks to sign in first, and the token
+  // waits in sessionStorage.
+  { path: "/r", ...lazyScreen(() => import("../features/reviews/ReviewLinkPage"), "ReviewLinkPage") },
   // The directory (docs/51 section 3.1, task M-3), open to anyone: a search without a trade, a trade's landing list
   // and the trade and city list. Static paths above (`/login`, `/inbox`, `/p/...`) rank before these.
   { path: "/search", ...lazyScreen(() => import("../features/directory/ResultsPage"), "ResultsPage") },
