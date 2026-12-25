@@ -13,6 +13,7 @@ import {
 } from "../../support/accounts";
 import { expectNoSeriousA11yViolations } from "../../support/axe";
 import { adminUrl, clientUrl } from "../../support/env";
+import { chooseOption } from "../../support/select";
 import { measureFit, openScreen, SCREENS, settle } from "../../support/screens";
 
 /**
@@ -136,7 +137,7 @@ test("1. the owner imports a made-up file with a batch tag: 3 created, 1 exists,
     await card.getByRole("button", { name: "תגית חדשה" }).click();
     const dialog = ownerPage.getByRole("dialog", { name: "תגית חדשה" });
     await dialog.getByRole("textbox", { name: /שם/ }).fill(name);
-    await dialog.getByRole("combobox", { name: "צבע" }).selectOption({ label: colour });
+    await chooseOption(dialog.getByRole("combobox", { name: "צבע" }), colour);
     await dialog.getByRole("button", { name: "שמירה" }).click();
     await expect(card.getByRole("list", { name: "התגיות" }).getByText(name)).toBeVisible();
   }
@@ -154,7 +155,7 @@ test("1. the owner imports a made-up file with a batch tag: 3 created, 1 exists,
     .setInputFiles({ name: "e2e-sync7.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await expect(ownerPage.getByRole("combobox", { name: "שם מלא" })).toHaveValue("0");
   await expect(ownerPage.getByRole("combobox", { name: "מייל" })).toHaveValue("2");
-  await ownerPage.getByRole("combobox", { name: "תגית לכל מי שייווסף" }).selectOption({ label: batchTag });
+  await chooseOption(ownerPage.getByRole("combobox", { name: "תגית לכל מי שייווסף" }), batchTag);
   await ownerPage.getByRole("button", { name: "בדיקת 6 השורות" }).click();
   await expect(ownerPage.getByRole("heading", { name: "הבדיקה" })).toBeFocused({ timeout: 30_000 });
   const totals = ownerPage.getByRole("list", { name: /סיכום 6 השורות/ });
@@ -168,8 +169,8 @@ test("1. the owner imports a made-up file with a batch tag: 3 created, 1 exists,
   await expectNoSeriousA11yViolations(ownerPage, testInfo, "console import, the check");
   await expectFits(ownerPage, desktop, "console import, the check");
 
-  await ownerPage.getByRole("button", { name: "ייבוא 3 אנשים" }).click();
-  await expect(ownerPage.getByRole("heading", { name: "3 אנשים נוספו לעסק" })).toBeVisible({ timeout: 30_000 });
+  await ownerPage.getByRole("button", { name: "ייבוא 3 לקוחות" }).click();
+  await expect(ownerPage.getByRole("heading", { name: "3 לקוחות נוספו לעסק" })).toBeVisible({ timeout: 30_000 });
   await expect(ownerPage.getByText("כל מי שנוסף קיבל את התגית")).toBeVisible();
   await expectNoSeriousA11yViolations(ownerPage, testInfo, "console import, done");
 
@@ -211,7 +212,7 @@ test("2. staff on a phone add a note and a tag to an imported person, and filter
   await staffPage.goto(console_(`/people/${alephId}`));
   const tags = staffPage.getByRole("region", { name: "תגיות" });
   await expect(tags.getByText(batchTag)).toBeVisible();
-  await tags.getByRole("combobox", { name: "הוספת תגית" }).selectOption({ label: staffTag });
+  await chooseOption(tags.getByRole("combobox", { name: "הוספת תגית" }), staffTag);
   await tags.getByRole("button", { name: "הוספה" }).tap();
   await expect(tags.getByText(staffTag)).toBeVisible();
 
@@ -225,9 +226,9 @@ test("2. staff on a phone add a note and a tag to an imported person, and filter
   await expectFits(staffPage, phone, "console person card, phone");
 
   await staffPage.goto(console_("/people"));
-  await staffPage.getByRole("combobox", { name: "סינון לפי תגית" }).selectOption({ label: staffTag });
+  await chooseOption(staffPage.getByRole("combobox", { name: "סינון לפי תגית" }), staffTag);
   await expect(staffPage).toHaveURL(new RegExp(`tag=${staffTagId}`));
-  const list = staffPage.getByRole("table", { name: "אנשים" });
+  const list = staffPage.getByRole("table", { name: "לקוחות" });
   await expect(list.getByRole("link", { name: "e2e-sync7 אלף" })).toBeVisible();
   await expect(list.getByRole("link")).toHaveCount(1);
   await expectNoSeriousA11yViolations(staffPage, testInfo, "console people list filtered by a tag, phone");
@@ -236,10 +237,10 @@ test("2. staff on a phone add a note and a tag to an imported person, and filter
 
 test("3. staff see no import and can't create a tag; the route and the API refuse them", async () => {
   await staffPage.goto(console_("/people"));
-  await expect(staffPage.getByRole("heading", { level: 1, name: "אנשים" })).toBeVisible();
+  await expect(staffPage.getByRole("heading", { level: 1, name: "לקוחות" })).toBeVisible();
   await expect(staffPage.getByRole("link", { name: "ייבוא מקובץ" })).toHaveCount(0);
   await staffPage.goto(console_("/people/import"));
-  await expect(staffPage.getByRole("heading", { level: 1, name: "אין לך הרשאה לייבא אנשים" })).toBeVisible();
+  await expect(staffPage.getByRole("heading", { level: 1, name: "אין לך הרשאה לייבא לקוחות" })).toBeVisible();
 
   const importing = await call<{ code: string }>(staffPage, "POST", `/organizations/${organizationId}/people/import`, {
     data: { dryRun: true, rows: [{ line: 2, displayName: "e2e-sync7 אסור", email: email("denied") }] },

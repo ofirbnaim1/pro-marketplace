@@ -94,11 +94,11 @@ test("the console menu on a phone by touch: the scrim closes it, and a section o
     await expect(drawer).toBeHidden();
 
     await menuButton.tap();
-    await drawer.getByRole("link", { name: "אנשים" }).tap();
+    await drawer.getByRole("link", { name: "לקוחות" }).tap();
     await expect(page).toHaveURL(new RegExp(`/o/${studioSlug}/people$`));
     await expect(drawer).toBeHidden();
     await expect(
-      page.getByRole("navigation", { name: "קיצורי דרך" }).getByRole("link", { name: "אנשים" }),
+      page.getByRole("navigation", { name: "קיצורי דרך" }).getByRole("link", { name: "לקוחות" }),
     ).toHaveAttribute("aria-current", "page");
   } finally {
     await context.close();

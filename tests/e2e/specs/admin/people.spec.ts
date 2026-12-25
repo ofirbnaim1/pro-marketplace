@@ -28,16 +28,16 @@ test.afterAll(async () => {
 
 test("people list: the e2e person is found by search, and the new-person dialog opens", async ({ page }, testInfo) => {
   await page.goto(`/o/${studioSlug}/people`);
-  await expect(page.getByRole("heading", { level: 1, name: "אנשים" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "אנשים" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "לקוחות" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "לקוחות" })).toBeVisible();
   await expectNoSeriousA11yViolations(page, testInfo, "people list");
 
   await page.getByRole("searchbox", { name: "חיפוש לפי שם, טלפון או מייל" }).fill(name);
   await expect(page.getByRole("link", { name })).toBeVisible();
-  await expect(page.getByRole("table", { name: "אנשים" }).getByRole("row")).toHaveCount(2);
+  await expect(page.getByRole("table", { name: "לקוחות" }).getByRole("row")).toHaveCount(2);
 
-  await page.getByRole("button", { name: "אדם חדש" }).click();
-  const dialog = page.getByRole("dialog", { name: "אדם חדש" });
+  await page.getByRole("button", { name: "לקוח חדש" }).click();
+  const dialog = page.getByRole("dialog", { name: "לקוח חדש" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("textbox", { name: /שם לתצוגה/ })).toBeVisible();
   await expectNoSeriousA11yViolations(page, testInfo, "new-person dialog");
