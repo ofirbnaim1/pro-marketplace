@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider, useApi } from "../api/ApiProvider";
 import { App } from "../app/App";
 import { routes } from "../app/routes";
-import { studioSlugOf } from "../app/studioPath";
 import { apiStub, problem, signedInRoutes } from "../test/api";
 import { memoryStorage, signedInAuth, signedOutAuth } from "../test/auth";
 
@@ -51,18 +50,10 @@ describe("protected routes", () => {
     },
   );
 
-  it.each(["/s/other-studio/", "/s/other-studio/../../admin"])(
-    "keeps a returnTo of %s inside the studio's own app on that studio's sign-in",
-    async (returnTo) => {
-      const flowStorage = memoryStorage();
-      const redirect = vi.fn();
-      await signedOutAuth({ flowStorage, redirect, basePath: "/s/neshima" }).signIn(returnTo);
-      const stored = JSON.parse(flowStorage.getItem("promarket.client-web.signin")!) as { returnTo: string };
-      const resolved = new URL(stored.returnTo, "https://app.example");
-      expect(resolved.origin).toBe("https://app.example");
-      expect(studioSlugOf(resolved.pathname)).toBe("neshima");
-    },
-  );
+  it.each(["/s/neshima", "/s/neshima/"])("sends an old studio link %s to the business page", async (path) => {
+    const router = renderAt(path, signedOutAuth());
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/neshima"));
+  });
 
   it("explains a missing sign-in configuration instead of offering a dead button", async () => {
     // `/` is the public search (M-3); a member screen still sends a visitor to sign in.

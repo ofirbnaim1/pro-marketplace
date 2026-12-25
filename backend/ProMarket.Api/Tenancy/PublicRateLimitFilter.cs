@@ -5,7 +5,7 @@ using ProMarket.Api.ErrorHandling;
 namespace ProMarket.Api.Tenancy;
 
 /// <summary>
-/// A fixed window per caller address and studio on the public routes (docs/37 section 4.2): 120 requests a minute,
+/// A fixed window per caller address on the public marketplace routes (docs/52 section 5): 120 requests a minute,
 /// then 429 with `Retry-After`. It is per Lambda instance, so it bounds a burst, not a determined crawler; the answers
 /// are cacheable and hold no person's data, which is what keeps them cheap. No new AWS resource ($0, N-4).
 /// </summary>
@@ -21,11 +21,11 @@ public sealed class PublicRateLimitFilter(TimeProvider clock) : IEndpointFilter
         var now = clock.GetUtcNow();
         var minute = now.ToUnixTimeSeconds() / 60;
         // The same address the other limiters count (ClientAddress): behind the edge, the viewer, not CloudFront (#541 SR-20).
-        var key = $"{ClientAddress.Of(httpContext)}|{httpContext.GetRouteValue(PublicStudioRouteFilter.RouteValue)}";
+        var key = ClientAddress.Of(httpContext) ?? string.Empty;
         if (!Windows.ContainsKey(key) && Windows.Count >= MaxTracked)
         {
             // Full: drop the windows of earlier minutes. Never clear the current ones, or a flood of new keys (other
-            // slugs) would give every caller a fresh window; while still full, a new key waits for the next minute.
+            // addresses) would give every caller a fresh window; while still full, a new key waits for the next minute.
             foreach (var (stale, _) in Windows.Where(entry => entry.Value.Minute != minute))
             {
                 Windows.TryRemove(stale, out _);
