@@ -88,9 +88,12 @@ try
     app.UseMiddleware<NoStoreByDefaultMiddleware>();
     app.UseMiddleware<SecurityHeadersMiddleware>();
     app.UseMediaLinks();
-    app.UseExceptionHandler();
+    // Outside the exception handler, so the request line has the status the caller got: a domain rule's 4xx was logged
+    // as an error 500 when this sat inside it (SEC-2, docs/security/dast-2026-12.md). Unhandled exceptions are logged
+    // with their stack by GlobalExceptionHandler.
     // Without an explicit logger, request events go to the static startup logger.
     app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
+    app.UseExceptionHandler();
     app.Use(ColdStartMiddleware.MarkBeforeAuthentication);
     app.UseAuthentication();
     app.UseAuthorization();
