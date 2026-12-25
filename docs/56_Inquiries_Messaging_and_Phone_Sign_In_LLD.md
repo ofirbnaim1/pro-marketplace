@@ -129,6 +129,8 @@ anonymous customer (QA polish, 2026-12-25).
 | Wrong tries per code | 5 (`MaxAttempts`); the fifth wrong try ends the code (429 `phone_sign_in.too_many_attempts`) |
 | Resend wait | 60 s per phone (`ResendCooldownSeconds`), 429 `phone_sign_in.resend_too_soon` with `Retry-After`; a new code replaces the old one |
 | Codes per phone | 5 an hour (`SendsPerPhonePerHour`), 429 `rate_limited` |
+| Codes per phone a day | 10 in any 24 hours (`SendsPerPhonePerDay`), across addresses and purposes, 429 `phone_sign_in.daily_limit` with `Retry-After` (SEC-1 F-5, 2026-12-25) |
+| Wrong codes per phone a day | 15 wrong tries in any 24 hours over all the phone's codes (`WrongCodesPerPhonePerDay`); past it both new codes and checks (even a right code) answer 429 `phone_sign_in.daily_limit` |
 | Codes per address | 20 an hour (`SendsPerIpPerHour`) |
 | Code checks per address | 60 an hour (`VerifiesPerIpPerHour`) |
 | Refreshes per address | 240 an hour |

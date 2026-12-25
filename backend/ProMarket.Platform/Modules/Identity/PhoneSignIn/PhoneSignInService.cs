@@ -96,6 +96,10 @@ public sealed class PhoneSignInService(
                 }
             }
 
+            // SEC-1 F-5: the day's ceilings per phone, across purposes and addresses (rows live a day, so the table is
+            // the rolling 24 hours). Codes sent, and wrong codes typed into any of them.
+            await RequireUnderDailyLimitsAsync(unitOfWork, e164, cancellationToken);
+
             await using (var supersede = unitOfWork.Command(
                 """
                 UPDATE identity.phone_sign_in_challenges SET superseded_at = now()
@@ -194,6 +198,9 @@ public sealed class PhoneSignInService(
                 throw TooManyAttempts();
             }
 
+            // SEC-1 F-5: five wrong tries per code times many codes is still a ceiling a day per phone.
+            await RequireUnderDailyLimitsAsync(unitOfWork, challenge.Phone, cancellationToken, codesToo: false);
+
             if (!CryptographicOperations.FixedTimeEquals(challenge.CodeHash, PhoneSignInKey.HashCode(secret, challengeId, typed)))
             {
                 var attempts = challenge.Attempts + 1;
@@ -228,6 +235,34 @@ public sealed class PhoneSignInService(
         return linkAccountId is { } accountId
             ? await LinkPhoneAsync(accountId, e164, challengeId, correlationId, cancellationToken)
             : await SignInAsync(e164, challengeId, correlationId, cancellationToken);
+    }
+
+    /// <summary>
+    /// 429 `phone_sign_in.daily_limit` with `Retry-After` when the phone has had <see cref="PhoneSignInSettings.SendsPerPhonePerDay"/>
+    /// codes, or <see cref="PhoneSignInSettings.WrongCodesPerPhonePerDay"/> wrong tries, in the last 24 hours.
+    /// </summary>
+    private async Task RequireUnderDailyLimitsAsync(UnitOfWork unitOfWork, string e164, CancellationToken cancellationToken, bool codesToo = true)
+    {
+        await using var day = unitOfWork.Command(
+            """
+            SELECT count(*)::int, coalesce(sum(attempts), 0)::int,
+                   extract(epoch FROM min(created_at) + interval '1 day' - now())
+            FROM identity.phone_sign_in_challenges
+            WHERE phone_e164 = $1 AND created_at > now() - interval '1 day'
+            """,
+            e164);
+        await using var reader = await day.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
+        var codes = reader.GetInt32(0);
+        var wrong = reader.GetInt32(1);
+        var wait = reader.IsDBNull(2) ? 0d : Convert.ToDouble(reader.GetValue(2), CultureInfo.InvariantCulture);
+        if ((codesToo && codes >= settings.SendsPerPhonePerDay) || wrong >= settings.WrongCodesPerPhonePerDay)
+        {
+            throw new DomainRuleViolationException(ViolationKind.TooManyRequests, "phone_sign_in.daily_limit", "Too many codes for this phone today. Try again tomorrow.")
+            {
+                RetryAfter = TimeSpan.FromSeconds(Math.Max(60, Math.Ceiling(wait)))
+            };
+        }
     }
 
     public async Task LinkSignInAsync(Guid accountId, string issuer, string subject, CancellationToken cancellationToken)

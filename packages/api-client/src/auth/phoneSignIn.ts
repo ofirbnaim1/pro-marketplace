@@ -30,6 +30,7 @@ export type PhoneSignInErrorCode =
   | "too_many_attempts"
   | "resend_too_soon"
   | "rate_limited"
+  | "daily_limit"
   | "unavailable"
   | "delivery_failed"
   | "account_disabled"
@@ -55,6 +56,7 @@ const problemCodes: Record<string, PhoneSignInErrorCode> = {
   "phone_sign_in.too_many_attempts": "too_many_attempts",
   "phone_sign_in.resend_too_soon": "resend_too_soon",
   rate_limited: "rate_limited",
+  "phone_sign_in.daily_limit": "daily_limit",
   "phone_sign_in.unavailable": "unavailable",
   "phone_sign_in.delivery_failed": "delivery_failed",
   "account.disabled": "account_disabled",

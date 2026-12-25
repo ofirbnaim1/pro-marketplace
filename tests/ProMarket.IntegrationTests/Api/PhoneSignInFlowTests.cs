@@ -183,6 +183,47 @@ public sealed class PhoneSignInFlowTests(PostgresFixture postgres) : IClassFixtu
         await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/start", new { phone = "053-9998877" }, ip: "198.51.100.7"), (HttpStatusCode)429, "rate_limited");
     }
 
+    [Fact]
+    public async Task APhone_HasADailyCeiling_OnCodes_AndOnWrongCodes_AcrossAddresses()
+    {
+        // SEC-1 F-5: the hour's limits per phone and per address still let many addresses guess for a whole day.
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(
+            db,
+            ("PhoneSignIn:ResendCooldownSeconds", "1"),
+            ("PhoneSignIn:SendsPerPhonePerHour", "50"),
+            ("PhoneSignIn:SendsPerPhonePerDay", "3"),
+            ("PhoneSignIn:WrongCodesPerPhonePerDay", "4"));
+        var client = factory.CreateClient();
+
+        for (var i = 0; i < 3; i++)
+        {
+            await StartAsync(client, Maya, ip: $"198.51.100.{20 + i}");
+            await Task.Delay(1100);
+        }
+
+        var daily = await PostAsync(client, "/api/v1/auth/phone/start", new { phone = Maya }, ip: "198.51.100.30");
+        await ShouldBeProblemAsync(daily, (HttpStatusCode)429, "phone_sign_in.daily_limit");
+        daily.Headers.RetryAfter!.Delta!.Value.Should().BeGreaterThan(TimeSpan.FromHours(23));
+
+        // Wrong codes add up over a phone's codes: three on one, one on the next, then even the right code is refused.
+        const string Noa = "052-7654321";
+        var first = await StartAsync(client, Noa, ip: "198.51.100.40");
+        var wrong = Wrong(CodeOf(factory, "+972527654321"));
+        for (var i = 0; i < 3; i++)
+        {
+            await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/verify", new { challengeId = Id(first), code = wrong }, ip: $"198.51.100.{41 + i}"), HttpStatusCode.BadRequest, "phone_sign_in.code_mismatch");
+        }
+
+        await Task.Delay(1100);
+        var second = await StartAsync(client, Noa, ip: "198.51.100.50");
+        var right = CodeOf(factory, "+972527654321");
+        await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/verify", new { challengeId = Id(second), code = Wrong(right) }, ip: "198.51.100.51"), HttpStatusCode.BadRequest, "phone_sign_in.code_mismatch");
+        await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/verify", new { challengeId = Id(second), code = right }, ip: "198.51.100.52"), (HttpStatusCode)429, "phone_sign_in.daily_limit");
+        await Task.Delay(1100);
+        await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/start", new { phone = Noa }, ip: "198.51.100.53"), (HttpStatusCode)429, "phone_sign_in.daily_limit");
+    }
+
     [Theory]
     [InlineData("03-1234567")]
     [InlineData("+1 202 555 0143")]
