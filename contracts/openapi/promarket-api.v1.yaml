@@ -379,7 +379,7 @@ paths:
       summary: Send a sign-in code to an Israeli mobile number (anyone)
       description: |
         Phone sign-in (docs/56 section 3, decision D-2): a six-digit code by WhatsApp, valid five minutes. Accepts
-        `050-1234567`, `0501234567`, `+972501234567` and `972501234567`; only Israeli mobile numbers (400
+        `050-2345678`, `0502345678`, `+972502345678` and `972502345678`; only Israeli mobile numbers (400
         `phone.invalid`). The answer is the same whether or not the phone has an account. A new code replaces the
         previous one. Limits: one code a minute per phone (429 `phone_sign_in.resend_too_soon` with `Retry-After`),
         5 codes per phone and 20 per address an hour (429 `rate_limited`). 503 `phone_sign_in.unavailable` where phone
@@ -1646,7 +1646,7 @@ paths:
       tags: [People]
       operationId: addContactPoint
       summary: Add an email or phone (`people.manage`)
-      description: Israeli local phones (`050-1234567`) are stored as E.164; an invalid number is `contact_point.invalid_phone`.
+      description: Israeli local phones (`050-2345678`) are stored as E.164; an invalid number is `contact_point.invalid_phone`.
       requestBody:
         required: true
         content:
@@ -4192,7 +4192,7 @@ components:
       type: object
       required: [phone]
       properties:
-        phone: { type: string, maxLength: 32, examples: ["050-1234567"] }
+        phone: { type: string, maxLength: 32, examples: ["050-2345678"] }
 
     PhoneChallenge:
       type: object
@@ -4303,7 +4303,7 @@ components:
         emailVerified: { type: boolean }
         phone:
           type: [string, "null"]
-          description: The verified sign-in phone in E.164 (`+972501234567`), or null.
+          description: The verified sign-in phone in E.164 (`+972502345678`), or null.
         phoneVerified: { type: boolean }
         displayName: { type: [string, "null"] }
         locale: { type: string, examples: [he-IL] }
@@ -4769,7 +4769,7 @@ components:
         hasLogin: { type: boolean }
         membershipId: { type: [string, "null"], format: uuid }
         primaryEmail: { type: [string, "null"], format: email }
-        primaryPhone: { type: [string, "null"], description: E.164, examples: ["+972501234567"] }
+        primaryPhone: { type: [string, "null"], description: E.164, examples: ["+972502345678"] }
         mergedIntoId: { type: [string, "null"], format: uuid }
         tags:
           type: array
@@ -4814,7 +4814,7 @@ components:
         familyName: { type: string, maxLength: 100 }
         birthDate: { type: string, format: date }
         email: { type: string, format: email }
-        phone: { type: string, minLength: 6, maxLength: 20, examples: [050-1234567] }
+        phone: { type: string, minLength: 6, maxLength: 20, examples: [050-2345678] }
 
     UpdatePersonRequest:
       type: object

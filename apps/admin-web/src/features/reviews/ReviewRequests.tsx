@@ -176,7 +176,7 @@ export function ReviewRequests() {
 }
 
 function requestError(error: unknown): string {
-  if (hasCode(error, "phone.invalid")) return "מספר הטלפון לא תקין. כתבו מספר ישראלי, למשל 050-1234567.";
+  if (hasCode(error, "phone.invalid")) return "מספר הטלפון לא תקין. כתבו מספר ישראלי, למשל 050-2345678.";
   if (hasCode(error, "review_request.already_open")) return "ללקוח הזה כבר יש קישור פתוח.";
   if (hasCode(error, "review_request.recently_reviewed")) return "הלקוח הזה כתב ביקורת ב־90 הימים האחרונים.";
   if (hasCode(error, "review_request.limit_reached")) return "הגעתם ל־20 בקשות ב־30 יום. אפשר לשלוח עוד בהמשך.";

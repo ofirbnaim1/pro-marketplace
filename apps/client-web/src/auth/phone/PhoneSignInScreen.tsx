@@ -39,7 +39,7 @@ export interface PhoneSignInScreenProps {
 export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: number | null = null): string {
   switch (code) {
     case "phone_invalid":
-      return "זה לא נראה כמו מספר נייד ישראלי. כתבו למשל 050-1234567.";
+      return "זה לא נראה כמו מספר נייד ישראלי. כתבו למשל 050-2345678.";
     case "code_invalid":
       return "הקוד הוא 6 ספרות.";
     case "code_mismatch":
@@ -52,6 +52,8 @@ export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: nu
       return retryAfterSeconds ? `אפשר לבקש קוד חדש בעוד ${retryAfterSeconds} שניות.` : "אפשר לבקש קוד חדש בעוד רגע.";
     case "rate_limited":
       return "יותר מדי בקשות. נסו שוב בעוד כמה דקות.";
+    case "daily_limit":
+      return "נשלחו יותר מדי קודים למספר הזה היום. נסו שוב מחר.";
     case "unavailable":
       return "הכניסה עם הטלפון לא זמינה כרגע. נסו שוב מאוחר יותר.";
     case "delivery_failed":
@@ -120,7 +122,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
                   autoComplete="tel-national"
                   dir="ltr"
                   className="tp-ltr"
-                  placeholder="050-1234567"
+                  placeholder="050-2345678"
                   value={phone}
                   onChange={(event) => setPhone(formatIsraeliMobileInput(event.target.value))}
                 />

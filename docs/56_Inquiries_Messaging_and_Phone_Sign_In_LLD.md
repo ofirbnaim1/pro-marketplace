@@ -95,9 +95,9 @@ and professionals expect a phone number and a code. The options were:
 
 ### 3.1 Flow
 
-1. The person types a mobile number (`050-1234567`, `0501234567`, `+972 50 123 4567` or `972501234567`). The API
+1. The person types a mobile number (`050-2345678`, `0502345678`, `+972 50 234 5678` or `972502345678`). The API
    accepts Israeli mobile numbers only (libphonenumber, region IL, type mobile) and stores them in E.164
-   (`+972501234567`).
+   (`+972502345678`).
 2. `POST /api/v1/auth/phone/start` makes a six-digit code, stores only its HMAC, sends it, and answers the challenge id,
    the masked number (`050-***-4567`), the channel, the expiry and the resend wait. The answer is the same whether or
    not the phone has an account (no enumeration).
