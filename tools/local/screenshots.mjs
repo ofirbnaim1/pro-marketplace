@@ -135,10 +135,13 @@ async function sessionFor(subject, clientId) {
 }
 
 async function signInAs(origin, subject) {
-  const app = origin === admin ? "admin-web" : "client-web";
+  // The operator signs in with the operator pool's stand-in, in a session of its own (task OPS-1).
+  const operator = subject === demo.operator;
+  const app = operator ? "admin-web-operator" : origin === admin ? "admin-web" : "client-web";
   await send("Page.navigate", { url: `${origin}/login` });
   await sleep(1500);
-  const value = subject ? JSON.stringify(await sessionFor(subject, `local-${app}`)) : null;
+  const clientId = operator ? "local-operator-web" : `local-${app}`;
+  const value = subject ? JSON.stringify(await sessionFor(subject, clientId)) : null;
   await send("Runtime.evaluate", {
     expression: value
       ? `localStorage.setItem("promarket.${app}.session", ${JSON.stringify(value)})`

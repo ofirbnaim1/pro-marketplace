@@ -178,6 +178,8 @@ export class IdentityStack extends Stack {
       cognitoDomain: { domainPrefix: `promarket-${config.environmentName}-ops-${config.accountId}` }
     });
 
+    // The console's /operator screens sign in with this client (task OPS-1); the name is Tempo's and stays, since a new
+    // name would replace the client and change its id.
     this.platformAdminWebClient = this.addBrowserClient(this.operatorPool, "OperatorPlatformAdminWebClient", {
       clientName: resourceName(config, "operators-platform-admin-web"),
       callbackUrls: config.cognitoCallbackUrls.platformAdminWeb,
@@ -185,6 +187,9 @@ export class IdentityStack extends Stack {
       accessTokenValidity: Duration.minutes(15),
       refreshTokenValidity: Duration.hours(12)
     });
+
+    // Read by the deploy workflow to build admin-web's operator sign-in (VITE_OPERATOR_COGNITO_CLIENT_ID). An id.
+    new CfnOutput(this, "OperatorWebClientId", { value: this.platformAdminWebClient.userPoolClientId });
 
     applyStandardTags(this, config, "identity", "Confidential");
   }
