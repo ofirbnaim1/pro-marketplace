@@ -2678,6 +2678,46 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/me/whatsapp-consent:
+    get:
+      tags: [Notifications]
+      operationId: getMyWhatsAppConsent
+      summary: "The account's WhatsApp opt-in, for customers and professionals alike (self)"
+      description: >-
+        docs/56 section 2.1 (M-7). `available` says whether this environment sends WhatsApp at all; the apps show the
+        switch only then. `granted` is true only for the account's currently verified phone, shown masked in `phone`.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WhatsAppConsent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Notifications]
+      operationId: updateMyWhatsAppConsent
+      summary: "Opt in to or out of WhatsApp notifications (self)"
+      description: >-
+        Stored with its time, source and wording version as proof of consent. Opting in needs a verified phone
+        (400 `whatsapp.phone_required`); `source` is `customer_settings` (the app) or `console_settings` (the console).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WhatsAppConsentInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WhatsAppConsent" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/me/push-subscriptions:
     get:
       tags: [Notifications]
@@ -3165,6 +3205,53 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/WebhookAck" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/webhooks/whatsapp:
+    get:
+      tags: [Notifications]
+      operationId: verifyWhatsAppWebhook
+      summary: "Meta's webhook registration (no token: the verify token)"
+      description: >-
+        docs/56 section 2.1. Answers `hub.challenge` as text when `hub.mode` is `subscribe` and `hub.verify_token`
+        matches the environment's token; 403 otherwise; 404 where WhatsApp is not connected.
+      security: []
+      parameters:
+        - { name: hub.mode, in: query, required: true, schema: { type: string } }
+        - { name: hub.verify_token, in: query, required: true, schema: { type: string } }
+        - { name: hub.challenge, in: query, required: true, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: The challenge.
+          content:
+            text/plain:
+              schema: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Notifications]
+      operationId: receiveWhatsAppWebhook
+      summary: "Meta's delivery statuses and replies (no token: the app secret's signature)"
+      description: >-
+        docs/56 section 2.1. `X-Hub-Signature-256` must be `sha256=` and the HMAC-SHA256 of the raw body under the app
+        secret (401 `whatsapp.signature_invalid`). Statuses only move forward; a `failed` message hands the notice to
+        push. A whole answer "STOP" or "הסר" withdraws the consent of that number. The body is never stored.
+      security: []
+      parameters:
+        - { name: X-Hub-Signature-256, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: Received.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WhatsAppWebhookAck" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/public/fake-payments/{token}:
@@ -4377,6 +4464,28 @@ components:
       properties:
         inquiryRepliesPush: { type: boolean }
         reviewRequestsPush: { type: boolean }
+
+    WhatsAppConsent:
+      type: object
+      required: [available, granted, phoneVerified, phone, grantedAt, textVersion]
+      properties:
+        available: { type: boolean, description: This environment sends WhatsApp notifications. }
+        granted: { type: boolean, description: Opted in for the account's currently verified phone. }
+        phoneVerified: { type: boolean }
+        phone: { type: [string, "null"], description: "The verified phone, masked (050-***-4567)." }
+        grantedAt: { type: [string, "null"], format: date-time }
+        textVersion: { type: string, description: The version of the consent wording shown. }
+    WhatsAppConsentInput:
+      type: object
+      required: [granted, source]
+      properties:
+        granted: { type: boolean }
+        source: { type: string, enum: [customer_settings, console_settings] }
+    WhatsAppWebhookAck:
+      type: object
+      required: [result]
+      properties:
+        result: { type: string, enum: [received] }
 
     MyMembership:
       type: object
@@ -6394,6 +6503,11 @@ components:
         urgency: { $ref: "#/components/schemas/InquiryUrgency" }
         preferredTime: { type: [string, "null"], maxLength: 80, description: "When suits the customer, in their words." }
         neighbourhood: { type: [string, "null"], maxLength: 80 }
+        whatsAppOptIn:
+          type: [boolean, "null"]
+          description: >-
+            The form's "tell me on WhatsApp" box (docs/56 section 2.1): recorded as the account's WhatsApp consent when
+            it has a verified phone, ignored otherwise.
     InquiryMessageRequest:
       type: object
       required: [body]

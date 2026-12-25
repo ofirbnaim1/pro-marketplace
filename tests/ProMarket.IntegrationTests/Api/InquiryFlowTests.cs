@@ -32,7 +32,7 @@ namespace ProMarket.IntegrationTests.Api;
 /// notifications to the staff and to the customer, the abuse limits, and isolation between businesses and between
 /// customers, at the API and in row-level security. Fictional businesses and people only.
 /// </summary>
-public sealed class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
+public sealed partial class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
     private const string CustomerIssuer = "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_Customers";
     private const string AirConditioning = "00000000-0000-7000-8000-00000000c001";
@@ -412,11 +412,16 @@ public sealed class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<P
         await SendAsync(client, HttpMethod.Post, "/api/v1/invitations/accept", Customer(subject), new { token = invitation.GetProperty("link").GetString()!.Split('#')[^1] });
     }
 
-    private WebApplicationFactory<Program> Factory(MigratedDatabase db)
+    private WebApplicationFactory<Program> Factory(MigratedDatabase db, IReadOnlyDictionary<string, string>? settings = null)
     {
         var key = new RsaSecurityKey(rsa) { KeyId = "test-key" };
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
+            foreach (var (name, value) in settings ?? new Dictionary<string, string>())
+            {
+                builder.UseSetting(name, value);
+            }
+
             builder.UseSetting("DATABASE_APP_CONNECTION_STRING", db.ConnectionString(DatabaseRole.Application));
             builder.UseSetting("DATABASE_PLATFORM_CONNECTION_STRING", db.ConnectionString(DatabaseRole.Platform));
             builder.UseSetting("COGNITO_CLIENT_IDS", "customer-client");
