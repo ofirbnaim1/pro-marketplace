@@ -1,3 +1,4 @@
+using ProMarket.Platform.BuildingBlocks.Time;
 using System.Text.Json;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Audit;
@@ -94,7 +95,7 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
         var skipped = 0;
         foreach (var request in pending)
         {
-            if (!TimeZoneInfo.TryFindSystemTimeZoneById(request.TimeZone, out var zone))
+            if (!TimeZones.TryFind(request.TimeZone, out var zone))
             {
                 UnknownTimeZones.Add(request.TimeZone);
                 zone = TimeZoneInfo.Utc;
