@@ -28,8 +28,8 @@ export function awsIn(args, input) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
-const outputs = JSON.parse(aws(["cloudformation", "describe-stacks", "--stack-name", "ProMarketDev-Identity"]))
-  .Stacks[0].Outputs;
+const outputs = JSON.parse(aws(["cloudformation", "describe-stacks", "--stack-name", "ProMarketDev-Identity"])).Stacks[0]
+  .Outputs;
 const out = (k) => outputs.find((o) => o.OutputKey === k)?.OutputValue;
 export const poolId = out("UserPoolId");
 export const clientId = out("ClientWebClientId");
