@@ -207,6 +207,7 @@ export function Select(props: SelectProps) {
         <span className={cx("tp-select__value", shown?.disabled && "tp-select__value--placeholder")}>
           {shown?.label}
         </span>
+        <Icon name="chevron-down" className="tp-select__chevron" />
       </button>
       {name && <input type="hidden" name={name} value={value} />}
       {open && (

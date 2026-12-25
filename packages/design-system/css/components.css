@@ -350,6 +350,23 @@ button.tp-select {
 button.tp-select[aria-expanded="true"] {
   box-shadow: var(--shadow-sunken), var(--shadow-focus);
 }
+button.tp-select {
+  position: relative;
+}
+.tp-select__chevron {
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  color: var(--ink-muted);
+  pointer-events: none;
+  transition: transform var(--duration-fast) var(--tp-ease);
+}
+button.tp-select[aria-expanded="true"] .tp-select__chevron {
+  transform: rotate(180deg);
+}
 .tp-select__value {
   flex: 1;
   min-width: 0;
