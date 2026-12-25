@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
+  BackHeader,
   Banner,
   Button,
   ButtonLink,
   Chip,
   EmptyState,
-  IconButton,
   Skeleton,
   Textarea,
 } from "../../shared/design-system";
@@ -108,8 +108,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
   const business = inquiry.business;
   return (
     <main className={`tp-page tp-page--tabbar ${styles.chatPage}`}>
-      <header className={styles.chatHead}>
-        <IconButton icon="chevron-right" label="חזרה להפניות שלי" onClick={() => void navigate("/me/inquiries")} />
+      <BackHeader label="חזרה להפניות שלי" onBack={() => void navigate("/me/inquiries")}>
         <div className={styles.chatTitle}>
           <h1 className={styles.title}>
             {business?.slug ? (
@@ -135,7 +134,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
             </span>
           </span>
         </div>
-      </header>
+      </BackHeader>
 
       <ol className={styles.messages} aria-label="ההודעות בפנייה">
         {inquiry.messages.map((message) => (
@@ -146,7 +145,11 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
             {message.photoUrl && (
               <img className={styles.photo} src={message.photoUrl} alt="תמונה מהשיחה" loading="lazy" />
             )}
-            {message.body && <p className={styles.body}>{message.body}</p>}
+            {message.body && (
+              <p className={styles.body}>
+                <bdi>{message.body}</bdi>
+              </p>
+            )}
             <time className={styles.time} dateTime={message.createdAt}>
               {clockText(message.createdAt)}
             </time>
@@ -173,7 +176,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
           הפנייה סגורה. כדי לחדש אותה, פנו לעסק דרך העמוד שלו.
         </Banner>
       ) : (
-        <form className={styles.composer} onSubmit={(event) => void submit(event)}>
+        <form className={`tp-composer ${styles.composer}`} onSubmit={(event) => void submit(event)}>
           {failure && (
             <Banner tone="danger" icon="info">
               {failure}
@@ -185,6 +188,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
           <Textarea
             id="inquiry-message"
             rows={2}
+            growTo={160}
             maxLength={2000}
             placeholder="כתבו הודעה…"
             value={text}

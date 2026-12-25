@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { unwrap } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { meKey, meQuery, useMe } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
+import { hasCode } from "../../api/errors";
 import { useAuth } from "../../auth/AuthProvider";
 import {
   Banner,
@@ -120,10 +121,12 @@ function ContactForm({ business }: { business: PublicBusiness }) {
   const [neighbourhood, setNeighbourhood] = useState(draft?.neighbourhood ?? "");
   const [errors, setErrors] = useState<{ city?: string; description?: string; name?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setFailure(null);
+    setDuplicate(false);
     const found: typeof errors = {};
     if (!cityId) found.city = "בחרו עיר.";
     if (description.trim().length < 10) found.description = "תארו את העבודה בכמה מילים (לפחות 10 תווים).";
@@ -161,6 +164,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
       void navigate(`/me/inquiries/${inquiry.id}`, { replace: true });
     } catch (error) {
       setFailure(inquiryError(error));
+      setDuplicate(hasCode(error, "inquiry.business_limit"));
     }
   };
 
@@ -178,6 +182,12 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         {failure && (
           <Banner tone="danger" icon="info">
             {failure}
+            {duplicate && (
+              <>
+                {" "}
+                <Link to="/me/inquiries">הפניות שלי</Link>
+              </>
+            )}
           </Banner>
         )}
         {business.trades.length > 1 && (

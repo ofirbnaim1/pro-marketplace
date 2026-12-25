@@ -26,7 +26,7 @@ export type { SelectChange, SelectProps } from "./Select";
 export { NavTabs } from "./NavTabs";
 export type { NavTab, NavTabsProps } from "./NavTabs";
 export { useScrollEdges } from "./scrollEdges";
-export type { FieldProps, InputProps } from "./Field";
+export type { FieldProps, InputProps, TextareaProps } from "./Field";
 export { Icon } from "./Icon";
 export type { IconName, IconProps } from "./Icon";
 export { KpiTile } from "./KpiTile";

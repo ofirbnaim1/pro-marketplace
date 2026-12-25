@@ -2,6 +2,8 @@
 // package's tp-* classes and own behaviour (aria, focus, keyboard); they never restyle a primitive.
 export { Avatar, initials } from "./Avatar";
 export type { AvatarProps } from "./Avatar";
+export { BackHeader } from "./BackHeader";
+export type { BackHeaderProps } from "./BackHeader";
 export { Banner } from "./Banner";
 export type { BannerProps, BannerTone } from "./Banner";
 export { Button, ButtonLink, IconButton, IconButtonLink } from "./Button";
@@ -26,7 +28,7 @@ export type { SelectChange, SelectProps } from "./Select";
 export { NavTabs } from "./NavTabs";
 export type { NavTab, NavTabsProps } from "./NavTabs";
 export { useScrollEdges } from "./scrollEdges";
-export type { FieldProps, InputProps } from "./Field";
+export type { FieldProps, InputProps, TextareaProps } from "./Field";
 export { Icon } from "./Icon";
 export type { IconName, IconProps } from "./Icon";
 export { ProgressBar, ProgressRing } from "./Progress";

@@ -14,10 +14,10 @@ import {
 } from "../../account/notificationPreferences";
 import { errorMessage, hasCode } from "../../api/errors";
 import {
+  BackHeader,
   Banner,
   Button,
   Card,
-  IconButton,
   isTimeWindowValid,
   Radio,
   Skeleton,
@@ -79,10 +79,9 @@ export function NotificationsScreen() {
       className={`tp-page tp-page--tabbar ${styles.screen}`}
       aria-busy={studio && !preferences.data && !preferences.isError}
     >
-      <div className={styles.header}>
-        <IconButton icon="chevron-right" label="חזרה" onClick={back} />
+      <BackHeader label="חזרה" onBack={back}>
         <h1 className={styles.title}>העדפות התראות</h1>
-      </div>
+      </BackHeader>
       {!studio ? (
         <AccountPreferences />
       ) : preferences.isError ? (

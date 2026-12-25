@@ -197,6 +197,7 @@ describe("contacting a business (M-5)", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "שליחת הפנייה" }));
     expect(await screen.findByText(/כבר פנית לעסק הזה השבוע/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "הפניות שלי" })).toHaveAttribute("href", "/me/inquiries");
   });
 });
 

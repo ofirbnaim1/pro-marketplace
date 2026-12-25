@@ -300,6 +300,10 @@
   resize: vertical;
   line-height: 22px;
 }
+.tp-textarea--grow {
+  min-height: 0;
+  resize: none;
+}
 .tp-input::placeholder,
 .tp-textarea::placeholder {
   color: var(--ink-faint);
@@ -719,6 +723,50 @@ button.tp-select[aria-expanded="true"] {
 .tp-seg--block .tp-seg__opt {
   flex: 1;
   padding-inline: 6px;
+}
+
+/* ----------------------------------------------------------------- Composer
+   A chat's message box: a raised rounded card holding a sunken, auto-growing textarea and the send button. The
+   customer's chat and the console's conversation both use it. */
+.tp-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise-sm);
+}
+.tp-composer .tp-textarea {
+  background: var(--surface-sunken);
+  box-shadow: var(--shadow-sunken);
+  border-radius: var(--radius-lg);
+}
+.tp-composer .tp-textarea:focus-visible {
+  box-shadow: var(--shadow-sunken), var(--shadow-focus);
+}
+
+/* ------------------------------------------------------------- Back header
+   A step inside another screen: the back button at the start, the title beside it. */
+.tp-backhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tp-backhead > .tp-btn {
+  flex: none;
+}
+.tp-backhead__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.tp-backhead__text > h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ------------------------------------------------------------------- Chips
