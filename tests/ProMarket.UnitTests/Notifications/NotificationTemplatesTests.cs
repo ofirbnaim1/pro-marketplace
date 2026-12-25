@@ -19,7 +19,7 @@ public sealed class NotificationTemplatesTests
             "reminder.event_week", "member.milestone", "member.referral_rewarded",
             "inquiry.new", "inquiry.message", "inquiry.reply", "review.request",
             "nudge.trial_week", "nudge.trial_soon", "nudge.page_incomplete", "nudge.inquiry_waiting", "nudge.payment_failed",
-            "referral.credited", "referral.welcome");
+            "referral.credited", "referral.welcome", "report.monthly");
         TemplateCatalog.Find("member.milestone")!.Group.Should().Be("celebrations");
         TemplateCatalog.Find("member.referral_rewarded")!.Group.Should().Be("celebrations");
         TemplateCatalog.Find("reminder.event_week")!.Group.Should().Be("reminders");

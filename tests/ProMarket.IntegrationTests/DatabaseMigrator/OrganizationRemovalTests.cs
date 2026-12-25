@@ -189,6 +189,7 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO marketplace.business_pictures (organization_id, media_id, position) VALUES (org, picture, 0);
                 INSERT INTO marketplace.directory_entries (organization_id, slug, display_name, verified, rank_score, listed_since, updated_at) VALUES (org, 'gone-' || org::text, 'מיזוג', true, 0.5, now(), now());
                 INSERT INTO marketplace.directory_trade_city (organization_id, trade_id, city_id) VALUES (org, '00000000-0000-7000-8000-00000000c001', '00000000-0000-7000-8000-00000000d001');
+                INSERT INTO marketplace.business_stats_daily (organization_id, day, page_views, contact_starts) VALUES (org, current_date, 3, 1);
                 INSERT INTO marketplace.review_requests (organization_id, id, source, token_hash, phone_hash, phone_last4, sent_at, expires_at)
                     VALUES (org, review_request, 'review_request', decode(md5(org::text), 'hex'), '\x01', '1234', now(), now() + interval '30 days');
                 INSERT INTO marketplace.reviews (organization_id, id, reviewer_name, source, request_id, score_quality, score_price, score_time, score_attitude, created_at, created_on, updated_at)

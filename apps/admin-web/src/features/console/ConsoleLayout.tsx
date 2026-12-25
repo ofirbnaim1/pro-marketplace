@@ -47,13 +47,15 @@ const sections: Section[] = [
   },
   // The business page (task M-2 console): the owner's.
   { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit", quick: "דף העסק" },
+  // The monthly report (GROW-1): the owner's, with the page.
+  { to: "report", label: "דוח חודשי", icon: "bar-chart", permission: "marketplace.page.edit" },
   { to: "", label: "הצוות", icon: "users", permission: "members.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
   // Reviews and verification (docs/55, task M-8): the owner's.
   { to: "reviews", label: "ביקורות", icon: "star", permission: "marketplace.reviews.reply", quick: "ביקורות" },
   { to: "verification", label: "אימות העסק", icon: "shield", permission: "marketplace.page.edit" },
   // The page's link, QR code and badge for the professional's own marketing (task OPS-2): the owner's.
-  { to: "share", label: "שיתוף הדף", icon: "share", permission: "marketplace.page.edit" },
+  { to: "share", label: "שיתוף הדף", icon: "qr", permission: "marketplace.page.edit" },
   // Merging duplicate people opens from the people list (a studio tool a service business rarely needs on its own).
   { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
   // Owners and admins, on every plan: no plan limits the team (decision P-9, 2026-12-25).
@@ -61,7 +63,7 @@ const sections: Section[] = [
   { to: "audit", label: "יומן פעולות", icon: "list", permission: "audit.view" },
   { to: "billing", label: "המנוי שלי", icon: "credit-card", permission: "billing.view" },
   // Inviting professionals: a free month for both when the invited business pays (GROW-2).
-  { to: "referrals", label: "הזמנת בעלי מקצוע", icon: "share", permission: "billing.view" },
+  { to: "referrals", label: "הזמנת בעלי מקצוע", icon: "user", permission: "billing.view" },
   { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
 ];
 

@@ -102,6 +102,8 @@ export const routes: RouteObject[] = [
                 path: "referrals",
                 ...lazyScreen(() => import("../features/referrals/ReferralsPage"), "ReferralsPage"),
               },
+              // The monthly report (GROW-1).
+              { path: "report", ...lazyScreen(() => import("../features/report/ReportPage"), "ReportPage") },
               // Reviews, review requests and verification (docs/55, task M-8).
               { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
               // The page's link, QR code, WhatsApp text and badge for the professional's own marketing (task OPS-2).

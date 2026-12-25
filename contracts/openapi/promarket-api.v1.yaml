@@ -374,6 +374,32 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /api/v1/public/businesses/{slug}/view:
+    post:
+      tags: [Marketplace]
+      operationId: recordBusinessPageEvent
+      summary: Count a visit to a business page, a beacon with no personal data (anyone)
+      description: >-
+        GROW-1, migration 0170. The customer app sends it once per page and browser session when `/p/<slug>` opens
+        (`event=view`, the default) and once when the visitor opens the contact form (`event=contact`); counting is a
+        separate POST because the edge caches the page's GET. Only a day counter of a published business changes: no
+        address, user agent, cookie or account is kept. Always 204, also for an unknown or unpublished slug, so the
+        beacon never fails a page and cannot tell which slugs exist. 429 `rate_limited` above 120 requests a minute
+        from one address.
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 40, pattern: "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$" }
+        - name: event
+          in: query
+          required: false
+          schema: { type: string, enum: [view, contact], default: view }
+      responses:
+        "204": { description: Counted, or ignored. }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /api/v1/auth/phone/start:
     post:
       tags: [Account]
@@ -3770,6 +3796,35 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /api/v1/organizations/{organizationId}/business/report:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Marketplace]
+      operationId: getBusinessReport
+      summary: "The monthly report with the month before it (`marketplace.page.edit`, entitlement `report.monthly`)"
+      description: >-
+        GROW-1. Page views, contact starts, inquiries, inquiries marked won, the median minutes from an inquiry to the
+        first reply, new published reviews and their average, for the month and for the month before it; the months are
+        Israel calendar months. `month` is `YYYY-MM`, the current month when left out. 400 `report.month_invalid`
+        (not a month, in the future or over 36 months back); 403 `entitlement.not_included` on a plan without the
+        report.
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/organizations/{organizationId}/business/reviews:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -6790,6 +6845,40 @@ components:
         sentAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
         usedAt: { type: [string, "null"], format: date-time }
+
+    BusinessMonthStats:
+      type: object
+      required: [pageViews, contactStarts, inquiries, inquiriesWon, firstReplyMinutes, newReviews, ratingAverage]
+      properties:
+        pageViews: { type: integer, minimum: 0 }
+        contactStarts: { type: integer, minimum: 0, description: Visitors who opened the contact form. }
+        inquiries: { type: integer, minimum: 0, description: Inquiries received in the month. }
+        inquiriesWon: { type: integer, minimum: 0, description: Inquiries marked won in the month. }
+        firstReplyMinutes:
+          type: [integer, "null"]
+          minimum: 0
+          description: Median minutes from an inquiry received in the month to the first reply; null when none was answered.
+        newReviews: { type: integer, minimum: 0, description: Published reviews written in the month. }
+        ratingAverage:
+          type: [number, "null"]
+          description: Average overall score (1 to 5) of the month's published reviews; null when there are none.
+
+    OverallRating:
+      type: object
+      required: [average, count]
+      properties:
+        average: { type: [number, "null"] }
+        count: { type: integer, minimum: 0 }
+
+    BusinessReport:
+      type: object
+      required: [month, previousMonth, current, previous, overall]
+      properties:
+        month: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+        previousMonth: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+        current: { $ref: "#/components/schemas/BusinessMonthStats" }
+        previous: { $ref: "#/components/schemas/BusinessMonthStats" }
+        overall: { $ref: "#/components/schemas/OverallRating" }
 
     ReviewRequestPage:
       type: object

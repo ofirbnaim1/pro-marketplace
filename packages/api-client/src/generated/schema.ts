@@ -266,6 +266,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/businesses/{slug}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count a visit to a business page, a beacon with no personal data (anyone)
+         * @description GROW-1, migration 0170. The customer app sends it once per page and browser session when `/p/<slug>` opens (`event=view`, the default) and once when the visitor opens the contact form (`event=contact`); counting is a separate POST because the edge caches the page's GET. Only a day counter of a published business changes: no address, user agent, cookie or account is kept. Always 204, also for an unknown or unpublished slug, so the beacon never fails a page and cannot tell which slugs exist. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        post: operations["recordBusinessPageEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/phone/start": {
         parameters: {
             query?: never;
@@ -2844,6 +2864,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/business/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The monthly report with the month before it (`marketplace.page.edit`, entitlement `report.monthly`)
+         * @description GROW-1. Page views, contact starts, inquiries, inquiries marked won, the median minutes from an inquiry to the first reply, new published reviews and their average, for the month and for the month before it; the months are Israel calendar months. `month` is `YYYY-MM`, the current month when left out. 400 `report.month_invalid` (not a month, in the future or over 36 months back); 403 `entitlement.not_included` on a plan without the report.
+         */
+        get: operations["getBusinessReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/business/reviews": {
         parameters: {
             query?: never;
@@ -5117,6 +5159,32 @@ export interface components {
             /** Format: date-time */
             usedAt: string | null;
         };
+        BusinessMonthStats: {
+            pageViews: number;
+            /** @description Visitors who opened the contact form. */
+            contactStarts: number;
+            /** @description Inquiries received in the month. */
+            inquiries: number;
+            /** @description Inquiries marked won in the month. */
+            inquiriesWon: number;
+            /** @description Median minutes from an inquiry received in the month to the first reply; null when none was answered. */
+            firstReplyMinutes: number | null;
+            /** @description Published reviews written in the month. */
+            newReviews: number;
+            /** @description Average overall score (1 to 5) of the month's published reviews; null when there are none. */
+            ratingAverage: number | null;
+        };
+        OverallRating: {
+            average: number | null;
+            count: number;
+        };
+        BusinessReport: {
+            month: string;
+            previousMonth: string;
+            current: components["schemas"]["BusinessMonthStats"];
+            previous: components["schemas"]["BusinessMonthStats"];
+            overall: components["schemas"]["OverallRating"];
+        };
         ReviewRequestPage: {
             items: components["schemas"]["ReviewRequest"][];
             /** Format: uuid */
@@ -5738,6 +5806,29 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    recordBusinessPageEvent: {
+        parameters: {
+            query?: {
+                event?: "view" | "contact";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -10058,6 +10149,34 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getBusinessReport: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listBusinessReviews: {

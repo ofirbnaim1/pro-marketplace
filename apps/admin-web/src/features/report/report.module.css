@@ -1,0 +1,55 @@
+/* The monthly report (GROW-1). Colors and tiles come from @promarket/design-system; this file only places them.
+   One column on a phone (360 px); on a computer the tiles wrap into a row and the page keeps a reading width (D15). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 880px;
+  width: 100%;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.picker {
+  min-width: 180px;
+}
+.sectionTitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.advice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.adviceList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adviceItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.adviceItem p {
+  margin: 0;
+  line-height: 1.6;
+}
+.overall {
+  margin: 0;
+  line-height: 1.6;
+}

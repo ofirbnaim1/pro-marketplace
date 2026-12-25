@@ -1,8 +1,8 @@
 import type { Schemas } from "@promarket/api-client";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, problem } from "../../test/api";
@@ -50,6 +50,7 @@ function renderPage(url: string, routesOfApi: Record<string, unknown>) {
 }
 
 let restoreWidth: (() => void) | null = null;
+beforeEach(() => sessionStorage.clear());
 afterEach(() => {
   restoreWidth?.();
   restoreWidth = null;
@@ -81,8 +82,36 @@ describe("the public business page /p/<slug> (M-2)", () => {
     expect(document.title).toBe("מיזוג השרון | ProMarket");
     // Public reads only, without a token: the page, then its reviews.
     expect(await screen.findByText("רק לקוחות שהעסק עבד איתם יכולים לכתוב ביקורת.")).toBeInTheDocument();
-    expect(stub.requests.map((r) => new URL(r.url).pathname)).toEqual([path, `${path}/reviews`]);
+    expect(stub.requests.map((r) => `${r.method} ${new URL(r.url).pathname}`).sort()).toEqual(
+      [`GET ${path}`, `GET ${path}/reviews`, `POST ${path}/view`].sort(),
+    );
     expect(stub.requests.every((r) => !r.headers.has("Authorization"))).toBe(true);
+  });
+
+  it("counts the visit once per browser session, with nothing about the visitor, and never breaks the page", async () => {
+    const views = (stub: ReturnType<typeof renderPage>) => stub.requests.filter((r) => r.method === "POST");
+    const first = renderPage("/p/mizug-hasharon", {
+      [`GET ${path}`]: business,
+      [`GET ${path}/reviews`]: noReviews,
+      [`POST ${path}/view`]: () => problem(429, "rate_limited"),
+    });
+    // A refused beacon changes nothing on the page.
+    expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
+    await waitFor(() => expect(views(first)).toHaveLength(1));
+    expect(new URL(views(first)[0]!.url).search).toBe("?event=view");
+    expect(views(first)[0]!.headers.get("content-type")).toBeNull();
+    cleanup();
+
+    // The same session opening the page again sends nothing.
+    const again = renderPage("/p/mizug-hasharon", { [`GET ${path}`]: business, [`GET ${path}/reviews`]: noReviews });
+    expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
+    expect(views(again)).toHaveLength(0);
+  });
+
+  it("does not count a page that is not published", async () => {
+    const stub = renderPage("/p/mizug-hasharon", { [`GET ${path}`]: problem(404, "business.not_found") });
+    expect(await screen.findByRole("heading", { name: "העסק לא נמצא" })).toBeInTheDocument();
+    expect(stub.requests.filter((r) => r.method === "POST")).toHaveLength(0);
   });
 
   it("says when the business has not filled its page yet", async () => {

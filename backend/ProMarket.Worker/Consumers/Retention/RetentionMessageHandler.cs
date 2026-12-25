@@ -20,7 +20,8 @@ public sealed class RetentionMessageHandler(
     Func<CancellationToken, Task<int>>? rebuildDirectory = null,
     Func<CancellationToken, Task<int>>? issueReviewRequests = null,
     PrivacyRetentionJob? privacy = null,
-    LocalMediaOrphanSweep? localMedia = null) : IQueueMessageHandler
+    LocalMediaOrphanSweep? localMedia = null,
+    Func<CancellationToken, Task<int>>? sendMonthlyReports = null) : IQueueMessageHandler
 {
     public async Task HandleAsync(SQSEvent.SQSMessage record, string correlationId, ILambdaContext context)
     {
@@ -57,6 +58,12 @@ public sealed class RetentionMessageHandler(
         {
             var asked = await issueReviewRequests(CancellationToken.None);
             logger.Information("Review requests after inquiries: {Asked} customers asked. CorrelationId={CorrelationId}", asked, correlationId);
+        }
+
+        if (sendMonthlyReports is not null)
+        {
+            var told = await sendMonthlyReports(CancellationToken.None);
+            logger.Information("Monthly report notices: {Told} owners told. CorrelationId={CorrelationId}", told, correlationId);
         }
 
         if (rebuildDirectory is not null)
