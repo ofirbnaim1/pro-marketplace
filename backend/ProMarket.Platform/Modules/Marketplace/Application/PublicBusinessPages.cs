@@ -29,7 +29,7 @@ public sealed record PublishedBusiness(Guid Id, string Slug, string DisplayName)
 
 /// <summary>
 /// Finds a published business page by its slug for `GET /api/v1/public/businesses/{slug}`. Read as the platform role,
-/// since no tenant is known, like <c>PublicStudioDirectory</c> and <see cref="MarketplaceReferenceData"/>; every
+/// since no tenant is known, like <see cref="MarketplaceReferenceData"/>; every
 /// statement names the one organization the slug resolved to, so nothing of another business is read.
 /// </summary>
 public interface IPublicBusinessPages

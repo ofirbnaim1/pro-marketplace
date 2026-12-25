@@ -3,8 +3,6 @@ import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { useMe } from "../account/account";
 import { needsName } from "../shared/NameField";
-import { useStudioPath } from "../app/studioPath";
-import { useStudioBrand } from "../app/studioLook";
 import { useAuth } from "./AuthProvider";
 import { BrandedLoginPage } from "./BrandedLoginPage";
 import { brandedLoginEnabled, phoneSignInEnabled, readAppConfig } from "./config";
@@ -14,14 +12,12 @@ import { SignInButtons } from "./SignInButtons";
 
 /**
  * With `branded_login` on, our own sign-in screen (docs/36); otherwise sign-in and sign-up both go to the Cognito
- * Hosted UI and this page only explains and sends the visitor there. In a studio's own app the screen wears that
- * studio's name, logo and accent (WL5); ProMarket's when its brand cannot be read.
+ * Hosted UI and this page only explains and sends the visitor there. The screen wears ProMarket's own brand.
  */
 export function LoginPage() {
   const { client, isSignedIn } = useAuth();
   const [params] = useSearchParams();
   const returnTo = safeReturnTo(params.get("returnTo") ?? "/");
-  const studioBrand = useStudioBrand(useStudioPath());
   // Set while this page shows the sign-in, so only a sign-in made here is asked for a name afterwards.
   const [signingIn] = useState(() => !isSignedIn);
 
@@ -42,15 +38,11 @@ export function LoginPage() {
   }
 
   if (brandedLoginEnabled() && client && cognitoRegion(client.config.cognitoDomain)) {
-    // Not ProMarket's look first and the studio's a moment later: wait for the brand, which is cached after the first read.
-    if (studioBrand.isLoading) return null;
-    const brand = studioBrand.data;
     return (
       <BrandedLoginPage
         client={client}
         returnTo={returnTo}
         initialView={params.get("screen") === "signup" ? "signup" : "email"}
-        brand={brand ? { name: brand.appName, logoUrl: brand.logoUrl, accent: brand.accentId } : undefined}
       />
     );
   }

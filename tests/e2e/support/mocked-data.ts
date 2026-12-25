@@ -1,5 +1,3 @@
-import { mockedSlug } from "./mocked-console";
-
 /**
  * Made-up answers for the screens that #684 measures (W-1): enough of each list that the screen lays out as a used
  * studio's does. Every name is made up and every address is on example.com.
@@ -54,13 +52,6 @@ export function mockedData(now: number) {
   ];
   /** Each answer by the last part of its path; `undefined` for a path no screen here needs. */
   return {
-    [`/public/studios/${mockedSlug}/brand`]: () => ({
-      slug: mockedSlug,
-      appName: "Mock Studio",
-      accentId: "sage",
-      logoUrl: null,
-      instagramHandle: null,
-    }),
     "/me/notifications": () => inbox,
     // A member who has not sent an inquiry yet (the home screen's "my inquiries" card).
     "/me/inquiries": () => ({ items: [], unreadConversations: 0, newCount: 0 }),
