@@ -52,7 +52,11 @@ function Home({ studio }: { studio: Studio | null }) {
         </Link>
         <div className={styles.heading}>
           {switching && <StudioSwitcher studio={studio} />}
-          {studio && !switching && <span className="tp-eyebrow">{studio.name}</span>}
+          {studio && !switching && (
+            <span className="tp-eyebrow">
+              <bdi>{studio.name}</bdi>
+            </span>
+          )}
           <h1 className={styles.title}>
             {greeting(now)}, {firstName}
           </h1>

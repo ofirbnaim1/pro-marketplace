@@ -49,7 +49,9 @@ export function InvitationsPage() {
     <>
       <header className="tp-row" style={{ justifyContent: "space-between" }}>
         <div>
-          <span className="tp-eyebrow">{studio.displayName}</span>
+          <span className="tp-eyebrow">
+            <bdi>{studio.displayName}</bdi>
+          </span>
           <h1>הזמנות</h1>
         </div>
         <Button icon="plus" onClick={() => setInviting(true)}>

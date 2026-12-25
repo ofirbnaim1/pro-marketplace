@@ -45,7 +45,9 @@ function StudioInbox({ studio }: { studio: Studio }) {
   return (
     <main className={`tp-page tp-page--tabbar ${styles.screen} ${styles.narrow}`} aria-busy={inbox.isPending}>
       <BackHeader label="חזרה" onBack={() => navigate("/")}>
-        <span className="tp-eyebrow">{studio.name}</span>
+        <span className="tp-eyebrow">
+          <bdi>{studio.name}</bdi>
+        </span>
         <h1 className={styles.title}>{title}</h1>
       </BackHeader>
 

@@ -45,7 +45,9 @@ export function PeoplePage() {
     <>
       <header className="tp-row" style={{ justifyContent: "space-between" }}>
         <div>
-          <span className="tp-eyebrow">{studio.displayName}</span>
+          <span className="tp-eyebrow">
+            <bdi>{studio.displayName}</bdi>
+          </span>
           <h1>לקוחות</h1>
         </div>
         <div className="tp-row" style={{ gap: 8 }}>

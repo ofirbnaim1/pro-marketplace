@@ -35,6 +35,9 @@ const one = new Intl.NumberFormat("he-IL", { minimumFractionDigits: 1, maximumFr
 export const scoreText = (score: number | null | undefined) =>
   score === null || score === undefined ? "—" : one.format(score);
 
+/** "ביקורת אחת", "12 ביקורות". */
+export const reviewCountText = (count: number) => (count === 1 ? "ביקורת אחת" : `${count} ביקורות`);
+
 export const stars = (score: number) => "★".repeat(Math.round(score)) + "☆".repeat(5 - Math.round(score));
 
 export const shortDay = (iso: string) => formatInstant(iso);

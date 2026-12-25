@@ -46,7 +46,9 @@ export function InquiriesPage() {
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <span className="tp-eyebrow">{studio.displayName}</span>
+        <span className="tp-eyebrow">
+          <bdi>{studio.displayName}</bdi>
+        </span>
         <h1 className={styles.title}>פניות מלקוחות</h1>
         {inquiries.data && (
           <p className="tp-muted">

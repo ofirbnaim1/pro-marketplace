@@ -101,7 +101,9 @@ export function MembersPage() {
   return (
     <>
       <header>
-        <span className="tp-eyebrow">{studio.displayName}</span>
+        <span className="tp-eyebrow">
+          <bdi>{studio.displayName}</bdi>
+        </span>
         <h1>הצוות</h1>
       </header>
 

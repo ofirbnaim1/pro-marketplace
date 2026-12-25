@@ -41,12 +41,15 @@ const reviewsKey = (organizationId: string) => ["business-reviews", organization
  * publicly, report one to the operators (rule R-5: never edit or delete); and the review requests to past customers.
  */
 export function ReviewsPage() {
+  const studio = useStudio();
   const [tab, setTab] = useState<"reviews" | "requests">("reviews");
   return (
     <>
       <header className="tp-row" style={{ justifyContent: "space-between" }}>
         <div>
-          <span className="tp-eyebrow">העסק</span>
+          <span className="tp-eyebrow">
+            <bdi>{studio.displayName}</bdi>
+          </span>
           <h1>ביקורות</h1>
         </div>
         <Segmented
