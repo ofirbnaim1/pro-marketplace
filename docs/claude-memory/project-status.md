@@ -82,5 +82,11 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - No seat limits (2026-12-25, branch chore/no-seat-limits, migration 0140, decision P-9): no `staff.max` on any plan,
   Team plan retired (Team subscriptions move to Pro); invitations and role changes never checked against the plan;
   console billing shows founders and pro only, and "תפקידים" shows to owners and admins on every plan.
+- Accessibility A11Y-1 (2026-12-25, branch feat/a11y-is5568, issue #16): IS 5568 / WCAG 2.1 AA pass of both apps.
+  Focus ring is a real 2px `--focus` outline (survives forced colours), skip link and footer with "הצהרת נגישות" on
+  every page, statement at `/accessibility` in both apps (coordinator details are placeholders the owner fills), the
+  console's page is a `<main>`, field errors are `role="alert"` and the contact form focuses the first wrong field.
+  Playwright project `a11y` (tests/e2e/specs/a11y) runs axe, keyboard, reflow and reduced-motion checks against
+  `pnpm dev:all` with a local Chrome (`E2E_CHROME`).
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

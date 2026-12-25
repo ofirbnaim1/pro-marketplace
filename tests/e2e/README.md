@@ -72,6 +72,24 @@ pointer moved off the page, so it checks the resting screen and not a hover stat
 
 **Selectors** are by role and Hebrew accessible name; `data-testid` only where a role cannot identify an element.
 
+## Accessibility on the local stack (IS 5568)
+
+Project `a11y` (`specs/a11y/`, task A11Y-1) needs no AWS: it runs against `pnpm dev:all` and signs in the fictional
+demo people through the local sign-in page (`support/local-stack.ts`). `screens.spec.ts` opens every customer,
+professional and operator screen at 360 and 1280 px, checks `lang`/`dir`, a `<main>` and an `h1`, fails on serious or
+critical axe findings (WCAG 2.1 A and AA) and on sideways scroll at 320 px (reflow, zoom). `keyboard.spec.ts` checks
+the skip link, a visible focus ring on every Tab stop, announced and focused form errors, reduced motion and the
+footer's link to the accessibility statement.
+
+```sh
+pnpm dev:all                                   # in another terminal
+E2E_NO_SERVERS=1 E2E_CHROME=/usr/bin/google-chrome pnpm e2e --project=a11y
+```
+
+`E2E_CHROME` uses a Chrome already on the machine instead of Playwright's download. With non-default ports set
+`PROMARKET_API_PORT`, `PROMARKET_CLIENT_PORT` and `PROMARKET_ADMIN_PORT` as for `dev:all`. `E2E_A11Y_REPORT=<file>`
+also writes every axe finding, moderate and minor ones too, as JSON lines.
+
 ## Data
 
 The suite touches only `promarket-smoke-studio`. Everything it creates has a name or address starting with `e2e-`, and

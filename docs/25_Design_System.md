@@ -108,10 +108,19 @@ icons and focus rings).
 ## 5. Accessibility floor
 
 - Text ≥ 4.5:1, marks ≥ 3:1, in both themes (enforced by the token check).
-- Focus ring on every interactive element, 2px solid `--focus`, offset 2px.
+- Focus ring on every interactive element, 2px solid `--focus`, offset 2px: a real `outline` (with the glow as a
+  shadow around it), never a shadow alone, so it shows in Windows high-contrast mode (`forced-colors`). A component may
+  move the ring (a hidden input rings its visible track) but never remove it.
+- A skip link (`.tp-skip-link`, "דלג לתוכן הראשי") is the first Tab stop and every screen has one `<main>`.
+- Every page ends with the site footer (`.tp-site-footer`) linking the accessibility statement `/accessibility`
+  (IS 5568, task A11Y-1).
+- A field's error is announced when it appears (`role="alert"`), and a form that fails its check focuses the first
+  invalid control.
 - Touch targets ≥ 44px.
 - Status never by hue alone: word + color, success and danger differ in lightness.
-- `prefers-reduced-motion` collapses all transitions.
+- `prefers-reduced-motion` collapses all transitions, animations and smooth scrolling.
+- The standard is IS 5568 (WCAG 2.1 AA). `pnpm e2e --project=a11y` checks every screen of the local stack at 360 and
+  1280 px with axe, by keyboard, at 320 px reflow and with reduced motion (tests/e2e/specs/a11y).
 
 ## 6. White label
 
