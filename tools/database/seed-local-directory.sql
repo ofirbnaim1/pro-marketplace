@@ -99,6 +99,12 @@ SELECT ('00000000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, slug, displ
 FROM demo_business
 ON CONFLICT (id) DO NOTHING;
 
+-- Every business has a billing account from its creation (BillingService.OpenForNewStudioAsync); the billing reads join it.
+INSERT INTO billing.billing_accounts (organization_id, created_at, updated_at)
+SELECT ('00000000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, now(), now()
+FROM demo_business
+ON CONFLICT (organization_id) DO NOTHING;
+
 INSERT INTO billing.subscriptions (organization_id, id, plan_version_id, state, trial_ends_at, created_at, updated_at)
 SELECT ('00000000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, ('00000000-0000-7000-9100-' || lpad(n::text, 12, '0'))::uuid,
        (SELECT id FROM billing.plan_versions ORDER BY id LIMIT 1), 'trialing', now() + interval '30 days', now(), now()
