@@ -254,7 +254,7 @@ public sealed class MarketplaceFlowTests(PostgresFixture postgres) : IClassFixtu
     }
 
     private static readonly string[] PublicBusinessKeys =
-        ["slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating"];
+        ["slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating", "responseMinutes"];
 
     private static object Page(string about) => new
     {

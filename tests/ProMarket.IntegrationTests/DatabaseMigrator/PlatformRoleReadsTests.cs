@@ -18,6 +18,8 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
     // Whole tables the platform role reads, by the code that runs as it.
     private static readonly string[] ReadableTables =
     [
+        "notifications.account_preferences", // delivery: a customer's switches (migration 0130)
+        "notifications.account_push_subscriptions", // delivery: a customer's devices (migration 0130)
         "notifications.announcements", // retention
         "notifications.deliveries", // delivery, retention
         "notifications.inbox_items", // delivery, retention
@@ -30,7 +32,8 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
     ];
 
     // Tables the platform role reads only some columns of.
-    private static readonly string[] PeopleColumns = ["display_name", "id", "membership_id", "organization_id", "status"];
+    // user_account_id: the delivery job finds the account behind a customer's person (migration 0130).
+    private static readonly string[] PeopleColumns = ["display_name", "id", "membership_id", "organization_id", "status", "user_account_id"];
 
     [Fact]
     public async Task Platform_ReadsOnlyTheTablesItsCodeReads()
