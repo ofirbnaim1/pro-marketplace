@@ -24,7 +24,7 @@ import { applyStandardTags } from "../constructs/tagging";
 import { pushParameterName } from "../async/push-parameters";
 import { HEALTH_DATA_KEY_CURRENT_VERSION, HEALTH_DATA_KEY_READABLE_VERSIONS, healthDataKeyPrefix } from "./health-parameters";
 import { databaseParameterName } from "../data/database-stack";
-import { supportContactParameterName } from "./support-parameters";
+import { reviewPhonePepperParameterName, supportContactParameterName } from "./support-parameters";
 
 export interface ApiStackProps extends StackProps {
   readonly config: ProMarketEnvironmentConfig;
@@ -64,13 +64,23 @@ const ACCESS_LOG_FORMAT = AccessLogFormat.custom(
  * (docs/26 section 7.2) through Neon's pooled endpoint, and may read exactly
  * those two passwords from SSM, never the owner URL or the migrator's.
  *
- * Phase 1 routes (contracts/openapi/promarket-api.v1.yaml) reach the function
- * through one `/api/v1/{proxy+}` route (GET, POST, PUT, PATCH, DELETE) behind
- * the customer pool's JWT authorizer, and `/api/v1/platform/{proxy+}` behind
- * the operator pool's own (#560, SR-8: an anonymous request stops at the
- * gateway and never takes the function's concurrency). The API still
- * validates both pools' tokens itself (ADR-0004 amendment, ADR-0023); the
- * health check and the public routes stay anonymous.
+ * Route authorization (docs/56 section 3.7, docs/security/dast-2026-12.md F-9):
+ * - Account and tenant routes: one `/api/v1/{proxy+}` route (GET, POST, PUT,
+ *   PATCH, DELETE) and `GET /api/v1/me`, behind the customer pool's JWT
+ *   authorizer (#560, SR-8: an anonymous request stops at the gateway and never
+ *   takes the function's concurrency). Where phone sign-in is on
+ *   (`featureFlags.enablePhoneSignIn`) its tokens come from a second issuer, which
+ *   no single JWT authorizer trusts, so these routes have no gateway authorizer
+ *   and the API's `account` scheme is the check.
+ * - Operator routes: `/api/v1/platform/{proxy+}` behind the operator pool's own
+ *   authorizer, always (ADR-0023).
+ * - Anonymous routes, each its own route key without an authorizer: the health
+ *   check, public reads, public POSTs (review-link preview, the fake payment
+ *   page, the public join), phone sign-in's start, verify and refresh, and the
+ *   payment providers' signed webhooks.
+ * The API validates every token itself either way (ADR-0004 amendment): its
+ * fallback policy requires an authenticated caller on every endpoint that is not
+ * marked anonymous, so the gateway only ever refuses earlier, never allows more.
  */
 export class ApiStack extends Stack {
   public readonly httpApi: HttpApi;
@@ -154,6 +164,9 @@ export class ApiStack extends Stack {
         // The console's help contact (board #584, PL-4): a person writes it with one
         // command (docs/runbooks/kris-pilot-steps.md); missing means no contact shown.
         SUPPORT_CONTACT_PARAMETER: supportContactParameterName(config),
+        // The review requests' phone-hash pepper (docs/55 section 8, SEC-1 F-7): a SecureString a person writes before
+        // review links work (docs/58 E-1); missing means review links by phone answer 503.
+        REVIEW_PHONE_PEPPER_PARAMETER: reviewPhonePepperParameterName(config),
         ...database.environment
       }
     });
@@ -173,6 +186,11 @@ export class ApiStack extends Stack {
     // The support contact: by name only, like the VAPID key, so the deploy never waits for it to be written.
     StringParameter.fromStringParameterAttributes(this, "SupportContactParameter", {
       parameterName: supportContactParameterName(config),
+      forceDynamicReference: true
+    }).grantRead(this.apiFunction.function);
+    // The review phone pepper: by name only, like the support contact, so the deploy never waits for it.
+    StringParameter.fromStringParameterAttributes(this, "ReviewPhonePepperParameter", {
+      parameterName: reviewPhonePepperParameterName(config),
       forceDynamicReference: true
     }).grantRead(this.apiFunction.function);
     // The health data key: GetParameter on its exact versions only. The aws/ssm
@@ -257,11 +275,14 @@ export class ApiStack extends Stack {
       integration
     });
 
+    // Account and tenant routes: the customer pool's authorizer, unless phone sign-in's second issuer must reach them
+    // too (F-9); then the API's own validation is the check.
+    const accountAuthorizer = config.featureFlags.enablePhoneSignIn ? undefined : authorizer;
     this.httpApi.addRoutes({
       path: "/api/v1/me",
       methods: [HttpMethod.GET],
       integration,
-      authorizer
+      authorizer: accountAuthorizer
     });
 
     // Explicit methods, never ANY: ANY includes OPTIONS, which would send CORS
@@ -271,7 +292,7 @@ export class ApiStack extends Stack {
       path: "/api/v1/{proxy+}",
       methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE],
       integration,
-      authorizer
+      authorizer: accountAuthorizer
     });
     this.httpApi.addRoutes({
       path: "/api/v1/platform/{proxy+}",
@@ -280,12 +301,21 @@ export class ApiStack extends Stack {
       authorizer: operatorAuthorizer
     });
 
-    // The anonymous public routes get route keys of their own, so the stage can throttle them lower than the rest
-    // (board #404, S-A). API Gateway matches the most specific route, so the function sees the same requests.
-    const publicRoutes = [
+    // The anonymous routes get route keys of their own, without an authorizer (F-9), so the stage can throttle them
+    // lower than the rest (board #404, S-A). API Gateway matches the most specific route, so the function sees the same
+    // requests. Each is anonymous in the API too (`AllowAnonymous`); the API checks what it must itself: the link's
+    // token, the code, the refresh token, the webhook's signature.
+    const throttledRoutes = [
+      // The directory, business pages, reviews and ratings.
       ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.GET], integration }),
-      ...this.httpApi.addRoutes({ path: "/api/v1/public/studios/{slug}/join", methods: [HttpMethod.POST], integration })
+      // Review-link preview, the fake payment page (local and dev only), the public join (signed in, checked by the API).
+      ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.POST], integration }),
+      // Phone sign-in's start, verify and refresh (docs/56 section 3); 503 where phone sign-in is not on.
+      ...this.httpApi.addRoutes({ path: "/api/v1/auth/phone/{proxy+}", methods: [HttpMethod.POST], integration })
     ];
+    // The payment providers' webhooks (docs/53 section 8): signed, checked by the API; the stage's default throttle,
+    // so a provider's retries are never refused for a visitor's burst.
+    this.httpApi.addRoutes({ path: "/api/v1/webhooks/billing/{provider}", methods: [HttpMethod.POST], integration });
 
     const accessLogGroup = createLogGroup(this, "AccessLogGroup", config, {
       logGroupName: `/aws/apigateway/${config.apiName}`
@@ -304,13 +334,14 @@ export class ApiStack extends Stack {
         format: ACCESS_LOG_FORMAT
       }
     });
-    const { reads, join } = config.publicThrottle;
+    const { reads, join, signIn } = config.publicThrottle;
     (stage.node.defaultChild as CfnStage).routeSettings = {
       "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: reads.rateLimit, ThrottlingBurstLimit: reads.burstLimit },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: join.rateLimit, ThrottlingBurstLimit: join.burstLimit }
+      "POST /api/v1/public/{proxy+}": { ThrottlingRateLimit: join.rateLimit, ThrottlingBurstLimit: join.burstLimit },
+      "POST /api/v1/auth/phone/{proxy+}": { ThrottlingRateLimit: signIn.rateLimit, ThrottlingBurstLimit: signIn.burstLimit }
     };
     // A stage's route settings must name routes that already exist.
-    for (const route of publicRoutes) stage.node.addDependency(route);
+    for (const route of throttledRoutes) stage.node.addDependency(route);
 
     // The edge distribution's /api/* origin (ADR-0009 amendment). AWS_IAM means
     // only signed requests get in: CloudFront signs every one with its origin

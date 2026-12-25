@@ -185,6 +185,30 @@ Type any Israeli mobile number (for example `050-2345678`), press "שליחת ק
 terminal (`LOCAL PHONE SIGN-IN CODE for 050-2345678: 123456`) and type them. The console (`admin-web`, port 5173)
 signs in the same way.
 
+### 3.7 Who reaches the API: route authorization at the gateway (SEC-2 F-9, 2026-12-25)
+
+API Gateway's JWT authorizer trusts one issuer. Phone sign-in's tokens come from another issuer than the customer
+pool (the API's local issuer today, the phone pool of 3.5 once built), and several routes are anonymous by design. The
+model in `infrastructure/lib/api/api-stack.ts`:
+
+| Routes | Gateway | Checked by the API |
+|---|---|---|
+| `GET /api/v1/health`, `GET /api/v1/public/{proxy+}` | none | anonymous |
+| `POST /api/v1/public/{proxy+}` (review-link preview, the fake payment page, the public join) | none, throttle `publicThrottle.join` | the link's token; the fake page exists only locally and on dev (SEC-1 F-2); the join needs a signed-in caller |
+| `POST /api/v1/auth/phone/{proxy+}` (start, verify, refresh) | none, throttle `publicThrottle.signIn` (1/s, burst 2) | the code, its limits (3.2), the refresh token; 503 where phone sign-in is off |
+| `POST /api/v1/webhooks/billing/{provider}` | none, the stage's default throttle | the provider's signature |
+| `GET /api/v1/me`, `/api/v1/{proxy+}` (account and tenant routes) | the customer pool's authorizer; **none when `featureFlags.enablePhoneSignIn`** | the `account` scheme: a Cognito or a phone token (3.1), then tenancy and permissions |
+| `/api/v1/platform/{proxy+}` | the operator pool's authorizer, always | the `operator` scheme |
+
+The API is the check that counts in every row: its fallback policy needs an authenticated caller on every endpoint not
+marked `AllowAnonymous` (`ArchitectureTests` lists those), and each token is validated by its own scheme. So the gateway
+only ever refuses earlier; removing its authorizer from the account routes costs only that unsigned calls reach the
+function (still capped by the stage's throttle and the function's reserved concurrency). `enablePhoneSignIn` is off in
+every environment until phone sign-in is approved and built (3.5, E-1, D-5); turning it on is a config change in the
+same PR as the phone pool. With frontend hosting (production) the browser reaches the function through CloudFront's
+`/api/*` origin and the Function URL (`AWS_IAM`, origin access control), the execute-api endpoint is off, and only the
+API's own checks apply, as before.
+
 ## 4. Privacy
 
 The customer's phone is shown to the business only after an inquiry (rule R-6).

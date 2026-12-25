@@ -193,7 +193,7 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         var preview = await SendAsync(client, HttpMethod.Post, "/api/v1/public/review-links/preview", token: null, new { token });
         preview.GetProperty("needsPhone").GetBoolean().Should().BeTrue();
         preview.GetProperty("needsVerifiedPhone").GetBoolean().Should().BeTrue();
-        var review = new { token, phone = Phone, scoreQuality = 4, scorePrice = 4, scoreTime = 4, scoreAttitude = 4, text = (string?)null };
+        var review = new { token, phone = (string?)Phone, scoreQuality = 4, scorePrice = 4, scoreTime = 4, scoreAttitude = 4, text = (string?)null };
 
         // An email account that types the right number is sent to verify its phone first.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("dana"));

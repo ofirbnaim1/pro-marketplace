@@ -1,10 +1,13 @@
 import { Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
-import { dev, prod } from "./helpers/synth";
+import developmentConfig from "../../config/development";
+import productionConfig from "../../config/production";
+import stagingConfig from "../../config/staging";
+import { dev, devWithPhoneSignIn, prod } from "./helpers/synth";
 
-function stackTemplate(childId: string) {
-  const child = dev.node.findChild(childId);
+function stackTemplate(childId: string, stage = dev) {
+  const child = stage.node.findChild(childId);
   if (!Stack.isStack(child)) throw new Error(`${childId} is not a Stack`);
   return Template.fromStack(child);
 }
@@ -68,8 +71,8 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
   const template = stackTemplate("Api");
   const stage = () => Object.values(template.findResources("AWS::ApiGatewayV2::Stage"))[0].Properties;
 
-  it("routes public reads and the public join on their own route keys, to the same function, without an authorizer", () => {
-    for (const key of ["GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+  it("routes public reads, public POSTs and phone sign-in on their own route keys, to the same function, without an authorizer", () => {
+    for (const key of ["GET /api/v1/public/{proxy+}", "POST /api/v1/public/{proxy+}", "POST /api/v1/auth/phone/{proxy+}"]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
   });
@@ -78,7 +81,8 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
     expect(stage().DefaultRouteSettings).toMatchObject({ ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 });
     expect(stage().RouteSettings).toEqual({
       "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 12 },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 }
+      "POST /api/v1/public/{proxy+}": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
+      "POST /api/v1/auth/phone/{proxy+}": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 2 }
     });
   });
 
@@ -87,9 +91,9 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
     const dependsOn = [template.toJSON().Resources[stageId].DependsOn ?? []].flat() as string[];
     const routes = template.findResources("AWS::ApiGatewayV2::Route");
     const throttled = Object.entries(routes)
-      .filter(([, r]) => (r.Properties.RouteKey as string).includes("/public/"))
+      .filter(([, r]) => /\/public\/|\/auth\/phone\//.test(r.Properties.RouteKey as string))
       .map(([id]) => id);
-    expect(throttled).toHaveLength(2);
+    expect(throttled).toHaveLength(3);
     expect(dependsOn).toEqual(expect.arrayContaining(throttled));
   });
 
@@ -154,10 +158,29 @@ describe("Phase 1 routes and database access (docs/26)", () => {
     expect(JSON.stringify(issuerOf(customer))).not.toContain("OperatorPool");
   });
 
-  it("keeps the health check and the public routes anonymous", () => {
-    for (const key of ["GET /api/v1/health", "GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+  it("keeps the health check, the public routes, phone sign-in and the billing webhooks anonymous (F-9)", () => {
+    // Every one is AllowAnonymous in the API: phone start/verify/refresh, the review-link preview, the fake payment
+    // page and the providers' webhooks would otherwise answer 401 at the gateway once deployed.
+    for (const key of [
+      "GET /api/v1/health",
+      "GET /api/v1/public/{proxy+}",
+      "POST /api/v1/public/{proxy+}",
+      "POST /api/v1/auth/phone/{proxy+}",
+      "POST /api/v1/webhooks/billing/{provider}"
+    ]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
+  });
+
+  it("lets the API read the review phone pepper by name, and nothing else under that path (SEC-1 F-7)", () => {
+    template.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "promarket-dev-api",
+      Environment: { Variables: Match.objectLike({ REVIEW_PHONE_PEPPER_PARAMETER: "/promarket/dev/review-phone-pepper" }) }
+    });
+    const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>
+    );
+    expect(JSON.stringify(statements)).toContain("parameter/promarket/dev/review-phone-pepper");
   });
 
   it("leaves CORS preflights to the gateway: no ANY or OPTIONS route", () => {
@@ -262,5 +285,32 @@ describe("the media bucket takes browser uploads only from the apps (docs/33 sec
     // The GET rule takes the same origins as uploads and no request headers (docs/37 section 7.3, MK5).
     expect(rules[1].AllowedOrigins).toEqual(rules[0].AllowedOrigins);
     expect(rules[1].AllowedHeaders).toBeUndefined();
+  });
+});
+
+describe("Phone sign-in's tokens reach the account routes where it is on (docs/security/dast-2026-12.md F-9)", () => {
+  const template = stackTemplate("Api", devWithPhoneSignIn);
+  const route = (key: string) => {
+    const routes = Object.values(template.findResources("AWS::ApiGatewayV2::Route", { Properties: { RouteKey: key } }));
+    expect(routes, key).toHaveLength(1);
+    return routes[0].Properties as { AuthorizationType: string; AuthorizerId?: unknown };
+  };
+
+  it("has no gateway authorizer on the account routes: a second issuer, so the API's account scheme decides", () => {
+    for (const key of ["GET /api/v1/me", ...["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => `${m} /api/v1/{proxy+}`)]) {
+      expect(route(key).AuthorizationType, key).toBe("NONE");
+    }
+  });
+
+  it("keeps the operator pool's authorizer on /api/v1/platform/*", () => {
+    for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"]) {
+      expect(route(`${method} /api/v1/platform/{proxy+}`).AuthorizationType).toBe("JWT");
+    }
+  });
+
+  it("is off in every environment until phone sign-in is approved and built (E-1, D-5)", () => {
+    for (const config of [developmentConfig, stagingConfig, productionConfig]) {
+      expect(config.featureFlags.enablePhoneSignIn ?? false, config.environmentName).toBe(false);
+    }
   });
 });
