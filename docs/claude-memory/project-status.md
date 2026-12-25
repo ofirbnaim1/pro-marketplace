@@ -40,6 +40,9 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 
 ## Next
 
+- 2026-12-25: the repository is temporarily PUBLIC so GitHub Actions runs free (private-repo minutes ran out). When development is finished, switch it back to private (Settings > Danger Zone > Change visibility) and set an Actions budget. Owner decision.
+- Deployed environments (E-1: AWS, Neon, Cloudflare, Cognito phone pool), real WhatsApp code sending (D-5 cost) and the real payment provider (D-4: Grow or PayPlus) are deferred by the owner to a later phase.
+
 - SR-3 (2026-12-24): the studio API endpoints (booking, check-in, class, instructor, pass and pass import, progress,
   schedule, spot, buddy, health declaration, insight, member home, studio report) and their OpenAPI paths and schemas
   are gone; the in-app inbox moved to `NotificationEndpoints`/`InboxService`; PublicStudio keeps the page, brand,
