@@ -32,6 +32,8 @@ try
     // Runs as a normal Kestrel app locally; auto-detects the Lambda
     // environment and switches to the HTTP API v2 event source there.
     builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
+    // No `Server: Kestrel` on local and test hosts (SEC-2): the server's name helps nobody but a scanner.
+    builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
     builder.Host.UseSerilog(
         (context, _, configuration) => configuration
@@ -84,6 +86,7 @@ try
     app.Use(ColdStartMiddleware.MarkAfterRouting);
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseMiddleware<NoStoreByDefaultMiddleware>();
+    app.UseMiddleware<SecurityHeadersMiddleware>();
     app.UseMediaLinks();
     app.UseExceptionHandler();
     // Without an explicit logger, request events go to the static startup logger.
