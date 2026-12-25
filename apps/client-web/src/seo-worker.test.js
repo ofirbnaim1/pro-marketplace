@@ -461,7 +461,7 @@ describe("handler: robots.txt and sitemaps", () => {
   });
 
   it("serves the IndexNow key file only when a valid key is built in", async () => {
-    const key = "abcdef0123456789";
+    const key = "indexnow-test-key";
     const { call } = setup({}, { indexNowKey: key, apiBase: "" });
     const res = await call(`/${key}.txt`);
     expect(res.status).toBe(200);

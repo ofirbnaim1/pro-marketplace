@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { collectUrls, INDEXNOW_BATCH, isIndexNowKey, sitemapLocs, submissions, submitSite } from "./indexnow.mjs";
 
 const ORIGIN = "https://site.example";
-const KEY = "abcdef0123456789";
+const KEY = "indexnow-test-key";
 
 const xml = (body) => ({ ok: true, status: 200, text: async () => body });
 const INDEX = `<?xml version="1.0"?><sitemapindex><sitemap><loc>${ORIGIN}/sitemaps/places.xml</loc></sitemap><sitemap><loc>${ORIGIN}/sitemaps/businesses.xml</loc></sitemap></sitemapindex>`;
