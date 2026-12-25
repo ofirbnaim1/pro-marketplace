@@ -102,6 +102,9 @@ with `PROMARKET_DB_ROLE_PASSWORD`, letters and digits only). Other settings: `PR
   refuses to start (`LocalDevelopmentModeTests`).
 - **Worker:** not started. It is an SQS-driven Lambda (notification delivery, retention, tripwires); the screens do
   not need it locally, and the directory is refreshed in the owner's own transaction.
+- **End-to-end tests:** `pnpm e2e --project=journeys-360 --project=journeys-1280` starts its own stack on a fresh
+  database (`promarket_e2e`, other ports, `tests/e2e/.stack`) and runs the journeys of `screenshots/journeys/` at both widths; see
+  tests/e2e/README.md. It leaves the stack of `pnpm dev:all` alone.
 - **Screenshots:** `node tools/local/screenshots.mjs` takes the main screens at 360 and 1280 px with a local Chrome
   and flags any page wider than the screen (D15). `screenshots/journeys/` holds the full QA walk of 2026-12-25
   (customer, professional, new professional, billing, operator).

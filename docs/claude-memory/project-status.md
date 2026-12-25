@@ -82,5 +82,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - No seat limits (2026-12-25, branch chore/no-seat-limits, migration 0140, decision P-9): no `staff.max` on any plan,
   Team plan retired (Team subscriptions move to Pro); invitations and role changes never checked against the plan;
   console billing shows founders and pro only, and "תפקידים" shows to owners and admins on every plan.
+- E2E-1 journeys (2026-12-25, branch test/e2e-1-journeys, #18): Playwright on the local stack (dev-all `--reset`, own
+  database `promarket_e2e`, ports 5090/5183/5184, folder `tests/e2e/.stack`), customer, reviews and moderation, new
+  professional with fake checkout, approval and failed renewal, each at 360 and 1280 px; phone codes read from the
+  stack log; CI job "End-to-end journeys" (Postgres service container). The Tempo specs (admin, client, sync4, sync7,
+  screens, Cognito sign-in) are gone. Trap: public directory reads are cached 60 s (business page 5 min) in the browser.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
