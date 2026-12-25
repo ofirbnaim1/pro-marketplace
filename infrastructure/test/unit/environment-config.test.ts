@@ -219,8 +219,8 @@ describe("the passkey's relying party is named, not derived (#386 review)", () =
     expect(() => validateEnvironmentConfig(reordered)).not.toThrow();
   });
 
-  it("is promarket-members.pages.dev on dev, whatever comes first in the callbacks", () => {
-    expect(development.passkeyRelyingPartyId).toBe("promarket-members.pages.dev");
+  it("is promarket-customer-placeholder.pages.dev on dev, whatever comes first in the callbacks", () => {
+    expect(development.passkeyRelyingPartyId).toBe("promarket-customer-placeholder.pages.dev");
   });
 });
 

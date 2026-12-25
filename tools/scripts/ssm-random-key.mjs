@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 /**
- * Writes one version of the health declaration's data key to SSM (docs/31 section 7, ADR-0026). Run once per
- * environment and key version; the key is never printed, logged or committed.
+ * Writes one random key to SSM as a SecureString (ADR-0026). Run once per environment and key; the key is never
+ * printed, logged or committed.
  *
- *   /promarket/<env>/health/data-key/<version>   SecureString under the account's default aws/ssm key (no KMS cost)
+ *   --kind verification   /promarket/<env>/verification/data-key/<version>   review verification numbers (docs/55)
+ *   --kind phone          /promarket/<env>/phone-sign-in/key                  phone sign-in codes (docs/56 section 3)
  *
- * 32 random bytes from node:crypto, base64. The value reaches the AWS CLI through a temporary file readable only by
- * you, deleted right after, so it is not in the process list. A version is written once and never overwritten:
- * overwriting would make every declaration encrypted with it unreadable. Rotation writes the next version
- * (`--version 2`), then infrastructure/lib/api/health-parameters.ts names it (docs/31 section 7.1).
+ * Both are SecureStrings under the account's default aws/ssm key (no KMS cost): 32 random bytes from node:crypto,
+ * base64. The value reaches the AWS CLI through a temporary file readable only by you, deleted right after, so it is
+ * not in the process list. A key is written once and never overwritten: overwriting would make everything encrypted
+ * with it unreadable. Rotating the verification key writes the next version (`--version 2`), then
+ * infrastructure/lib/api/marketplace-parameters.ts names it (docs/59 section 4).
  *
  * Usage:
- *   node tools/scripts/health-data-key.mjs [--environment dev] [--version 1] [--profile promarket] [--region eu-central-1] [--dry-run]
+ *   node tools/scripts/ssm-random-key.mjs --kind verification|phone [--environment dev] [--version 1] [--profile promarket] [--region eu-central-1] [--dry-run]
  */
 
 import { execFileSync } from "node:child_process";
@@ -21,16 +23,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 function parseArgs(argv) {
-  const args = { environment: "dev", version: "1", profile: "promarket", region: "eu-central-1", dryRun: false };
+  const args = { kind: "", environment: "dev", version: "1", profile: "promarket", region: "eu-central-1", dryRun: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--environment") args.environment = argv[++i];
+    if (arg === "--kind") args.kind = argv[++i];
+    else if (arg === "--environment") args.environment = argv[++i];
     else if (arg === "--version") args.version = argv[++i];
     else if (arg === "--profile") args.profile = argv[++i];
     else if (arg === "--region") args.region = argv[++i];
     else if (arg === "--dry-run") args.dryRun = true;
     else throw new Error(`Unknown argument ${arg}`);
   }
+  if (args.kind !== "verification" && args.kind !== "phone") throw new Error("--kind must be verification or phone");
   if (!/^[a-z][a-z0-9-]{1,15}$/.test(args.environment)) throw new Error(`Bad --environment ${args.environment}`);
   if (!/^[1-9][0-9]{0,2}$/.test(args.version)) throw new Error(`Bad --version ${args.version}`);
   return args;
@@ -54,7 +58,7 @@ function exists(args, name) {
 }
 
 function put(args, name, value) {
-  const dir = mkdtempSync(join(tmpdir(), "promarket-health-key-"));
+  const dir = mkdtempSync(join(tmpdir(), "promarket-ssm-key-"));
   const file = join(dir, "input.json");
   try {
     writeFileSync(file, JSON.stringify({ Name: name, Type: "SecureString", Value: value, Overwrite: false, Tier: "Standard" }), {
@@ -67,7 +71,10 @@ function put(args, name, value) {
 }
 
 const args = parseArgs(process.argv.slice(2));
-const name = `/promarket/${args.environment}/health/data-key/${args.version}`;
+const name =
+  args.kind === "verification"
+    ? `/promarket/${args.environment}/verification/data-key/${args.version}`
+    : `/promarket/${args.environment}/phone-sign-in/key`;
 
 if (exists(args, name)) {
   console.error(`Already set: ${name}. Nothing changed. A key version is never overwritten; rotate with the next --version.`);

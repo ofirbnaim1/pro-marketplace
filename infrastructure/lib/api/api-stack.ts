@@ -22,7 +22,12 @@ import { createLogGroup } from "../constructs/log-group-defaults";
 import { ProMarketFunction } from "../constructs/lambda-defaults";
 import { applyStandardTags } from "../constructs/tagging";
 import { pushParameterName } from "../async/push-parameters";
-import { HEALTH_DATA_KEY_CURRENT_VERSION, HEALTH_DATA_KEY_READABLE_VERSIONS, healthDataKeyPrefix } from "./health-parameters";
+import {
+  phoneSignInKeyParameterName,
+  VERIFICATION_DATA_KEY_CURRENT_VERSION,
+  VERIFICATION_DATA_KEY_READABLE_VERSIONS,
+  verificationDataKeyPrefix
+} from "./marketplace-parameters";
 import { databaseParameterName } from "../data/database-stack";
 import { supportContactParameterName } from "./support-parameters";
 
@@ -146,13 +151,16 @@ export class ApiStack extends Stack {
         // Messaging. The API reads only the public VAPID key.
         WORK_QUEUE_URL: `https://sqs.${config.region}.amazonaws.com/${config.accountId}/${resourceName(config, "work")}`,
         VAPID_PUBLIC_KEY_PARAMETER: pushParameterName(config, "publicKey"),
-        // The health declaration (docs/31 section 7): the API alone reads the
-        // data key, by name; the value never passes through a template.
-        HEALTH_DATA_KEY_PARAMETER_PREFIX: healthDataKeyPrefix(config),
-        HEALTH_DATA_KEY_CURRENT_VERSION: HEALTH_DATA_KEY_CURRENT_VERSION,
+        // Review verification numbers (docs/55): the API alone reads the data key, by name; the value never
+        // passes through a template.
+        VERIFICATION_DATA_KEY_PARAMETER_PREFIX: verificationDataKeyPrefix(config),
+        VERIFICATION_DATA_KEY_CURRENT_VERSION: VERIFICATION_DATA_KEY_CURRENT_VERSION,
+        // Phone sign-in (docs/56 section 3): the code-binding key's name. No PHONE_CODE_SENDER is set, so phone
+        // sign-in stays off (503) until the owner approves the WhatsApp cost (D-5) and the phone pool.
+        PHONE_SIGN_IN_KEY_PARAMETER: phoneSignInKeyParameterName(config),
         MEDIA_BUCKET: this.mediaBucket.bucketName,
         // The console's help contact (board #584, PL-4): a person writes it with one
-        // command (docs/runbooks/kris-pilot-steps.md); missing means no contact shown.
+        // command (docs/59 section 4); missing means no contact shown.
         SUPPORT_CONTACT_PARAMETER: supportContactParameterName(config),
         ...database.environment
       }
@@ -175,15 +183,17 @@ export class ApiStack extends Stack {
       parameterName: supportContactParameterName(config),
       forceDynamicReference: true
     }).grantRead(this.apiFunction.function);
-    // The health data key: GetParameter on its exact versions only. The aws/ssm
-    // key policy lets the account's principals decrypt through SSM, so no kms:*
-    // statement is added (ADR-0026).
+    // The verification data key and the phone sign-in key: GetParameter on exact parameters only. The aws/ssm
+    // key policy lets the account's principals decrypt through SSM, so no kms:* statement is added (ADR-0026).
     this.apiFunction.function.addToRolePolicy(
       new PolicyStatement({
         actions: ["ssm:GetParameter"],
-        resources: HEALTH_DATA_KEY_READABLE_VERSIONS.map(
-          (version) => `arn:aws:ssm:${config.region}:${config.accountId}:parameter${healthDataKeyPrefix(config)}${version}`
-        )
+        resources: [
+          ...VERIFICATION_DATA_KEY_READABLE_VERSIONS.map(
+            (version) => `arn:aws:ssm:${config.region}:${config.accountId}:parameter${verificationDataKeyPrefix(config)}${version}`
+          ),
+          `arn:aws:ssm:${config.region}:${config.accountId}:parameter${phoneSignInKeyParameterName(config)}`
+        ]
       })
     );
     // Presign uploads to incoming/, read them back, write and delete pictures under media/. No list, no ACLs.
@@ -284,7 +294,9 @@ export class ApiStack extends Stack {
     // (board #404, S-A). API Gateway matches the most specific route, so the function sees the same requests.
     const publicRoutes = [
       ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.GET], integration }),
-      ...this.httpApi.addRoutes({ path: "/api/v1/public/studios/{slug}/join", methods: [HttpMethod.POST], integration })
+      // Every anonymous POST under /public: the review link preview, the fake payment page's completion and, until
+      // SR-7 removes it, a studio join (which checks its own token). They share the "join" throttle.
+      ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.POST], integration })
     ];
 
     const accessLogGroup = createLogGroup(this, "AccessLogGroup", config, {
@@ -307,7 +319,7 @@ export class ApiStack extends Stack {
     const { reads, join } = config.publicThrottle;
     (stage.node.defaultChild as CfnStage).routeSettings = {
       "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: reads.rateLimit, ThrottlingBurstLimit: reads.burstLimit },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: join.rateLimit, ThrottlingBurstLimit: join.burstLimit }
+      "POST /api/v1/public/{proxy+}": { ThrottlingRateLimit: join.rateLimit, ThrottlingBurstLimit: join.burstLimit }
     };
     // A stage's route settings must name routes that already exist.
     for (const route of publicRoutes) stage.node.addDependency(route);

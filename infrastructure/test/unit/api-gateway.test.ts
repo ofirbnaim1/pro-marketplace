@@ -69,7 +69,7 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
   const stage = () => Object.values(template.findResources("AWS::ApiGatewayV2::Stage"))[0].Properties;
 
   it("routes public reads and the public join on their own route keys, to the same function, without an authorizer", () => {
-    for (const key of ["GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+    for (const key of ["GET /api/v1/public/{proxy+}", "POST /api/v1/public/{proxy+}"]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
   });
@@ -78,7 +78,7 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
     expect(stage().DefaultRouteSettings).toMatchObject({ ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 });
     expect(stage().RouteSettings).toEqual({
       "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 12 },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 }
+      "POST /api/v1/public/{proxy+}": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 }
     });
   });
 
@@ -155,7 +155,7 @@ describe("Phase 1 routes and database access (docs/26)", () => {
   });
 
   it("keeps the health check and the public routes anonymous", () => {
-    for (const key of ["GET /api/v1/health", "GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+    for (const key of ["GET /api/v1/health", "GET /api/v1/public/{proxy+}", "POST /api/v1/public/{proxy+}"]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
   });
@@ -177,8 +177,8 @@ describe("Phase 1 routes and database access (docs/26)", () => {
           DATABASE_NAME: "neondb",
           DATABASE_APP_PASSWORD_PARAMETER: "/promarket/dev/db/app-password",
           DATABASE_PLATFORM_PASSWORD_PARAMETER: "/promarket/dev/db/platform-password",
-          ADMIN_APP_URL: "https://promarket-studio-console.pages.dev",
-          CLIENT_APP_URL: "https://promarket-members.pages.dev"
+          ADMIN_APP_URL: "https://promarket-console-placeholder.pages.dev",
+          CLIENT_APP_URL: "https://promarket-customer-placeholder.pages.dev"
         })
       }
     });
