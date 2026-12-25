@@ -1418,13 +1418,16 @@ a.tp-tab[aria-current="page"] {
 .tp-tabs::-webkit-scrollbar {
   display: none;
 }
-.tp-tabs[data-more-right] {
+.tp-tabs[data-more-right],
+.tp-seg[data-more-right] {
   mask-image: linear-gradient(to left, transparent 0, #000 28px);
 }
-.tp-tabs[data-more-left] {
+.tp-tabs[data-more-left],
+.tp-seg[data-more-left] {
   mask-image: linear-gradient(to right, transparent 0, #000 28px);
 }
-.tp-tabs[data-more-left][data-more-right] {
+.tp-tabs[data-more-left][data-more-right],
+.tp-seg[data-more-left][data-more-right] {
   mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
 }
 .tp-tabs--block {

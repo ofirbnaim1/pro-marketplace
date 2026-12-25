@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
+import { useScrollEdges } from "./scrollEdges";
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -26,8 +27,9 @@ export function Segmented<T extends string>({
   block = false,
   className,
 }: SegmentedProps<T>) {
+  const row = useScrollEdges<HTMLDivElement>();
   return (
-    <div role="group" aria-label={label} className={cx("tp-seg", block && "tp-seg--block", className)}>
+    <div ref={row} role="group" aria-label={label} className={cx("tp-seg", block && "tp-seg--block", className)}>
       {options.map((option) => (
         <button
           key={option.value}

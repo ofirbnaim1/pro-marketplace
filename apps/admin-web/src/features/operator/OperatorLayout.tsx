@@ -1,6 +1,12 @@
-import { NavLink, Outlet } from "react-router";
+import { Outlet } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
-import { Button } from "../../shared/design-system";
+import { Button, NavTabs, type NavTab } from "../../shared/design-system";
+
+const operatorTabs: NavTab[] = [
+  { to: "/operator/verifications", label: "אימות עסקים" },
+  { to: "/operator/reviews", label: "דיווחים על ביקורות" },
+  { to: "/operator/subscriptions", label: "מנויים" },
+];
 
 /**
  * The operator's marketplace screens (docs/51 section 3.3, docs/55 sections 5 and 6, task M-8): the verification
@@ -19,11 +25,7 @@ export function OperatorLayout() {
             התנתקות
           </Button>
         </div>
-        <nav aria-label="תפעול" className="tp-row" style={{ gap: 16 }}>
-          <NavLink to="/operator/verifications">אימות עסקים</NavLink>
-          <NavLink to="/operator/reviews">דיווחים על ביקורות</NavLink>
-          <NavLink to="/operator/subscriptions">מנויים</NavLink>
-        </nav>
+        <NavTabs label="תפעול" tabs={operatorTabs} />
       </header>
       <Outlet />
     </main>
