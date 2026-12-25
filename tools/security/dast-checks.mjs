@@ -71,7 +71,9 @@ for (const [name, subject, clientId] of [
   ["yossi", demo.customer2],
   ["avi", demo.pro],
   ["ronit", demo.pro2],
-  ["operator", demo.operator, "local-admin-web"],
+  ["operator", demo.operator, "local-operator-web"],
+  // The demo operator signed in to the console (the customer pool's stand-in): never an operator (OPS-1).
+  ["operatorInConsole", demo.operator, "local-admin-web"],
 ]) {
   tokens[name] = await tokenFor(api, subject, clientId);
 }
@@ -250,6 +252,16 @@ if (enabled("idor")) {
       String(response.status),
     );
   }
+  check(
+    "idor",
+    "the operator's console sign-in does not reach /platform/stats (OPS-1)",
+    (await call(tokens.operatorInConsole, "GET", "/api/v1/platform/stats")).status === 401,
+  );
+  check(
+    "idor",
+    "the operator's sign-in does not reach the customer routes (OPS-1)",
+    (await call(tokens.operator, "POST", "/api/v1/session")).status === 401,
+  );
   check(
     "idor",
     "the operator does reach /platform/stats",

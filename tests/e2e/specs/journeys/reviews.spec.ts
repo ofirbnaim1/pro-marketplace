@@ -1,12 +1,12 @@
 import type { Page } from "@playwright/test";
 import { adminUrl, clientUrl, runTag } from "../../support/env";
 import {
-  demoOperator,
   demoPro,
   expectFitsWidth,
   phoneFor,
   reviewCount,
   signInAsDemo,
+  signInAsOperator,
   signInWithPhone,
   widthOf,
   expect,
@@ -109,8 +109,8 @@ test("reviews: review link, verified review on the page and in the directory, re
 
   await test.step("the operator hides it from the report queue", async () => {
     const operator = await person();
-    await signInAsDemo(operator, adminUrl, demoOperator);
-    await operator.goto(`${adminUrl}/operator/reviews`);
+    // The team's own sign-in (OPS-1): /operator/login and the operator pool, not the console's.
+    await signInAsOperator(operator, adminUrl, "/operator/reviews");
     await expect(operator.getByRole("heading", { level: 1, name: "דיווחים על ביקורות" })).toBeVisible();
     const reported = operator.getByRole("article", { name: `ביקורת על ${business.name}` }).filter({ hasText: text });
     await expect(reported).toContainText("בדיקת e2e: דיווח לתור המפעיל");
