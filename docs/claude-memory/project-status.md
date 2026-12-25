@@ -106,3 +106,4 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   `pnpm dev:all` with a local Chrome (`E2E_CHROME`).
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
+- Integration findings (2026-12-25, branch fix/integration-findings-2026-12-25): IANA zones resolve on Windows through `TimeZones` (TimeZoneConverter, stored value stays IANA); `/openapi/v1.json` generates again (no `default` on `JsonElement` record parameters); reviews keep 400 `review.name_required` (public name), inquiries keep the email fallback.
