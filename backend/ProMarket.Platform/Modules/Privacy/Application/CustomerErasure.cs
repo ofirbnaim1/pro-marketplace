@@ -142,7 +142,6 @@ public static class CustomerErasure
             "DELETE FROM people.person_tags WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.preferences WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.quiet_hours WHERE organization_id = $1 AND person_id = $2",
-            "DELETE FROM notifications.reminder_switches WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.preference_versions WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.push_subscriptions WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.requests WHERE organization_id = $1 AND person_id = $2",
