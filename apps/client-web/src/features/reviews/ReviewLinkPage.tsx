@@ -84,6 +84,10 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
   const askName = needsName(me.data?.displayName);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  // An account with a verified phone (phone sign-in) is matched by it on the server; the box shows only if the link
+  // was sent to another number, so the customer can type the one it went to.
+  const [otherPhone, setOtherPhone] = useState(false);
+  const askPhone = preview.needsPhone && (!me.data?.phoneVerified || otherPhone);
   const [text, setText] = useState("");
   const [scores, setScores] = useState<Record<ScoreField, number | null>>({
     scoreQuality: null,
@@ -100,7 +104,7 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
         api.POST("/api/v1/reviews", {
           body: {
             token,
-            phone: preview.needsPhone ? phone : null,
+            phone: askPhone ? phone : null,
             scoreQuality: scores.scoreQuality!,
             scorePrice: scores.scorePrice!,
             scoreTime: scores.scoreTime!,
@@ -109,6 +113,13 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
           },
         }),
       );
+    },
+    onError: (error) => {
+      if (hasCode(error, "review_request.phone_mismatch", "phone.invalid") && !otherPhone) {
+        // The box appears empty: say why it is there rather than that it is empty.
+        setOtherPhone(true);
+        setChecked(false);
+      }
     },
     onSuccess: async () => {
       onUsed();
@@ -126,13 +137,11 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
       ? "כתבו את השם שלכם. בביקורת יופיעו השם הפרטי והאות הראשונה של שם המשפחה."
       : undefined;
   const phoneError =
-    checked && preview.needsPhone && phone.replace(/\D/g, "").length < 9
-      ? "כתבו את מספר הטלפון שאליו נשלח הקישור."
-      : undefined;
+    checked && askPhone && phone.replace(/\D/g, "").length < 9 ? "כתבו את מספר הטלפון שאליו נשלח הקישור." : undefined;
 
   const submit = () => {
     setChecked(true);
-    if (missingScore || nameError || (preview.needsPhone && phone.replace(/\D/g, "").length < 9)) return;
+    if (missingScore || nameError || (askPhone && phone.replace(/\D/g, "").length < 9)) return;
     if (askName && !name.trim()) return;
     write.mutate();
   };
@@ -186,15 +195,18 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
           </Field>
         )}
 
-        {preview.needsPhone && (
+        {askPhone && (
           <Field
             label="מספר הטלפון שלך"
             help="המספר שאליו בעל המקצוע שלח את הקישור. הוא לא מתפרסם."
             error={
               phoneError ??
-              (hasCode(write.error, "review_request.phone_mismatch", "phone.invalid")
+              (hasCode(write.error, "review_request.phone_mismatch", "phone.invalid") &&
+              (phone || !me.data?.phoneVerified)
                 ? "המספר לא תואם למספר שאליו נשלח הקישור."
-                : undefined)
+                : hasCode(write.error, "review_request.phone_mismatch")
+                  ? "הקישור נשלח למספר אחר מזה של החשבון. כתבו את המספר שאליו הוא נשלח."
+                  : undefined)
             }
             required
           >

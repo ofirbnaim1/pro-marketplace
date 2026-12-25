@@ -192,6 +192,23 @@ describe("/r: writing a review from a link (M-8)", () => {
     expect(await screen.findByText("המספר לא תואם למספר שאליו נשלח הקישור.")).toBeInTheDocument();
   }, 20_000);
 
+  it("matches an account's verified phone without asking for it, and asks only when the link went elsewhere", async () => {
+    const { api } = renderAt(`/r#${token}`, signedInAuth(), {
+      "POST /api/v1/session": { ...sampleMe, phone: "+972501112233", phoneVerified: true },
+      "POST /api/v1/public/review-links/preview": preview,
+      "POST /api/v1/reviews": problem(403, "review_request.phone_mismatch"),
+    });
+    for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
+      await userEvent.click(within(await screen.findByRole("group", { name: legend })).getByLabelText("5 מתוך 5"));
+    }
+    expect(screen.queryByLabelText(/מספר הטלפון שלך/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "פרסום הביקורת" }));
+    expect(await screen.findByText(/הקישור נשלח למספר אחר מזה של החשבון/)).toBeInTheDocument();
+    const sent = api.requests.findIndex((r) => r.url.endsWith("/api/v1/reviews"));
+    expect(api.bodies[sent]).toMatchObject({ phone: null });
+    expect(screen.getByLabelText(/מספר הטלפון שלך/)).toBeInTheDocument();
+  }, 20_000);
+
   it("shows a used link as done", async () => {
     renderAt(`/r#${token}`, signedInAuth(), {
       "POST /api/v1/public/review-links/preview": problem(410, "review_request.used"),

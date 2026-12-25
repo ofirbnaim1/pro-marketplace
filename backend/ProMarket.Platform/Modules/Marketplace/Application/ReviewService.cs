@@ -214,7 +214,11 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
         RequireOpen(usedAt, expiresAt);
         if (link.Source == "review_request")
         {
-            var phone = ReviewRules.Phone(submission.Phone);
+            // An account with a verified phone (phone sign-in, M-6) is matched by that phone, so the customer types
+            // nothing; a typed phone still wins, and an email-only account must type it.
+            var phone = ReviewRules.Phone(string.IsNullOrWhiteSpace(submission.Phone)
+                ? await VerifiedPhoneAsync(unitOfWork, accountId, cancellationToken)
+                : submission.Phone);
             if (phoneHash is null || !CryptographicOperations.FixedTimeEquals(phoneHash, ReviewRules.PhoneHash(link.OrganizationId, phone)))
             {
                 throw new DomainRuleViolationException(ViolationKind.Forbidden, "review_request.phone_mismatch", "This link was sent to another phone number.", "phone");
@@ -699,6 +703,15 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
             reader.GetFieldValue<DateTimeOffset>(4),
             reader.GetFieldValue<DateTimeOffset>(5),
             reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6));
+
+    /// <summary>The account's own phone when phone sign-in verified it; null otherwise.</summary>
+    private static async Task<string?> VerifiedPhoneAsync(UnitOfWork unitOfWork, Guid accountId, CancellationToken cancellationToken)
+    {
+        await using var command = unitOfWork.Command(
+            "SELECT phone_e164 FROM identity.user_accounts WHERE id = $1 AND phone_verified_at IS NOT NULL",
+            accountId);
+        return await command.ExecuteScalarAsync(cancellationToken) as string;
+    }
 
     /// <summary>The link behind a token, read as the platform role: its business and state, never the phone hash.</summary>
     private static async Task<Link> FindLinkAsync(UnitOfWork unitOfWork, string? token, CancellationToken cancellationToken)

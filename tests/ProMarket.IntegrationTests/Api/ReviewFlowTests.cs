@@ -156,6 +156,31 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
+    public async Task APhoneLink_MatchesTheAccountsVerifiedPhone_WithoutTyping()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (business, _, _) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        var token = (await SendAsync(client, HttpMethod.Post, $"{business}/business/review-requests", Customer("owner"), new { phone = Phone }, HttpStatusCode.Created))
+            .GetProperty("link").GetString()!.Split('#')[^1];
+        var review = new { token, phone = (string?)null, scoreQuality = 5, scorePrice = 5, scoreTime = 5, scoreAttitude = 5, text = (string?)null };
+
+        // An email-only account must type the phone; an account whose verified phone is another number is refused.
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("dana"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("dana"), new { displayName = "דנה כהן" });
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("dana"), review, HttpStatusCode.BadRequest, "phone.invalid");
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("tal"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("tal"), new { displayName = "טל לוי" });
+        await db.AsMasterAsync("UPDATE identity.user_accounts SET phone_e164 = '+972509999999', phone_verified_at = now() WHERE email = 'tal@example.com'");
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("tal"), review, HttpStatusCode.Forbidden, "review_request.phone_mismatch");
+
+        // The account whose verified phone the link was sent to writes without typing it.
+        await db.AsMasterAsync("UPDATE identity.user_accounts SET phone_e164 = '+972501112233', phone_verified_at = now() WHERE email = 'dana@example.com'");
+        await SendAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("dana"), review, HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task OneBusiness_NeverSeesOrAnswersAnothersReviews()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
