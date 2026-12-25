@@ -54,7 +54,7 @@ public sealed class BillingFlowTests(PostgresFixture postgres) : IClassFixture<P
         trial.GetProperty("onlinePayments").GetBoolean().Should().BeTrue("the fake provider is on locally and in tests");
         var choices = (await SendAsync(client, HttpMethod.Get, $"{business}/billing/plans", owner)).GetProperty("items").EnumerateArray().ToList();
         choices.Select(c => $"{c.GetProperty("plan").GetProperty("planKey").GetString()} {c.GetProperty("change").GetString()} {c.GetProperty("available").GetBoolean()}")
-            .Should().Equal("founders checkout False", "pro checkout True", "team checkout True");
+            .Should().Equal("founders checkout False", "pro checkout True");
         choices[0].GetProperty("unavailableReason").GetString().Should().Be("billing.founders_needs_area");
 
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("stranger"));
@@ -92,9 +92,9 @@ public sealed class BillingFlowTests(PostgresFixture postgres) : IClassFixture<P
         using var factory = Factory(db);
         var client = factory.CreateClient();
         var (business, _) = await BusinessAsync(client, "owner", "אינסטלציה ברק");
-        var change = await SendAsync(client, HttpMethod.Post, $"{business}/billing/plan", Customer("owner"), new { planKey = "team" });
+        var change = await SendAsync(client, HttpMethod.Post, $"{business}/billing/plan", Customer("owner"), new { planKey = "pro" });
         var token = change.GetProperty("checkoutUrl").GetString()!["/pay/fake/".Length..];
-        var (body, signature) = new FakePaymentProvider(Encoding.UTF8.GetBytes(WebhookKey)).CheckoutOutcome(token, "succeeded", false, 12900);
+        var (body, signature) = new FakePaymentProvider(Encoding.UTF8.GetBytes(WebhookKey)).CheckoutOutcome(token, "succeeded", false, 6900);
 
         (await PostWebhookAsync(client, "fake", body, "deadbeef")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await PostWebhookAsync(client, "grow", body, signature)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -103,7 +103,7 @@ public sealed class BillingFlowTests(PostgresFixture postgres) : IClassFixture<P
         (await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("result").GetString().Should().Be("received");
         (await (await PostWebhookAsync(client, "fake", body, signature)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("result").GetString().Should().Be("duplicate");
 
-        (await SendAsync(client, HttpMethod.Get, $"{business}/billing", Customer("owner"))).GetProperty("plan").GetProperty("planKey").GetString().Should().Be("team");
+        (await SendAsync(client, HttpMethod.Get, $"{business}/billing", Customer("owner"))).GetProperty("plan").GetProperty("planKey").GetString().Should().Be("pro");
     }
 
     private static async Task<HttpResponseMessage> PostWebhookAsync(HttpClient client, string provider, string body, string signature)

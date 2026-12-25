@@ -81,6 +81,12 @@ public sealed class OperatorBillingService(
         await using var unitOfWork = await PlatformAsync(cancellationToken);
         var current = await LiveAsync(unitOfWork, organizationId, cancellationToken);
         var plan = await SubscriptionLedger.PlanAsync(unitOfWork, planVersionId, cancellationToken);
+        if (plan.Key != Plans.Trial && !Plans.Sold.Contains(plan.Key))
+        {
+            // A retired plan (Team, migration 0140) stays only as invoice history.
+            throw new DomainRuleViolationException(ViolationKind.Validation, "plan.not_found", "No such plan.", "planVersionId");
+        }
+
         if (plan.Key == Plans.Trial && current.State != SubscriptionStates.Trialing)
         {
             throw new DomainRuleViolationException(ViolationKind.Conflict, "plan.trial_only", "The trial plan is for a new business's first month.");

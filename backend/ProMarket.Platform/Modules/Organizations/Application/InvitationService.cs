@@ -4,7 +4,6 @@ using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.BuildingBlocks.Security;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
-using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Organizations.Domain;
 using ProMarket.Platform.Modules.Organizations.Infrastructure;
 
@@ -83,12 +82,8 @@ public sealed partial class InvitationService(IDataSourceProvider dataSources, I
 
         var (token, hash) = SecretToken.New(TokenBytes);
         var invitationId = Guid.CreateVersion7();
+        // No plan limits the number of owners, admins and staff (decision P-9, 2026-12-25).
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
-
-        if (role != MembershipRole.Client)
-        {
-            await BillingService.CheckLimitAsync(unitOfWork, tenant.OrganizationId, "staff.max", BillingService.StaffCountSql, cancellationToken);
-        }
 
         // One pending invitation per email and studio: a new one replaces the old.
         var replaced = new List<Guid>();

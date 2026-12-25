@@ -1,17 +1,19 @@
 namespace ProMarket.Platform.Modules.Billing.Domain;
 
-/// <summary>The ProMarket plans seeded by migration 0109 (docs/53 section 2).</summary>
+/// <summary>
+/// The ProMarket plans seeded by migration 0109 (docs/53 section 2). Migration 0140 retired `team`: there is no seat
+/// limit on any plan (decision P-9).
+/// </summary>
 public static class Plans
 {
     public const string Trial = "trial";
     public const string Founders = "founders";
     public const string Pro = "pro";
-    public const string Team = "team";
 
     public static readonly Guid TrialVersionId = Guid.Parse("00000000-0000-7000-8000-0000000000b4");
 
     /// <summary>The plans an owner can buy, cheapest first.</summary>
-    public static readonly IReadOnlyList<string> Sold = [Founders, Pro, Team];
+    public static readonly IReadOnlyList<string> Sold = [Founders, Pro];
 
     /// <summary>At most this many businesses per area on the founders price (docs/53 section 2).</summary>
     public const int FoundersPerArea = 50;

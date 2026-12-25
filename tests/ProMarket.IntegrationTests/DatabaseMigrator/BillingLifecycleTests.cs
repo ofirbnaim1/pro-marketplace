@@ -70,9 +70,9 @@ public sealed class BillingLifecycleTests(PostgresFixture postgres) : IClassFixt
         var owner = await ListedBusinessAsync(db, "instalator-bar");
         var billing = new BillingService(db, Providers);
         var webhooks = new BillingWebhooks(db, Providers);
-        var change = await billing.ChangePlanAsync(owner, "team", None);
+        var change = await billing.ChangePlanAsync(owner, "pro", None);
         var token = change.CheckoutUrl!["/pay/fake/".Length..];
-        var (body, signature) = Fake.CheckoutOutcome(token, "succeeded", false, 12900);
+        var (body, signature) = Fake.CheckoutOutcome(token, "succeeded", false, 6900);
         var headers = new Dictionary<string, string> { [FakePaymentProvider.SignatureHeader] = signature };
 
         var forged = () => webhooks.ReceiveAsync("fake", new Dictionary<string, string> { [FakePaymentProvider.SignatureHeader] = new string('0', 64) }, body, None);
@@ -84,7 +84,7 @@ public sealed class BillingLifecycleTests(PostgresFixture postgres) : IClassFixt
         (await webhooks.ReceiveAsync("fake", headers, body, None)).Result.Should().Be("received");
         (await webhooks.ReceiveAsync("fake", headers, body, None)).Result.Should().Be("duplicate");
 
-        (await billing.GetAsync(owner, None)).Plan.PlanKey.Should().Be("team");
+        (await billing.GetAsync(owner, None)).Plan.PlanKey.Should().Be("pro");
         (await billing.ListInvoicesAsync(owner, None)).Should().ContainSingle();
         (await db.AsMasterAsync("SELECT count(*) FROM billing.subscription_events WHERE organization_id = $1 AND cause = 'paid'", owner.OrganizationId)).Should().Be(1L);
     }
@@ -95,32 +95,33 @@ public sealed class BillingLifecycleTests(PostgresFixture postgres) : IClassFixt
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var owner = await ListedBusinessAsync(db, "chashmal-dan");
         var billing = new BillingService(db, Providers);
-        await PayAsync(db, billing, owner, "pro");
+        await PayAsync(db, billing, owner, "founders");
 
-        var up = await billing.ChangePlanAsync(owner, "team", None);
+        var up = await billing.ChangePlanAsync(owner, "pro", None);
         up.Outcome.Should().Be("upgraded");
-        up.Billing.Plan.PlanKey.Should().Be("team");
-        up.Billing.Entitlements["staff.max"].GetInt32().Should().Be(6, "the owner and five staff");
+        up.Billing.Plan.PlanKey.Should().Be("pro");
+        up.Billing.Entitlements.Should().NotContainKey("staff.max", "no plan limits the number of users (P-9)");
         var proration = (await billing.ListInvoicesAsync(owner, None))[0];
         proration.Kind.Should().Be("proration");
-        proration.AmountMinor.Should().BeInRange(1, 6000);
+        proration.AmountMinor.Should().BeInRange(1, 2000);
 
-        var down = await billing.ChangePlanAsync(owner, "pro", None);
+        var down = await billing.ChangePlanAsync(owner, "founders", None);
         down.Outcome.Should().Be("scheduled");
-        down.Billing.Plan.PlanKey.Should().Be("team", "a downgrade waits for the end of the paid month");
-        down.Billing.PendingPlan!.PlanKey.Should().Be("pro");
-        down.Billing.NextChargeMinor.Should().Be(6900);
-        (await billing.ListPlanChoicesAsync(owner, None)).Single(c => c.Plan.PlanKey == "pro").Change.Should().Be("scheduled");
+        down.Billing.Plan.PlanKey.Should().Be("pro", "a downgrade waits for the end of the paid month");
+        down.Billing.PendingPlan!.PlanKey.Should().Be("founders");
+        down.Billing.NextChargeMinor.Should().Be(4900);
+        (await billing.ListPlanChoicesAsync(owner, None)).Single(c => c.Plan.PlanKey == "founders").Change.Should().Be("scheduled");
+        (await billing.ListPlanChoicesAsync(owner, None)).Select(c => c.Plan.PlanKey).Should().Equal("founders", "pro");
 
         var periodEnd = down.Billing.CurrentPeriodEnd!.Value;
         var summary = await Job(db).RunAsync(periodEnd.AddMinutes(1), null, None);
 
         summary.Renewed.Should().Be(1);
         var renewed = await billing.GetAsync(owner, None);
-        renewed.Plan.PlanKey.Should().Be("pro");
+        renewed.Plan.PlanKey.Should().Be("founders");
         renewed.PendingPlan.Should().BeNull();
         renewed.CurrentPeriodStart.Should().BeCloseTo(periodEnd, TimeSpan.FromSeconds(1));
-        (await billing.ListInvoicesAsync(owner, None))[0].AmountMinor.Should().Be(6900);
+        (await billing.ListInvoicesAsync(owner, None))[0].AmountMinor.Should().Be(4900);
         (await Job(db).RunAsync(periodEnd.AddMinutes(2), null, None)).Renewed.Should().Be(0, "a second run on the same day changes nothing");
     }
 
@@ -179,7 +180,7 @@ public sealed class BillingLifecycleTests(PostgresFixture postgres) : IClassFixt
         var resume = () => billing.ResumeAsync(owner, None);
         (await resume.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("billing.not_active");
 
-        await PayAsync(db, billing, owner, "team");
+        await PayAsync(db, billing, owner, "pro");
         (await billing.GetAsync(owner, None)).Should().BeEquivalentTo(new { State = "active" }, o => o.ExcludingMissingMembers());
         (await db.AsMasterAsync("SELECT count(*) FROM billing.subscriptions WHERE organization_id = $1", owner.OrganizationId)).Should().Be(2L, "a new subscription after a canceled one");
         (await ListedAsync(db, owner)).Should().BeTrue();
@@ -279,8 +280,10 @@ public sealed class BillingLifecycleTests(PostgresFixture postgres) : IClassFixt
         var credited = await operators.GrantCreditAsync(caller, owner.OrganizationId, "No inquiries in December", None);
         credited.CreditMonths.Should().Be(1);
 
-        var team = await operators.SetPlanAsync(caller, owner.OrganizationId, Guid.Parse("00000000-0000-7000-8000-0000000000ba"), "Moved by request", None);
-        team.PlanKey.Should().Be("team");
+        var founders = await operators.SetPlanAsync(caller, owner.OrganizationId, Guid.Parse("00000000-0000-7000-8000-0000000000b6"), "Moved by request", None);
+        founders.PlanKey.Should().Be("founders");
+        var retired = () => operators.SetPlanAsync(caller, owner.OrganizationId, Guid.Parse("00000000-0000-7000-8000-0000000000ba"), "Team is retired", None);
+        (await retired.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("plan.not_found");
 
         var renewed = await operators.SimulateAsync(caller, owner.OrganizationId, SimulatedBillingEvents.RenewalDue, None);
         renewed.CreditMonths.Should().Be(0, "the free month paid the renewal");

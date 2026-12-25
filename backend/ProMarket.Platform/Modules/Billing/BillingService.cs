@@ -503,13 +503,6 @@ public sealed class BillingService(IDataSourceProvider dataSources, PaymentProvi
         }
     }
 
-    /// <summary>`staff.max` counts owners, admins and staff, live or invited (docs/28 section 5.2).</summary>
-    public const string StaffCountSql =
-        """
-        SELECT (SELECT count(*) FROM organizations.memberships WHERE organization_id = $1 AND role <> 'client' AND status IN ('active', 'suspended', 'invited'))
-             + (SELECT count(*) FROM organizations.invitations WHERE organization_id = $1 AND role <> 'client' AND status = 'pending' AND expires_at > now())
-        """;
-
     /// <summary>The live plan's entitlements with unexpired operator overrides on top.</summary>
     public static async Task<IReadOnlyDictionary<string, JsonElement>> EntitlementsAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
     {

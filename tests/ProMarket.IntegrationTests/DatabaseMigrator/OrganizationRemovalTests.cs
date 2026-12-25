@@ -155,7 +155,7 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 SELECT id INTO subscription FROM billing.subscriptions WHERE organization_id = org LIMIT 1;
                 INSERT INTO billing.billing_accounts (organization_id, created_at, updated_at) VALUES (org, now(), now()) ON CONFLICT DO NOTHING;
                 INSERT INTO billing.subscription_events (organization_id, id, subscription_id, to_state, cause, actor_type, occurred_at) VALUES (org, gen_random_uuid(), subscription, 'active', 'e2e', 'system', now());
-                INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES (org, 'staff.max', '5', 'e2e', gen_random_uuid(), now());
+                INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES (org, 'review_requests.max', '5', 'e2e', gen_random_uuid(), now());
                 INSERT INTO billing.checkout_sessions (organization_id, id, plan_version_id, provider, provider_session_ref, amount_minor, created_by, created_at, expires_at)
                     VALUES (org, gen_random_uuid(), '00000000-0000-7000-8000-0000000000b8', 'fake', 'e2e-' || org, 6900, owner_membership, now(), now());
                 INSERT INTO billing.invoices (organization_id, id, subscription_id, plan_version_id, kind, status, amount_minor, provider, created_at)

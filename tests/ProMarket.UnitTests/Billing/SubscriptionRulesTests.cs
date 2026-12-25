@@ -11,13 +11,12 @@ public sealed class SubscriptionRulesTests
 
     [Theory]
     [InlineData("trialing", false, "trial", 0, "pro", 6900, PlanChangeKind.Checkout)]
-    [InlineData("active", false, "pro", 6900, "team", 12900, PlanChangeKind.Checkout)]
+    [InlineData("active", false, "founders", 4900, "pro", 6900, PlanChangeKind.Checkout)]
     [InlineData("past_due", true, "pro", 6900, "pro", 6900, PlanChangeKind.Checkout)]
     [InlineData("restricted", true, "pro", 6900, "founders", 4900, PlanChangeKind.Checkout)]
     [InlineData("active", true, "pro", 6900, "pro", 6900, PlanChangeKind.Same)]
-    [InlineData("active", true, "pro", 6900, "team", 12900, PlanChangeKind.Upgrade)]
     [InlineData("active", true, "founders", 4900, "pro", 6900, PlanChangeKind.Upgrade)]
-    [InlineData("active", true, "team", 12900, "pro", 6900, PlanChangeKind.Downgrade)]
+    [InlineData("active", true, "pro", 6900, "founders", 4900, PlanChangeKind.Downgrade)]
     public void Classify_DecidesHowAPlanChoiceIsCarriedOut(string state, bool card, string current, long currentPrice, string wanted, long wantedPrice, PlanChangeKind expected) =>
         SubscriptionRules.Classify(state, card, current, currentPrice, wanted, wantedPrice).Should().Be(expected);
 

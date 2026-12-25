@@ -4320,11 +4320,12 @@ export interface components {
         /** @enum {string} */
         SubscriptionState: "trialing" | "active" | "past_due" | "grace" | "restricted" | "canceled";
         /**
-         * @description Entitlement keys and values from the plan and overrides, e.g. `rooms.max`. Ignore unknown keys.
+         * @description Entitlement keys and values from the plan and overrides, e.g. `review_requests.max`. No plan limits the number of users (decision P-9). Ignore unknown keys.
          * @example {
-         *       "rooms.max": 20,
-         *       "class_types.max": 50,
-         *       "staff.max": 10
+         *       "directory.listed": true,
+         *       "review_requests.max": 100,
+         *       "areas.max": 1,
+         *       "price.locked": false
          *     }
          */
         Entitlements: {
@@ -4334,7 +4335,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            planKey: "trial" | "founders" | "pro" | "team";
+            planKey: "trial" | "founders" | "pro";
             displayName: string;
             /** @description Agorot, VAT included (B-7). */
             priceMinor: number;
@@ -4413,7 +4414,7 @@ export interface components {
         };
         ChangePlanRequest: {
             /** @enum {string} */
-            planKey: "founders" | "pro" | "team";
+            planKey: "founders" | "pro";
         };
         PlanChange: {
             /** @enum {string} */

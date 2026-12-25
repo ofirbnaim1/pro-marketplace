@@ -5832,17 +5832,17 @@ components:
 
     Entitlements:
       type: object
-      description: Entitlement keys and values from the plan and overrides, e.g. `rooms.max`. Ignore unknown keys.
+      description: Entitlement keys and values from the plan and overrides, e.g. `review_requests.max`. No plan limits the number of users (decision P-9). Ignore unknown keys.
       additionalProperties: true
       examples:
-        - { rooms.max: 20, class_types.max: 50, staff.max: 10 }
+        - { directory.listed: true, review_requests.max: 100, areas.max: 1, price.locked: false }
 
     PlanVersion:
       type: object
       required: [id, planKey, displayName, priceMinor, currency, interval, entitlements]
       properties:
         id: { type: string, format: uuid }
-        planKey: { type: string, enum: [trial, founders, pro, team] }
+        planKey: { type: string, enum: [trial, founders, pro] }
         displayName: { type: string }
         priceMinor: { type: integer, description: "Agorot, VAT included (B-7)." }
         currency: { type: string, examples: [ILS] }
@@ -5931,7 +5931,7 @@ components:
       type: object
       required: [planKey]
       properties:
-        planKey: { type: string, enum: [founders, pro, team] }
+        planKey: { type: string, enum: [founders, pro] }
 
     PlanChange:
       type: object
