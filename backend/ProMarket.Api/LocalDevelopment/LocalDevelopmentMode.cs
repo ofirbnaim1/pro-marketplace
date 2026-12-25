@@ -2,7 +2,8 @@ namespace ProMarket.Api.LocalDevelopment;
 
 /// <summary>
 /// The guard of every development-only adapter (docs/local-run/README.md): local sign-in
-/// (<see cref="LocalSignIn"/>) and the file-system picture store (<see cref="LocalFileMediaStore"/>).
+/// (<see cref="LocalSignIn"/>), the file-system picture store (<see cref="LocalFileMediaStore"/>) and the daily run
+/// trigger (<see cref="LocalDailyRun"/>).
 /// <para>
 /// They switch on only with `PROMARKET_ENVIRONMENT=local` set explicitly and outside Lambda. A switch that is on where
 /// the environment is anything else (dev, staging, prod, or not named) stops the API at startup, so a deployed
@@ -18,6 +19,9 @@ public static class LocalDevelopmentMode
 
     /// <summary>A folder: pictures are kept there instead of S3.</summary>
     public const string MediaDirectory = "MEDIA_LOCAL_DIRECTORY";
+
+    /// <summary>`true` maps `POST /local-dev/daily-run`, which runs the Worker's daily jobs in the API (<see cref="LocalDailyRun"/>).</summary>
+    public const string DailyRunSwitch = "PROMARKET_LOCAL_DAILY_RUN";
 
     /// <summary>The API's own origin as the browser reaches it, for picture links (default http://localhost:5080).</summary>
     public const string PublicBaseUrl = "PROMARKET_LOCAL_API_URL";
@@ -37,6 +41,10 @@ public static class LocalDevelopmentMode
         var directory = configuration[MediaDirectory];
         return Requested(configuration, MediaDirectory, directory is { Length: > 0 }) ? directory : null;
     }
+
+    /// <summary>Whether the local daily-run route is on; throws when it is asked for outside a local run.</summary>
+    public static bool DailyRunEnabled(IConfiguration configuration) =>
+        Requested(configuration, DailyRunSwitch, bool.TryParse(configuration[DailyRunSwitch], out var on) && on);
 
     public static Uri PublicBase(IConfiguration configuration) =>
         new((configuration[PublicBaseUrl] is { Length: > 0 } url ? url : "http://localhost:5080").TrimEnd('/') + "/");

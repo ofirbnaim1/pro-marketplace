@@ -34,6 +34,7 @@ import {
   useRenameBusiness,
   useSavePage,
   useSetCities,
+  useResumeListing,
   useSetPublished,
   useSetTrades,
   type BusinessPage,
@@ -746,6 +747,7 @@ function gapAction(gap: ListingGap, base: string, editor: string) {
     case "picture":
       return { to: `${editor}#pictures`, label: "להעלאת תמונות" };
     case "published":
+    case "paused":
       return null;
   }
 }
@@ -804,6 +806,7 @@ export function ListingStatus({ page, headingLevel = 2 }: { page: BusinessPage; 
                       {action.label}
                     </ButtonLink>
                   )}
+                  {gap === "paused" && <ResumeButton />}
                 </li>
               );
             })}
@@ -812,6 +815,33 @@ export function ListingStatus({ page, headingLevel = 2 }: { page: BusinessPage; 
       )}
       <PublishSwitch page={page} />
     </Card>
+  );
+}
+
+/** Rule R-7 (docs/56 section 1.3): the owner puts a paused business back in the directory. */
+function ResumeButton() {
+  const resume = useResumeListing();
+  const toast = useToast();
+  return (
+    <span className="tp-stack" style={{ gap: 4 }}>
+      <Button
+        type="button"
+        size="sm"
+        loading={resume.isPending}
+        onClick={() =>
+          resume.mutate(undefined, {
+            onSuccess: () => toast.show({ tone: "success", icon: "check", message: "העסק חזר לחיפוש" }),
+          })
+        }
+      >
+        חזרה לחיפוש
+      </Button>
+      {resume.error && (
+        <span className="tp-caption" role="alert">
+          {errorMessage(resume.error, "לא הצלחנו להחזיר את העסק לחיפוש. נסו שוב.")}
+        </span>
+      )}
+    </span>
   );
 }
 

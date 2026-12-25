@@ -29,7 +29,7 @@ create table marketplace.inquiry_messages (
 - The customer reads their inquiries across businesses through a customer-scoped query on `customer_account_id`,
   run by a dedicated role with RLS on that column, never by switching tenant contexts in a loop.
 - Rate limits: at most 5 inquiries per customer per day and 2 per business per customer per week.
-- Rule R-7 (pause after three unanswered in 24 hours) is evaluated by the Worker.
+- Rule R-7 (pause after three unanswered in 24 hours) is evaluated by the Worker (section 1.3).
 
 ### 1.1 As built (task M-5, migration `0105_inquiries.sql`)
 
@@ -53,9 +53,55 @@ create table marketplace.inquiry_messages (
   member; `inquiry.message` to them for the first customer message they have not read; `inquiry.reply` to the
   customer's person for the first answer they have not read. WhatsApp is routed by M-7 (section 2.1, off until D-5); email (D-1) is not routed yet.
 - For reviews (M-8): `IInquiryFacts.HasInquiredAsync` and `LatestInquiryAsync` (organization, customer account).
-- Not built yet: pictures in the chat (the `media_id` column and `photoUrl` field exist; uploads need a customer
-  path in the Media module), rule R-7's Worker job and R-3's verified phone (until M-6 any signed-in account may
-  send). The 24-month retention and export/erase of messages are built by PRIV-1 (section 4).
+- Not built yet: R-3's verified phone for deployed environments (phone sign-in, section 3.5). Photos in the chat
+  (section 1.2) and rule R-7 (section 1.3) are built by INQ-2. The 24-month retention and export/erase of messages
+  are built by PRIV-1 (section 4).
+
+### 1.2 Photos in the chat (task INQ-2, migration `0161_inquiry_photos_r7.sql`)
+
+- **Who.** The inquiry's customer (no membership) and the business's members with `inquiries.manage`, in the contact
+  form (after the inquiry is created) and in the chat composer on both sides. Nobody else: the customer routes find
+  the inquiry through row-level security on `customer_account_id`, the business routes inside the tenant.
+- **Pipeline.** The one of docs/33 section 6, with purpose `inquiry_photo` and the inquiry as owner, in the business's
+  tenant: `POST /me/inquiries/{id}/photos` or `/organizations/{org}/inquiries/{id}/photos` gives an upload ticket (a
+  presigned POST limited to the declared type, JPEG, PNG or WebP, and 8 MB), the app posts the file straight to
+  storage, then `.../photos/{mediaId}/finalize` reads it back, accepts it only by its magic bytes (at most 12 MP)
+  and writes it again as WebP at 1600 and 400 px, which drops EXIF, GPS and anything else the file carried. The
+  generic `/media/uploads` refuses this purpose. For a customer's upload `created_by` is the account, for a member's
+  the membership.
+- **Sending.** `POST .../messages` takes `body`, `mediaIds` or both. Each photo becomes its own message (the existing
+  `media_id` column) in order, and the text goes on the last; text is optional with photos. A photo must be finished,
+  of this inquiry, by this uploader, and not sent before (a unique index holds that under concurrency); otherwise 400
+  `message.photo_invalid`. Limits: `maxPhotosPerMessage` per send (`INQUIRY_PHOTOS_PER_MESSAGE`, 1 to 10, default
+  5; returned on every conversation), 30 photos per side per inquiry (unsent uploads count, 400
+  `inquiry.too_many_photos`), and the media rate of 20 uploads an hour per uploader. The notices are the same as for
+  text (one per burst).
+- **Reading.** Messages carry `photoUrl` (1600 px) and `photoThumbnailUrl` (400 px), presigned for six hours, only in
+  that inquiry's responses. The apps show the thumbnail in the thread and the full photo in a dialog.
+- **Privacy.** Exports (section 4) give every chat photo a `pictureId` and a signed `pictureUrl` valid six hours. An
+  upload never sent is released by the daily run after a day (`PrivacyRetentionJob`); erasure releases the customer's
+  sent and unsent photos and deletes their files; the 24-month retention releases the photos of purged messages.
+  Deployed, released photos keep their S3 objects until the Worker may delete them (docs/security O-4).
+
+### 1.3 Rule R-7: pause after three unanswered inquiries (task INQ-2, migration 0161)
+
+docs/51: professionals who do not answer three inquiries in a row within 24 hours are paused in the directory until
+they reopen. As built (`UnansweredRule`, `UnansweredInquiries`):
+
+- **When.** In the Worker's existing daily run (`retention.daily`, no schedule of its own), before the directory
+  rebuild, as the platform role, for every listed business of an active organization that is not paused.
+- **The rule.** Take the business's latest three inquiries that count; pause when none of them was answered within
+  its 24 hours. Answered = the first business message within 24 hours of the inquiry. Counting: only inquiries whose
+  24 hours are over, from the last 30 days, created after the last resume; an inquiry the customer erased, or that
+  was closed within its 24 hours without an answer (a withdrawn request, or spam the business closed), is skipped.
+- **The pause.** `marketplace.businesses.unanswered_paused_at` is set and rule R-1 gains its last reason, `paused`:
+  the stored `listed`, the directory row, the public page and the search follow in the same transaction. Every
+  active owner gets `business.paused` (inbox and push); audit `business.paused` with the rule and the inquiry ids.
+- **Back.** The owner's `POST /organizations/{id}/business/resume` (`marketplace.page.edit`, the console's "חזרה
+  לחיפוש" on the page status and the dashboard), or any answer from the business in any inquiry, clears the pause,
+  sets `unanswered_counted_from` to now (so the inquiries behind a pause never cause the next one) and stores R-1
+  again; audit `business.resumed` with `by: owner` or `by: reply`.
+- **Locally.** `pnpm dev:daily` runs the daily jobs (docs/local-run/README.md).
 
 ## 2. Notifications
 
@@ -335,7 +381,8 @@ is [docs/legal/data-inventory.md](legal/data-inventory.md)):
   digits and label after 180 days (`redacted_at`), phone sign-in challenges go after a day. In local runs with
   `MEDIA_LOCAL_DIRECTORY`, `LocalMediaOrphanSweep` removes picture files nothing points at.
 - **Export:** `GET /api/v1/me/export` (any account) and `GET /organizations/{id}/business/export` (owner,
-  `business.export`), both with a sign-in in the last ten minutes, one JSON file each, audited.
+  `business.export`), both with a sign-in in the last ten minutes, one JSON file each, audited. Chat photos are in
+  them as `pictureId` and a signed `pictureUrl` valid six hours (INQ-2).
 - **Erasure** (`DELETE /api/v1/me`): in every business the customer wrote to, the customer's messages are erased
   (`erased_at`, words and picture gone; the database lets a message be erased, never edited), the inquiry's free text
   is replaced and an open inquiry closed (`erased_at`), and the person the inquiry made is anonymized. The business's

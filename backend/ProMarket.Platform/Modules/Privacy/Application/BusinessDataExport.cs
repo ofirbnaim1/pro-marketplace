@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Audit;
+using ProMarket.Platform.Modules.Media;
 
 namespace ProMarket.Platform.Modules.Privacy.Application;
 
@@ -18,7 +19,7 @@ public interface IBusinessDataExport
 /// digits, never the hash or token) and the reports it filed. The registration and licence numbers stay encrypted and
 /// are not exported; billing has its own screens.
 /// </summary>
-public sealed class BusinessDataExport(IDataSourceProvider dataSources, TimeProvider clock) : IBusinessDataExport
+public sealed class BusinessDataExport(IDataSourceProvider dataSources, TimeProvider clock, IMediaStore? mediaStore = null) : IBusinessDataExport
 {
     public const int FormatVersion = 1;
 
@@ -84,7 +85,7 @@ public sealed class BusinessDataExport(IDataSourceProvider dataSources, TimeProv
                  'doneAt', i.done_at, 'closedAt', i.closed_at, 'erasedByCustomerAt', i.erased_at, 'chatRemovedAt', i.purged_at,
                  'messages', (
                      SELECT coalesce(jsonb_agg(jsonb_build_object(
-                         'author', m.author, 'body', m.body, 'hasPicture', m.media_id IS NOT NULL,
+                         'author', m.author, 'body', m.body, 'hasPicture', m.media_id IS NOT NULL, 'pictureId', m.media_id,
                          'erased', m.erased_at IS NOT NULL, 'createdAt', m.created_at) ORDER BY m.created_at, m.id), '[]')
                      FROM marketplace.inquiry_messages m WHERE m.organization_id = i.organization_id AND m.inquiry_id = i.id))
                  ORDER BY i.created_at), '[]')::text
@@ -122,6 +123,11 @@ public sealed class BusinessDataExport(IDataSourceProvider dataSources, TimeProv
         foreach (var (key, sql) in parts)
         {
             export[key] = await CustomerDataExport.JsonAsync(unitOfWork, sql, cancellationToken, org);
+        }
+
+        foreach (var inquiry in export["inquiries"]!.AsArray())
+        {
+            CustomerDataExport.AddPictureLinks(mediaStore, org, inquiry!["messages"]!.AsArray());
         }
 
         await AuditWriter.WriteAsync(unitOfWork, new AuditEvent(org, "user", tenant.UserAccountId, "business.exported", "organization", org, tenant.CorrelationId), cancellationToken);

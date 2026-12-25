@@ -1,6 +1,8 @@
 using ProMarket.Api.Middleware;
 using ProMarket.Api.Tenancy;
 using ProMarket.Contracts.Api.Marketplace;
+using ProMarket.Contracts.Api.Media;
+using ProMarket.Platform.Modules.Media;
 using ProMarket.Platform.BuildingBlocks.RateLimits;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Marketplace.Application;
@@ -22,6 +24,9 @@ public static class InquiryEndpoints
         account.MapGet("/me/inquiries", ListMineAsync).WithName("listMyInquiries").Produces<InquiryListResponse>();
         account.MapGet("/me/inquiries/{inquiryId:guid}", GetMineAsync).WithName("getMyInquiry").Produces<InquiryResponse>();
         account.MapPost("/me/inquiries/{inquiryId:guid}/messages", SendMineAsync).WithName("sendMyInquiryMessage").Produces<InquiryMessageResponse>(StatusCodes.Status201Created);
+        // Photos (task INQ-2): a ticket, the file straight to storage, then finalize; then send its id in a message.
+        account.MapPost("/me/inquiries/{inquiryId:guid}/photos", StartMinePhotoAsync).WithName("startMyInquiryPhotoUpload").Produces<MediaUploadTicketResponse>(StatusCodes.Status201Created);
+        account.MapPost("/me/inquiries/{inquiryId:guid}/photos/{mediaId:guid}/finalize", FinalizeMinePhotoAsync).WithName("finalizeMyInquiryPhotoUpload").Produces<InquiryPhotoResponse>();
         account.MapPost("/me/inquiries/{inquiryId:guid}/read", ReadMineAsync).WithName("markMyInquiryRead").Produces(StatusCodes.Status204NoContent);
         account.MapPost("/me/inquiries/{inquiryId:guid}/close", CloseMineAsync).WithName("closeMyInquiry").Produces<InquiryResponse>();
         account.MapPost("/me/inquiries/{inquiryId:guid}/review-link", ReviewLinkAsync).WithName("openMyInquiryReviewLink").Produces<InquiryReviewLinkResponse>();
@@ -30,11 +35,17 @@ public static class InquiryEndpoints
         tenant.MapGet("/inquiries", ListForBusinessAsync).RequirePermission(Permissions.InquiriesManage).WithName("listBusinessInquiries").Produces<InquiryListResponse>();
         tenant.MapGet("/inquiries/{inquiryId:guid}", GetForBusinessAsync).RequirePermission(Permissions.InquiriesManage).WithName("getBusinessInquiry").Produces<InquiryResponse>();
         tenant.MapPost("/inquiries/{inquiryId:guid}/messages", SendForBusinessAsync).RequirePermission(Permissions.InquiriesManage).WithName("sendBusinessInquiryMessage").Produces<InquiryMessageResponse>(StatusCodes.Status201Created);
+        tenant.MapPost("/inquiries/{inquiryId:guid}/photos", StartBusinessPhotoAsync).RequirePermission(Permissions.InquiriesManage).WithName("startBusinessInquiryPhotoUpload").Produces<MediaUploadTicketResponse>(StatusCodes.Status201Created);
+        tenant.MapPost("/inquiries/{inquiryId:guid}/photos/{mediaId:guid}/finalize", FinalizeBusinessPhotoAsync).RequirePermission(Permissions.InquiriesManage).WithName("finalizeBusinessInquiryPhotoUpload").Produces<InquiryPhotoResponse>();
         tenant.MapPost("/inquiries/{inquiryId:guid}/read", ReadForBusinessAsync).RequirePermission(Permissions.InquiriesManage).WithName("markBusinessInquiryRead").Produces(StatusCodes.Status204NoContent);
         tenant.MapPut("/inquiries/{inquiryId:guid}/status", SetStatusAsync).RequirePermission(Permissions.InquiriesManage).WithName("setBusinessInquiryStatus").Produces<InquiryResponse>();
 
         return endpoints;
     }
+
+    /// <summary>`INQUIRY_PHOTOS_PER_MESSAGE` (docs/56 section 1.2), told to the apps on every conversation.</summary>
+    private static int PhotosPerMessage(HttpContext httpContext) =>
+        httpContext.RequestServices.GetService<InquiryPhotoLimits>()?.PerMessage ?? InquiryPhotoLimits.DefaultPerMessage;
 
     private static async Task<IResult> CreateAsync(
         HttpContext httpContext,
@@ -59,7 +70,7 @@ public static class InquiryEndpoints
             Correlation(httpContext),
             new InquiryDraft(request.BusinessSlug, request.TradeId, request.CityId, request.Description, request.Urgency, request.PreferredTime, request.Neighbourhood, request.WhatsAppOptIn ?? false),
             httpContext.RequestAborted);
-        return Results.Created($"/api/v1/me/inquiries/{created.Id}", ToResponse(created));
+        return Results.Created($"/api/v1/me/inquiries/{created.Id}", ToResponse(created, PhotosPerMessage(httpContext)));
     }
 
     private static async Task<IResult> ListMineAsync(HttpContext httpContext, IAccountDirectory accounts, IInquiryService inquiries)
@@ -71,7 +82,7 @@ public static class InquiryEndpoints
     private static async Task<IResult> GetMineAsync(HttpContext httpContext, Guid inquiryId, IAccountDirectory accounts, IInquiryService inquiries)
     {
         var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
-        return caller is null ? problem! : Results.Ok(ToResponse(await inquiries.GetMineAsync(caller, inquiryId, httpContext.RequestAborted)));
+        return caller is null ? problem! : Results.Ok(ToResponse(await inquiries.GetMineAsync(caller, inquiryId, httpContext.RequestAborted), PhotosPerMessage(httpContext)));
     }
 
     private static async Task<IResult> SendMineAsync(
@@ -89,9 +100,46 @@ public static class InquiryEndpoints
         }
 
         await limiter.HitAsync("inquiry.message.user", caller.UserAccountId.ToString(), InquiryRules.MessagesPerHour, httpContext.RequestAborted);
-        var message = await inquiries.SendAsCustomerAsync(caller, inquiryId, request.Body, httpContext.RequestAborted);
+        var message = await inquiries.SendAsCustomerAsync(caller, inquiryId, request.Body, httpContext.RequestAborted, request.MediaIds);
         return Results.Created($"/api/v1/me/inquiries/{inquiryId}", ToResponse(message, null));
     }
+
+    private static async Task<IResult> StartMinePhotoAsync(
+        HttpContext httpContext, Guid inquiryId, InquiryPhotoUploadRequest request, IAccountDirectory accounts, IInquiryPhotoService photos)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        var ticket = await photos.StartAsCustomerAsync(caller, inquiryId, request.ContentType, request.Bytes, httpContext.RequestAborted);
+        return Results.Created($"/api/v1/me/inquiries/{inquiryId}/photos/{ticket.MediaId}", TicketResponse(ticket));
+    }
+
+    private static async Task<IResult> FinalizeMinePhotoAsync(HttpContext httpContext, Guid inquiryId, Guid mediaId, IAccountDirectory accounts, IInquiryPhotoService photos)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        return caller is null
+            ? problem!
+            : Results.Ok(PhotoResponse(await photos.FinalizeAsCustomerAsync(caller, Correlation(httpContext), inquiryId, mediaId, httpContext.RequestAborted)));
+    }
+
+    private static async Task<IResult> StartBusinessPhotoAsync(HttpContext httpContext, Guid inquiryId, InquiryPhotoUploadRequest request, IInquiryPhotoService photos)
+    {
+        var tenant = TenantRouteFilter.Current(httpContext);
+        var ticket = await photos.StartForBusinessAsync(tenant, inquiryId, request.ContentType, request.Bytes, httpContext.RequestAborted);
+        return Results.Created($"/api/v1/organizations/{tenant.OrganizationId}/inquiries/{inquiryId}/photos/{ticket.MediaId}", TicketResponse(ticket));
+    }
+
+    private static async Task<IResult> FinalizeBusinessPhotoAsync(HttpContext httpContext, Guid inquiryId, Guid mediaId, IInquiryPhotoService photos) =>
+        Results.Ok(PhotoResponse(await photos.FinalizeForBusinessAsync(TenantRouteFilter.Current(httpContext), inquiryId, mediaId, httpContext.RequestAborted)));
+
+    private static MediaUploadTicketResponse TicketResponse(UploadTicketView ticket) =>
+        new(ticket.MediaId, new MediaUploadFormResponse(ticket.UploadForm.Url, ticket.UploadForm.Fields), ticket.MaxBytes, ticket.ContentType, ticket.ExpiresAt);
+
+    private static InquiryPhotoResponse PhotoResponse(InquiryPhotoView photo) =>
+        new(photo.MediaId, MediaLinks.UrlFor(photo.OrganizationId, photo.MediaId), MediaLinks.UrlFor(photo.OrganizationId, photo.MediaId, small: true), photo.Width, photo.Height);
 
     private static async Task<IResult> ReadMineAsync(HttpContext httpContext, Guid inquiryId, IAccountDirectory accounts, IInquiryService inquiries)
     {
@@ -110,7 +158,7 @@ public static class InquiryEndpoints
         var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
         return caller is null
             ? problem!
-            : Results.Ok(ToResponse(await inquiries.CloseAsCustomerAsync(caller, Correlation(httpContext), inquiryId, httpContext.RequestAborted)));
+            : Results.Ok(ToResponse(await inquiries.CloseAsCustomerAsync(caller, Correlation(httpContext), inquiryId, httpContext.RequestAborted), PhotosPerMessage(httpContext)));
     }
 
     private static async Task<IResult> ReviewLinkAsync(HttpContext httpContext, Guid inquiryId, IAccountDirectory accounts, IInquiryService inquiries)
@@ -130,7 +178,7 @@ public static class InquiryEndpoints
         Results.Ok(ToResponse(await inquiries.ListForBusinessAsync(TenantRouteFilter.Current(httpContext), status, httpContext.RequestAborted)));
 
     private static async Task<IResult> GetForBusinessAsync(HttpContext httpContext, Guid inquiryId, IInquiryService inquiries) =>
-        Results.Ok(ToResponse(await inquiries.GetForBusinessAsync(TenantRouteFilter.Current(httpContext), inquiryId, httpContext.RequestAborted)));
+        Results.Ok(ToResponse(await inquiries.GetForBusinessAsync(TenantRouteFilter.Current(httpContext), inquiryId, httpContext.RequestAborted), PhotosPerMessage(httpContext)));
 
     private static async Task<IResult> SendForBusinessAsync(
         HttpContext httpContext,
@@ -141,7 +189,7 @@ public static class InquiryEndpoints
     {
         var tenant = TenantRouteFilter.Current(httpContext);
         await limiter.HitAsync("inquiry.message.user", tenant.UserAccountId.ToString(), InquiryRules.MessagesPerHour, httpContext.RequestAborted);
-        var message = await inquiries.SendAsBusinessAsync(tenant, inquiryId, request.Body, httpContext.RequestAborted);
+        var message = await inquiries.SendAsBusinessAsync(tenant, inquiryId, request.Body, httpContext.RequestAborted, request.MediaIds);
         return Results.Created($"/api/v1/organizations/{tenant.OrganizationId}/inquiries/{inquiryId}", ToResponse(message, null));
     }
 
@@ -152,7 +200,7 @@ public static class InquiryEndpoints
     }
 
     private static async Task<IResult> SetStatusAsync(HttpContext httpContext, Guid inquiryId, InquiryStatusRequest request, IInquiryService inquiries) =>
-        Results.Ok(ToResponse(await inquiries.SetStatusAsync(TenantRouteFilter.Current(httpContext), inquiryId, request.Status, httpContext.RequestAborted)));
+        Results.Ok(ToResponse(await inquiries.SetStatusAsync(TenantRouteFilter.Current(httpContext), inquiryId, request.Status, httpContext.RequestAborted), PhotosPerMessage(httpContext)));
 
     private static string Correlation(HttpContext httpContext) =>
         httpContext.Items[CorrelationIdMiddleware.ItemKey] as string ?? httpContext.TraceIdentifier;
@@ -175,7 +223,7 @@ public static class InquiryEndpoints
             list.UnreadConversations,
             list.NewCount);
 
-    private static InquiryResponse ToResponse(InquiryDetailView d) =>
+    private static InquiryResponse ToResponse(InquiryDetailView d, int photosPerMessage) =>
         new(
             d.Id,
             d.Status,
@@ -191,8 +239,11 @@ public static class InquiryEndpoints
             [.. d.Messages.Select(m => ToResponse(m, d.OrganizationId))],
             d.Business is { } b ? new InquiryBusinessResponse(b.Slug, b.DisplayName) : null,
             d.Customer is { } c ? new InquiryCustomerResponse(c.DisplayName, c.Email, c.Phone) : null,
-            d.ReviewAvailable);
+            d.ReviewAvailable,
+            photosPerMessage);
 
     private static InquiryMessageResponse ToResponse(InquiryMessageView m, Guid? organizationId) =>
-        new(m.Id, m.Author, m.Body, organizationId is { } org ? MediaLinks.UrlFor(org, m.MediaId) : null, m.CreatedAt);
+        (m.OrganizationId ?? organizationId) is { } org
+            ? new(m.Id, m.Author, m.Body, MediaLinks.UrlFor(org, m.MediaId), m.CreatedAt, MediaLinks.UrlFor(org, m.MediaId, small: true))
+            : new(m.Id, m.Author, m.Body, null, m.CreatedAt);
 }

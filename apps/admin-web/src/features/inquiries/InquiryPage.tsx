@@ -31,6 +31,7 @@ import {
 } from "./inquiries";
 import { displayPhone } from "../../shared/utilities/phones";
 import styles from "./inquiries.module.css";
+import { MessagePhoto, PhotoPicker } from "./ChatPhotos";
 
 /**
  * `/o/:slug/inquiries/:inquiryId` (docs/51 section 3.2, task M-5): the chat with one customer, who they are and how to
@@ -74,6 +75,7 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
   const setStatus = useSetStatus(organizationId, inquiry.id);
   const { mutate: markRead } = useMarkRead(organizationId, inquiry.id);
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const customer = inquiry.customer;
@@ -93,11 +95,12 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const body = text.trim();
-    if (!body) return;
+    if (!body && files.length === 0) return;
     setFailure(null);
     try {
-      await answer.mutateAsync(body);
+      await answer.mutateAsync({ body, files });
       setText("");
+      setFiles([]);
     } catch (error) {
       setFailure(inquiryError(error));
     }
@@ -132,7 +135,13 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
               <li key={message.id} className={styles.message} data-mine={message.author === "business" || undefined}>
                 <span className="tp-sr-only">{message.author === "business" ? "אתם:" : "הלקוח:"}</span>
                 {message.photoUrl && (
-                  <img className={styles.photo} src={message.photoUrl} alt="תמונה מהשיחה" loading="lazy" />
+                  <MessagePhoto
+                    url={message.photoUrl}
+                    thumbnailUrl={message.photoThumbnailUrl}
+                    title={
+                      message.author === "business" ? "תמונה ששלחתם" : `תמונה מ${customer?.displayName ?? "הלקוח"}`
+                    }
+                  />
                 )}
                 {message.body && <p className={styles.body}>{message.body}</p>}
                 <time className={styles.time} dateTime={message.createdAt}>
@@ -166,9 +175,15 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
                 value={text}
                 onChange={(event) => setText(event.target.value)}
               />
+              <PhotoPicker
+                files={files}
+                onChange={setFiles}
+                max={inquiry.maxPhotosPerMessage}
+                disabled={answer.isPending}
+              />
               <div>
-                <Button type="submit" disabled={answer.isPending || text.trim() === ""}>
-                  שליחה
+                <Button type="submit" loading={answer.isPending} disabled={text.trim() === "" && files.length === 0}>
+                  {files.length > 0 ? "שליחה עם התמונות" : "שליחה"}
                 </Button>
               </div>
             </form>

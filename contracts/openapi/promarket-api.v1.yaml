@@ -2045,6 +2045,30 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/organizations/{organizationId}/business/resume:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Marketplace]
+      operationId: resumeBusinessListing
+      summary: "Back in the directory after rule R-7's pause (`marketplace.page.edit`)"
+      description: >-
+        Rule R-7 (docs/51 section 4, docs/56 section 1.3, task INQ-2): the Worker's daily run pauses a listed business
+        whose last three inquiries, each past its 24 hours, went unanswered within them (`listing.missing` ends with
+        `paused`, `pausedAt` is set; the owners get `business.paused`). This lifts the pause and restarts the count, so
+        only inquiries after now count; answering any inquiry does the same. Nothing to lift is fine. Audit
+        `business.resumed` (`by: owner`) and `business.listing.changed` when R-1's result changes.
+      responses:
+        "200":
+          description: The business page now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/organizations/{organizationId}/business/pictures:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -3501,6 +3525,11 @@ paths:
         400 `message.body_required`, `message.body_too_long` (over 2000); 404 `inquiry.not_found`; 409 `inquiry.closed`;
         429 `rate_limited` (120 messages an hour per account). The staff get `inquiry.message` for the first message they
         have not read yet.
+        Photos (task INQ-2, docs/56 section 1.2): `mediaIds` names up to `maxPhotosPerMessage` (default 5) finished
+        uploads of the caller for this inquiry (`startMyInquiryPhotoUpload`, then the file to storage, then `finalizeMyInquiryPhotoUpload`),
+        each sent once; each photo becomes its own message, in order, and the text goes on the last one (text is then
+        optional). The answer is the last message written. 400 `message.too_many_photos`, `message.photo_invalid` (not
+        ready, not the caller's, not this inquiry's, or already sent).
       requestBody:
         required: true
         content:
@@ -3517,6 +3546,68 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/me/inquiries/{inquiryId}/photos:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: startMyInquiryPhotoUpload
+      summary: "A photo for the inquiry's chat: an upload ticket"
+      description: >-
+        Task INQ-2, docs/56 section 1.2. The media pipeline of docs/33 section 6 with purpose `inquiry_photo`, owned
+        by the inquiry inside the business's tenant: POST the file to `uploadForm` (every field as given, the file last
+        as `file`; storage refuses another type or over 8 MB), then `finalizeMyInquiryPhotoUpload`. The inquiry must take messages (409
+        `inquiry.closed`). 400 `media.type` (JPEG, PNG or WebP), `media.empty`, `media.too_large`,
+        `inquiry.too_many_photos` (30 per side per inquiry, unsent uploads included); 404 `inquiry.not_found`; 429
+        `rate_limited` (20 uploads an hour per uploader); 503 `media.unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InquiryPhotoUploadRequest" }
+      responses:
+        "201":
+          description: The ticket.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaUploadTicket" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/me/inquiries/{inquiryId}/photos/{mediaId}/finalize:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+      - name: mediaId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Inquiries]
+      operationId: finalizeMyInquiryPhotoUpload
+      summary: "Finish a chat photo: checked by its bytes and re-encoded"
+      description: >-
+        The API reads the upload back, accepts JPEG, PNG or WebP by their magic bytes only, and writes it again as WebP
+        at two sizes, which drops EXIF, location and anything else the file carried. The photo is then ready to send
+        (`mediaIds` of a message) by the same uploader, once; an unsent photo is removed after a day. 400
+        `media.not_an_image`, `media.empty`; 404 `media.not_found` (not this uploader's, not this inquiry's) or
+        `inquiry.not_found`; 409 `media.not_uploaded`, `media.not_pending`; 503 `media.unavailable`. Audit
+        `media.uploaded`.
+      responses:
+        "200":
+          description: The photo.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryPhoto" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
   /api/v1/me/inquiries/{inquiryId}/read:
     parameters:
@@ -3623,7 +3714,13 @@ paths:
       description: >-
         The first answer moves a `new` inquiry to `contacted` and records the reply time. The customer gets
         `inquiry.reply` for the first answer they have not read yet. 400 `message.body_required`,
-        `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account).
+        `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account). Any answer also
+        lifts rule R-7's pause (docs/56 section 1.3; audit `business.resumed` with `by: reply`).
+        Photos (task INQ-2, docs/56 section 1.2): `mediaIds` names up to `maxPhotosPerMessage` (default 5) finished
+        uploads of the caller for this inquiry (`startBusinessInquiryPhotoUpload`, then the file to storage, then `finalizeBusinessInquiryPhotoUpload`),
+        each sent once; each photo becomes its own message, in order, and the text goes on the last one (text is then
+        optional). The answer is the last message written. 400 `message.too_many_photos`, `message.photo_invalid` (not
+        ready, not the caller's, not this inquiry's, or already sent).
       requestBody:
         required: true
         content:
@@ -3642,6 +3739,72 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/photos:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: startBusinessInquiryPhotoUpload
+      summary: "A photo for the inquiry's chat: an upload ticket (`inquiries.manage`)"
+      description: >-
+        Task INQ-2, docs/56 section 1.2. The media pipeline of docs/33 section 6 with purpose `inquiry_photo`, owned
+        by the inquiry inside the business's tenant: POST the file to `uploadForm` (every field as given, the file last
+        as `file`; storage refuses another type or over 8 MB), then `finalizeBusinessInquiryPhotoUpload`. The inquiry must take messages (409
+        `inquiry.closed`). 400 `media.type` (JPEG, PNG or WebP), `media.empty`, `media.too_large`,
+        `inquiry.too_many_photos` (30 per side per inquiry, unsent uploads included); 404 `inquiry.not_found`; 429
+        `rate_limited` (20 uploads an hour per uploader); 503 `media.unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InquiryPhotoUploadRequest" }
+      responses:
+        "201":
+          description: The ticket.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaUploadTicket" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/photos/{mediaId}/finalize:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InquiryId"
+      - name: mediaId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Inquiries]
+      operationId: finalizeBusinessInquiryPhotoUpload
+      summary: "Finish a chat photo: checked by its bytes and re-encoded (`inquiries.manage`)"
+      description: >-
+        The API reads the upload back, accepts JPEG, PNG or WebP by their magic bytes only, and writes it again as WebP
+        at two sizes, which drops EXIF, location and anything else the file carried. The photo is then ready to send
+        (`mediaIds` of a message) by the same uploader, once; an unsent photo is removed after a day. 400
+        `media.not_an_image`, `media.empty`; 404 `media.not_found` (not this uploader's, not this inquiry's) or
+        `inquiry.not_found`; 409 `media.not_uploaded`, `media.not_pending`; 503 `media.unavailable`. Audit
+        `media.uploaded`.
+      responses:
+        "200":
+          description: The photo.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryPhoto" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
   /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/read:
     parameters:
@@ -6298,12 +6461,14 @@ components:
         listed: { type: boolean, description: Rule R-1 (docs/51 section 4) now. }
         missing:
           type: array
-          description: What keeps the business out of the directory, in this order; empty when listed.
-          items: { type: string, enum: [verification, subscription, name, trade, city, picture, published] }
+          description: >-
+            What keeps the business out of the directory, in this order; empty when listed. `paused`: rule R-7, three
+            inquiries in a row unanswered for 24 hours (`resumeBusinessListing`, or answering, lifts it).
+          items: { type: string, enum: [verification, subscription, name, trade, city, picture, published, paused] }
 
     BusinessPage:
       type: object
-      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version, published]
+      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version, published, pausedAt]
       properties:
         slug: { type: string, description: The organization's slug; the public page is /p/<slug>. }
         displayName: { type: string, description: The organization's display name. }
@@ -6325,6 +6490,10 @@ components:
         published:
           type: boolean
           description: The owner's switch (`setBusinessPublication`); a page starts published.
+        pausedAt:
+          type: [string, "null"]
+          format: date-time
+          description: When rule R-7 paused the business for unanswered inquiries; null when not paused.
 
     SetBusinessPublicationRequest:
       type: object
@@ -6467,9 +6636,28 @@ components:
             it has a verified phone, ignored otherwise.
     InquiryMessageRequest:
       type: object
-      required: [body]
+      description: Text, photos or both (task INQ-2).
       properties:
-        body: { type: string, minLength: 1, maxLength: 2000 }
+        body: { type: [string, "null"], maxLength: 2000, description: Required when no photo is sent. }
+        mediaIds:
+          type: [array, "null"]
+          description: Finished uploads of the caller for this inquiry, each once; at most `maxPhotosPerMessage`.
+          items: { type: string, format: uuid }
+    InquiryPhotoUploadRequest:
+      type: object
+      required: [contentType, bytes]
+      properties:
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        bytes: { type: integer, minimum: 1, maximum: 8388608 }
+    InquiryPhoto:
+      type: object
+      required: [mediaId, url, thumbnailUrl, width, height]
+      properties:
+        mediaId: { type: string, format: uuid, description: Send it in `mediaIds`. }
+        url: { type: [string, "null"], format: uri, description: "The 1600 px WebP; signed, lives six hours." }
+        thumbnailUrl: { type: [string, "null"], format: uri, description: "The 400 px WebP; signed, lives six hours." }
+        width: { type: integer }
+        height: { type: integer }
     InquiryStatusRequest:
       type: object
       required: [status]
@@ -6491,12 +6679,13 @@ components:
         phone: { type: [string, "null"] }
     InquiryMessage:
       type: object
-      required: [id, author, body, photoUrl, createdAt]
+      required: [id, author, body, photoUrl, photoThumbnailUrl, createdAt]
       properties:
         id: { type: string, format: uuid }
         author: { type: string, enum: [customer, business] }
         body: { type: [string, "null"] }
-        photoUrl: { type: [string, "null"], format: uri, description: A signed URL that lives an hour. }
+        photoUrl: { type: [string, "null"], format: uri, description: "The photo (1600 px WebP), signed, lives six hours; only the inquiry's customer and business receive it." }
+        photoThumbnailUrl: { type: [string, "null"], format: uri, description: "The same photo at 400 px, for the thread." }
         createdAt: { type: string, format: date-time }
     InquirySummary:
       type: object
@@ -6529,7 +6718,7 @@ components:
         newCount: { type: integer, minimum: 0, description: "Inquiries still `new` (the business's list; 0 for the customer)." }
     Inquiry:
       type: object
-      required: [id, status, urgency, preferredTime, neighbourhood, trade, city, description, createdAt, firstReplyAt, otherSideReadAt, messages, business, customer, reviewAvailable]
+      required: [id, status, urgency, preferredTime, neighbourhood, trade, city, description, createdAt, firstReplyAt, otherSideReadAt, messages, business, customer, reviewAvailable, maxPhotosPerMessage]
       properties:
         id: { type: string, format: uuid }
         status: { $ref: "#/components/schemas/InquiryStatus" }
@@ -6565,6 +6754,11 @@ components:
             For the customer: a review link for this inquiry waits (docs/55 section 3.1, 7 days after the business marked
             it won or 14 days after an unmarked inquiry). Open it with `POST /me/inquiries/{inquiryId}/review-link`.
             Always false for the business.
+        maxPhotosPerMessage:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: How many photos one send takes (`INQUIRY_PHOTOS_PER_MESSAGE`, default 5; task INQ-2).
 
     InquiryReviewLink:
       type: object

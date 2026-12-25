@@ -70,6 +70,8 @@ try
     builder.Services.AddCognitoAuthentication(builder.Configuration);
     // Development only: a stand-in for the Cognito Hosted UI (PROMARKET_LOCAL_SIGN_IN, docs/local-run/README.md).
     builder.Services.AddLocalSignIn(builder.Configuration);
+    // Development only: the Worker's daily jobs on demand (PROMARKET_LOCAL_DAILY_RUN, `pnpm dev:daily`).
+    builder.Services.AddLocalDailyRun(builder.Configuration);
 
     var app = builder.Build();
     var hostBuilt = DateTimeOffset.UtcNow;
@@ -131,9 +133,10 @@ try
     app.MapInvitationEndpoints();
     app.MapPlatformEndpoints();
     app.MapEndpointModules();
-    // Both map nothing unless the local development switches are on (LocalDevelopmentMode).
+    // These map nothing unless the local development switches are on (LocalDevelopmentMode).
     app.MapLocalSignIn();
     LocalFileMediaStore.MapLocalMedia(app);
+    app.MapLocalDailyRun();
     ColdStart.Current.Record("init.pipeline", hostBuilt, DateTimeOffset.UtcNow);
     ColdStartWarmUp.Start(app);
 
