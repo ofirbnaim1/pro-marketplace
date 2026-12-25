@@ -30,11 +30,18 @@ export function ResultsPage() {
     city,
     q: query.get("q") ?? "",
     minRating: minRating >= 1 && minRating <= 5 ? minRating : null,
+    openNow: query.get("openNow") === "1",
+    emergency: query.get("emergency") === "1",
   };
 
   if ((trade && !isPlaceSlug(trade)) || (city && !isPlaceSlug(city))) return <PlaceNotFound />;
   // The form starts from the address; a new address is a new search, so the form starts again.
-  return <Results key={`${trade}/${city}/${search.q}/${search.minRating}`} search={search} />;
+  return (
+    <Results
+      key={`${trade}/${city}/${search.q}/${search.minRating}/${search.openNow}/${search.emergency}`}
+      search={search}
+    />
+  );
 }
 
 function Results({ search }: { search: DirectorySearch }) {
@@ -47,7 +54,9 @@ function Results({ search }: { search: DirectorySearch }) {
   const items = directory.data?.pages.flatMap((page) => page.items) ?? [];
   // The price line describes the whole trade and city list, so not a free-text or rating-filtered subset.
   const prices =
-    first && !search.q.trim() && search.minRating === null ? priceSummaryLine(first.trade, first.city, items) : null;
+    first && !search.q.trim() && search.minRating === null && !search.openNow && !search.emergency
+      ? priceSummaryLine(first.trade, first.city, items)
+      : null;
 
   return (
     <div className={styles.shell}>

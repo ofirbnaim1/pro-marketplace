@@ -266,6 +266,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/businesses/{slug}/contact-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count a tap on the page's call or WhatsApp button (anyone)
+         * @description Task CONTACT-1 (docs/52 section 6). The public page reports each tap so the business sees how many calls and WhatsApp messages its page brought. A row is the business, the kind and the time: no address, no account, no cookie (the address only feeds the rate limiter). Counted only for a published business that shows its phone; 204 in every other case too, so the route says nothing about which businesses show a phone. These clicks are not inquiries and do not count for rule R-7 or the lead guarantee (docs/53). 400 `contact.kind_invalid`; 429 `rate_limited` above 60 a hour from one address, and above 120 requests a minute.
+         */
+        post: operations["recordContactEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/phone/start": {
         parameters: {
             query?: never;
@@ -1455,6 +1475,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/business/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The business's public contact phone, its page switch and the click counts (`marketplace.page.edit`) */
+        get: operations["getBusinessContact"];
+        /**
+         * Set the contact phone and whether the public page shows it (`marketplace.page.edit`)
+         * @description Task CONTACT-1 (docs/52 section 6). The phone is the business's own number, in any Israeli spelling (mobile, landline or VoIP); it is stored as E.164. A blank phone removes it. The page shows it only while `showPhone` is on. 400 `contact.phone_invalid`, `contact.phone_required` (show without a number) or `contact.show_required`. Audit `business.contact.updated` with field names only, never the number.
+         */
+        put: operations["setBusinessContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The weekly opening hours and the emergency flag (`marketplace.page.edit`) */
+        get: operations["getBusinessHours"];
+        /**
+         * Replace the weekly opening hours and the 24/7 emergency flag (`marketplace.page.edit`)
+         * @description Task HOURS-1 (docs/52 section 6). Weekdays 0 (Sunday) to 6 (Saturday), local time Asia/Jerusalem, up to three ranges a day that do not overlap and do not cross midnight (a day without ranges is closed). 400 `hours.weekday_invalid`, `hours.weekday_duplicate`, `hours.range_invalid`, `hours.ranges_overlap`, `hours.too_many_ranges` or `hours.emergency_required`. Brings the business's directory row in line.
+         */
+        put: operations["setBusinessHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/business/trades": {
         parameters: {
             query?: never;
@@ -2588,6 +2654,66 @@ export interface paths {
         put: operations["platformSetEntitlementOverride"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The businesses the signed-in customer saved that are still listed, newest saved first
+         * @description Task FAV-1 (docs/52 section 7). Directory cards for the customer's own list (at most 200). A business that left the directory (paused, suspended, unpublished) is not shown but stays saved and returns with its listing.
+         */
+        get: operations["listMyFavorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites/slugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The slugs of the saved businesses, for the hearts on cards and pages */
+        get: operations["listMyFavoriteSlugs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a published business; saving it again changes nothing
+         * @description 404 `business.not_found` for an unknown or unpublished slug; 400 `favorites.too_many` over 200. The list is the account's own (row-level security), is part of `GET /me/export` and goes with the account.
+         */
+        put: operations["addMyFavorite"];
+        post?: never;
+        /** Remove a saved business; nothing to remove is fine */
+        delete: operations["removeMyFavorite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4971,6 +5097,12 @@ export interface components {
             rating: components["schemas"]["Rating"];
             /** @description Median minutes to the business's first reply, as the directory shows it (docs/54 section 4); null until the business answered an inquiry. */
             responseMinutes: number | null;
+            /** @description The business's own contact phone, E.164, only when its owner switched "show phone" on (task CONTACT-1). Never a customer's number (rule R-6). */
+            phone: string | null;
+            /** @description The business offers 24/7 emergency service (task HOURS-1). */
+            emergency: boolean;
+            /** @description The weekly hours, seven days (0 = Sunday), local time Asia/Jerusalem; null when the owner entered none. The page computes "open now" from these with the visitor's clock in Asia/Jerusalem. */
+            hours: components["schemas"]["HoursDay"][] | null;
         };
         /** @enum {string} */
         InquiryStatus: "new" | "contacted" | "quoted" | "won" | "lost" | "closed";
@@ -5140,6 +5272,10 @@ export interface components {
             responseMinutes: number | null;
             trades: components["schemas"]["Trade"][];
             cities: components["schemas"]["City"][];
+            /** @description 24/7 emergency service (task HOURS-1). */
+            emergency: boolean;
+            /** @description Open at this moment by the weekly hours in Asia/Jerusalem; null when the business entered no hours (unknown, not closed). The 24/7 emergency flag does not make it true. */
+            openNow: boolean | null;
         };
         DirectoryPage: {
             /** @description The trade searched, or null for every trade. */
@@ -5149,6 +5285,66 @@ export interface components {
             items: components["schemas"]["DirectoryEntry"][];
             /** @description Pass as `cursor` for the next page; null on the last page. */
             nextCursor: string | null;
+        };
+        HoursRange: {
+            /** @example 08:00 */
+            opens: string;
+            /**
+             * @description "24:00" closes at midnight.
+             * @example 17:30
+             */
+            closes: string;
+        };
+        HoursDay: {
+            /** @description 0 = Sunday ... 6 = Saturday. */
+            weekday: number;
+            /** @description Sorted, apart, never across midnight; empty means closed. */
+            ranges: components["schemas"]["HoursRange"][];
+        };
+        /** @description The owner's weekly hours, always seven days, and the 24/7 emergency flag (task HOURS-1). */
+        BusinessHours: {
+            emergency: boolean;
+            days: components["schemas"]["HoursDay"][];
+        };
+        HoursRangeInput: {
+            opens?: string | null;
+            closes?: string | null;
+        };
+        HoursDayInput: {
+            weekday?: number | null;
+            ranges?: components["schemas"]["HoursRangeInput"][] | null;
+        };
+        SetBusinessHoursRequest: {
+            emergency: boolean | null;
+            /** @description Each weekday at most once; a weekday left out is closed. */
+            days: components["schemas"]["HoursDayInput"][] | null;
+        };
+        ContactClickCounts: {
+            calls: number;
+            whatsApp: number;
+        };
+        /** @description The owner's view of the contact phone and its page switch (task CONTACT-1). */
+        BusinessContact: {
+            /** @description E.164, e.g. +972502345678. */
+            phone: string | null;
+            /** @description The public page shows the call and WhatsApp buttons. */
+            showPhone: boolean;
+            last30Days: components["schemas"]["ContactClickCounts"];
+        };
+        SetBusinessContactRequest: {
+            /** @description Any Israeli spelling; blank removes it. */
+            phone: string | null;
+            showPhone: boolean | null;
+        };
+        ContactEventRequest: {
+            /** @enum {string} */
+            kind: "call" | "whatsapp";
+        };
+        FavoriteSlugList: {
+            items: string[];
+        };
+        FavoriteList: {
+            items: components["schemas"]["DirectoryEntry"][];
         };
         DirectoryCount: {
             /** @description The trade's slug. */
@@ -5835,6 +6031,32 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    recordContactEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Counted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     startPhoneSignIn: {
         parameters: {
             query?: never;
@@ -5985,6 +6207,10 @@ export interface operations {
                 /** @description The previous page's `nextCursor`, as it was. */
                 cursor?: string;
                 limit?: number;
+                /** @description Only businesses whose weekly hours hold the current time in Asia/Jerusalem (task HOURS-1). A business with no hours entered is not open now. The 24/7 emergency flag does not make a business open. */
+                openNow?: boolean;
+                /** @description Only businesses that offer 24/7 emergency service (task HOURS-1). */
+                emergency?: boolean;
             };
             header?: never;
             path?: never;
@@ -7936,6 +8162,118 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    getBusinessContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessContact"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessContactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessContact"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getBusinessHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessHours"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessHoursRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessHours"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     setBusinessTrades: {
         parameters: {
             query?: never;
@@ -9837,6 +10175,95 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyFavorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyFavoriteSlugs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteSlugList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addMyFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeMyFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };

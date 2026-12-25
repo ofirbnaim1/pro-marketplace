@@ -44,6 +44,10 @@ logs in CloudWatch. Every table of a business carries `organization_id` and row-
 | Business page: name, about, trades, cities, price lines, pictures | `organizations.organizations`, `marketplace.businesses`, `business_*`, `price_lines`, `media.*` | The directory (contract) | **Public** once listed | While the business exists | Organization removal (operator, docs/26) |
 | Registration and licence numbers | `marketplace.businesses.*_enc` (AES-GCM, key in SSM) | Verification (legal requirement for licensed trades, legitimate interest) | Operators decrypt in the queue | While the business exists | With the business |
 | Team: memberships, roles | `organizations.memberships`, `authz.*` | Access control | The business's owner and admins | Removed memberships kept with the business | Membership ended and detached |
+| Business contact phone (E.164) and its show-on-page switch | `marketplace.businesses.contact_phone`, `show_phone` | Let customers call or message the business (contract) | **Public** only while the owner's switch is on; the owner and operators always | While the business exists | With the business |
+| Opening hours and the 24/7 emergency flag | `marketplace.business_hours`, `businesses.emergency_24_7`, `directory_entries.emergency` | Show hours and "open now" (contract) | **Public** | While the business exists | With the business |
+| Contact taps (call or WhatsApp): business, kind, time; no address, no account | `marketplace.contact_events` | Show the owner how many customers tapped (legitimate interest) | The owner (30-day counts), operators | **400 days** (`PrivacyRetentionJob`) | Not linked to any person |
+| Saved businesses (favorites) | `marketplace.favorites` (account, business, time) | The customer's own list (contract) | The account only; never the business | Until removed or the account is deleted | Deleted (FK cascade) |
 | Subscription and billing | `billing.*` | Charging the subscription, tax records (legal obligation) | The owner, operators | Seven years (placeholder, accountant to confirm) | Kept as the law requires |
 | Notification requests, deliveries, inbox items | `notifications.requests`, `deliveries`, `inbox_items` | Delivering service messages | The recipient | Requests and deliveries 90 days, inbox items 180 days (`RetentionJob`) | Deleted for an anonymized person |
 | Consent records | `people.consents` | Proof of consent (legal obligation) | The business, the person | Kept as proof (states, times, text versions; no names) | Kept |
@@ -63,6 +67,7 @@ schedule and no new cost). Counts only are logged.
 | Used review links | `PrivacyRetentionJob` | Phone hash, last four digits and label cleared 180 days after `used_at` (twice the R-4 window); `redacted_at` set |
 | Phone sign-in challenges | `PrivacyRetentionJob` | Deleted a day after `created_at` |
 | Local picture files (development only) | `LocalMediaOrphanSweep`, when the Worker runs with `MEDIA_LOCAL_DIRECTORY` outside Lambda | Unfinished uploads under `incoming/` after a day; files under `media/` whose row is gone, deleted or rejected, after a day. In S3 the bucket's lifecycle rule expires `incoming/` after a day |
+| Contact taps (CONTACT-1) | `PrivacyRetentionJob` | `marketplace.contact_events` rows older than 400 days are deleted |
 | Chat photos never sent (INQ-2) | `PrivacyRetentionJob` | A photo uploaded to an inquiry but not sent in a message is marked deleted a day after the upload |
 
 Gap: a chat photo marked deleted by the retention above keeps its S3 object until a sweep with delete permission
@@ -73,7 +78,7 @@ once. Chat photos exist since INQ-2 (docs/56 section 1.2).
 
 | Who | Route | Contents |
 |---|---|---|
-| Customer (any account) | `GET /api/v1/me/export` | `promarket.customer-export` v1: `account`, `notificationPreferences`, `pushDevices`, `memberships`, `businessRecords`, `inquiries` (with every message of the thread), `phoneSignInCodes` (times only), `reviews`, `reviewReports`, `reviewLinks`, `businesses` (names of those mentioned) |
+| Customer (any account) | `GET /api/v1/me/export` | `promarket.customer-export` v1: `account`, `notificationPreferences`, `pushDevices`, `memberships`, `businessRecords`, `inquiries` (with every message of the thread), `phoneSignInCodes` (times only), `reviews`, `reviewReports`, `reviewLinks`, `favorites`, `businesses` (names of those mentioned) |
 | Business owner (`business.export`) | `GET /api/v1/organizations/{id}/business/export` | `promarket.business-export` v1: `business` (page, verification state; registration numbers only flagged), `trades`, `cities`, `priceLines`, `pictures`, `team`, `customers` (name, contacts), `inquiries` (with chat), `reviews`, `reviewRequests` (label, last 4), `reviewReports` (filed by the business) |
 | A person in one business's records | `POST /organizations/{id}/people/{personId}/export` (staff, `people.export`) | docs/27 section 4.7 |
 

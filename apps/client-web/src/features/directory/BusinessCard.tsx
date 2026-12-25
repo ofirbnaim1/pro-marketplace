@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Chip, Icon } from "../../shared/design-system";
+import { FavoriteButton } from "../favorites/FavoriteButton";
 import { yearsText } from "../business/publicBusiness";
 import { Stars } from "../reviews/Stars";
 import { priceFromText, ratingText, responseText, type DirectoryEntry } from "./directory";
@@ -28,6 +29,7 @@ export function BusinessCard({ entry }: { entry: DirectoryEntry }) {
           <span className={styles.coverInitial}>{entry.displayName.charAt(0)}</span>
         )}
       </div>
+      <FavoriteButton slug={entry.slug} displayName={entry.displayName} variant="icon" className={styles.cardHeart} />
       <div className={styles.cardBody}>
         <h2 className={styles.cardTitle}>
           <Link to={`/p/${entry.slug}`} className={styles.cardLink}>
@@ -36,6 +38,10 @@ export function BusinessCard({ entry }: { entry: DirectoryEntry }) {
         </h2>
         <div className={styles.chips}>
           {entry.verified && <Chip tone="success">עסק מאומת</Chip>}
+          {entry.openNow !== null && (
+            <Chip tone={entry.openNow ? "success" : "neutral"}>{entry.openNow ? "פתוח עכשיו" : "סגור כרגע"}</Chip>
+          )}
+          {entry.emergency && <Chip tone="warning">שירות חירום 24/7</Chip>}
           {entry.trades.map((trade) => (
             <Chip key={trade.id} tone="brand" plain>
               {trade.name}

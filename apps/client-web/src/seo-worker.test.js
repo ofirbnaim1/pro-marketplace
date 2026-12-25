@@ -269,6 +269,39 @@ describe("businessPage", () => {
   it("renders the business with AggregateRating and breadcrumbs (snapshot)", () => {
     expect(businessPage({ origin: ORIGIN, business })).toMatchSnapshot();
   });
+  it("adds the business's phone and weekly hours to the JSON-LD only when the page has them (CONTACT-1, HOURS-1)", () => {
+    const hours = [0, 1, 2, 3, 4].map((weekday) => ({ weekday, ranges: [{ opens: "08:00", closes: "17:00" }] }));
+    hours.push({ weekday: 5, ranges: [{ opens: "08:00", closes: "13:00" }] }, { weekday: 6, ranges: [] });
+    const page = businessPage({ origin: ORIGIN, business: { ...business, phone: "+972502345678", hours } });
+    const entity = page.head.structured[0];
+    expect(entity.telephone).toBe("+972502345678");
+    expect(entity.openingHoursSpecification).toEqual([
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"],
+        opens: "08:00",
+        closes: "17:00",
+      },
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Friday"], opens: "08:00", closes: "13:00" },
+    ]);
+    expect(page.body).toContain("<h2>שעות פעילות</h2>");
+    expect(page.body).toContain("<li>יום שישי · 08:00–13:00</li>");
+    expect(page.body).not.toContain("שבת");
+    // The phone stays out of the pre-rendered text; a crawler gets it from the structured data only.
+    expect(page.body).not.toContain("972502345678");
+
+    const without = businessPage({ origin: ORIGIN, business: { ...business, phone: null, hours: null } });
+    expect(without.head.structured[0].telephone).toBeUndefined();
+    expect(without.head.structured[0].openingHoursSpecification).toBeUndefined();
+    expect(without.body).not.toContain("שעות פעילות");
+  });
+  it("writes the end of the day as 23:59 in the structured hours", () => {
+    const page = businessPage({
+      origin: ORIGIN,
+      business: { ...business, hours: [{ weekday: 2, ranges: [{ opens: "00:00", closes: "24:00" }] }] },
+    });
+    expect(page.head.structured[0].openingHoursSpecification[0]).toMatchObject({ opens: "00:00", closes: "23:59" });
+  });
   it("has no AggregateRating without published reviews", () => {
     const page = businessPage({
       origin: ORIGIN,

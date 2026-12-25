@@ -64,7 +64,12 @@ export function BusinessExportCard() {
         </div>
       )}
       <div>
-        <Button variant="secondary" icon="arrow-down" loading={exportData.isPending} onClick={() => exportData.mutate()}>
+        <Button
+          variant="secondary"
+          icon="arrow-down"
+          loading={exportData.isPending}
+          onClick={() => exportData.mutate()}
+        >
           ייצוא נתוני העסק
         </Button>
       </div>

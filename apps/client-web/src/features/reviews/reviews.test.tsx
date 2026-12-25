@@ -34,6 +34,9 @@ const page: Schemas["PublicBusiness"] = {
   pictures: [],
   rating: { count: 2, overall: 4.25, quality: 4.5, price: 4, time: 4, attitude: 4.5 },
   responseMinutes: null,
+  phone: null,
+  emergency: false,
+  hours: null,
 };
 
 const reviews: Schemas["PublicReviewPage"] = {
@@ -236,7 +239,11 @@ describe("/r: writing a review from a link (M-8)", () => {
           return json({ ...sampleMe, phone: "+972501112233", phoneVerified: true });
         },
         "POST /api/v1/reviews": json(
-          { reviewId: "0199e5a1-0000-7000-8000-000000000c03", businessSlug: "mizug-hasharon", businessName: "מיזוג השרון" },
+          {
+            reviewId: "0199e5a1-0000-7000-8000-000000000c03",
+            businessSlug: "mizug-hasharon",
+            businessName: "מיזוג השרון",
+          },
           201,
         ),
       });

@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { RouterProvider, type createBrowserRouter } from "react-router";
 import { ApiProvider } from "../api/ApiProvider";
 import { AuthProvider } from "../auth/AuthProvider";
+import { PendingFavorite } from "../features/favorites/PendingFavorite";
 import { ClockProvider } from "../features/member/clock";
 import { ToastProvider } from "../shared/design-system";
 import { ScreenSkeleton } from "./lazyScreen";
@@ -43,6 +44,7 @@ export function App({ router, auth, apiUrl = "", fetch, now, studioSlug = null, 
               {studioSlug && <StudioLook slug={studioSlug} />}
               <ToastProvider>
                 <SkipLink />
+                <PendingFavorite />
                 {/* The pages outside the member layout (public pages, sign-in, invitation, join) load as chunks too. */}
                 <div className="tp-site-body">
                   <Suspense fallback={<ScreenSkeleton />}>

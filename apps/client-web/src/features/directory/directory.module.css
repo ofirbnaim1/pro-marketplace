@@ -95,7 +95,14 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.filterChip {
+  cursor: pointer;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-4);
+  font: inherit;
 }
 .section {
   display: flex;
@@ -269,4 +276,11 @@
 .price {
   color: var(--ink);
   font-weight: 600;
+}
+
+/* The heart on a card sits over the cover's corner, above the title link that stretches over the whole card. */
+.cardHeart {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
 }

@@ -141,6 +141,11 @@ export function ProfileScreen() {
               <hr className="tp-divider" />
             </>
           )}
+          <Link to="/me/favorites" className="tp-setting">
+            <span>העסקים ששמרתי</span>
+            <Icon name="chevron-left" />
+          </Link>
+          <hr className="tp-divider" />
           <InstallAppRow />
           {studio && (
             <>

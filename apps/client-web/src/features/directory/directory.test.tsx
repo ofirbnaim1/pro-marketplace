@@ -49,6 +49,8 @@ function entry(
     responseMinutes: null,
     trades: [airConditioning],
     cities: [raanana, herzliya],
+    emergency: false,
+    openNow: null,
     ...more,
   };
 }
@@ -184,6 +186,59 @@ describe("the trade and city list /<trade>/<city> (M-3)", () => {
     expect(router.state.location.search).toBe("?minRating=4");
     await screen.findAllByRole("article");
     expect(directoryCalls(stub.requests).at(-1)).toBe("?trade=mizug-avir&minRating=4&limit=20");
+  });
+
+  it("filters by open now and by emergency service with two chips, and keeps both in the address", async () => {
+    const { router, stub } = renderAt("/mizug-avir/raanana", {
+      "GET /api/v1/public/directory": {
+        trade: airConditioning,
+        city: raanana,
+        items: [entry("mizug-alon", "מיזוג אלון")],
+        nextCursor: null,
+      },
+    });
+    await screen.findAllByRole("article");
+    const open = screen.getByRole("button", { name: "פתוח עכשיו" });
+    const emergency = screen.getByRole("button", { name: "שירות חירום 24/7" });
+    expect(open).toHaveAttribute("aria-pressed", "false");
+    expect(emergency).toHaveAttribute("aria-pressed", "false");
+
+    const user = userEvent.setup();
+    await user.click(open);
+    expect(router.state.location.search).toBe("?openNow=1");
+    expect(await screen.findByRole("button", { name: "פתוח עכשיו" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "שירות חירום 24/7" }));
+    expect(router.state.location.search).toBe("?openNow=1&emergency=1");
+    await screen.findAllByRole("article");
+    expect(directoryCalls(stub.requests).at(-1)).toBe(
+      "?trade=mizug-avir&city=raanana&openNow=true&emergency=true&limit=20",
+    );
+
+    // Pressing a pressed chip turns it off again.
+    await user.click(await screen.findByRole("button", { name: "פתוח עכשיו" }));
+    expect(router.state.location.search).toBe("?emergency=1");
+  });
+
+  it("starts from the chips in the address and shows the open, closed and emergency badges on the cards", async () => {
+    renderAt("/mizug-avir/raanana?openNow=1", {
+      "GET /api/v1/public/directory": {
+        trade: airConditioning,
+        city: raanana,
+        items: [
+          entry("mizug-alon", "מיזוג אלון", { openNow: true }),
+          entry("kor-barak", "קור ברק", { openNow: false, emergency: true }),
+          entry("no-hours", "בלי שעות"),
+        ],
+        nextCursor: null,
+      },
+    });
+    const cards = within(await screen.findByRole("list", { name: "בעלי מקצוע" })).getAllByRole("article");
+    expect(screen.getByRole("button", { name: "פתוח עכשיו" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(cards[0]!).getByText("פתוח עכשיו")).toBeInTheDocument();
+    expect(within(cards[1]!).getByText("סגור כרגע")).toBeInTheDocument();
+    expect(within(cards[1]!).getByText("שירות חירום 24/7")).toBeInTheDocument();
+    expect(within(cards[2]!).queryByText("פתוח עכשיו")).not.toBeInTheDocument();
+    expect(within(cards[2]!).queryByText("סגור כרגע")).not.toBeInTheDocument();
   });
 
   it("says so when nothing matches", async () => {

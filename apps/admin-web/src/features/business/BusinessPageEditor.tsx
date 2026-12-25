@@ -5,6 +5,7 @@ import { Banner, ButtonLink, EmptyState, Skeleton } from "../../shared/design-sy
 import { useStudio } from "../console/studio";
 import styles from "./business.module.css";
 import { publicPageUrl, useBusinessPage } from "./businessPage";
+import { ContactSection, HoursSection } from "./ContactHoursSections";
 import { AreasSection, DetailsSection, ListingStatus, PagePreview, PicturesSection, PricesSection } from "./sections";
 
 /**
@@ -105,6 +106,12 @@ export function BusinessPageEditor() {
               key={`${data.trades.map((t) => t.id).join()}|${data.cities.map((c) => c.id).join()}`}
               page={data}
             />
+          </div>
+          <div id="contact" className={styles.anchor}>
+            <ContactSection />
+          </div>
+          <div id="hours" className={styles.anchor}>
+            <HoursSection />
           </div>
           <div id="prices" className={styles.anchor}>
             <PricesSection key={data.version} page={data} />
