@@ -18,6 +18,7 @@
 //   PROMARKET_API_PORT           default 5080
 //   PROMARKET_CLIENT_PORT, PROMARKET_ADMIN_PORT   default 5174 and 5173 (the API's links follow them)
 //   PROMARKET_DOTNET_CONFIGURATION  default Debug
+//   PROMARKET_LOCAL_DIR          default .local (pictures and demo state; the e2e suite keeps its own)
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
@@ -45,7 +46,7 @@ const db = {
   masterPassword: env.PROMARKET_DB_MASTER_PASSWORD ?? "promarket",
   rolePassword: env.PROMARKET_DB_ROLE_PASSWORD ?? "promarketlocaldev",
 };
-const localDir = join(root, ".local");
+const localDir = env.PROMARKET_LOCAL_DIR ?? join(root, ".local");
 const children = [];
 
 const say = (text) => console.log(`\x1b[36m[dev:all]\x1b[0m ${text}`);

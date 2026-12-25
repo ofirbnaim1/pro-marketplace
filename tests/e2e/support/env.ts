@@ -1,141 +1,41 @@
-import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Where the suite runs and how it finds the dev environment. Nothing here is a secret: the API URL, the Cognito
- * domain and the browser app client ids ship in every app bundle. The smoke user's password is read only in
- * `credentials.ts`, at sign-in time.
+ * Where the suite runs. The journeys (specs/journeys) drive a whole local stack that Playwright starts itself with
+ * `tools/local/dev-all.mjs --reset` (docs/local-run/README.md): a fresh database with the demo seed, the API with the
+ * local sign-in page, phone sign-in codes in its log and local pictures, and both apps on their Vite dev servers.
+ * Nothing here is a secret and nothing reaches AWS.
  *
- * Each value comes from an `E2E_*` variable when set, otherwise from AWS (CloudFormation outputs and Cognito) with
- * the profile in `E2E_AWS_PROFILE` (default `promarket`). The resolved values are written back to `process.env`, so
- * the Playwright workers inherit them and do not call AWS again.
+ * The ports default to their own values, apart from `pnpm dev:all` (5080, 5173, 5174), so a developer's running stack
+ * is never reset by the suite. Each can be changed with the same variables dev-all reads.
  */
 
 export const e2eRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const authDir = join(e2eRoot, ".auth");
-/** One browser state for both apps: each keeps its session in its own origin's localStorage. */
-export const sessionStatePath = join(authDir, "smoke-user.json");
+export const repoRoot = join(e2eRoot, "..", "..");
+
+const port = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
+
+export const apiPort = port("PROMARKET_API_PORT", 5090);
+export const adminPort = port("PROMARKET_ADMIN_PORT", 5183);
+export const clientPort = port("PROMARKET_CLIENT_PORT", 5184);
+
+export const apiUrl = `http://localhost:${apiPort}`;
+export const adminUrl = process.env.E2E_ADMIN_URL ?? `http://localhost:${adminPort}`;
+export const clientUrl = process.env.E2E_CLIENT_URL ?? `http://localhost:${clientPort}`;
+
+/** The suite's own pictures folder and demo state, apart from `.local` of `pnpm dev:all`. */
+export const stackDir = join(e2eRoot, ".stack");
 
 /**
- * The local Vite dev servers by default. `E2E_ADMIN_URL` and `E2E_CLIENT_URL` point the suite at the published dev
- * sites instead (https://promarket-studio-console.pages.dev and https://promarket-members.pages.dev, ADR-0027); Playwright then
- * finds them up and starts no server.
+ * The stack's combined output: the API writes each phone sign-in code there (`LOCAL PHONE SIGN-IN CODE for ...`), and
+ * the journeys read the code from it the way a developer reads it in the terminal. With `E2E_REUSE_STACK=1` the suite
+ * uses a stack that already runs; point `E2E_STACK_LOG` at its output.
  */
-export const adminUrl = process.env.E2E_ADMIN_URL ?? "http://localhost:5173";
-export const clientUrl = process.env.E2E_CLIENT_URL ?? "http://localhost:5174";
-
-export const environment = process.env.E2E_ENVIRONMENT ?? "dev";
-export const region = process.env.E2E_AWS_REGION ?? "eu-central-1";
-export const awsProfile = process.env.E2E_AWS_PROFILE ?? "promarket";
-/** The only studio the suite touches (data prefixed `e2e-`, removed afterwards). */
-export const studioSlug = process.env.E2E_STUDIO_SLUG ?? "promarket-smoke-studio";
-
-export interface AppEnv {
-  apiUrl: string;
-  cognitoDomain: string;
-  adminClientId: string;
-  clientClientId: string;
-}
+export const stackLog = process.env.E2E_STACK_LOG ?? join(stackDir, "stack.log");
 
 /**
- * Runs the AWS CLI and returns trimmed stdout, or null when the CLI is missing, not signed in or slower than
- * `timeout` ms (the Cognito endpoint sometimes takes a minute to answer).
+ * A short tag for this run (set once in the config, inherited by the workers), so names, phones and slugs the
+ * journeys create never meet those of an earlier run on a reused database.
  */
-export function aws(args: string[], timeout = 30_000): string | null {
-  try {
-    const out = execFileSync("aws", [...args, "--profile", awsProfile, "--region", region, "--output", "text"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      // Git Bash rewrites arguments that look like paths (/promarket/dev/...) into Windows paths.
-      env: { ...process.env, MSYS_NO_PATHCONV: "1" },
-      timeout,
-    }).trim();
-    return out && out !== "None" ? out : null;
-  } catch {
-    return null;
-  }
-}
-
-function fromAws(): Partial<AppEnv> {
-  const prefix = `ProMarket${environment.charAt(0).toUpperCase()}${environment.slice(1)}`;
-  const output = (stack: string, key: string) =>
-    aws([
-      "cloudformation",
-      "describe-stacks",
-      "--stack-name",
-      `${prefix}-${stack}`,
-      "--query",
-      `Stacks[0].Outputs[?OutputKey=='${key}'].OutputValue | [0]`,
-    ]);
-
-  const apiUrl = output("Api", "HttpApiUrl");
-  const poolId = output("Identity", "UserPoolId");
-  if (!poolId) return { apiUrl: apiUrl ?? undefined };
-  const domain = aws(["cognito-idp", "describe-user-pool", "--user-pool-id", poolId, "--query", "UserPool.Domain"]);
-  const client = (name: string) =>
-    aws([
-      "cognito-idp",
-      "list-user-pool-clients",
-      "--user-pool-id",
-      poolId,
-      "--max-results",
-      "60",
-      "--query",
-      `UserPoolClients[?ClientName=='${name}'].ClientId | [0]`,
-    ]);
-  return {
-    apiUrl: apiUrl ?? undefined,
-    cognitoDomain: domain ? `https://${domain}.auth.${region}.amazoncognito.com` : undefined,
-    adminClientId: client(`promarket-${environment}-admin-web`) ?? undefined,
-    clientClientId: client(`promarket-${environment}-client-web`) ?? undefined,
-  };
-}
-
-/** The dev API and Cognito settings, or null when they are neither in the environment nor readable from AWS. */
-export function resolveAppEnv(): AppEnv | null {
-  let env: Partial<AppEnv> = {
-    apiUrl: process.env.E2E_API_URL,
-    cognitoDomain: process.env.E2E_COGNITO_DOMAIN,
-    adminClientId: process.env.E2E_ADMIN_CLIENT_ID,
-    clientClientId: process.env.E2E_CLIENT_CLIENT_ID,
-  };
-  if (!env.apiUrl || !env.cognitoDomain || !env.adminClientId || !env.clientClientId) {
-    // Already tried in this run (the runner sets this before it forks workers).
-    if (process.env.E2E_AWS_LOOKUP_DONE !== "1") {
-      const looked = fromAws();
-      env = {
-        apiUrl: env.apiUrl ?? looked.apiUrl,
-        cognitoDomain: env.cognitoDomain ?? looked.cognitoDomain,
-        adminClientId: env.adminClientId ?? looked.adminClientId,
-        clientClientId: env.clientClientId ?? looked.clientClientId,
-      };
-      process.env.E2E_AWS_LOOKUP_DONE = "1";
-      if (env.apiUrl) process.env.E2E_API_URL = env.apiUrl;
-      if (env.cognitoDomain) process.env.E2E_COGNITO_DOMAIN = env.cognitoDomain;
-      if (env.adminClientId) process.env.E2E_ADMIN_CLIENT_ID = env.adminClientId;
-      if (env.clientClientId) process.env.E2E_CLIENT_CLIENT_ID = env.clientClientId;
-    }
-  }
-  return env.apiUrl && env.cognitoDomain && env.adminClientId && env.clientClientId ? (env as AppEnv) : null;
-}
-
-/** The Vite variables for one app's dev server (`apps/<app>/.env.example`). */
-export function viteEnv(env: AppEnv | null, app: "admin-web" | "client-web"): Record<string, string> {
-  if (!env) return {};
-  return {
-    VITE_API_URL: env.apiUrl,
-    VITE_COGNITO_DOMAIN: env.cognitoDomain,
-    VITE_COGNITO_CLIENT_ID: app === "admin-web" ? env.adminClientId : env.clientClientId,
-  };
-}
-
-/** True when the sign-in setup saved a session for this app; the specs skip with a message otherwise. */
-export function hasSession(path: string): boolean {
-  return existsSync(path);
-}
-
-export const noSessionMessage =
-  "No signed-in session: the sign-in setup was skipped or failed. Set E2E_SMOKE_EMAIL and E2E_SMOKE_PASSWORD, or sign in to AWS " +
-  "(aws sso login --profile promarket) so the suite can read them from SSM. See tests/e2e/README.md.";
+export const runTag = (process.env.E2E_RUN_TAG ??= String(Date.now() % 10_000).padStart(4, "0"));

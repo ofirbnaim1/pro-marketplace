@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const statePath = join(root, ".local", "demo-state.json");
+const statePath = join(process.env.PROMARKET_LOCAL_DIR ?? join(root, ".local"), "demo-state.json");
 
 export const demo = {
   customer: "local-demo-customer",
