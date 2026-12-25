@@ -32,6 +32,7 @@ const page: Schemas["PublicBusiness"] = {
   priceLines: [],
   pictures: [],
   rating: { count: 2, overall: 4.25, quality: 4.5, price: 4, time: 4, attitude: 4.5 },
+  responseMinutes: null,
 };
 
 const reviews: Schemas["PublicReviewPage"] = {

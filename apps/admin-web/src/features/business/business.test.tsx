@@ -318,6 +318,17 @@ describe("the business page editor (M-2 console)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("says in Hebrew that an empty file is empty", async () => {
+    renderAt("/o/neshima/business", {
+      [`GET ${base}/business/page`]: emptyPage,
+      [`GET ${base}/business/pictures`]: { items: [], maxPictures: 12 },
+      [`POST ${base}/media/uploads`]: problem(400, "media.empty"),
+    });
+    const input = await screen.findByTestId("business-pictures-input");
+    await userEvent.upload(input, new File([], "empty.png", { type: "image/png" }));
+    expect(await screen.findByText("הקובץ ריק. בחרו תמונה אחרת.")).toBeInTheDocument();
+  });
+
   it("hides a listed page and shows it is hidden", async () => {
     const { api } = renderAt("/o/neshima/business", {
       [`GET ${base}/business/page`]: fullPage,
@@ -403,9 +414,9 @@ describe("onboarding (M-2 console)", () => {
 
 describe("the page's rules in the console", () => {
   it("reads prices as the public page does", () => {
-    expect(priceText({ priceFromIls: 250, priceToIls: null })).toBe("החל מ־₪250");
-    expect(priceText({ priceFromIls: 900, priceToIls: 1500 })).toBe("₪900–₪1,500");
-    expect(priceText({ priceFromIls: null, priceToIls: 400 })).toBe("עד ₪400");
+    expect(priceText({ priceFromIls: 250, priceToIls: null })).toBe("החל מ־250\u00a0₪");
+    expect(priceText({ priceFromIls: 900, priceToIls: 1500 })).toBe("900\u00a0₪–1,500\u00a0₪");
+    expect(priceText({ priceFromIls: null, priceToIls: 400 })).toBe("עד 400\u00a0₪");
     expect(priceText({ priceFromIls: null, priceToIls: null })).toBe("לפי הצעת מחיר");
   });
 

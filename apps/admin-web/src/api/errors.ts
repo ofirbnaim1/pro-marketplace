@@ -76,6 +76,7 @@ const messages: Record<string, string> = {
   "city.not_found": "אחת הערים כבר לא זמינה. רעננו ונסו שוב.",
   "media.unavailable": "העלאת תמונות לא זמינה כרגע.",
   "media.too_large": "התמונה גדולה מדי. אפשר עד 8 מגה.",
+  "media.empty": "הקובץ ריק. בחרו תמונה אחרת.",
   "media.type": "אפשר להעלות תמונות JPEG, PNG או WebP.",
   "media.not_an_image": "הקובץ הזה לא נראה כמו תמונה.",
   "media.icon_too_small": "הסמל צריך להיות ריבוע של 512 על 512 פיקסלים לפחות.",

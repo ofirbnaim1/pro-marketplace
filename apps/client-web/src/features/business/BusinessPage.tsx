@@ -9,6 +9,7 @@ import {
   yearsText,
   type PublicBusiness,
 } from "./publicBusiness";
+import { responseText } from "../directory/directory";
 import styles from "./business.module.css";
 import { RatingLine, ReviewsSection } from "../reviews/ReviewsSection";
 
@@ -52,6 +53,8 @@ function Business({ slug }: { slug: string }) {
 
 export function BusinessView({ business }: { business: PublicBusiness }) {
   const years = yearsText(business.yearsInBusiness);
+  // The same typical reply time the directory card shows (docs/54 section 4), once the business has answered.
+  const response = responseText(business.responseMinutes ?? null);
   const hasDetails = business.about !== null || business.pictures.length > 0 || business.priceLines.length > 0;
 
   return (
@@ -69,6 +72,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
           ))}
         </div>
         {years && <p className="tp-muted">{years}</p>}
+        {response && <p className="tp-muted">{response}</p>}
         <RatingLine rating={business.rating} />
         {/* docs/51 journey 2.1 step 4: the customer contacts this one business (task M-5). */}
         <div className={styles.contact}>

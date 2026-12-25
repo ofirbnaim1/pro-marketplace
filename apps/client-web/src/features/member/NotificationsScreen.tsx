@@ -218,18 +218,19 @@ function PreferencesForm({
   );
 }
 
-const accountSwitches: { field: keyof Omit<AccountNotificationPreferences, "version">; label: string; hint: string }[] = [
-  {
-    field: "inquiryRepliesPush",
-    label: "תשובות לפניות שלי",
-    hint: "כשבעל מקצוע עונה לפנייה ששלחת",
-  },
-  {
-    field: "reviewRequestsPush",
-    label: "בקשות לביקורת",
-    hint: "כשבעל מקצוע מבקש שתכתבו ביקורת אחרי העבודה",
-  },
-];
+const accountSwitches: { field: keyof Omit<AccountNotificationPreferences, "version">; label: string; hint: string }[] =
+  [
+    {
+      field: "inquiryRepliesPush",
+      label: "תשובות לפניות שלי",
+      hint: "כשבעל מקצוע עונה לפנייה ששלחת",
+    },
+    {
+      field: "reviewRequestsPush",
+      label: "בקשות לביקורת",
+      hint: "כשבעל מקצוע מבקש שתכתבו ביקורת אחרי העבודה",
+    },
+  ];
 
 /** The account-level switches of a customer without a business membership. */
 function AccountPreferences() {
@@ -245,11 +246,15 @@ function AccountPreferences() {
 }
 
 function AccountPreferencesForm({ preferences }: { preferences: AccountNotificationPreferences }) {
-  const saved = { inquiryRepliesPush: preferences.inquiryRepliesPush, reviewRequestsPush: preferences.reviewRequestsPush };
+  const saved = {
+    inquiryRepliesPush: preferences.inquiryRepliesPush,
+    reviewRequestsPush: preferences.reviewRequestsPush,
+  };
   const [draft, setDraft] = useState(saved);
   const save = useSaveAccountNotificationPreferences(preferences.version);
   const toast = useToast();
-  const dirty = draft.inquiryRepliesPush !== saved.inquiryRepliesPush || draft.reviewRequestsPush !== saved.reviewRequestsPush;
+  const dirty =
+    draft.inquiryRepliesPush !== saved.inquiryRepliesPush || draft.reviewRequestsPush !== saved.reviewRequestsPush;
 
   const submit = () =>
     save.mutate(draft, {

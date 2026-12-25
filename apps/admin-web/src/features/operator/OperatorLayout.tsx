@@ -1,16 +1,24 @@
 import { NavLink, Outlet } from "react-router";
+import { useAuth } from "../../auth/AuthProvider";
+import { Button } from "../../shared/design-system";
 
 /**
  * The operator's marketplace screens (docs/51 section 3.3, docs/55 sections 5 and 6, task M-8): the verification
  * queue and the review reports. They call `/api/v1/platform/*`, which answers only an operator-pool sign-in from a
  * registered operator (docs/26 section 9); anyone else sees the API's refusal. One column on a phone, the same
- * functions on a computer (D15).
+ * functions on a computer (D15), sign-out included.
  */
 export function OperatorLayout() {
+  const { client } = useAuth();
   return (
     <main className="tp-page tp-stack" style={{ maxWidth: 1040, marginInline: "auto", width: "100%" }}>
       <header className="tp-stack" style={{ gap: 8 }}>
-        <span className="tp-eyebrow">צוות ProMarket</span>
+        <div className="tp-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <span className="tp-eyebrow">צוות ProMarket</span>
+          <Button variant="ghost" size="sm" icon="log-out" onClick={() => client?.signOut()}>
+            התנתקות
+          </Button>
+        </div>
         <nav aria-label="תפעול" className="tp-row" style={{ gap: 16 }}>
           <NavLink to="/operator/verifications">אימות עסקים</NavLink>
           <NavLink to="/operator/reviews">דיווחים על ביקורות</NavLink>

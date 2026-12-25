@@ -4683,6 +4683,8 @@ export interface components {
             /** @description Pictures of work, in the owner's order. */
             pictures: components["schemas"]["PublicBusinessPicture"][];
             rating: components["schemas"]["Rating"];
+            /** @description Median minutes to the business's first reply, as the directory shows it (docs/54 section 4); null until the business answered an inquiry. */
+            responseMinutes: number | null;
         };
         /** @enum {string} */
         InquiryStatus: "new" | "contacted" | "quoted" | "won" | "lost" | "closed";

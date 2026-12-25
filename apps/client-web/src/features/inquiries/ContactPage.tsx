@@ -233,7 +233,12 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         </div>
         {askName && (
           <Field label="איך קוראים לך?" help="השם שבעל המקצוע יראה" required error={errors.name}>
-            <Input value={name} onChange={(event) => setName(event.target.value)} autoComplete="given-name" maxLength={100} />
+            <Input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="given-name"
+              maxLength={100}
+            />
           </Field>
         )}
         <p className="tp-caption tp-muted">עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך.</p>

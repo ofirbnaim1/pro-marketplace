@@ -6249,7 +6249,7 @@ components:
 
     PublicBusiness:
       type: object
-      required: [slug, displayName, about, yearsInBusiness, verified, trades, cities, priceLines, pictures, rating]
+      required: [slug, displayName, about, yearsInBusiness, verified, trades, cities, priceLines, pictures, rating, responseMinutes]
       description: A published business page as anyone sees it (task M-2). Public fields only.
       properties:
         slug: { type: string, description: The page is /p/<slug>. }
@@ -6271,6 +6271,11 @@ components:
           description: Pictures of work, in the owner's order.
           items: { $ref: "#/components/schemas/PublicBusinessPicture" }
         rating: { $ref: "#/components/schemas/Rating" }
+        responseMinutes:
+          type: [integer, "null"]
+          description: >-
+            Median minutes to the business's first reply, as the directory shows it (docs/54 section 4); null until
+            the business answered an inquiry.
 
     InquiryStatus:
       type: string

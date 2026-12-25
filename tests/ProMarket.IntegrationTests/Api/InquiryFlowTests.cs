@@ -222,6 +222,8 @@ public sealed class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<P
         await db.AsMasterAsync("UPDATE marketplace.inquiries SET created_at = now() - interval '30 minutes' WHERE organization_id = $1", businessId);
         await SendAsync(client, HttpMethod.Post, $"{business}/inquiries/{id}/messages", Customer("owner"), new { body = "אפשר להגיע מחר" }, HttpStatusCode.Created);
         (await db.AsMasterAsync("SELECT response_minutes_p50 FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(30);
+        (await SendAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}", Customer("owner"))).GetProperty("responseMinutes").GetInt32()
+            .Should().Be(30, "the business page shows the same typical reply time");
 
         // Marked won: nothing is due yet; no link waits.
         await SendAsync(client, HttpMethod.Put, $"{business}/inquiries/{id}/status", Customer("owner"), new { status = "won" });

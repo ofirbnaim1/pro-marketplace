@@ -21,7 +21,8 @@ public sealed record PublicBusinessView(
     IReadOnlyList<CityView> Cities,
     IReadOnlyList<PriceLineView> PriceLines,
     IReadOnlyList<PublicPictureView> Pictures,
-    RatingView Rating);
+    RatingView Rating,
+    int? ResponseMinutes = null);
 
 /// <summary>A published business, as the reviews routes find it by its slug (task M-8).</summary>
 public sealed record PublishedBusiness(Guid Id, string Slug, string DisplayName);
@@ -46,7 +47,8 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
     /// </summary>
     private const string PageSql =
         $"""
-        SELECT o.id, o.slug, o.display_name, b.about, b.years_in_business
+        SELECT o.id, o.slug, o.display_name, b.about, b.years_in_business,
+               (SELECT d.response_minutes_p50 FROM marketplace.directory_entries d WHERE d.organization_id = o.id)
         {PublishedFrom}
         """;
 
@@ -90,6 +92,7 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
         string displayName;
         string? about;
         int? years;
+        int? responseMinutes;
         await using (var read = unitOfWork.Command(PageSql, slug))
         await using (var reader = await read.ExecuteReaderAsync(cancellationToken))
         {
@@ -103,6 +106,7 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
             displayName = reader.GetString(2);
             about = reader.IsDBNull(3) ? null : reader.GetString(3);
             years = reader.IsDBNull(4) ? null : reader.GetInt16(4);
+            responseMinutes = reader.IsDBNull(5) ? null : reader.GetInt32(5);
         }
 
         var trades = await ListAsync(
@@ -136,7 +140,7 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
             cancellationToken);
 
         var rating = await ReviewService.RatingAsync(unitOfWork, id, cancellationToken);
-        return new PublicBusinessView(id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures, rating);
+        return new PublicBusinessView(id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures, rating, responseMinutes);
     }
 
     private static async Task<List<T>> ListAsync<T>(UnitOfWork unitOfWork, string sql, Guid organizationId, Func<Npgsql.NpgsqlDataReader, T> map, CancellationToken cancellationToken)

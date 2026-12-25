@@ -63,7 +63,9 @@ export function ProfileScreen() {
                         // Storage itself refuses a file over the ticket's size (H-1).
                         message: hasCode(error, "media.too_large")
                           ? "התמונה גדולה מ-8 מגה. נסו תמונה קטנה יותר."
-                          : "לא הצלחנו לעדכן את התמונה. נסו שוב.",
+                          : hasCode(error, "media.empty")
+                            ? "הקובץ ריק. בחרו תמונה אחרת."
+                            : "לא הצלחנו לעדכן את התמונה. נסו שוב.",
                       }),
                   },
                 );

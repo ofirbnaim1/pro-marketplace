@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap, type Schemas } from "@promarket/api-client";
 import { useApi } from "../../api/ApiProvider";
+import { shekels } from "../../shared/utilities/shekels";
 
 export type PublicBusiness = Schemas["PublicBusiness"];
 export type PublicPriceLine = Schemas["PriceLine"];
@@ -28,13 +29,11 @@ export function usePublicBusiness(slug: string) {
   });
 }
 
-const ils = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 0 });
-
 /** A price line's price in whole ILS including VAT (R-8); no price at all means "ask for a quote". */
 export function priceLineText({ priceFromIls: from, priceToIls: to }: PublicPriceLine): string {
-  if (from !== null && to !== null) return from === to ? ils.format(from) : `${ils.format(from)}–${ils.format(to)}`;
-  if (from !== null) return `החל מ־${ils.format(from)}`;
-  if (to !== null) return `עד ${ils.format(to)}`;
+  if (from !== null && to !== null) return from === to ? shekels(from) : `${shekels(from)}–${shekels(to)}`;
+  if (from !== null) return `החל מ־${shekels(from)}`;
+  if (to !== null) return `עד ${shekels(to)}`;
   return "לפי הצעת מחיר";
 }
 

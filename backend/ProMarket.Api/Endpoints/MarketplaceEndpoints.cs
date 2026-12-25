@@ -84,7 +84,8 @@ public static class MarketplaceEndpoints
                 .Select(p => (Url: MediaLinks.UrlFor(page.OrganizationId, p.MediaId), p.Caption))
                 .Where(p => p.Url is not null)
                 .Select(p => new PublicBusinessPictureResponse(p.Url!, p.Caption))],
-            ReviewEndpoints.ToResponse(page.Rating)));
+            ReviewEndpoints.ToResponse(page.Rating),
+            page.ResponseMinutes));
     }
 
     /// <summary>

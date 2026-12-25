@@ -55,7 +55,12 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
             throw new DomainRuleViolationException(ViolationKind.Validation, "media.type", "Upload a JPEG, PNG or WebP picture.", "contentType");
         }
 
-        if (bytes is not (> 0 and <= MaxUploadBytes))
+        if (bytes is not > 0)
+        {
+            throw Empty();
+        }
+
+        if (bytes > MaxUploadBytes)
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "media.too_large", "A picture is at most 8 MB.", "bytes");
         }
@@ -141,6 +146,13 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
         var incoming = MediaKeys.Incoming(tenant.OrganizationId, mediaId);
         var original = await store.ReadAsync(incoming, MaxUploadBytes, cancellationToken)
             ?? throw new DomainRuleViolationException(ViolationKind.Conflict, "media.not_uploaded", "The file was not uploaded, or it is over 8 MB.");
+        if (original.Length == 0)
+        {
+            await SetStatusAsync(tenant, mediaId, "rejected", cancellationToken);
+            await store.DeleteAsync([incoming], cancellationToken);
+            throw Empty();
+        }
+
         var image = ImageProcessor.Process(original);
         if (image is null)
         {
@@ -410,6 +422,10 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
 
         await unitOfWork.CommitAsync(cancellationToken);
     }
+
+    /// <summary>A file of 0 bytes: a 400 the apps word in Hebrew, never a server error (QA, 2026-12-25).</summary>
+    private static DomainRuleViolationException Empty() =>
+        new(ViolationKind.Validation, "media.empty", "The file is empty. Choose a picture.", "file");
 
     private static async Task<bool> ExistsAsync(UnitOfWork unitOfWork, string sql, Guid organizationId, Guid id, CancellationToken cancellationToken, Guid? extra = null)
     {

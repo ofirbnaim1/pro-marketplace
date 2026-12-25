@@ -70,6 +70,11 @@ async function sendToStorage(form: Schemas["MediaUploadForm"], file: File): Prom
   const sent = await fetch(form.url, { method: "POST", body });
   if (sent.ok) return;
   const xml = await sent.text().catch(() => "");
-  const code = xml.includes("<Code>EntityTooLarge</Code>") ? "media.too_large" : "media.storage_refused";
+  // The local development store answers an empty file as a Problem with `media.empty`, like the API does.
+  const code = xml.includes("<Code>EntityTooLarge</Code>")
+    ? "media.too_large"
+    : xml.includes('"media.empty"')
+      ? "media.empty"
+      : "media.storage_refused";
   throw new ProMarketApiError(sent, { type: "about:blank", title: code, status: sent.status, code });
 }

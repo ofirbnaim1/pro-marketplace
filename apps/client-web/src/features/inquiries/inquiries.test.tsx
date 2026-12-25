@@ -25,6 +25,7 @@ const business: Schemas["PublicBusiness"] = {
   priceLines: [],
   pictures: [],
   rating: { count: 0, overall: null, quality: null, price: null, time: null, attitude: null },
+  responseMinutes: null,
 };
 
 const inquiry: Schemas["Inquiry"] = {
@@ -169,13 +170,17 @@ describe("contacting a business (M-5)", () => {
     const field = await screen.findByLabelText(/איך קוראים לך/);
     await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
     expect(screen.getByText("כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה.")).toBeInTheDocument();
-    expect(stub.requests.some((request) => request.url.endsWith("/me/inquiries") && request.method === "POST")).toBe(false);
+    expect(stub.requests.some((request) => request.url.endsWith("/me/inquiries") && request.method === "POST")).toBe(
+      false,
+    );
 
     await userEvent.type(field, "יעל");
     await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/me/inquiries/${id}`));
     const patch = stub.requests.findIndex((request) => request.method === "PATCH");
-    const post = stub.requests.findIndex((request) => request.method === "POST" && request.url.endsWith("/me/inquiries"));
+    const post = stub.requests.findIndex(
+      (request) => request.method === "POST" && request.url.endsWith("/me/inquiries"),
+    );
     expect(stub.bodies[patch]).toEqual({ displayName: "יעל" });
     expect(patch).toBeLessThan(post);
   });

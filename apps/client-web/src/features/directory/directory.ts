@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap, type Schemas } from "@promarket/api-client";
 import { useApi } from "../../api/ApiProvider";
+import { shekels } from "../../shared/utilities/shekels";
 
 export type Trade = Schemas["Trade"];
 export type City = Schemas["City"];
@@ -125,11 +126,9 @@ export function resultsTitle(trade: Trade | null | undefined, city: City | null 
   return city ? `${what} ב${city.name}` : `${what} באזור השרון`;
 }
 
-const ils = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 0 });
-
 /** The lowest price on the list, including VAT (R-8); null when the business gave none. */
 export function priceFromText(priceFromIls: number | null): string | null {
-  return priceFromIls === null ? null : `החל מ־${ils.format(priceFromIls)}`;
+  return priceFromIls === null ? null : `החל מ־${shekels(priceFromIls)}`;
 }
 
 /** "4.8 (23 ביקורות)", "5.0 (ביקורת אחת)"; null until the business has reviews (M-8). */

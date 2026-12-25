@@ -7,6 +7,7 @@ import { unwrap, type Schemas } from "@promarket/api-client";
 import { meKey } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { useStudio } from "../console/studio";
+import { shekels } from "../../shared/utilities/shekels";
 
 export type BusinessPage = Schemas["BusinessPage"];
 export type BusinessPicture = Schemas["BusinessPicture"];
@@ -215,11 +216,6 @@ export function useRemoveBusinessPicture() {
 export function publicPageUrl(slug: string): string | null {
   const base = (import.meta.env.VITE_CLIENT_URL ?? "").replace(/\/+$/, "");
   return base ? `${base}/p/${slug}` : null;
-}
-
-/** A price in whole shekels, VAT included (R-8): "₪1,500". */
-export function shekels(value: number): string {
-  return `₪${value.toLocaleString("he-IL")}`;
 }
 
 /** How a price line reads on the public page. */

@@ -29,6 +29,7 @@ const business: Schemas["PublicBusiness"] = {
   ],
   pictures: [{ url: "https://media.test/large/1.webp?signed", caption: "מזגן בסלון" }],
   rating: { count: 0, overall: null, quality: null, price: null, time: null, attitude: null },
+  responseMinutes: 45,
 };
 
 const noReviews = { rating: business.rating, items: [], nextBefore: null };
@@ -63,6 +64,7 @@ describe("the public business page /p/<slug> (M-2)", () => {
     expect(screen.getByText("עסק מאומת")).toBeInTheDocument();
     expect(screen.getByText("מיזוג אוויר")).toBeInTheDocument();
     expect(screen.getByText("12 שנים בתחום")).toBeInTheDocument();
+    expect(screen.getByText("עונה בדרך כלל תוך 45 דקות")).toBeInTheDocument();
     expect(screen.getByText(/מתקינים ומתקנים מזגנים בשרון/)).toBeInTheDocument();
 
     const cities = screen.getByRole("region", { name: "אזורי שירות" });
@@ -130,6 +132,8 @@ describe("price and years text", () => {
     expect(priceLineText(line(null, 1500))).toMatch(/^עד .*1,500/);
     expect(priceLineText(line(900, 1500))).toMatch(/900.*–.*1,500/);
     expect(priceLineText(line(300, 300))).not.toContain("–");
+    // The same "250 ₪" as the console's editor preview: the number, a no-break space, the sign.
+    expect(priceLineText(line(250, null))).toBe("החל מ־250\u00a0₪");
     expect(priceLineText(line(null, null))).toBe("לפי הצעת מחיר");
   });
 

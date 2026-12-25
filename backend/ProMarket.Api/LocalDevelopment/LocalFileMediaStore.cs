@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
+using ProMarket.Api.ErrorHandling;
 using ProMarket.Platform.Modules.Media;
 
 namespace ProMarket.Api.LocalDevelopment;
@@ -100,9 +101,15 @@ public sealed class LocalFileMediaStore(string root, Uri publicBase) : IMediaSto
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            if (file is null || file.Length < 1 || file.Length > long.Parse(max, CultureInfo.InvariantCulture))
+            if (file is null || file.Length < 1)
             {
-                return Results.BadRequest("EntityTooLarge or empty");
+                return Problems.Result(context, StatusCodes.Status400BadRequest, "media.empty", "The file is empty. Choose a picture.");
+            }
+
+            if (file.Length > long.Parse(max, CultureInfo.InvariantCulture))
+            {
+                // S3's own words for a file over the policy's size, which the apps read (docs/33 section 6).
+                return Results.Content("<Error><Code>EntityTooLarge</Code></Error>", "application/xml", statusCode: StatusCodes.Status400BadRequest);
             }
 
             using var buffer = new MemoryStream();

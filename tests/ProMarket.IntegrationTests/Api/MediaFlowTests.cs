@@ -79,6 +79,17 @@ public sealed class MediaFlowTests(PostgresFixture postgres) : IClassFixture<Pos
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         store.Keys.Should().NotContain(MediaKeys.Incoming(studioId, bogus));
 
+        // An empty file is a 400 the apps put in Hebrew, never a server error: at the ticket and at finalize.
+        var empty = await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("owner"), new { purpose = "studio_cover", ownerId = studioId, contentType = "image/png", bytes = 0 });
+        empty.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await empty.Content.ReadAsStringAsync()).Should().Contain("\"media.empty\"");
+        var hollow = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("owner"), new { purpose = "studio_cover", ownerId = studioId, contentType = "image/png", bytes = 100 }, HttpStatusCode.Created))
+            .GetProperty("mediaId").GetGuid();
+        store.Upload(MediaKeys.Incoming(studioId, hollow), []);
+        var finalized = await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads/{hollow}/finalize", Customer("owner"));
+        finalized.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await finalized.Content.ReadAsStringAsync()).Should().Contain("\"media.empty\"");
+
         // 3. The class cover and the instructor photo went with the scheduling module (docs/57 SR-6).
         (await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("dana"), new { purpose = "instructor_photo", ownerId = dana, contentType = "image/png", bytes = 100 }))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
