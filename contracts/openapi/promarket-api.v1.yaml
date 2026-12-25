@@ -4696,7 +4696,7 @@ components:
       properties:
         version: { type: string, description: The current version id of the terms and the privacy policy. }
         effectiveDate: { type: string, format: date }
-        contentHash: { type: string, description: SHA-256 of both Hebrew texts, hex. }
+        contentHash: { type: string, description: "SHA-256 of both Hebrew texts, as hex." }
         accepted: { type: boolean, description: The account accepted the current version. }
         acceptedVersion: { type: [string, "null"], description: "The newest version the account accepted (may be an older one)." }
         acceptedAt: { type: [string, "null"], format: date-time }

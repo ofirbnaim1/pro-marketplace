@@ -3401,7 +3401,7 @@ export interface components {
             version: string;
             /** Format: date */
             effectiveDate: string;
-            /** @description SHA-256 of both Hebrew texts */
+            /** @description SHA-256 of both Hebrew texts, as hex. */
             contentHash: string;
             /** @description The account accepted the current version. */
             accepted: boolean;
