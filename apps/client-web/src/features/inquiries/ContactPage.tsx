@@ -5,10 +5,12 @@ import { useNavigate, useParams } from "react-router";
 import { meKey, meQuery, useMe } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { useAuth } from "../../auth/AuthProvider";
+import { useWhatsAppConsent, whatsAppConsentKey } from "../../account/whatsAppConsent";
 import {
   Banner,
   Button,
   ButtonLink,
+  Checkbox,
   EmptyState,
   Field,
   Input,
@@ -100,6 +102,11 @@ function ContactForm({ business }: { business: PublicBusiness }) {
   const me = useMe();
   const askName = isSignedIn && Boolean(me.data) && needsName(me.data?.displayName);
   const [name, setName] = useState("");
+  // WhatsApp updates (docs/56 section 2.1, M-7): offered to an account with a verified phone that has not opted in,
+  // only where the environment sends WhatsApp. Never ticked in advance: the opt-in must be the person's own act.
+  const whatsApp = useWhatsAppConsent(isSignedIn && Boolean(me.data?.phoneVerified));
+  const offerWhatsApp = Boolean(whatsApp.data?.available && whatsApp.data.phoneVerified && !whatsApp.data.granted);
+  const [whatsAppOptIn, setWhatsAppOptIn] = useState(false);
 
   // Back from signing in: the form as it was (read once, when the form first shows).
   const [draft] = useState(() => takeDraft(slug));
@@ -160,7 +167,10 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         const named = await unwrap(api.PATCH("/api/v1/me", { body: { displayName: name.trim() } }));
         queryClient.setQueryData(meKey, named);
       }
-      const inquiry = await create.mutateAsync(draft);
+      const inquiry = await create.mutateAsync(
+        offerWhatsApp && whatsAppOptIn ? { ...draft, whatsAppOptIn: true } : draft,
+      );
+      if (offerWhatsApp && whatsAppOptIn) void queryClient.invalidateQueries({ queryKey: whatsAppConsentKey });
       clearDraft(slug);
       void navigate(`/me/inquiries/${inquiry.id}`, { replace: true });
     } catch (error) {
@@ -244,6 +254,20 @@ function ContactForm({ business }: { business: PublicBusiness }) {
               maxLength={100}
             />
           </Field>
+        )}
+        {offerWhatsApp && (
+          <div>
+            <Checkbox
+              label="שלחו לי עדכונים על הפנייה בוואטסאפ"
+              aria-describedby="whatsapp-opt-in-hint"
+              checked={whatsAppOptIn}
+              onChange={(event) => setWhatsAppOptIn(event.target.checked)}
+            />
+            <p id="whatsapp-opt-in-hint" className="tp-caption tp-muted">
+              תשובות מבעלי מקצוע ובקשות לדירוג יגיעו גם בוואטסאפ למספר{" "}
+              <bdi className="tp-ltr">{whatsApp.data?.phone}</bdi>. אפשר להפסיק בכל רגע בהגדרות ההתראות או בתשובה „הסר”.
+            </p>
+          </div>
         )}
         <p className="tp-caption tp-muted">עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך.</p>
         <div className={styles.actions}>

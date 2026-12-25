@@ -28,6 +28,9 @@ public sealed class ArchitectureTests
         "/api/v1/public/businesses/{slug}",
         // Payment provider webhooks (docs/28 section 6.2, M-9): no token, the provider's signature is checked instead.
         "/api/v1/webhooks/billing/{provider}",
+        // Meta's WhatsApp webhook (docs/56 section 2.1, M-7): registration (GET, the verify token) and delivery statuses
+        // (POST, the app secret's X-Hub-Signature-256); 404 where WhatsApp is not connected.
+        "/api/v1/webhooks/whatsapp",
         // The fake provider's hosted page (D-4, M-9): the token is the page's secret; the plan, its price and the
         // business's name only. 404 unless the fake provider is enabled.
         "/api/v1/public/fake-payments/{token}",

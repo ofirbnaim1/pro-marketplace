@@ -27,6 +27,7 @@ import {
 } from "../../shared/design-system";
 import { ACCOUNT_SCOPE } from "../../account/push";
 import { DevicePush } from "./DevicePush";
+import { WhatsAppCard } from "./WhatsAppCard";
 import styles from "./member.module.css";
 
 const groupText: Record<NotificationGroup, { label: string; hint: string }> = {
@@ -83,6 +84,7 @@ export function NotificationsScreen() {
         <IconButton icon="chevron-right" label="חזרה" onClick={back} />
         <h1 className={styles.title}>העדפות התראות</h1>
       </div>
+      <WhatsAppCard />
       {!studio ? (
         <AccountPreferences />
       ) : preferences.isError ? (
