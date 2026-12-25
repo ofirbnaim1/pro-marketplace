@@ -155,6 +155,10 @@ describe("contacting a business (M-5)", () => {
       width,
     );
     expect(await screen.findByLabelText(/מה צריך לעשות/)).toHaveValue("המזגן בסלון מטפטף מים");
+    // One line on who sees the details (LEGAL-1).
+    expect(screen.getAllByRole("link", { name: "איך זה עובד" }).map((link) => link.getAttribute("href"))).toContain(
+      "/how-it-works#phone",
+    );
     await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/me/inquiries/${id}`));
     expect(stub.bodies).toContainEqual(
@@ -166,6 +170,32 @@ describe("contacting a business (M-5)", () => {
       }),
     );
     expect(sessionStorage.getItem("promarket.inquiry-draft.mizug-hasharon")).toBeNull();
+  });
+
+  it("holds a signed-in customer on the terms before the form, keeping the typed draft (LEGAL-1)", async () => {
+    sessionStorage.setItem(
+      "promarket.inquiry-draft.mizug-hasharon",
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים" }),
+    );
+    const accepted = {
+      version: "v",
+      effectiveDate: "2026-12-25",
+      contentHash: "a".repeat(64),
+      accepted: true,
+      acceptedVersion: "v",
+      acceptedAt: "2026-12-25T10:00:00Z",
+    };
+    let state: Record<string, unknown> = { ...accepted, accepted: false, acceptedVersion: null, acceptedAt: null };
+    renderAt("/p/mizug-hasharon/contact", {
+      "GET /api/v1/public/businesses/mizug-hasharon": business,
+      "GET /api/v1/me/terms": () => json(state),
+      "POST /api/v1/me/terms/accept": () => json((state = accepted)),
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "לפני שממשיכים" })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/מה צריך לעשות/)).toBeNull();
+    await userEvent.click(screen.getByRole("checkbox", { name: /קראתי ואני מסכים/ }));
+    await userEvent.click(screen.getByRole("button", { name: "המשך" }));
+    expect(await screen.findByLabelText(/מה צריך לעשות/)).toHaveValue("המזגן בסלון מטפטף מים");
   });
 
   it("asks an account without a name for one before sending, and saves it first", async () => {

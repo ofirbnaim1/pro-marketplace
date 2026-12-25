@@ -5,6 +5,7 @@ import { useNavigate, useParams } from "react-router";
 import { meKey, meQuery, useMe } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { useAuth } from "../../auth/AuthProvider";
+import { TermsGate } from "../legal/TermsGate";
 import { useWhatsAppConsent, whatsAppConsentKey } from "../../account/whatsAppConsent";
 import {
   Banner,
@@ -94,7 +95,12 @@ export function ContactPage() {
       </main>
     );
   }
-  return <ContactForm business={business.data} />;
+  // Signed in and not yet accepted: the terms first (task LEGAL-1); the typed draft waits in this tab.
+  return (
+    <TermsGate>
+      <ContactForm business={business.data} />
+    </TermsGate>
+  );
 }
 
 function ContactForm({ business }: { business: PublicBusiness }) {
@@ -303,7 +309,10 @@ function ContactForm({ business }: { business: PublicBusiness }) {
             </p>
           </div>
         )}
-        <p className="tp-caption tp-muted">עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך.</p>
+        <p className="tp-caption tp-muted">
+          עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך. אף עסק אחר לא רואה אותם.{" "}
+          <a href="/how-it-works#phone">איך זה עובד</a>
+        </p>
         <div className={styles.actions}>
           <Button type="submit" block loading={sending} disabled={create.isPending}>
             {isSignedIn ? "שליחת הפנייה" : "המשך לשליחה"}

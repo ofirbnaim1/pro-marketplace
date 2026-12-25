@@ -16,6 +16,9 @@
   <ItemGroup>
     <!-- The initials icon (docs/35 W-2) draws Hebrew and Latin letters; Lambda has no system fonts. SIL OFL 1.1. -->
     <EmbeddedResource Include="Modules/Media/Fonts/IBMPlexSansHebrew-Bold.ttf" LogicalName="ProMarket.Platform.Fonts.IBMPlexSansHebrew-Bold.ttf" />
+    <!-- The version of the terms and privacy texts an acceptance is recorded against (task LEGAL-1); the web apps build their
+         pages from the same docs/legal files, and a test keeps this file's hash in step with them. -->
+    <EmbeddedResource Include="../../docs/legal/terms-version.json" LogicalName="ProMarket.Platform.Legal.terms-version.json" />
   </ItemGroup>
 
 </Project>

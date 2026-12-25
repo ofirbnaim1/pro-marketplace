@@ -1,6 +1,7 @@
 import { Outlet } from "react-router";
 import { errorMessage } from "../api/errors";
 import { Banner, Button, Skeleton } from "../shared/design-system";
+import { TermsGate } from "../features/legal/TermsGate";
 import { useMe } from "./account";
 import { useSignOut } from "./signOut";
 
@@ -9,7 +10,14 @@ export function RequireAccount() {
   const me = useMe();
   const signOut = useSignOut();
 
-  if (me.data) return <Outlet />;
+  // The terms and privacy policy first (task LEGAL-1): the first sign-in, and again after a new version.
+  if (me.data) {
+    return (
+      <TermsGate>
+        <Outlet />
+      </TermsGate>
+    );
+  }
 
   if (me.isError) {
     return (

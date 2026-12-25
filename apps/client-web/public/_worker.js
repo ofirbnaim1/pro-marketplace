@@ -21,6 +21,8 @@ const API_BASE = "__PROMARKET_API_URL__";
 // it at /<key>.txt to confirm that a submission came from the site. Public by design; written at build time from
 // VITE_INDEXNOW_KEY. Unset, no key file is served.
 const INDEXNOW_KEY = "__PROMARKET_INDEXNOW_KEY__";
+// "true" when the build publishes the terms and privacy pages (VITE_LEGAL_PUBLISHED, task LEGAL-1); anything else keeps them noindex.
+const LEGAL_PUBLISHED = "__PROMARKET_LEGAL_PUBLISHED__";
 
 const CRAWLER_PATTERN =
   /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Slack-ImgProxy|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Viber|Signal/i;
@@ -136,8 +138,11 @@ const BUSINESS_SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 const PLACE_SLUG = /^[a-z][a-z0-9-]{0,38}[a-z0-9]$/;
 /** First path segments that are the app's own screens or files, never a trade (kept in step with directory.ts). */
 const RESERVED_SEGMENTS = new Set([
+  "accessibility",
+  "app",
   "assets",
   "auth",
+  "how-it-works",
   "icons",
   "inbox",
   "invite",
@@ -145,6 +150,7 @@ const RESERVED_SEGMENTS = new Set([
   "login",
   "me",
   "p",
+  "privacy",
   "profile",
   "pros",
   "r",
@@ -152,6 +158,7 @@ const RESERVED_SEGMENTS = new Set([
   "screenshots",
   "search",
   "sitemaps",
+  "terms",
 ]);
 
 const isPlace = (slug) => PLACE_SLUG.test(slug) && !RESERVED_SEGMENTS.has(slug);
@@ -499,6 +506,100 @@ export function prosPage({ origin }) {
   };
 }
 
+/**
+ * `/how-it-works` (task LEGAL-1): the customer's rules, pre-rendered from the same text as the app's HowItWorksPage
+ * (src/features/rules/howItWorks.ts; a test keeps the two equal). No API read.
+ */
+export const HOW_IT_WORKS_PAGE = {
+  title: "איך ProMarket עובד | ProMarket",
+  heading: "איך ProMarket עובד",
+  description:
+    "ProMarket הוא מדריך של בעלי מקצוע באזור. כך אנחנו שומרים על הפרטים שלכם, על ביקורות אמינות ועל כללים ברורים לכולם.",
+  sections: [
+    {
+      id: "directory",
+      title: "מי אנחנו ומה אנחנו לא",
+      paragraphs: [
+        "ProMarket הוא מדריך: אנחנו עוזרים לכם למצוא בעל מקצוע לפי תחום ועיר, לפנות אליו ולקרוא ביקורות. אנחנו לא צד לעסקה.",
+        "את העבודה, המחיר והתשלום סוגרים אתם מול בעל המקצוע. אנחנו לא לוקחים עמלה, לא מחזיקים את הכסף ולא מעסיקים את בעלי המקצוע.",
+        "בעלי מקצוע משלמים מנוי חודשי קבוע כדי להופיע במדריך. הסימון „עסק מאומת” אומר שבדקנו את מספר הרישום (ובתחומים עם רישיון גם את הרישיון) מול מאגרים ציבוריים, ולא יותר מזה.",
+      ],
+    },
+    {
+      id: "phone",
+      title: "מי רואה את מספר הטלפון שלי",
+      paragraphs: [
+        "רק בעל מקצוע שפניתם אליו. לפני שנשלחה פנייה, אף עסק לא רואה את הטלפון שלכם. אחרי שנשלחה, העסק שקיבל אותה רואה את השם, העיר, תוכן הפנייה והטלפון, ורשאי להשתמש בהם רק כדי לענות לכם ולתת את השירות.",
+        "הטלפון שלכם לא מתפרסם לעולם, גם לא בביקורת שכתבתם. בביקורת מופיעים השם הפרטי ואות ראשונה של שם המשפחה.",
+        "כדי לשלוח פנייה או לכתוב ביקורת צריך חשבון עם מספר טלפון מאומת בקוד חד־פעמי.",
+      ],
+    },
+    {
+      id: "reviews",
+      title: "מי יכול לכתוב ביקורת",
+      paragraphs: [
+        "רק לקוח עם טלפון מאומת, ורק אם שלח פנייה לאותו עסק דרך ProMarket או קיבל מהעסק קישור לכתיבת ביקורת. אפשר לכתוב ביקורת אחת לעסק בכל 90 יום.",
+        "עסק לא יכול לערוך או למחוק ביקורת, ולא להציע הטבה או תשלום תמורתה. הוא יכול להגיב פעם אחת בפומבי, ולדווח עלינו אם לדעתו הביקורת לא תקינה.",
+        "ביקורות טובות ורעות מוצגות כאחת. אנחנו לא מוחקים ביקורת רק כי היא שלילית.",
+      ],
+    },
+    {
+      id: "disputes",
+      title: "ומה אם יש בעיה",
+      paragraphs: [
+        "ביקורת שנראית לכם לא נכונה או פוגענית: מתחת לכל ביקורת יש „דיווח על הביקורת”. הצוות שלנו בודק דיווח בתוך 3 ימים. ביקורת שדווחה על מידע אישי מוסתרת מיד עד שנחליט.",
+        "מחלוקת על העבודה עצמה, על המחיר או על האיכות היא בינכם לבין בעל המקצוע. אנחנו לא יכולים להכריע בה. הביקורת והתגובה של העסק הן הדרך להשמיע את הצד שלכם.",
+        "בעל מקצוע שלא עונה לפניות שלוש פעמים ברצף בתוך 24 שעות מושהה מהמדריך עד שיחזור לפעילות, כדי שלא תחכו לשווא.",
+      ],
+    },
+    {
+      id: "data",
+      title: "הנתונים שלי: הורדה ומחיקה",
+      paragraphs: [
+        "אפשר להוריד קובץ עם כל מה שנשמר עליכם: בעמוד „החשבון שלי”, „ייצוא המידע שלי”.",
+        "אפשר למחוק את החשבון: בעמוד „החשבון שלי”, „מחיקת החשבון”. ההודעות והתמונות שלכם בפניות נמחקות, ביקורת שכתבתם נשארת בשם „לקוח לשעבר”. ההודעות שבעל המקצוע כתב נשמרות אצלו עד 24 חודשים מהפעילות האחרונה בפנייה.",
+      ],
+    },
+  ],
+};
+
+export function howItWorksPage({ origin }) {
+  const p = HOW_IT_WORKS_PAGE;
+  const url = `${origin}/how-it-works`;
+  const body = `<main><h1>${escapeHtml(p.heading)}</h1><p>${escapeHtml(p.description)}</p>${p.sections
+    .map(
+      (section) =>
+        `<section id="${section.id}"><h2>${escapeHtml(section.title)}</h2>${section.paragraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join("")}</section>`,
+    )
+    .join("")}</main>`;
+  return {
+    head: {
+      title: p.title,
+      description: p.description,
+      canonical: url,
+      image: `${origin}/icons/icon-512.png`,
+      largeImage: false,
+      noindex: false,
+      structured: [
+        breadcrumbs([
+          { name: HOME_NAME, url: `${origin}/` },
+          { name: p.heading, url },
+        ]),
+      ],
+    },
+    body,
+  };
+}
+
+/**
+ * The terms and privacy pages (task LEGAL-1) stay out of search results until the build publishes them
+ * (`VITE_LEGAL_PUBLISHED=true`): the app itself is served untouched, with an `X-Robots-Tag: noindex` header.
+ */
+export function isLegalPath(pathname) {
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  return path === "/terms" || path === "/privacy";
+}
+
 /** The server-written head tags. Every value is escaped; JSON-LD goes through `jsonLd`. */
 export function renderHead(head) {
   const property = (k, v) => `<meta property="${k}" content="${escapeHtml(v)}">`;
@@ -677,7 +778,7 @@ export function renderUrlSet(urls) {
  * cities is: the counts do not say how many distinct businesses a trade has, and a pair's count is a safe lower bound.
  */
 export function placeUrls(origin, counts) {
-  const urls = [`${origin}/`, `${origin}/pros`];
+  const urls = [`${origin}/`, `${origin}/pros`, `${origin}/how-it-works`];
   const full = (c) => isPlace(c.trade) && PLACE_SLUG.test(c.city) && Number(c.businesses) >= MIN_INDEXABLE_BUSINESSES;
   const trades = [];
   for (const c of counts) if (full(c) && !trades.includes(c.trade)) trades.push(c.trade);
@@ -805,6 +906,7 @@ const defaultCache = () => globalThis.caches?.default;
 export function createHandler({
   apiBase,
   indexNowKey = "",
+  legalPublished = false,
   fetchFn = (...args) => fetch(...args),
   cache = defaultCache,
 }) {
@@ -831,6 +933,15 @@ export function createHandler({
       }
       if (url.pathname === "/pros" || url.pathname === "/pros/") {
         return serveStatic(request, env, prosPage({ origin: url.origin }));
+      }
+      if (url.pathname === "/how-it-works" || url.pathname === "/how-it-works/") {
+        return serveStatic(request, env, howItWorksPage({ origin: url.origin }));
+      }
+      if (!legalPublished && isLegalPath(url.pathname)) {
+        const response = await passthrough();
+        const headers = new Headers(response.headers);
+        headers.set("X-Robots-Tag", "noindex");
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
       }
       if (!configured) return passthrough();
 
@@ -864,4 +975,8 @@ export function createHandler({
   };
 }
 
-export default createHandler({ apiBase: API_BASE, indexNowKey: INDEXNOW_KEY });
+export default createHandler({
+  apiBase: API_BASE,
+  indexNowKey: INDEXNOW_KEY,
+  legalPublished: LEGAL_PUBLISHED === "true",
+});

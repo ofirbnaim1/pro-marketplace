@@ -4130,3 +4130,62 @@ body:has(.tp-tabbar--fixed) .tp-site-footer {
 .tp-statement ul {
   padding-inline-start: var(--space-5);
 }
+
+/* The terms of use and the privacy policy (LEGAL-1): numbered clauses with the number beside the words. */
+.tp-legal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.tp-legal h2 {
+  margin-block: var(--space-6) var(--space-1);
+  font-size: 20px;
+  scroll-margin-block-start: var(--space-4);
+}
+.tp-legal h3 {
+  margin-block: var(--space-4) 0;
+  font-size: 17px;
+  scroll-margin-block-start: var(--space-4);
+}
+.tp-legal p,
+.tp-legal li {
+  line-height: 1.75;
+}
+.tp-legal ul {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+.tp-legal__clause {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+}
+.tp-legal__number {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.tp-legal__contents {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.tp-legal__contents ul {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  padding: 0;
+  list-style: none;
+}
+.tp-legal__contents a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.tp-legal__placeholder {
+  padding-inline: 4px;
+  border-radius: 4px;
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}

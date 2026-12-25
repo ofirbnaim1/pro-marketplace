@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { errorMessage } from "../../api/errors";
 import {
   Banner,
@@ -42,6 +42,10 @@ export function OnboardingPage() {
     <header>
       <span className="tp-eyebrow">{studio.displayName}</span>
       <h1>הקמת העסק ב־ProMarket</h1>
+      <p className="tp-caption tp-muted">
+        לפני שמתחילים, כדאי לקרוא את <Link to={`/o/${studio.slug}/rules`}>הכללים שלך</Link>: איך העמוד מופיע, מענה
+        לפניות, ביקורות ותשלום.
+      </p>
     </header>
   );
 

@@ -231,6 +231,9 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
               החלפת עסק
             </ButtonLink>
           )}
+          <ButtonLink to="rules" variant="ghost" size="sm" icon="list" onClick={() => setMenuOpen(false)}>
+            הכללים שלך
+          </ButtonLink>
           <ButtonLink to="help" variant="ghost" size="sm" icon="info" onClick={() => setMenuOpen(false)}>
             עזרה ויצירת קשר
           </ButtonLink>

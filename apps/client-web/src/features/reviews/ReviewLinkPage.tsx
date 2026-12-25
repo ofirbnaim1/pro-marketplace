@@ -11,6 +11,7 @@ import { PhoneSignInScreen, type PhoneSignInApi } from "../../auth/phone/PhoneSi
 import { Banner, Button, ButtonLink, Field, Input, Skeleton, Textarea } from "../../shared/design-system";
 import { needsName } from "../../shared/NameField";
 import { useLinkSecret } from "../../shared/utilities/linkSecret";
+import { TermsGate } from "../legal/TermsGate";
 import { StarInput } from "./Stars";
 import { looksLikeReviewToken, scoreParameters } from "./reviews";
 import styles from "./reviews.module.css";
@@ -78,7 +79,11 @@ function ReviewLink({ token, onUsed }: { token: string; onUsed: () => void }) {
     );
   }
 
-  return <ReviewForm token={token} preview={preview.data} onUsed={onUsed} />;
+  return (
+    <TermsGate>
+      <ReviewForm token={token} preview={preview.data} onUsed={onUsed} />
+    </TermsGate>
+  );
 }
 
 function ReviewForm({ token, preview, onUsed }: { token: string; preview: Preview; onUsed: () => void }) {
@@ -265,6 +270,10 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
           </Banner>
         )}
 
+        <p className="tp-caption tp-muted">
+          הביקורת מתפרסמת עם השם הפרטי ואות ראשונה של שם המשפחה. הטלפון לא מתפרסם.{" "}
+          <a href="/how-it-works#reviews">מי יכול לכתוב ביקורת</a>
+        </p>
         <Button type="submit" block loading={write.isPending}>
           פרסום הביקורת
         </Button>

@@ -9,6 +9,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 function promarketPreviewWorker(): Plugin {
   let apiUrl = "";
   let indexNowKey = "";
+  let legalPublished = "";
   let outDir = "dist";
   return {
     name: "promarket-preview-worker",
@@ -19,6 +20,8 @@ function promarketPreviewWorker(): Plugin {
       // MKT-1: the IndexNow key the worker serves at /<key>.txt (docs/61 section 2); public by design, unset = no file.
       const key = env.VITE_INDEXNOW_KEY ?? "";
       indexNowKey = /^[A-Za-z0-9-]{8,128}$/.test(key) ? key : "";
+      // LEGAL-1: the terms and privacy pages are indexable only when the build publishes them.
+      legalPublished = env.VITE_LEGAL_PUBLISHED === "true" ? "true" : "";
       outDir = join(config.root, config.build.outDir);
     },
     closeBundle() {
@@ -28,7 +31,8 @@ function promarketPreviewWorker(): Plugin {
         file,
         readFileSync(file, "utf8")
           .replace("__PROMARKET_API_URL__", apiUrl)
-          .replace("__PROMARKET_INDEXNOW_KEY__", indexNowKey),
+          .replace("__PROMARKET_INDEXNOW_KEY__", indexNowKey)
+          .replace("__PROMARKET_LEGAL_PUBLISHED__", legalPublished),
       );
     },
   };

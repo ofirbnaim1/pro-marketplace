@@ -807,6 +807,11 @@ export function ListingStatus({ page, headingLevel = 2 }: { page: BusinessPage; 
                     </ButtonLink>
                   )}
                   {gap === "paused" && <ResumeButton />}
+                  {gap === "paused" && (
+                    <ButtonLink to={`${base}/rules#replies`} size="sm" variant="ghost">
+                      מה הכלל
+                    </ButtonLink>
+                  )}
                 </li>
               );
             })}

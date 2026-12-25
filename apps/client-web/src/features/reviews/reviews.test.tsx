@@ -154,6 +154,11 @@ describe("/r: writing a review from a link (M-8)", () => {
       });
 
       const submit = await screen.findByRole("button", { name: "פרסום הביקורת" });
+      // One line on who may review and what is shown (LEGAL-1).
+      expect(screen.getByRole("link", { name: "מי יכול לכתוב ביקורת" })).toHaveAttribute(
+        "href",
+        "/how-it-works#reviews",
+      );
       await userEvent.click(submit);
       expect(await screen.findByText("דרגו כל אחד מארבעת הנושאים.")).toBeInTheDocument();
       expect(api.requests.some((r) => r.url.endsWith("/api/v1/reviews"))).toBe(false);
@@ -236,7 +241,11 @@ describe("/r: writing a review from a link (M-8)", () => {
           return json({ ...sampleMe, phone: "+972501112233", phoneVerified: true });
         },
         "POST /api/v1/reviews": json(
-          { reviewId: "0199e5a1-0000-7000-8000-000000000c03", businessSlug: "mizug-hasharon", businessName: "מיזוג השרון" },
+          {
+            reviewId: "0199e5a1-0000-7000-8000-000000000c03",
+            businessSlug: "mizug-hasharon",
+            businessName: "מיזוג השרון",
+          },
           201,
         ),
       });

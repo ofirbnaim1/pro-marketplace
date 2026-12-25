@@ -5,7 +5,7 @@ import { BrandMark } from "../../shared/BrandMark";
 import styles from "./directory.module.css";
 
 /**
- * The public pages' top bar: the name home, the professionals' page (MKT-1) for a visitor, and sign-in for a visitor
+ * The public pages' top bar: the name home, how it works (LEGAL-1), the professionals' page (MKT-1) for a visitor, and sign-in for a visitor
  * or the account for a signed-in customer.
  */
 export function DirectoryHeader() {
@@ -16,20 +16,25 @@ export function DirectoryHeader() {
         <BrandMark />
         <span>ProMarket</span>
       </Link>
-      {isSignedIn ? (
-        <ButtonLink to="/me" variant="ghost" size="sm" icon="user">
-          החשבון שלי
+      <nav className={styles.topLinks} aria-label="קישורים">
+        <ButtonLink to="/how-it-works" variant="ghost" size="sm">
+          איך זה עובד
         </ButtonLink>
-      ) : (
-        <nav className={styles.topLinks} aria-label="קישורים">
-          <ButtonLink to="/pros" variant="ghost" size="sm">
-            לבעלי מקצוע
+        {isSignedIn ? (
+          <ButtonLink to="/me" variant="ghost" size="sm" icon="user">
+            החשבון שלי
           </ButtonLink>
-          <ButtonLink to="/login" variant="ghost" size="sm" icon="user">
-            כניסה
-          </ButtonLink>
-        </nav>
-      )}
+        ) : (
+          <>
+            <ButtonLink to="/pros" variant="ghost" size="sm">
+              לבעלי מקצוע
+            </ButtonLink>
+            <ButtonLink to="/login" variant="ghost" size="sm" icon="user">
+              כניסה
+            </ButtonLink>
+          </>
+        )}
+      </nav>
     </header>
   );
 }

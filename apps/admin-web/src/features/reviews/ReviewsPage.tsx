@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
 import { useState } from "react";
+import { Link } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
 import {
@@ -178,6 +179,11 @@ function ReviewCard({ review, onReport }: { review: BusinessReview; onReport: ()
         </strong>
         <span className="tp-row" style={{ gap: 6 }}>
           <Chip tone={status.tone}>{status.text}</Chip>
+          {review.status === "held" && (
+            <Link to={`/o/${studio.slug}/rules#reviews`} className="tp-caption">
+              למה?
+            </Link>
+          )}
           {review.source === "review_request" && <Chip plain>מבקשת ביקורת</Chip>}
         </span>
       </div>

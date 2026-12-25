@@ -78,6 +78,16 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 cancellationToken,
                 accountId);
 
+            // The terms and privacy policy the person accepted: which version, when, and from which app (task LEGAL-1).
+            export["termsAcceptances"] = await JsonAsync(
+                unitOfWork,
+                """
+                SELECT coalesce(jsonb_agg(jsonb_build_object('version', version, 'contentHash', content_hash, 'app', app, 'reason', reason, 'acceptedAt', accepted_at) ORDER BY accepted_at), '[]')::text
+                FROM identity.terms_acceptances WHERE user_account_id = $1
+                """,
+                cancellationToken,
+                accountId);
+
             export["memberships"] = await JsonAsync(
                 unitOfWork,
                 """

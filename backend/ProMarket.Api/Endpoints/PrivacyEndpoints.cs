@@ -1,5 +1,6 @@
 using ProMarket.Api.Middleware;
 using ProMarket.Api.Tenancy;
+using ProMarket.Contracts.Api.Privacy;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Privacy.Application;
 
@@ -19,6 +20,10 @@ public static class PrivacyEndpoints
         account.MapGet("/me/export", ExportMeAsync)
             .WithName("exportMe")
             .Produces<object>();
+
+        // Acceptance of the terms of use and the privacy policy (task LEGAL-1), for customers and professionals alike.
+        account.MapGet("/me/terms", GetTermsAsync).WithName("getMyTerms").Produces<TermsStatusResponse>();
+        account.MapPost("/me/terms/accept", AcceptTermsAsync).WithName("acceptMyTerms").Produces<TermsStatusResponse>();
 
         var tenant = endpoints.MapTenantGroup();
         tenant.MapGet("/business/export", ExportBusinessAsync)
@@ -42,6 +47,23 @@ public static class PrivacyEndpoints
         var document = await export.ExportAsync(caller.UserAccountId, CorrelationOf(httpContext), httpContext.RequestAborted);
         return File(httpContext, document, $"promarket-my-data-{clock.GetUtcNow():yyyy-MM-dd}.json");
     }
+
+    private static async Task<IResult> GetTermsAsync(HttpContext httpContext, IAccountDirectory directory, ITermsAcceptanceService terms)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, directory);
+        return caller is null ? problem! : Results.Ok(ToResponse(await terms.GetAsync(caller, httpContext.RequestAborted)));
+    }
+
+    private static async Task<IResult> AcceptTermsAsync(HttpContext httpContext, AcceptTermsRequest request, IAccountDirectory directory, ITermsAcceptanceService terms)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, directory);
+        return caller is null
+            ? problem!
+            : Results.Ok(ToResponse(await terms.AcceptAsync(caller, request.Version, request.App, CorrelationOf(httpContext), httpContext.RequestAborted)));
+    }
+
+    private static TermsStatusResponse ToResponse(TermsStatusView view) =>
+        new(view.Current.Version, view.Current.EffectiveDate, view.Current.ContentHash, view.Accepted, view.AcceptedVersion, view.AcceptedAt);
 
     private static async Task<IResult> ExportBusinessAsync(HttpContext httpContext, IBusinessDataExport export, TimeProvider clock)
     {

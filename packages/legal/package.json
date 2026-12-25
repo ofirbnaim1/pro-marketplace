@@ -1,0 +1,29 @@
+{
+  "name": "@promarket/legal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Hebrew terms of use and privacy policy as one source for both apps, generated from docs/legal/*.he.md, with the version the API records acceptances against (docs/legal/README.md).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check:generated": "node scripts/generate.mjs --check",
+    "check:publishable": "node scripts/generate.mjs --publishable",
+    "build": "tsc --noEmit",
+    "lint": "tsc --noEmit && eslint .",
+    "test": "node scripts/generate.mjs --check && vitest run"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.10",
+    "@types/react": "19.3.0",
+    "react": "19.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}
