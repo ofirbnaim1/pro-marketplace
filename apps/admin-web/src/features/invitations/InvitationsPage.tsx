@@ -19,6 +19,7 @@ import {
   Skeleton,
   TableScroll,
   useToast,
+  PageHeader,
 } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
@@ -47,17 +48,15 @@ export function InvitationsPage() {
 
   return (
     <>
-      <header className="tp-row" style={{ justifyContent: "space-between" }}>
-        <div>
-          <span className="tp-eyebrow">
-            <bdi>{studio.displayName}</bdi>
-          </span>
-          <h1>הזמנות</h1>
-        </div>
-        <Button icon="plus" onClick={() => setInviting(true)}>
-          הזמנה חדשה
-        </Button>
-      </header>
+      <PageHeader
+        eyebrow={<bdi>{studio.displayName}</bdi>}
+        title="הזמנות"
+        actions={
+          <Button icon="plus" onClick={() => setInviting(true)}>
+            הזמנה חדשה
+          </Button>
+        }
+      />
 
       <TeamTabs />
 

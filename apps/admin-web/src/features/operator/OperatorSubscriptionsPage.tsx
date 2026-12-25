@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
 import {
@@ -12,6 +12,7 @@ import {
   EmptyState,
   Field,
   Input,
+  PageHeader,
   Segmented,
   Select,
   Skeleton,
@@ -19,6 +20,8 @@ import {
   useToast,
 } from "../../shared/design-system";
 import styles from "../billing/billing.module.css";
+import opStyles from "./operator.module.css";
+import { countText, useQueueKeys } from "./operator";
 import { day, money, subscriptionStates } from "../billing/billingText";
 
 type Subscription = Schemas["OperatorSubscription"];
@@ -52,6 +55,9 @@ export function OperatorSubscriptionsPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<Filter>("all");
+  const [term, setTerm] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  useQueueKeys(search);
   const list = useQuery({
     queryKey: ["operator", "subscriptions", filter],
     queryFn: () =>
@@ -74,34 +80,63 @@ export function OperatorSubscriptionsPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["operator", "subscriptions"] }),
   });
 
+  const needle = term.trim().toLowerCase();
+  const items = (list.data?.items ?? []).filter(
+    (s) => !needle || s.businessName.toLowerCase().includes(needle) || s.slug.toLowerCase().includes(needle),
+  );
+
   return (
     <div className="tp-stack">
-      <header className={styles.currentHead}>
-        <div className="tp-stack" style={{ gap: 4 }}>
-          <h1>מנויים</h1>
-        </div>
-        <Button variant="secondary" icon="clock" loading={job.isPending} onClick={() => job.mutate()}>
-          הרצת החיוב היומי
-        </Button>
-      </header>
-      <Segmented
-        label="סינון לפי מצב"
-        options={filters}
-        value={filter}
-        onChange={setFilter}
-        className={styles.filters}
+      <PageHeader
+        title="מנויים"
+        description="המנוי של כל עסק: רישום תשלום, חודש חינם ושינוי מסלול."
+        actions={
+          <Button variant="secondary" icon="clock" loading={job.isPending} onClick={() => job.mutate()}>
+            הרצת החיוב היומי
+          </Button>
+        }
       />
+      <div className={opStyles.toolbar}>
+        <Segmented
+          label="סינון לפי מצב"
+          options={filters}
+          value={filter}
+          onChange={setFilter}
+          className={styles.filters}
+        />
+        <Input
+          search
+          ref={search}
+          className={opStyles.search}
+          type="search"
+          aria-keyshortcuts="/"
+          aria-label="חיפוש עסק"
+          placeholder="חיפוש לפי שם או כתובת"
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+        />
+        {list.data && (
+          <span className={`tp-caption tp-muted ${opStyles.count}`} aria-live="polite">
+            {needle
+              ? `${items.length} מתוך ${list.data.items.length}`
+              : countText(list.data.items.length, "מנוי אחד", "מנויים")}
+          </span>
+        )}
+      </div>
       {list.isError ? (
         <Banner tone="danger" icon="info">
           {errorMessage(list.error, "לא הצלחנו לטעון את המנויים. המסך הזה פתוח רק לצוות ProMarket.")}
         </Banner>
       ) : !list.data ? (
         <Skeleton height={200} />
-      ) : list.data.items.length === 0 ? (
-        <EmptyState title="אין מנויים במצב הזה" icon="credit-card" />
+      ) : items.length === 0 ? (
+        <EmptyState
+          title={needle ? "לא נמצא עסק שמתאים" : "אין מנויים במצב הזה"}
+          icon={needle ? "search" : "credit-card"}
+        />
       ) : (
         <ul className={styles.plans} style={{ listStyle: "none", padding: 0, margin: 0 }} aria-label="מנויים">
-          {list.data.items.map((subscription) => (
+          {items.map((subscription) => (
             <SubscriptionCard key={subscription.organizationId} subscription={subscription} />
           ))}
         </ul>

@@ -33,6 +33,8 @@ export { KpiTile } from "./KpiTile";
 export type { KpiChange, KpiTileProps } from "./KpiTile";
 export { LinkRows } from "./LinkRows";
 export type { LinkRowItem, LinkRowsProps } from "./LinkRows";
+export { BackButton, PageHeader } from "./PageHeader";
+export type { PageHeaderProps } from "./PageHeader";
 export { ProgressBar, ProgressRing } from "./Progress";
 export type { ProgressBarProps, ProgressRingProps } from "./Progress";
 export { Segmented } from "./Segmented";

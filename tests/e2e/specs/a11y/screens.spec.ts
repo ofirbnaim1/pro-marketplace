@@ -40,6 +40,7 @@ const shots: Shot[] = [
   ["console-verification", localAdmin, `/o/${demo.business2}/verification`, demo.pro2],
   ["console-onboarding", localAdmin, `/o/${demo.business2}/start`, demo.pro2],
   ["operator-sign-in", localAdmin, "/operator/login", null],
+  ["operator-home", localAdmin, "/operator", demo.operator],
   ["operator-verifications", localAdmin, "/operator/verifications", demo.operator],
   ["operator-reviews", localAdmin, "/operator/reviews", demo.operator],
   ["operator-subscriptions", localAdmin, "/operator/subscriptions", demo.operator],

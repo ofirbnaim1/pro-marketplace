@@ -15,7 +15,6 @@ import { useAuth } from "../../auth/AuthProvider";
 import {
   Banner,
   Button,
-  ButtonLink,
   Card,
   cx,
   EmptyState,
@@ -24,6 +23,7 @@ import {
   Input,
   Skeleton,
   useToast,
+  PageHeader,
 } from "../../shared/design-system";
 import { DeleteAccountCard } from "./DeleteAccount";
 import { QrCode } from "./QrCode";
@@ -95,19 +95,12 @@ export function SecurityPage() {
 
   return (
     <main className={cx("tp-page tp-stack", styles.page)}>
-      <header className="tp-stack" style={{ gap: 4 }}>
-        <div>
-          <ButtonLink to="/" variant="ghost" size="sm" icon="chevron-right">
-            חזרה לניהול
-          </ButtonLink>
-        </div>
-        <span className="tp-eyebrow">החשבון שלך</span>
-        <h1>אימות דו־שלבי</h1>
-        <p className="tp-muted">
-          בכל התחברות, אחרי הסיסמה, מקלידים גם קוד מאפליקציית אימות בטלפון. כך אף אחד לא נכנס לניהול העסק רק עם הסיסמה
-          שלך.
-        </p>
-      </header>
+      <PageHeader
+        back="/"
+        eyebrow="החשבון שלך"
+        title="אימות דו־שלבי"
+        description="בכל כניסה, אחרי הסיסמה, מקלידים גם קוד מאפליקציית אימות בטלפון. כך אי אפשר להיכנס לעסק שלך רק עם הסיסמה."
+      />
 
       {cognito ? (
         <TotpSetup cognito={cognito} />

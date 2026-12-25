@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from "react-router";
+import { type RouteObject } from "react-router";
 import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { OperatorRoot } from "../auth/operator/OperatorSignIn";
@@ -98,7 +98,7 @@ export const routes: RouteObject[] = [
           {
             ...lazyScreen(() => import("../features/operator/OperatorLayout"), "OperatorLayout"),
             children: [
-              { index: true, element: <Navigate to="/operator/verifications" replace /> },
+              { index: true, ...lazyScreen(() => import("../features/operator/OperatorHomePage"), "OperatorHomePage") },
               {
                 path: "verifications",
                 ...lazyScreen(

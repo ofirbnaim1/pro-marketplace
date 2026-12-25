@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { unwrap } from "@promarket/api-client";
 import { useApi } from "../../api/ApiProvider";
-import { ButtonLink, Card, EmptyState, Skeleton } from "../../shared/design-system";
+import { ButtonLink, Card, EmptyState, Skeleton, PageHeader } from "../../shared/design-system";
 import { OnboardingCard } from "../business/OnboardingCard";
 import { useStudio } from "../console/studio";
 import { inquiriesPermission, useBusinessInquiries, waitingText } from "../inquiries/inquiries";
@@ -22,12 +22,7 @@ export function TodayPage() {
   const showsReviews = studio.can(reviewsPermission);
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">
-          <bdi>{studio.displayName}</bdi>
-        </span>
-        <h1>לוח הבקרה</h1>
-      </header>
+      <PageHeader eyebrow={<bdi>{studio.displayName}</bdi>} title="לוח הבקרה" />
       {(showsInquiries || showsReviews) && (
         <div className={styles.grid}>
           {showsInquiries && <NextAction />}
@@ -77,7 +72,7 @@ function NextAction() {
       ) : (
         <>
           <p className={styles.big}>אין פניות שמחכות לתשובה</p>
-          <p className="tp-muted">כשלקוח ישלח פנייה מהעמוד של העסק, היא תופיע כאן ותקבלו התראה.</p>
+          <p className="tp-muted">כשלקוח ישלח פנייה מהדף של העסק, היא תופיע כאן ותקבלו התראה.</p>
           <ButtonLink to={`/o/${studio.slug}/inquiries`} variant="secondary">
             לתיבת הפניות
           </ButtonLink>

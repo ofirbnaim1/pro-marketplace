@@ -27,6 +27,12 @@ The owner made these. Don't re-open them without a new reason; record any change
   businesses (P-5), each campaign with a budget approval. A trade and city page is offered to search engines only from
   3 listed businesses. Outreach is one personal message per person (anti-spam law), never a broadcast list.
 
+- **UX-1 console and operator pass (2026-12-25):** every inner screen starts with `PageHeader` and a back arrow
+  ("חזרה": history-aware, with a parent page as fallback); the business's page is "דף העסק" in the console and the
+  operator screens (the customer app still says "עמוד העסק", to align); the operator lands on `/operator` with the
+  queue counts and works the queues as a table on a computer and cards on a phone. Wording rules:
+  `docs/design/hebrew-copy-guide-console.md`; benchmark: `docs/design/benchmark-console-2026-12.md`.
+
 ## Architecture
 
 - The Tempo stack is kept: .NET 10 on Lambda, Neon Postgres with RLS, Cognito Essentials with our own sign-in screen,

@@ -108,7 +108,7 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
     await signInAsOperator(operator, adminUrl, "/operator/verifications");
     await expect(operator.getByRole("heading", { level: 1, name: "אימות עסקים" })).toBeVisible();
     await operator
-      .getByRole("listitem")
+      .getByRole("row")
       .filter({ hasText: name })
       .getByRole("button", { name: "פתיחה ובדיקה" })
       .click();
@@ -117,7 +117,7 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
     await expectFitsWidth(operator);
     await dialog.getByRole("button", { name: "אישור" }).click();
     await expect(dialog).toBeHidden();
-    await expect(operator.getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
+    await expect(operator.getByRole("row").filter({ hasText: name })).toHaveCount(0);
   });
 
   await test.step("the business is published: in the directory and on its public page", async () => {

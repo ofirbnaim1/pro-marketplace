@@ -17,6 +17,7 @@ import {
   Select,
   TableScroll,
   type ChipTone,
+  PageHeader,
 } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import { TagDialog } from "../tags/TagDialog";
@@ -153,15 +154,7 @@ function Importer() {
 
   return (
     <>
-      <header className={styles.header}>
-        <div className={styles.heading}>
-          <span className="tp-eyebrow">לקוחות</span>
-          <h1>ייבוא מקובץ</h1>
-        </div>
-        <ButtonLink to=".." relative="path" variant="ghost" size="sm" icon="chevron-right">
-          לרשימת הלקוחות
-        </ButtonLink>
-      </header>
+      <PageHeader back={`/o/${studio.slug}/people`} eyebrow="לקוחות" title="ייבוא מקובץ" />
 
       {commit.data ? (
         <Done result={commit.data} rows={rows} tag={batchTag} onAgain={startOver} />

@@ -102,8 +102,16 @@ describe("the business's inquiries in the console (M-5)", () => {
   it("filters to the unread and the new", async () => {
     renderAt(`/o/${studio.organization.slug}/inquiries`, 1280);
     await screen.findByRole("list", { name: "פניות" });
-    await userEvent.click(screen.getByRole("button", { name: "פתוחות" }));
+    await userEvent.click(screen.getByRole("button", { name: /^פתוחות/ }));
     expect(screen.getByRole("list", { name: "פניות" })).toBeInTheDocument();
+  });
+
+  it("counts the filters and searches the inbox", async () => {
+    renderAt(`/o/${studio.organization.slug}/inquiries`, 1280);
+    await screen.findByRole("list", { name: "פניות" });
+    expect(screen.getByRole("button", { name: "לא נקראו 1" })).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("searchbox", { name: "חיפוש בפניות" }), "שרברב");
+    expect(await screen.findByText("לא נמצאה פנייה שמתאימה")).toBeInTheDocument();
   });
 
   it.each([360, 1280])("opens a conversation, reads it, answers and sets the status, at %i px", async (width) => {

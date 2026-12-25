@@ -1,20 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useApi } from "../../api/ApiProvider";
 import {
   Banner,
   Button,
-  Card,
   Chip,
   Dialog,
+  EmptyState,
   Field,
+  Input,
+  PageHeader,
   Segmented,
   Skeleton,
   Textarea,
   useToast,
 } from "../../shared/design-system";
-import { operatorError, when } from "./operator";
+import styles from "./operator.module.css";
+import { countText, operatorError, useQueueKeys, when } from "./operator";
 
 type Item = Schemas["VerificationQueueItem"];
 type Status = Item["status"];
@@ -35,22 +38,54 @@ export function OperatorVerificationsPage() {
   const api = useApi();
   const [status, setStatus] = useState<Status>("pending");
   const [open, setOpen] = useState<Item | null>(null);
+  const [term, setTerm] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  useQueueKeys(search);
   const queue = useQuery({
     queryKey: ["operator-verifications", status],
     queryFn: () => unwrap(api.GET("/api/v1/platform/marketplace/verifications", { params: { query: { status } } })),
     retry: false,
   });
+  const needle = term.trim().toLowerCase();
+  const items = (queue.data?.items ?? []).filter(
+    (item) =>
+      !needle ||
+      item.displayName.toLowerCase().includes(needle) ||
+      item.slug.toLowerCase().includes(needle) ||
+      item.trades.some((trade) => trade.name.includes(needle)),
+  );
 
   return (
     <>
-      <div className="tp-row" style={{ justifyContent: "space-between" }}>
-        <h1>אימות עסקים</h1>
+      <PageHeader
+        title="אימות עסקים"
+        description="עסקים ששלחו מספרים לבדיקה, מהוותיק לחדש. אישור מפרסם את העסק בחיפוש."
+      />
+      <div className={styles.toolbar}>
         <Segmented
           label="מצב"
           value={status}
           onChange={setStatus}
           options={(Object.keys(statusText) as Status[]).map((value) => ({ value, label: statusText[value] }))}
         />
+        <Input
+          search
+          ref={search}
+          className={styles.search}
+          type="search"
+          aria-keyshortcuts="/"
+          aria-label="חיפוש עסק"
+          placeholder="חיפוש לפי שם, כתובת או תחום"
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+        />
+        {queue.data && (
+          <span className={`tp-caption tp-muted ${styles.count}`} aria-live="polite">
+            {needle
+              ? `${items.length} מתוך ${queue.data.items.length}`
+              : countText(queue.data.items.length, "עסק אחד", "עסקים")}
+          </span>
+        )}
       </div>
       {queue.isError ? (
         <Banner tone="danger" icon="info">
@@ -58,36 +93,54 @@ export function OperatorVerificationsPage() {
         </Banner>
       ) : !queue.data ? (
         <Skeleton height={160} />
-      ) : queue.data.items.length === 0 ? (
-        <p className="tp-muted">אין עסקים במצב הזה.</p>
+      ) : items.length === 0 ? (
+        <EmptyState icon={needle ? "search" : "check"} title={needle ? "לא נמצא עסק שמתאים" : "אין עסקים במצב הזה"}>
+          {needle ? "נסו חיפוש אחר או נקו אותו." : status === "pending" ? "כל מי ששלח מספרים כבר נבדק." : undefined}
+        </EmptyState>
       ) : (
-        <ul className="tp-stack" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {queue.data.items.map((item) => (
-            <li key={item.organizationId}>
-              <Card small>
-                <div className="tp-row" style={{ justifyContent: "space-between" }}>
+        <table className={styles.table} aria-label="עסקים לאימות">
+          <thead>
+            <tr>
+              <th scope="col">עסק</th>
+              <th scope="col">תחומים</th>
+              <th scope="col">נשלח</th>
+              <th scope="col">
+                <span className="tp-sr-only">פעולה</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={item.organizationId}>
+                <td>
                   <strong>
                     <bdi>{item.displayName}</bdi>
                   </strong>
-                  <span className="tp-row" style={{ gap: 6 }}>
+                  <br />
+                  <span className={styles.muted} dir="ltr">
+                    /p/{item.slug}
+                  </span>
+                </td>
+                <td data-label="תחומים">
+                  <span className={styles.wrap}>
                     {item.trades.map((trade) => (
                       <Chip key={trade.id} plain tone={trade.licensed ? "warning" : "neutral"}>
                         {trade.name}
                       </Chip>
                     ))}
+                    {item.licenceRequired && !item.hasLicence && <Chip tone="danger">חסר מספר רישיון</Chip>}
                   </span>
-                </div>
-                <p className="tp-muted" style={{ margin: "4px 0" }}>
-                  <span dir="ltr">/p/{item.slug}</span> · נשלח {when(item.submittedAt)}
-                  {item.licenceRequired && !item.hasLicence && " · חסר מספר רישיון"}
-                </p>
-                <Button size="sm" variant="secondary" onClick={() => setOpen(item)}>
-                  פתיחה ובדיקה
-                </Button>
-              </Card>
-            </li>
-          ))}
-        </ul>
+                </td>
+                <td data-label="נשלח">{when(item.submittedAt)}</td>
+                <td className={styles.end}>
+                  <Button size="sm" variant="secondary" data-row-action onClick={() => setOpen(item)}>
+                    פתיחה ובדיקה
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
       {open && <CaseDialog item={open} onClose={() => setOpen(null)} />}
     </>
