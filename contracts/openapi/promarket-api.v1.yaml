@@ -396,7 +396,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/ContactEventRequest" }
       responses:
-        "204": { description: Counted, or ignored. }
+        "204": { description: "Counted, or ignored." }
         "400": { $ref: "#/components/responses/BadRequest" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 

@@ -6046,7 +6046,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Counted */
+            /** @description Counted, or ignored. */
             204: {
                 headers: {
                     [name: string]: unknown;
