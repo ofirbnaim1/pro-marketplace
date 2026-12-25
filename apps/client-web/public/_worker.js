@@ -17,6 +17,10 @@
 // Functions request.
 
 const API_BASE = "__PROMARKET_API_URL__";
+// The IndexNow key (MKT-1, docs/61 section 2): search engines that support IndexNow (Bing, Yandex, Seznam, Naver) read
+// it at /<key>.txt to confirm that a submission came from the site. Public by design; written at build time from
+// VITE_INDEXNOW_KEY. Unset, no key file is served.
+const INDEXNOW_KEY = "__PROMARKET_INDEXNOW_KEY__";
 
 const CRAWLER_PATTERN =
   /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Slack-ImgProxy|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Viber|Signal/i;
@@ -142,6 +146,7 @@ const RESERVED_SEGMENTS = new Set([
   "me",
   "p",
   "profile",
+  "pros",
   "r",
   "s",
   "screenshots",
@@ -203,6 +208,39 @@ function ratingLine(average, count) {
   return `דירוג ${Number(average).toFixed(1)} מתוך 5 (${reviews})`;
 }
 
+/**
+ * A trade and city page with fewer listed businesses than this is thin: it is served, but marked noindex and left out
+ * of the sitemap until it fills up (MKT-1, docs/61 section 2). One empty page is harmless; many near-empty ones teach
+ * search engines that the whole site is thin.
+ */
+export const MIN_INDEXABLE_BUSINESSES = 3;
+
+/**
+ * "How much does it cost" for a list: the lowest, typical (median) and highest starting price the listed businesses
+ * published. Null with fewer than three prices, so no single business's price stands for a whole trade.
+ * @returns {{ count: number, low: number, median: number, high: number } | null}
+ */
+export function priceSummary(items) {
+  const prices = (items ?? [])
+    .map((entry) => entry?.priceFromIls)
+    .filter((n) => typeof n === "number" && Number.isFinite(n) && n > 0)
+    .sort((a, b) => a - b);
+  if (prices.length < 3) return null;
+  const mid = Math.floor(prices.length / 2);
+  const median = prices.length % 2 ? prices[mid] : Math.round((prices[mid - 1] + prices[mid]) / 2);
+  return { count: prices.length, low: prices[0], median, high: prices.at(-1) };
+}
+
+/** A price as the app writes it (`shekels` in src/shared/utilities/shekels.ts): "1,500 ₪", never broken apart. */
+const shekels = (n) => `${Number(n).toLocaleString("he-IL", { maximumFractionDigits: 0 })}\u00a0₪`;
+
+/** The price summary as one sentence, the same words as the app's `priceSummaryLine` (directory.ts). */
+export function priceSummaryLine(trade, where, summary) {
+  return `כמה עולה ${trade.name} ${where}? לפי המחירונים של ${summary.count} בעלי מקצוע כאן, מחיר ההתחלה הוא בין ${shekels(
+    summary.low,
+  )} ל־${shekels(summary.high)}, ובדרך כלל סביב ${shekels(summary.median)}.`;
+}
+
 /** schema.org's most specific type for a business's first trade; every launch trade is a home trade. */
 const TRADE_TYPES = { "mizug-avir": "HVACBusiness", instalator: "Plumber", chashmal: "Electrician" };
 
@@ -232,6 +270,8 @@ export function listPage({ origin, trade, city, items, count = null, cityLinks =
   const path = city ? `/${trade.slug}/${city.slug}` : `/${trade.slug}`;
   const total = count ?? 0;
   const where = city ? `ב${city.name}` : `באזור ${AREA_NAME}`;
+  const prices = priceSummary(items);
+  const priceLine = prices ? priceSummaryLine(trade, where, prices) : null;
   const description =
     total > 0 && items.length > 0
       ? `${total === 1 ? "בעל מקצוע אחד" : `${total} בעלי מקצוע`} ל${trade.name} ${where}, עם דירוגים של לקוחות מאומתים. משווים, קוראים ביקורות ופונים ישירות, בלי עמלה.`
@@ -283,7 +323,9 @@ export function listPage({ origin, trade, city, items, count = null, cityLinks =
     .join("");
   const body = `<main><nav aria-label="פירורי לחם">${crumbLinks}${escapeHtml(crumbs.at(-1).name)}</nav><h1>${escapeHtml(
     title,
-  )}</h1><p>${escapeHtml(description)}</p>${items.length ? `<ol>${cards}</ol>` : ""}${cities}</main>`;
+  )}</h1><p>${escapeHtml(description)}</p>${priceLine ? `<p>${escapeHtml(priceLine)}</p>` : ""}${
+    items.length ? `<ol>${cards}</ol>` : ""
+  }${cities}</main>`;
 
   return {
     head: {
@@ -292,7 +334,8 @@ export function listPage({ origin, trade, city, items, count = null, cityLinks =
       canonical: `${origin}${path}`,
       image: `${origin}/icons/icon-512.png`,
       largeImage: false,
-      noindex: items.length === 0,
+      // A trade and city page needs MIN_INDEXABLE_BUSINESSES; a trade's landing page needs them across its cities.
+      noindex: Math.max(total, items.length) < MIN_INDEXABLE_BUSINESSES,
       structured,
     },
     body,
@@ -390,6 +433,67 @@ export function businessPage({ origin, business }) {
       largeImage: pictures.length > 0,
       noindex: false,
       structured: [entity, breadcrumbs(crumbs)],
+    },
+    body,
+  };
+}
+
+/**
+ * The professionals' landing page `/pros` (MKT-1, docs/61 section 3): the same promise, steps and plans as the app's
+ * ProsPage (src/features/pros), pre-rendered so search engines and link previews read it. No API read.
+ */
+export const PROS_PAGE = {
+  title: "ProMarket לבעלי מקצוע: לקוחות מהאזור, בלי עמלות",
+  description:
+    "עמוד עסק עם מחירון, תמונות וביקורות מאומתות, ופניות ישירות מלקוחות באזור. מנוי חודשי קבוע, בלי עמלה על עבודות. 30 יום ראשונים חינם.",
+  lead: "לקוחות באזור מחפשים בעל מקצוע, מוצאים את העמוד שלכם ופונים ישירות אליכם. אתם משלמים מנוי חודשי קבוע ולא עמלה על אף עבודה.",
+  points: [
+    ["בלי עמלות", "מנוי חודשי קבוע. כל שקל שהלקוח משלם על העבודה נשאר אצלכם."],
+    [
+      "ביקורות אמיתיות בלבד",
+      "רק לקוח שפנה אליכם דרך ProMarket או שקיבל מכם קישור לביקורת יכול לדרג. אין ביקורות של מתחרים או של מי שלא עבד איתכם.",
+    ],
+    [
+      "פניות ישירות אליכם",
+      "הלקוח כותב לכם מהעמוד, ואתם עונים לו בצ׳אט או בטלפון. בלי מתווך ובלי מכרז בין עשרה בעלי מקצוע.",
+    ],
+  ],
+  steps: [
+    "נרשמים עם מספר הנייד, בלי סיסמה.",
+    "בונים עמוד עסק: תחומים, ערים, מחירון ותמונות של עבודות.",
+    "מקבלים פניות, ואחרי כל עבודה שולחים ללקוח קישור לביקורת.",
+  ],
+  plans: [
+    ["30 יום ראשונים", "חינם"],
+    ["מחיר מייסדים, ל־50 העסקים הראשונים בכל אזור", `${shekels(49)} לחודש, נעול לתמיד`],
+    ["מחיר רגיל", `${shekels(69)} לחודש`],
+  ],
+};
+
+export function prosPage({ origin }) {
+  const p = PROS_PAGE;
+  const url = `${origin}/pros`;
+  const body = `<main><h1>${escapeHtml(p.title)}</h1><p>${escapeHtml(p.lead)}</p><ul>${p.points
+    .map(([title, text]) => `<li><h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p></li>`)
+    .join(
+      "",
+    )}</ul><h2>איך זה עובד</h2><ol>${p.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><h2>מחיר</h2><ul>${p.plans
+    .map(([what, price]) => `<li>${escapeHtml(what)}: ${escapeHtml(price)}</li>`)
+    .join("")}</ul></main>`;
+  return {
+    head: {
+      title: p.title,
+      description: p.description,
+      canonical: url,
+      image: `${origin}/icons/icon-512.png`,
+      largeImage: false,
+      noindex: false,
+      structured: [
+        breadcrumbs([
+          { name: HOME_NAME, url: `${origin}/` },
+          { name: "לבעלי מקצוע", url },
+        ]),
+      ],
     },
     body,
   };
@@ -567,17 +671,19 @@ export function renderUrlSet(urls) {
   return `${XML_HEAD}<urlset ${SITEMAP_NS}>\n${urls.map((u) => `<url><loc>${escapeHtml(u)}</loc></url>`).join("\n")}\n</urlset>\n`;
 }
 
-/** The home page, every trade with a listed business, and every trade and city pair with one (`/directory/counts`). */
+/**
+ * The home page, the professionals' page, and the trade and city pairs with at least MIN_INDEXABLE_BUSINESSES listed
+ * businesses (`/directory/counts`), each trade's landing page before its cities. A trade is listed when one of its
+ * cities is: the counts do not say how many distinct businesses a trade has, and a pair's count is a safe lower bound.
+ */
 export function placeUrls(origin, counts) {
-  const urls = [`${origin}/`];
+  const urls = [`${origin}/`, `${origin}/pros`];
+  const full = (c) => isPlace(c.trade) && PLACE_SLUG.test(c.city) && Number(c.businesses) >= MIN_INDEXABLE_BUSINESSES;
   const trades = [];
-  for (const c of counts) {
-    if (!isPlace(c.trade) || !PLACE_SLUG.test(c.city)) continue;
-    if (!trades.includes(c.trade)) trades.push(c.trade);
-  }
+  for (const c of counts) if (full(c) && !trades.includes(c.trade)) trades.push(c.trade);
   for (const trade of trades) {
     urls.push(`${origin}/${trade}`);
-    for (const c of counts) if (c.trade === trade && PLACE_SLUG.test(c.city)) urls.push(`${origin}/${trade}/${c.city}`);
+    for (const c of counts) if (c.trade === trade && full(c)) urls.push(`${origin}/${trade}/${c.city}`);
   }
   return urls;
 }
@@ -652,6 +758,19 @@ async function serveSeo(request, env, route, origin, read) {
   return htmlFrom(asset, html, built.notFound ? 404 : 200);
 }
 
+/** Serves a page that needs no API read (the professionals' page), or falls back to the static app untouched. */
+async function serveStatic(request, env, page) {
+  const asset = await env.ASSETS.fetch(request);
+  if (asset.status !== 200 || !(asset.headers.get("content-type") ?? "").includes("text/html")) return asset;
+  const html = injectPage(await asset.clone().text(), page);
+  return html ? htmlFrom(asset, html, 200) : asset;
+}
+
+/** True when `key` is a usable IndexNow key (8 to 128 letters, digits and hyphens) and not the build placeholder. */
+export function isIndexNowKey(key) {
+  return typeof key === "string" && /^[A-Za-z0-9-]{8,128}$/.test(key);
+}
+
 /** Serves a sitemap from the edge cache, building it on a miss. */
 async function serveSitemap(request, url, read, readFresh, cache, waitUntil) {
   const key = new Request(url.origin + url.pathname);
@@ -677,8 +796,14 @@ const defaultCache = () => globalThis.caches?.default;
  * SEO routes, the sitemaps and robots.txt are served here; a preview crawler on a /s/ link gets the studio preview;
  * anything else, and any failure, is the static app untouched.
  */
-export function createHandler({ apiBase, fetchFn = (...args) => fetch(...args), cache = defaultCache }) {
+export function createHandler({
+  apiBase,
+  indexNowKey = "",
+  fetchFn = (...args) => fetch(...args),
+  cache = defaultCache,
+}) {
   const configured = Boolean(apiBase) && !apiBase.startsWith("__");
+  const keyFile = isIndexNowKey(indexNowKey) ? `/${indexNowKey}.txt` : null;
   const base = configured ? apiBase.replace(/\/+$/, "") : "";
   return {
     async fetch(request, env, ctx) {
@@ -691,6 +816,15 @@ export function createHandler({ apiBase, fetchFn = (...args) => fetch(...args), 
           status: 200,
           headers: textHeaders("text/plain; charset=utf-8", TTL.robots),
         });
+      }
+      if (keyFile && url.pathname === keyFile) {
+        return new Response(indexNowKey, {
+          status: 200,
+          headers: textHeaders("text/plain; charset=utf-8", TTL.robots),
+        });
+      }
+      if (url.pathname === "/pros" || url.pathname === "/pros/") {
+        return serveStatic(request, env, prosPage({ origin: url.origin }));
       }
       if (!configured) return passthrough();
 
@@ -724,4 +858,4 @@ export function createHandler({ apiBase, fetchFn = (...args) => fetch(...args), 
   };
 }
 
-export default createHandler({ apiBase: API_BASE });
+export default createHandler({ apiBase: API_BASE, indexNowKey: INDEXNOW_KEY });
