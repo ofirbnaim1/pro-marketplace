@@ -187,13 +187,14 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db, (PhoneSignInRegistration.LocalSwitch, "true"), ("PHONE_SIGN_IN_LOCAL_KEY_FILE", "none"), ("PhoneSignIn:ResendCooldownSeconds", "1"));
         var client = factory.CreateClient();
+        const string Mobile = "054-4567890"; // A real mobile range: the code is sent by phone sign-in's own rules.
         var (business, _, _) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
-        var token = (await SendAsync(client, HttpMethod.Post, $"{business}/business/review-requests", Customer("owner"), new { phone = Phone }, HttpStatusCode.Created))
+        var token = (await SendAsync(client, HttpMethod.Post, $"{business}/business/review-requests", Customer("owner"), new { phone = Mobile }, HttpStatusCode.Created))
             .GetProperty("link").GetString()!.Split('#')[^1];
         var preview = await SendAsync(client, HttpMethod.Post, "/api/v1/public/review-links/preview", token: null, new { token });
         preview.GetProperty("needsPhone").GetBoolean().Should().BeTrue();
         preview.GetProperty("needsVerifiedPhone").GetBoolean().Should().BeTrue();
-        var review = new { token, phone = (string?)Phone, scoreQuality = 4, scorePrice = 4, scoreTime = 4, scoreAttitude = 4, text = (string?)null };
+        var review = new { token, phone = (string?)Mobile, scoreQuality = 4, scorePrice = 4, scoreTime = 4, scoreAttitude = 4, text = (string?)null };
 
         // An email account that types the right number is sent to verify its phone first.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("dana"));
@@ -207,7 +208,7 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("tal"), review, HttpStatusCode.Forbidden, "review_request.phone_mismatch");
 
         // Dana verifies the number by a code (the screen's "verify your phone" step) and writes; nothing typed is needed.
-        await VerifyPhoneAsync(factory, client, Customer("dana"), Phone, "+972501112233");
+        await VerifyPhoneAsync(factory, client, Customer("dana"), Mobile, "+972544567890");
         await SendAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("dana"), review with { phone = null }, HttpStatusCode.Created);
     }
 

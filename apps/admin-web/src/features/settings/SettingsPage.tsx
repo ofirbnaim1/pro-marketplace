@@ -8,6 +8,7 @@ import { Banner, Button, Card, Field, Input, Select, Skeleton, useToast } from "
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 import { BrandCard } from "./BrandCard";
+import { BusinessExportCard } from "./BusinessExportCard";
 import { InstallAppCard } from "./InstallAppCard";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
 import { PlanCard } from "./PlanCard";
@@ -61,6 +62,9 @@ export function SettingsPage() {
       : []),
     ...(studio.can("people.tags.manage") ? [{ id: "settings-tags", label: "תגיות", card: <TagsCard /> }] : []),
     ...(studio.can("billing.view") ? [{ id: "settings-plan", label: "המנוי ל־ProMarket", card: <PlanCard /> }] : []),
+    ...(studio.can("business.export")
+      ? [{ id: "settings-export", label: "ייצוא נתוני העסק", card: <BusinessExportCard /> }]
+      : []),
   ];
   const current = useCurrentSection(sections.map((section) => section.id));
 
