@@ -118,7 +118,7 @@ describe("a studio's path", () => {
 describe("a studio's own app (/s/<slug>/)", () => {
   it("shows that studio only, with its name and accent, and keeps the links under its path", async () => {
     renderAt("/", { slug: "neshima" });
-    expect(await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" })).toBeInTheDocument();
+    expect(await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow bdi" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /החלפת עסק/ })).not.toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe("נשימה"));
     expect(accent()).toBe("ocean");
@@ -172,7 +172,7 @@ describe("a studio's own app (/s/<slug>/)", () => {
     const restore = screenWidth(1280);
     onTestFinished(restore);
     renderAt("/", { slug: "neshima" });
-    await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" });
+    await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow bdi" });
     const logo = await waitFor(() => {
       const img = document.querySelector<HTMLImageElement>(".tp-sidenav__head img");
       expect(img).not.toBeNull();
@@ -227,7 +227,7 @@ describe("the generic app's studio switcher", () => {
         now={testNow}
       />,
     );
-    expect(await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" })).toBeInTheDocument();
+    expect(await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow bdi" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /החלפת עסק/ })).not.toBeInTheDocument();
   });
 });
