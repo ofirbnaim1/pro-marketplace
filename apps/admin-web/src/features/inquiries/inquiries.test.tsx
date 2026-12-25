@@ -2,7 +2,7 @@ import type { Schemas } from "@promarket/api-client";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, problem, roleSummary, sampleMe } from "../../test/api";
@@ -44,11 +44,19 @@ const inquiry: Schemas["Inquiry"] = {
   firstReplyAt: null,
   otherSideReadAt: "2026-12-24T08:00:01Z",
   messages: [
-    { id: "m1", author: "customer", body: "המזגן בסלון מטפטף מים", photoUrl: null, createdAt: "2026-12-24T08:00:00Z" },
+    {
+      id: "m1",
+      author: "customer",
+      body: "המזגן בסלון מטפטף מים",
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      createdAt: "2026-12-24T08:00:00Z",
+    },
   ],
   business: null,
   customer: { displayName: "נועה לוי", email: "noa@example.com", phone: null },
   reviewAvailable: false,
+  maxPhotosPerMessage: 5,
 };
 
 let restore: (() => void) | undefined;
@@ -99,6 +107,7 @@ describe("the business's inquiries in the console (M-5)", () => {
       author: "business",
       body: "נגיע מחר ב-9",
       photoUrl: null,
+      photoThumbnailUrl: null,
       createdAt: "2026-12-24T09:00:00Z",
     };
     const { api } = renderAt(`/o/${studio.organization.slug}/inquiries/${id}`, width, {
@@ -117,6 +126,52 @@ describe("the business's inquiries in the console (M-5)", () => {
     await userEvent.selectOptions(screen.getByLabelText("מה המצב של הפנייה?"), "quoted");
     await waitFor(() => expect(api.bodies).toContainEqual({ status: "quoted" }));
   });
+
+  it.each([360, 1280])(
+    "answers with a photo: storage, finalize, then the message with its id, at %i px",
+    async (width) => {
+      const mediaId = "0199e5a1-0000-7000-8000-00000000f002";
+      const storage = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", storage);
+      const { api } = renderAt(`/o/${studio.organization.slug}/inquiries/${id}`, width, {
+        [`POST ${base}/inquiries/${id}/photos`]: json(
+          {
+            mediaId,
+            uploadForm: { url: "https://storage.test/media", fields: { key: `incoming/${mediaId}` } },
+            maxBytes: 8388608,
+            contentType: "image/jpeg",
+            expiresAt: "2026-12-24T09:10:00Z",
+          },
+          201,
+        ),
+        [`POST ${base}/inquiries/${id}/photos/${mediaId}/finalize`]: {
+          mediaId,
+          url: null,
+          thumbnailUrl: null,
+          width: 10,
+          height: 10,
+        },
+        [`POST ${base}/inquiries/${id}/messages`]: json(
+          {
+            id: "m9",
+            author: "business",
+            body: null,
+            photoUrl: null,
+            photoThumbnailUrl: null,
+            createdAt: "2026-12-24T09:00:00Z",
+          },
+          201,
+        ),
+      });
+      expect(await screen.findByRole("heading", { level: 1, name: "נועה לוי" })).toBeInTheDocument();
+      const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      await userEvent.upload(input, new File([new Uint8Array([255, 216, 255])], "quote.jpg", { type: "image/jpeg" }));
+      await userEvent.click(screen.getByRole("button", { name: "שליחה עם התמונות" }));
+      await waitFor(() => expect(api.bodies).toContainEqual({ body: null, mediaIds: [mediaId] }));
+      expect(storage).toHaveBeenCalledTimes(1);
+      vi.unstubAllGlobals();
+    },
+  );
 
   it("says when a closed inquiry takes no answer", async () => {
     renderAt(`/o/${studio.organization.slug}/inquiries/${id}`, 1280, {

@@ -140,6 +140,16 @@ export function useSetCities() {
   );
 }
 
+/** Rule R-7 (docs/56 section 1.3): back in the directory after a pause for unanswered inquiries. */
+export function useResumeListing() {
+  const api = useApi();
+  return usePageWrite((organizationId, _: void) =>
+    unwrap(
+      api.POST("/api/v1/organizations/{organizationId}/business/resume", { params: { path: { organizationId } } }),
+    ),
+  );
+}
+
 export function useSetPublished() {
   const api = useApi();
   return usePageWrite((organizationId, published: boolean) =>
@@ -247,6 +257,10 @@ export const gapText: Record<ListingGap, GapText> = {
   city: { title: "לא נבחרו ערים", hint: "בחרו לפחות עיר אחת שבה אתם עובדים." },
   picture: { title: "אין תמונות עבודה", hint: "העלו לפחות תמונה אחת של עבודה שעשיתם." },
   published: { title: "העמוד מוסתר", hint: "הסתרתם את העמוד. פרסמו אותו כדי שיופיע בחיפוש." },
+  paused: {
+    title: "העסק הושהה בחיפוש",
+    hint: "שלוש פניות אחרונות לא נענו תוך 24 שעות. ענו לפניות שמחכות, או חזרו לחיפוש עכשיו. מעכשיו נספרות רק פניות חדשות.",
+  },
 };
 
 export type StepKey = "details" | "areas" | "prices" | "pictures" | "verification" | "publish";

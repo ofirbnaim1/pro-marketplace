@@ -7,8 +7,8 @@
 //
 // Runs on Windows (PowerShell, cmd, Git Bash), macOS and Linux with Node 22+, pnpm and the .NET 10 SDK. PostgreSQL 18
 // comes from Docker (docker-compose.local.yml) when Docker is there, otherwise from PROMARKET_DB_* (see below).
-// Development only: it turns on PROMARKET_ENVIRONMENT=local, the local sign-in page and the local picture folder,
-// which the API refuses anywhere else.
+// Development only: it turns on PROMARKET_ENVIRONMENT=local, the local sign-in page, the local picture folder and the
+// local daily run (`pnpm dev:daily`), which the API refuses anywhere else.
 //
 // Environment (all optional):
 //   PROMARKET_DB_HOST, PROMARKET_DB_PORT, PROMARKET_DB_NAME           default localhost, 5432, promarket
@@ -204,6 +204,8 @@ start(
     PROMARKET_LOCAL_PHONE_SIGN_IN: "true",
     PROMARKET_LOCAL_API_URL: apiUrl,
     MEDIA_LOCAL_DIRECTORY: join(localDir, "media"),
+    // The Worker's daily jobs on demand: `pnpm dev:daily` (POST /local-dev/daily-run, loopback only).
+    PROMARKET_LOCAL_DAILY_RUN: "true",
     CLIENT_APP_URL: clientUrl,
     ADMIN_APP_URL: adminUrl,
     DATABASE_APP_CONNECTION_STRING: `${connection};Username=promarket_app;Password=${db.rolePassword}`,

@@ -61,9 +61,11 @@ schedule and no new cost). Counts only are logged.
 | Used review links | `PrivacyRetentionJob` | Phone hash, last four digits and label cleared 180 days after `used_at` (twice the R-4 window); `redacted_at` set |
 | Phone sign-in challenges | `PrivacyRetentionJob` | Deleted a day after `created_at` |
 | Local picture files (development only) | `LocalMediaOrphanSweep`, when the Worker runs with `MEDIA_LOCAL_DIRECTORY` outside Lambda | Unfinished uploads under `incoming/` after a day; files under `media/` whose row is gone, deleted or rejected, after a day. In S3 the bucket's lifecycle rule expires `incoming/` after a day |
+| Chat photos never sent (INQ-2) | `PrivacyRetentionJob` | A photo uploaded to an inquiry but not sent in a message is marked deleted a day after the upload |
 
-Gap: a picture marked deleted by the chat retention keeps its S3 object until a sweep with delete permission exists
-(the Worker has no bucket access today). Chat pictures are not built yet (docs/56 section 1.1), so nothing is affected.
+Gap: a chat photo marked deleted by the retention above keeps its S3 object until a sweep with delete permission
+exists (the Worker has no bucket access today; docs/security O-4). Erasure deletes the customer's photo objects at
+once. Chat photos exist since INQ-2 (docs/56 section 1.2).
 
 ## 4. Access and export (right of access, section 13)
 
@@ -88,7 +90,8 @@ Both new routes need a sign-in within ten minutes, answer a JSON file (`Content-
 3. Phone sign-in challenges of the account's phone are deleted.
 4. The account row goes; foreign keys clear the account from inquiries, messages, reviews (shown name cleared by
    `forget_reviewer`), review links and reports, and delete preferences and devices.
-5. Pictures of erased messages are deleted from the store after the commit; then the Cognito user.
+5. Pictures of erased messages, and chat photos the customer uploaded but never sent, are deleted from the store after
+   the commit; then the Cognito user.
 
 **Kept on purpose** (what the law or a dispute needs): the business's own messages until the 24-month retention,
 review scores and text as "former customer", moderation reports, consent records, the audit log (no personal
