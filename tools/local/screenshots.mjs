@@ -34,28 +34,41 @@ const state = JSON.parse(readFileSync(join(root, ".local", "demo-state.json"), "
 const reviewHash = state.reviewLink ? state.reviewLink.split("#")[1] : "";
 const pro = `/o/${demo.business.slug}`;
 
-// [file, app, path, subject or null, client id]
+// The first inquiry of the demo customer (seeded with a short chat), for the chat screens on both sides.
+const customerToken = await tokenFor(api, demo.customer, "local-client-web");
+const inquiries = await fetch(`${api}/api/v1/me/inquiries`, { headers: { Authorization: `Bearer ${customerToken}` } })
+  .then((response) => (response.ok ? response.json() : { items: [] }))
+  .catch(() => ({ items: [] }));
+const inquiryId = inquiries.items?.[0]?.id;
+
+// [file, app, path, subject or null]
 const shots = [
   ["01-customer-home", client, "/", null],
   ["02-results", client, "/mizug-avir/raanana", null],
   ["03-business-page", client, `/p/${demo.business.slug}`, null],
   ["04-contact-form", client, `/p/${demo.business.slug}/contact`, demo.customer],
-  ["05-my-inquiries", client, "/inbox", demo.customer],
+  ["05-my-inquiries", client, "/me/inquiries", demo.customer],
+  ...(inquiryId ? [["05b-inquiry-chat", client, `/me/inquiries/${inquiryId}`, demo.customer]] : []),
   ["06-review-link", client, `/r#${reviewHash}`, demo.customer],
   ["07-customer-profile", client, "/me", demo.customer],
+  ["08-phone-sign-in", client, "/login", null],
   [
-    "08-local-sign-in",
+    "09-local-sign-in",
     api,
-    "/local-auth/oauth2/authorize?client_id=local-client-web&redirect_uri=http%3A%2F%2Flocalhost%3A5174%2Fauth%2Fcallback&state=x",
+    `/local-auth/oauth2/authorize?client_id=local-client-web&redirect_uri=${encodeURIComponent(`${client}/auth/callback`)}&state=x`,
     null,
   ],
   ["10-console-today", admin, `${pro}/today`, demo.pro],
   ["11-console-inquiries", admin, `${pro}/inquiries`, demo.pro],
+  ...(inquiryId ? [["11b-console-inquiry", admin, `${pro}/inquiries/${inquiryId}`, demo.pro]] : []),
   ["12-console-reviews", admin, `${pro}/reviews`, demo.pro],
   ["13-console-business-page", admin, `${pro}/business`, demo.pro],
   ["14-console-verification", admin, `/o/${demo.business2.slug}/verification`, demo.pro2],
+  ["15-console-onboarding", admin, `/o/${demo.business2.slug}/start`, demo.pro2],
+  ["16-console-billing", admin, `${pro}/billing`, demo.pro],
   ["20-operator-verifications", admin, "/operator/verifications", demo.operator],
   ["21-operator-reviews", admin, "/operator/reviews", demo.operator],
+  ["22-operator-subscriptions", admin, "/operator/subscriptions", demo.operator],
 ];
 
 const profile = mkdtempSync(join(tmpdir(), "promarket-shots-"));
@@ -150,7 +163,10 @@ for (const width of [360, 1280]) {
       expression: "document.body.innerText.slice(0, 160).replace(/\\s+/g, ' ')",
       returnByValue: true,
     });
-    console.log(`${name}-${width}: ${text.result.value}`);
+    // D15: nothing may widen the page past the screen (a phone would scroll sideways).
+    const wide = await send("Runtime.evaluate", { expression: "document.documentElement.scrollWidth", returnByValue: true });
+    const overflow = wide.result.value > width ? `  !! ${wide.result.value} px wide at ${width} px` : "";
+    console.log(`${name}-${width}: ${text.result.value}${overflow}`);
   }
 }
 

@@ -70,7 +70,9 @@ Demo data: 20 fictional businesses in the Sharon (tools/database/seed-local-dire
 verification request and one open review link (tools/local/seed-demo-activity.mjs). The open link is printed at
 startup and kept in `.local/demo-state.json`; open it signed in as דנה and type phone **050-000-0103**.
 
-Phone sign-in (M-6): once it is in the API, the code is written to the `[api]` lines of the terminal (no WhatsApp).
+Phone sign-in (M-6) is the first sign-in screen in both apps: type any Israeli mobile (a new number makes a new
+account); the code is written to the `[api]` lines of the terminal as `LOCAL PHONE SIGN-IN CODE` (no WhatsApp).
+The demo people above stay one tap away under "כניסה עם אימייל וסיסמה".
 
 ## 5. Without Docker / בלי Docker
 
@@ -86,7 +88,8 @@ PROMARKET_DB_MASTER_USER=postgres PROMARKET_DB_MASTER_PASSWORD=<your password> p
 
 The migrator creates the `promarket` database and the three runtime roles (password `promarketlocaldev`, change it
 with `PROMARKET_DB_ROLE_PASSWORD`, letters and digits only). Other settings: `PROMARKET_DB_HOST`, `PROMARKET_DB_PORT`,
-`PROMARKET_DB_NAME`, `PROMARKET_NO_DOCKER=1`, `PROMARKET_API_PORT`.
+`PROMARKET_DB_NAME`, `PROMARKET_NO_DOCKER=1`, `PROMARKET_API_PORT`, `PROMARKET_CLIENT_PORT` and `PROMARKET_ADMIN_PORT`
+(default 5174 and 5173; the API's links follow them, and `screenshots.mjs` reads the same variables).
 
 ## 6. What is local-only / מה מקומי בלבד
 
@@ -99,7 +102,9 @@ with `PROMARKET_DB_ROLE_PASSWORD`, letters and digits only). Other settings: `PR
   refuses to start (`LocalDevelopmentModeTests`).
 - **Worker:** not started. It is an SQS-driven Lambda (notification delivery, retention, tripwires); the screens do
   not need it locally, and the directory is refreshed in the owner's own transaction.
-- **Screenshots:** `node tools/local/screenshots.mjs` takes the main screens at 360 and 1280 px with a local Chrome.
+- **Screenshots:** `node tools/local/screenshots.mjs` takes the main screens at 360 and 1280 px with a local Chrome
+  and flags any page wider than the screen (D15). `screenshots/journeys/` holds the full QA walk of 2026-12-25
+  (customer, professional, new professional, billing, operator).
 
 ## 7. Troubleshooting / פתרון תקלות
 
