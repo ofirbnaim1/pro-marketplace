@@ -138,9 +138,21 @@ public sealed class OperatorBillingService(
             var now = time.GetUtcNow();
             var fresh = latest with
             {
-                Id = Guid.CreateVersion7(), PlanVersionId = plan.VersionId, PlanKey = plan.Key, PriceMinor = plan.PriceMinor, State = SubscriptionStates.Active,
-                TrialEndsAt = null, CurrentPeriodStart = now, CurrentPeriodEnd = now.AddMonths(1), GraceEndsAt = null, CancelAtPeriodEnd = false,
-                PendingPlanVersionId = null, RetryCount = 0, NextRetryAt = null, RestrictedAt = null, CanceledAt = null
+                Id = Guid.CreateVersion7(),
+                PlanVersionId = plan.VersionId,
+                PlanKey = plan.Key,
+                PriceMinor = plan.PriceMinor,
+                State = SubscriptionStates.Active,
+                TrialEndsAt = null,
+                CurrentPeriodStart = now,
+                CurrentPeriodEnd = now.AddMonths(1),
+                GraceEndsAt = null,
+                CancelAtPeriodEnd = false,
+                PendingPlanVersionId = null,
+                RetryCount = 0,
+                NextRetryAt = null,
+                RestrictedAt = null,
+                CanceledAt = null
             };
             await SubscriptionLedger.SaveAsync(unitOfWork, null, fresh, "paid_manually", Actor(caller), new { method, reason = why }, cancellationToken);
             await SubscriptionLedger.InvoiceAsync(unitOfWork, fresh, plan.VersionId, "manual", "paid", amountMinor, fresh.CurrentPeriodStart, fresh.CurrentPeriodEnd, "manual", reference, null, null, null, cancellationToken);
