@@ -76,5 +76,8 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   sign-up, inquiries need a name (`inquiry.name_required`); review links match a verified phone without typing;
   console menu "הצוות", roles on the Team plan only, duplicates from the people list; prices "250 ₪" in both apps;
   reply time on the business page; empty uploads 400 `media.empty`; operator sign-out.
+- Design review fixes (2026-12-25, branch fix/design-review-2026-12-25): one `Select` listbox in both apps, `NavTabs`
+  for the team and the operator, shared `BackHeader` and `tp-composer` in the customer app, one date format
+  (`formatInstant`), the team under one menu item, a next-action hero on the console's dashboard.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
