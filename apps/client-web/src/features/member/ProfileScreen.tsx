@@ -125,9 +125,16 @@ export function ProfileScreen() {
           <h2 id="account" className={`tp-label tp-muted ${styles.settingsTitle}`}>
             חשבון
           </h2>
-          {studio && studioProfile.data && (
+          {/* The row is there from the start (open once the record is read), so the rows below never move. */}
+          {studio && (
             <>
-              <button type="button" className="tp-setting" onClick={() => setDetails(true)}>
+              <button
+                type="button"
+                className="tp-setting"
+                disabled={!studioProfile.data}
+                aria-busy={!studioProfile.data}
+                onClick={() => setDetails(true)}
+              >
                 <span>הפרטים שלי</span>
                 <Icon name="chevron-left" />
               </button>

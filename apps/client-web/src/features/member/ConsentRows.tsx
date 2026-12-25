@@ -43,7 +43,25 @@ export function ConsentRows({
     return <p className="tp-caption tp-muted">{errorMessage(profile.error, "לא הצלחנו לטעון את ההגדרות.")}</p>;
   }
   if (!profile.data) {
-    return <Skeleton height={96} />;
+    // The same rows with a placeholder where each switch goes, so nothing below moves when the choices arrive.
+    return (
+      <div aria-busy="true">
+        {choices.map((choice) => (
+          <div key={`${choice.purpose}-${choice.channel}`}>
+            <div className="tp-setting">
+              <span className={styles.settingText} aria-hidden="true">
+                <span>{choice.label}</span>
+                {choice.hint && <span className="tp-caption">{choice.hint}</span>}
+              </span>
+              <Skeleton width={54} height={30} />
+            </div>
+            <hr className="tp-divider" />
+          </div>
+        ))}
+        <p className="tp-caption tp-muted">ההגדרות נשמרות ב{studioName}.</p>
+        <hr className="tp-divider" />
+      </div>
+    );
   }
 
   return (
