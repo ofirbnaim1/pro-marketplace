@@ -12,6 +12,7 @@ import {
 import { responseText } from "../directory/directory";
 import styles from "./business.module.css";
 import { RatingLine, ReviewsSection } from "../reviews/ReviewsSection";
+import { ReportProblemLink } from "../complaints/ReportProblemLink";
 
 /**
  * A business's public page, `/p/<slug>` (docs/51 section 3, docs/52 section 5, task M-2): its name, trades, service
@@ -65,6 +66,12 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
         </h1>
         <div className={styles.chips}>
           {business.verified && <Chip tone="success">עסק מאומת</Chip>}
+          {/* Task TRUST-1: a licence in force, checked by ProMarket's team. */}
+          {[...new Set((business.licences ?? []).map((l) => l.licenceType))].map((type) => (
+            <Chip key={type} tone="success">
+              מורשה · {type}
+            </Chip>
+          ))}
           {business.trades.map((trade) => (
             <Chip key={trade.id} tone="brand" plain>
               {trade.name}
@@ -79,6 +86,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
           <ButtonLink to={`/p/${business.slug}/contact`} icon="edit" block>
             שליחת פנייה לעסק
           </ButtonLink>
+          <ReportProblemLink slug={business.slug} />
         </div>
       </header>
 

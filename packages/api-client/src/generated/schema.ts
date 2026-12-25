@@ -3221,6 +3221,236 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/inquiries/{inquiryId}/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a problem with a job to a business the customer contacted ("דיווח על בעיה")
+         * @description Task TRUST-1, docs/55 section 9. A light dispute handling, not a mediation service: the business's owners and admins get `complaint.new`, the owner may answer once, and the operator closes it with an outcome and a note the customer sees. The customer's photos are finished uploads for this inquiry (`startMyInquiryPhotoUpload`), up to 5, not attached to another complaint. Working response times are stored with the complaint (`businessDueAt`, 3 working days; `decisionDueAt`, 7 working days; Sunday to Thursday). A business is not penalised automatically. 400 `complaint.category_invalid`, `complaint.description_too_short` (under 10), `complaint.description_too_long` (over 1500), `complaint.too_many_photos`, `complaint.photo_invalid`; 404 `inquiry.not_found`; 409 `complaint.already_open` (one open complaint per inquiry), `complaint.too_many_open` (5 open at a time); 429 `complaint.rate_limited` (3 a day) or `rate_limited` (10 tries an hour). Audit `complaint.created` with the category and the number of photos only.
+         */
+        post: operations["createComplaint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's reports, newest first, optionally of one inquiry */
+        get: operations["listMyComplaints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/complaints/{complaintId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaintId: components["parameters"]["ComplaintId"];
+            };
+            cookie?: never;
+        };
+        /** One of the caller's reports, with the business's answer and the outcome */
+        get: operations["getMyComplaint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The reports about the business, newest first (`inquiries.manage`) */
+        get: operations["listBusinessComplaints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/complaints/{complaintId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                complaintId: components["parameters"]["ComplaintId"];
+            };
+            cookie?: never;
+        };
+        /** One report about the business (`inquiries.manage`) */
+        get: operations["getBusinessComplaint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/complaints/{complaintId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                complaintId: components["parameters"]["ComplaintId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The owner's one answer to a report (`marketplace.page.edit`)
+         * @description Task TRUST-1. The customer gets `complaint.answered`. 400 `complaint.answer_required`, `complaint.answer_too_long` (over 1500); 404 `complaint.not_found`; 409 `complaint.already_answered` or `complaint.closed`. Audit `complaint.answered` without the words.
+         */
+        post: operations["answerComplaint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/licences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The business's licensed trades and the licence on file for each; numbers masked (`marketplace.page.edit`) */
+        get: operations["listBusinessLicences"];
+        put?: never;
+        /**
+         * Submit a trade licence for the operator's check (`marketplace.page.edit`)
+         * @description Task TRUST-1, docs/55 section 10. One licence per licensed trade of the business; submitting again replaces it and sets it back to `pending` (the badge goes until approved). The number is encrypted in the application. The photo is an upload with purpose `licence_photo` and the business's id as owner (`startMediaUpload`), private to the owner and the operator. 400 `licence.trade_required`, `licence.trade_invalid`, `licence.type_invalid`, `licence.number_required`, `licence.number_invalid`, `licence.holder_invalid`, `licence.expiry_required`, `licence.expired`, `licence.expiry_too_far`, `licence.photo_invalid`; 409 `licence.already_approved` (a renewal is accepted 60 days before the end); 503 `verification.key_unavailable`. Audit `business.licence.submitted` without the number.
+         */
+        post: operations["submitBusinessLicence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The complaints queue, oldest first (operator)
+         * @description Task TRUST-1. `status` defaults to `open`. Each item carries the business's open and total complaint counts (recorded for the operator; nothing happens to a business automatically). The operator does not read the chat.
+         */
+        get: operations["platformListComplaints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/complaints/{complaintId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaintId: components["parameters"]["ComplaintId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a complaint with an outcome and a note the customer sees (operator, audited)
+         * @description Outcomes: `resolved`, `unfounded`, `referred` (handed to another body), `warning` (recorded for the business), `suspension` (also suspends the business: it leaves the directory at once). The customer gets `complaint.closed` and the owners `complaint.decided`. 400 `complaint.outcome_invalid`, `complaint.note_length` (5 to 500); 404 `complaint.not_found`; 409 `complaint.closed`. Audit `complaint.closed` with the outcome only.
+         */
+        post: operations["platformDecideComplaint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/verifications/{organizationId}/licences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A business's licences in full, with each trade's manual-check hint (operator, audited)
+         * @description Task TRUST-1. The number is decrypted; reading is audited (`business.licence.viewed_by_operator`). No paid service is called: `checkUrl` and `checkHint` tell the operator where to check by hand.
+         */
+        get: operations["platformGetLicences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/verifications/{organizationId}/licences/{licenceId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                licenceId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or reject a licence (operator, audited)
+         * @description Approved and not past its expiry date, the licence gives the "מורשה" badge; rule R-1 and the directory row follow in the same transaction. A rejection needs a reason the owner sees. The owners get `business.licence_decided`. 400 `licence.decision_invalid`, `reason.length`; 404 `licence.not_found`; 409 `licence.not_pending`, `licence.expired`.
+         */
+        post: operations["platformDecideLicence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4280,7 +4510,7 @@ export interface components {
          * @description `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`, up to 12; removed and arranged with the business picture routes, not `removeMedia`). `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the brand's icon background.
          * @enum {string}
          */
-        MediaPurpose: "studio_cover" | "avatar" | "studio_logo" | "studio_icon" | "business_picture";
+        MediaPurpose: "studio_cover" | "avatar" | "studio_logo" | "studio_icon" | "business_picture" | "licence_photo";
         MediaUploadRequest: {
             purpose: components["schemas"]["MediaPurpose"];
             /**
@@ -4866,8 +5096,8 @@ export interface components {
         BusinessListing: {
             /** @description Rule R-1 (docs/51 section 4) now. */
             listed: boolean;
-            /** @description What keeps the business out of the directory, in this order; empty when listed. `paused`: rule R-7, three inquiries in a row unanswered for 24 hours (`resumeBusinessListing`, or answering, lifts it). */
-            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture" | "published" | "paused")[];
+            /** @description What keeps the business out of the directory, in this order; empty when listed. `paused`: rule R-7, three inquiries in a row unanswered for 24 hours (`resumeBusinessListing`, or answering, lifts it). `licence`: a licensed trade without an approved licence in force (task TRUST-1, `LICENCE_REQUIRED_FOR_LISTING`). */
+            missing: ("verification" | "licence" | "subscription" | "name" | "trade" | "city" | "picture" | "published" | "paused")[];
         };
         BusinessPage: {
             /** @description The organization's slug; the public page is /p/<slug>. */
@@ -4971,6 +5201,8 @@ export interface components {
             rating: components["schemas"]["Rating"];
             /** @description Median minutes to the business's first reply, as the directory shows it (docs/54 section 4); null until the business answered an inquiry. */
             responseMinutes: number | null;
+            /** @description The licences in force (approved, not past the expiry date), for the "מורשה" badge (task TRUST-1, docs/55 section 10). Empty for a trade that needs none. */
+            licences?: components["schemas"]["LicenceBadge"][];
         };
         /** @enum {string} */
         InquiryStatus: "new" | "contacted" | "quoted" | "won" | "lost" | "closed";
@@ -5140,6 +5372,8 @@ export interface components {
             responseMinutes: number | null;
             trades: components["schemas"]["Trade"][];
             cities: components["schemas"]["City"][];
+            /** @description The licence types in force, for the card's "מורשה" badge (task TRUST-1); null when none. */
+            licenceLabel?: string | null;
         };
         DirectoryPage: {
             /** @description The trade searched, or null for every trade. */
@@ -5348,6 +5582,8 @@ export interface components {
             submittedAt: string | null;
             /** Format: date-time */
             decidedAt: string | null;
+            /** @description Licences waiting for the operator (task TRUST-1). */
+            pendingLicences?: number;
         };
         VerificationQueue: {
             items: components["schemas"]["VerificationQueueItem"][];
@@ -5397,6 +5633,161 @@ export interface components {
         ModerationDecisionRequest: {
             /** @enum {string} */
             decision: "publish" | "hide";
+        };
+        CreateComplaintRequest: {
+            category: components["schemas"]["ComplaintCategory"];
+            description: string;
+            mediaIds?: string[];
+        };
+        /**
+         * @description Did not come, price differs from the agreed one, quality of the work, behaviour, other.
+         * @enum {string}
+         */
+        ComplaintCategory: "no_show" | "price_changed" | "work_quality" | "behaviour" | "other";
+        ComplaintPhoto: {
+            /** Format: uuid */
+            mediaId: string;
+            /** Format: uri */
+            url: string | null;
+            /** Format: uri */
+            thumbnailUrl: string | null;
+        };
+        /** @description One report about a job (task TRUST-1). The customer name is for the business only; `organizationId` and the counts are for the operator only. `description` is null after the customer's erasure or the retention period. */
+        Complaint: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            inquiryId: string;
+            category: components["schemas"]["ComplaintCategory"];
+            description: string | null;
+            /** @enum {string} */
+            status: "open" | "closed";
+            photos: components["schemas"]["ComplaintPhoto"][];
+            businessAnswer: string | null;
+            /** Format: date-time */
+            businessAnsweredAt: string | null;
+            /**
+             * Format: date-time
+             * @description The business should answer by then: 3 working days (an owner decision, working value).
+             */
+            businessDueAt: string;
+            /**
+             * Format: date-time
+             * @description The platform decides by then: 7 working days (an owner decision, working value).
+             */
+            decisionDueAt: string;
+            /** @enum {string|null} */
+            outcome: "resolved" | "unfounded" | "referred" | "warning" | "suspension" | null;
+            /** @description The note the customer sees. */
+            outcomeNote: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            trade: components["schemas"]["Trade"];
+            business: components["schemas"]["InquiryBusiness"] | null;
+            customerName: string | null;
+            /** Format: uuid */
+            organizationId: string | null;
+            businessOpenCount: number | null;
+            businessTotalCount: number | null;
+        };
+        ComplaintList: {
+            items: components["schemas"]["Complaint"][];
+            openCount: number;
+        };
+        AnswerComplaintRequest: {
+            answer: string;
+        };
+        DecideComplaintRequest: {
+            /** @enum {string} */
+            outcome: "resolved" | "unfounded" | "referred" | "warning" | "suspension";
+            note: string;
+        };
+        /** @description A licence in force, approved and not past its expiry date (task TRUST-1). */
+        LicenceBadge: {
+            tradeSlug: string;
+            licenceType: string;
+            /** @description The wording of the trade's licence, e.g. רישיון חשמלאי. */
+            licenceLabel: string | null;
+            /** Format: date */
+            expiresOn: string;
+        };
+        Licence: {
+            /** Format: uuid */
+            id: string;
+            licenceType: string;
+            numberMasked: string;
+            holderName: string;
+            /** Format: date */
+            expiresOn: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "expired";
+            /**
+             * Format: uri
+             * @description Private to the owner and the operator.
+             */
+            photoUrl: string | null;
+            /** @description The operator's reason when rejected. */
+            decisionNote: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+        };
+        LicenceTrade: {
+            trade: components["schemas"]["Trade"];
+            licenceLabel: string | null;
+            licence: components["schemas"]["Licence"] | null;
+        };
+        LicenceList: {
+            items: components["schemas"]["LicenceTrade"][];
+            /** @description `LICENCE_REQUIRED_FOR_LISTING` (default on): a business with a licensed trade and no licence in force is not listed (rule R-1, `listing.missing` has `licence`). An owner decision (docs/55 section 10.4). */
+            requiredForListing: boolean;
+        };
+        SubmitLicenceRequest: {
+            /** Format: uuid */
+            tradeId: string;
+            licenceType: string;
+            number: string;
+            holderName: string;
+            /** Format: date */
+            expiresOn: string;
+            /** Format: uuid */
+            photoMediaId?: string | null;
+        };
+        LicenceCase: {
+            /** Format: uuid */
+            id: string;
+            trade: components["schemas"]["Trade"];
+            licenceType: string;
+            number: string;
+            holderName: string;
+            /** Format: date */
+            expiresOn: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "expired";
+            /** Format: uri */
+            photoUrl: string | null;
+            decisionNote: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /**
+             * Format: uri
+             * @description Where to check the licence by hand (no paid service is called).
+             */
+            checkUrl: string | null;
+            checkHint: string | null;
+        };
+        LicenceCaseList: {
+            items: components["schemas"]["LicenceCase"][];
+        };
+        LicenceDecisionRequest: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            reason?: string | null;
         };
     };
     responses: {
@@ -5531,6 +5922,7 @@ export interface components {
         IfMatch: string;
         SubscriptionId: string;
         InquiryId: string;
+        ComplaintId: string;
         ItemId: string;
         EntitlementKey: string;
     };
@@ -10762,6 +11154,336 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    createComplaint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateComplaintRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Complaint"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyComplaints: {
+        parameters: {
+            query?: {
+                inquiryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMyComplaint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaintId: components["parameters"]["ComplaintId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Complaint"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBusinessComplaints: {
+        parameters: {
+            query?: {
+                status?: "open" | "closed";
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getBusinessComplaint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                complaintId: components["parameters"]["ComplaintId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Complaint"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    answerComplaint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                complaintId: components["parameters"]["ComplaintId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerComplaintRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Complaint"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listBusinessLicences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    submitBusinessLicence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitLicenceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceTrade"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    platformListComplaints: {
+        parameters: {
+            query?: {
+                status?: "open" | "closed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformDecideComplaint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaintId: components["parameters"]["ComplaintId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideComplaintRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Complaint"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformGetLicences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceCaseList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformDecideLicence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                licenceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceCase"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
 }

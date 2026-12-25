@@ -29,6 +29,9 @@ export function OperatorLayout() {
           <NavLink to="/operator/reviews" style={navLink}>
             דיווחים על ביקורות
           </NavLink>
+          <NavLink to="/operator/complaints" style={navLink}>
+            תלונות
+          </NavLink>
           <NavLink to="/operator/subscriptions" style={navLink}>
             מנויים
           </NavLink>

@@ -132,6 +132,7 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 tag uuid := gen_random_uuid();
                 picture uuid := gen_random_uuid();
                 inquiry uuid := gen_random_uuid();
+                complaint uuid := gen_random_uuid();
                 subscription uuid;
             BEGIN
                 INSERT INTO people.people (organization_id, id, display_name, status, source, created_at, updated_at) VALUES
@@ -196,6 +197,11 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO marketplace.inquiries (organization_id, id, customer_person_id, trade_id, city_id, description, urgency, last_message_at, customer_read_at, created_at, updated_at)
                 VALUES (org, inquiry, person, '00000000-0000-7000-8000-00000000c001', '00000000-0000-7000-8000-00000000d001', 'המזגן מטפטף מים', 'today', now(), now(), now(), now());
                 INSERT INTO marketplace.inquiry_messages (organization_id, inquiry_id, id, author, body, created_at) VALUES (org, inquiry, gen_random_uuid(), 'customer', 'המזגן מטפטף מים', now());
+                INSERT INTO marketplace.complaints (organization_id, id, inquiry_id, trade_id, category, description, business_due_at, decision_due_at, created_at, updated_at)
+                    VALUES (org, complaint, inquiry, '00000000-0000-7000-8000-00000000c001', 'no_show', 'הטכנאי לא הגיע בזמן שנקבע', now(), now(), now(), now());
+                INSERT INTO marketplace.complaint_photos (organization_id, complaint_id, media_id, position) VALUES (org, complaint, picture, 0);
+                INSERT INTO marketplace.business_licences (organization_id, id, trade_id, licence_type, number_enc, key_version, holder_name, expires_on, status, submitted_at, created_at, updated_at)
+                    VALUES (org, gen_random_uuid(), '00000000-0000-7000-8000-00000000c003', 'רישיון חשמלאי', '\x01', 1, 'דנה כהן', current_date + 365, 'pending', now(), now(), now());
             END
             $seed$;
             """.Replace("__ORG__", studio.OrganizationId.ToString(), StringComparison.Ordinal).Replace("__MEMBERSHIP__", studio.MembershipId.ToString(), StringComparison.Ordinal));

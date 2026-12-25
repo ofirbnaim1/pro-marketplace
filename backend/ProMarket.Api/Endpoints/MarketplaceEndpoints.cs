@@ -88,7 +88,8 @@ public static class MarketplaceEndpoints
                 .Where(p => p.Url is not null)
                 .Select(p => new PublicBusinessPictureResponse(p.Url!, p.Caption))],
             ReviewEndpoints.ToResponse(page.Rating),
-            page.ResponseMinutes));
+            page.ResponseMinutes,
+            [.. (page.Licences ?? []).Select(l => new LicenceBadgeResponse(l.TradeSlug, l.LicenceType, l.LicenceLabel, l.ExpiresOn))]));
     }
 
     /// <summary>
@@ -124,7 +125,8 @@ public static class MarketplaceEndpoints
                 e.PriceFromIls,
                 e.ResponseMinutes,
                 [.. e.Trades.Select(ToResponse)],
-                [.. e.Cities.Select(ToResponse)]))],
+                [.. e.Cities.Select(ToResponse)],
+                e.LicenceLabel))],
             page.NextCursor));
     }
 

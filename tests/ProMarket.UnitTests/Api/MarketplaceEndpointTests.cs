@@ -140,7 +140,7 @@ public sealed class MarketplaceEndpointTests : IDisposable
         response.Headers.CacheControl!.ToString().Should().Be("public, max-age=300");
         var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         body.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
-            "slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating", "responseMinutes");
+            "slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating", "responseMinutes", "licences");
         body.GetProperty("rating").GetProperty("count").GetInt32().Should().Be(3);
         body.GetProperty("rating").GetProperty("overall").GetDecimal().Should().Be(4.5m);
         var pictures = body.GetProperty("pictures").EnumerateArray().ToList();
@@ -183,7 +183,7 @@ public sealed class MarketplaceEndpointTests : IDisposable
         body.GetProperty("nextCursor").GetString().Should().Be("next");
         var entry = body.GetProperty("items")[0];
         entry.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
-            "slug", "displayName", "summary", "coverUrl", "ratingAverage", "ratingCount", "yearsInBusiness", "verified", "priceFromIls", "responseMinutes", "trades", "cities");
+            "slug", "displayName", "summary", "coverUrl", "ratingAverage", "ratingCount", "yearsInBusiness", "verified", "priceFromIls", "responseMinutes", "trades", "cities", "licenceLabel");
         var coverUrl = entry.GetProperty("coverUrl").GetString()!;
         coverUrl.Should().StartWith("https://media.test/").And.Contain(cover.ToString());
         text.Replace(coverUrl.Replace("&", "\\u0026", StringComparison.Ordinal), string.Empty, StringComparison.Ordinal).Replace(coverUrl, string.Empty, StringComparison.Ordinal)

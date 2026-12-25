@@ -33,6 +33,11 @@ export const routes: RouteObject[] = [
                 path: "/me/inquiries/:inquiryId",
                 ...lazyScreen(() => import("../features/inquiries/InquiryChatScreen"), "InquiryChatScreen"),
               },
+              // A report about a job (task TRUST-1, docs/55 section 9).
+              {
+                path: "/me/inquiries/:inquiryId/report",
+                ...lazyScreen(() => import("../features/complaints/ReportProblemPage"), "ReportProblemPage"),
+              },
               {
                 path: "/me/notifications",
                 ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),

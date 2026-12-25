@@ -9,7 +9,8 @@ public sealed record ListingFacts(
     int CityCount,
     int PictureCount,
     bool Published = true,
-    bool PausedForUnanswered = false);
+    bool PausedForUnanswered = false,
+    bool LicenceMissing = false);
 
 /// <summary>Whether the business is listed and, when it is not, which conditions are missing, in a fixed order.</summary>
 public sealed record ListingDecision(bool Listed, IReadOnlyList<string> Missing);
@@ -24,6 +25,9 @@ public sealed record ListingDecision(bool Listed, IReadOnlyList<string> Missing)
 public static class ListingRule
 {
     public const string Verification = "verification";
+
+    /// <summary>Task TRUST-1: a licensed trade without an approved licence in force (`LICENCE_REQUIRED_FOR_LISTING`).</summary>
+    public const string Licence = "licence";
     public const string Subscription = "subscription";
     public const string Name = "name";
     public const string Trade = "trade";
@@ -40,6 +44,11 @@ public static class ListingRule
         if (facts.VerificationStatus != "approved")
         {
             missing.Add(Verification);
+        }
+
+        if (facts.LicenceMissing)
+        {
+            missing.Add(Licence);
         }
 
         // R-2: `past_due` stays listed during its 7 days of grace; the daily billing job then restricts it.

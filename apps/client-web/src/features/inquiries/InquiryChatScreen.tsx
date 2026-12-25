@@ -25,6 +25,7 @@ import {
 } from "./inquiries";
 import styles from "./inquiries.module.css";
 import { MessagePhoto, PhotoPicker } from "./ChatPhotos";
+import { ComplaintsPanel } from "../complaints/ComplaintsPanel";
 
 /**
  * `/me/inquiries/<id>` (docs/51 section 3.1, task M-5): the chat with the business, oldest first, the read receipt under
@@ -178,6 +179,8 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
           </Button>
         </section>
       )}
+
+      <ComplaintsPanel inquiryId={inquiry.id} businessName={business?.displayName ?? "העסק"} />
 
       {closed ? (
         <Banner tone="info" icon="info">

@@ -36,6 +36,7 @@ export function BusinessCard({ entry }: { entry: DirectoryEntry }) {
         </h2>
         <div className={styles.chips}>
           {entry.verified && <Chip tone="success">עסק מאומת</Chip>}
+          {entry.licenceLabel && <Chip tone="success">מורשה · {entry.licenceLabel}</Chip>}
           {entry.trades.map((trade) => (
             <Chip key={trade.id} tone="brand" plain>
               {trade.name}

@@ -45,6 +45,7 @@ const sections: Section[] = [
     quick: "פניות",
     counted: true,
   },
+  { to: "complaints", label: "דיווחים על עבודות", icon: "info", permission: "inquiries.manage" },
   // The business page (task M-2 console): the owner's.
   { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit", quick: "דף העסק" },
   { to: "", label: "הצוות", icon: "users", permission: "members.view" },

@@ -503,7 +503,10 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProv
             reader => new PriceLineView(reader.GetGuid(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetInt32(2), reader.IsDBNull(3) ? null : reader.GetInt32(3)),
             cancellationToken);
 
-        var listing = ListingRule.Evaluate(new ListingFacts(verification, subscription, displayName, trades.Count, cities.Count, pictures, published, pausedAt is not null));
+        // Task TRUST-1: a licensed trade without an approved licence in force keeps the business out (LICENCE_REQUIRED_FOR_LISTING).
+        var licenceMissing = trades.Any(t => t.Licensed) && LicenceRules.RequiredForListing()
+            && await BusinessLicences.AnyTradeWithoutValidLicenceAsync(unitOfWork, organizationId, cancellationToken);
+        var listing = ListingRule.Evaluate(new ListingFacts(verification, subscription, displayName, trades.Count, cities.Count, pictures, published, pausedAt is not null, licenceMissing));
         return new BusinessPageView(slug, displayName, about, years, verification, listing.Listed, listing.Missing, trades, cities, lines, pictures, version, published, pausedAt);
     }
 

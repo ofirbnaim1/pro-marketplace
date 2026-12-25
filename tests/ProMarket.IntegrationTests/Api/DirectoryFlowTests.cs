@@ -38,7 +38,7 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
     private const string Herzliya = "00000000-0000-7000-8000-00000000d004";
 
     private static readonly string[] EntryKeys =
-        ["slug", "displayName", "summary", "coverUrl", "ratingAverage", "ratingCount", "yearsInBusiness", "verified", "priceFromIls", "responseMinutes", "trades", "cities"];
+        ["slug", "displayName", "summary", "coverUrl", "ratingAverage", "ratingCount", "yearsInBusiness", "verified", "priceFromIls", "responseMinutes", "trades", "cities", "licenceLabel"];
 
     private readonly RSA rsa = RSA.Create(2048);
 

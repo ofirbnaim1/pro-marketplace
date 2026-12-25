@@ -4325,6 +4325,301 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/me/inquiries/{inquiryId}/complaints:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: createComplaint
+      summary: Report a problem with a job to a business the customer contacted ("דיווח על בעיה")
+      description: >-
+        Task TRUST-1, docs/55 section 9. A light dispute handling, not a mediation service: the business's owners and
+        admins get `complaint.new`, the owner may answer once, and the operator closes it with an outcome and a note the
+        customer sees. The customer's photos are finished uploads for this inquiry (`startMyInquiryPhotoUpload`), up to
+        5, not attached to another complaint. Working response times are stored with the complaint
+        (`businessDueAt`, 3 working days; `decisionDueAt`, 7 working days; Sunday to Thursday). A business is not
+        penalised automatically. 400 `complaint.category_invalid`, `complaint.description_too_short` (under 10),
+        `complaint.description_too_long` (over 1500), `complaint.too_many_photos`, `complaint.photo_invalid`; 404
+        `inquiry.not_found`; 409 `complaint.already_open` (one open complaint per inquiry), `complaint.too_many_open`
+        (5 open at a time); 429 `complaint.rate_limited` (3 a day) or `rate_limited` (10 tries an hour). Audit
+        `complaint.created` with the category and the number of photos only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateComplaintRequest" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Complaint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/me/complaints:
+    get:
+      tags: [Inquiries]
+      operationId: listMyComplaints
+      summary: The caller's reports, newest first, optionally of one inquiry
+      parameters:
+        - name: inquiryId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ComplaintList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/me/complaints/{complaintId}:
+    parameters:
+      - $ref: "#/components/parameters/ComplaintId"
+    get:
+      tags: [Inquiries]
+      operationId: getMyComplaint
+      summary: One of the caller's reports, with the business's answer and the outcome
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Complaint" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/complaints:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Inquiries]
+      operationId: listBusinessComplaints
+      summary: "The reports about the business, newest first (`inquiries.manage`)"
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [open, closed] }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ComplaintList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/organizations/{organizationId}/complaints/{complaintId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/ComplaintId"
+    get:
+      tags: [Inquiries]
+      operationId: getBusinessComplaint
+      summary: "One report about the business (`inquiries.manage`)"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Complaint" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/complaints/{complaintId}/answer:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/ComplaintId"
+    post:
+      tags: [Inquiries]
+      operationId: answerComplaint
+      summary: "The owner's one answer to a report (`marketplace.page.edit`)"
+      description: >-
+        Task TRUST-1. The customer gets `complaint.answered`. 400 `complaint.answer_required`,
+        `complaint.answer_too_long` (over 1500); 404 `complaint.not_found`; 409 `complaint.already_answered` or
+        `complaint.closed`. Audit `complaint.answered` without the words.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerComplaintRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Complaint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/business/licences:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Reviews]
+      operationId: listBusinessLicences
+      summary: "The business's licensed trades and the licence on file for each; numbers masked (`marketplace.page.edit`)"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LicenceList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Reviews]
+      operationId: submitBusinessLicence
+      summary: "Submit a trade licence for the operator's check (`marketplace.page.edit`)"
+      description: >-
+        Task TRUST-1, docs/55 section 10. One licence per licensed trade of the business; submitting again replaces it
+        and sets it back to `pending` (the badge goes until approved). The number is encrypted in the application. The
+        photo is an upload with purpose `licence_photo` and the business's id as owner (`startMediaUpload`), private to
+        the owner and the operator. 400 `licence.trade_required`, `licence.trade_invalid`, `licence.type_invalid`,
+        `licence.number_required`, `licence.number_invalid`, `licence.holder_invalid`, `licence.expiry_required`,
+        `licence.expired`, `licence.expiry_too_far`, `licence.photo_invalid`; 409 `licence.already_approved` (a renewal is
+        accepted 60 days before the end); 503 `verification.key_unavailable`. Audit `business.licence.submitted`
+        without the number.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitLicenceRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LicenceTrade" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/platform/marketplace/complaints:
+    get:
+      tags: [Platform]
+      operationId: platformListComplaints
+      summary: The complaints queue, oldest first (operator)
+      description: >-
+        Task TRUST-1. `status` defaults to `open`. Each item carries the business's open and total complaint counts
+        (recorded for the operator; nothing happens to a business automatically). The operator does not read the chat.
+      security:
+        - operatorToken: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [open, closed] }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ComplaintList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/platform/marketplace/complaints/{complaintId}/decision:
+    parameters:
+      - $ref: "#/components/parameters/ComplaintId"
+    post:
+      tags: [Platform]
+      operationId: platformDecideComplaint
+      summary: Close a complaint with an outcome and a note the customer sees (operator, audited)
+      description: >-
+        Outcomes: `resolved`, `unfounded`, `referred` (handed to another body), `warning` (recorded for the business),
+        `suspension` (also suspends the business: it leaves the directory at once). The customer gets
+        `complaint.closed` and the owners `complaint.decided`. 400 `complaint.outcome_invalid`, `complaint.note_length`
+        (5 to 500); 404 `complaint.not_found`; 409 `complaint.closed`. Audit `complaint.closed` with the outcome only.
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DecideComplaintRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Complaint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/platform/marketplace/verifications/{organizationId}/licences:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Platform]
+      operationId: platformGetLicences
+      summary: A business's licences in full, with each trade's manual-check hint (operator, audited)
+      description: >-
+        Task TRUST-1. The number is decrypted; reading is audited (`business.licence.viewed_by_operator`). No paid
+        service is called: `checkUrl` and `checkHint` tell the operator where to check by hand.
+      security:
+        - operatorToken: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LicenceCaseList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/platform/marketplace/verifications/{organizationId}/licences/{licenceId}/decision:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - name: licenceId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Platform]
+      operationId: platformDecideLicence
+      summary: Approve or reject a licence (operator, audited)
+      description: >-
+        Approved and not past its expiry date, the licence gives the "מורשה" badge; rule R-1 and the directory row follow
+        in the same transaction. A rejection needs a reason the owner sees. The owners get `business.licence_decided`.
+        400 `licence.decision_invalid`, `reason.length`; 404 `licence.not_found`; 409 `licence.not_pending`,
+        `licence.expired`.
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LicenceDecisionRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LicenceCase" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
 components:
   securitySchemes:
     customerToken:
@@ -4398,6 +4693,11 @@ components:
 
     InquiryId:
       name: inquiryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ComplaintId:
+      name: complaintId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -5765,7 +6065,7 @@ components:
 
     MediaPurpose:
       type: string
-      enum: [studio_cover, avatar, studio_logo, studio_icon, business_picture]
+      enum: [studio_cover, avatar, studio_logo, studio_icon, business_picture, licence_photo]
       description: >-
         `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`,
         up to 12; removed and arranged with the business picture routes, not `removeMedia`).
@@ -6506,8 +6806,8 @@ components:
           type: array
           description: >-
             What keeps the business out of the directory, in this order; empty when listed. `paused`: rule R-7, three
-            inquiries in a row unanswered for 24 hours (`resumeBusinessListing`, or answering, lifts it).
-          items: { type: string, enum: [verification, subscription, name, trade, city, picture, published, paused] }
+            inquiries in a row unanswered for 24 hours (`resumeBusinessListing`, or answering, lifts it). `licence`: a licensed trade without an approved licence in force (task TRUST-1, `LICENCE_REQUIRED_FOR_LISTING`).
+          items: { type: string, enum: [verification, licence, subscription, name, trade, city, picture, published, paused] }
 
     BusinessPage:
       type: object
@@ -6654,6 +6954,12 @@ components:
           description: >-
             Median minutes to the business's first reply, as the directory shows it (docs/54 section 4); null until
             the business answered an inquiry.
+        licences:
+          type: array
+          description: >-
+            The licences in force (approved, not past the expiry date), for the "מורשה" badge (task TRUST-1, docs/55
+            section 10). Empty for a trade that needs none.
+          items: { $ref: "#/components/schemas/LicenceBadge" }
 
     InquiryStatus:
       type: string
@@ -6830,6 +7136,9 @@ components:
         cities:
           type: array
           items: { $ref: "#/components/schemas/City" }
+        licenceLabel:
+          type: [string, "null"]
+          description: The licence types in force, for the card's "מורשה" badge (task TRUST-1); null when none.
     DirectoryPage:
       type: object
       required: [trade, city, items, nextCursor]
@@ -7093,6 +7402,7 @@ components:
         hasLicence: { type: boolean }
         submittedAt: { type: [string, "null"], format: date-time }
         decidedAt: { type: [string, "null"], format: date-time }
+        pendingLicences: { type: integer, minimum: 0, description: Licences waiting for the operator (task TRUST-1). }
 
     VerificationQueue:
       type: object
@@ -7159,3 +7469,177 @@ components:
       required: [decision]
       properties:
         decision: { type: string, enum: [publish, hide] }
+
+    CreateComplaintRequest:
+      type: object
+      required: [category, description]
+      properties:
+        category: { $ref: "#/components/schemas/ComplaintCategory" }
+        description: { type: string, minLength: 10, maxLength: 1500 }
+        mediaIds:
+          type: array
+          maxItems: 5
+          items: { type: string, format: uuid }
+
+    ComplaintCategory:
+      type: string
+      enum: [no_show, price_changed, work_quality, behaviour, other]
+      description: Did not come, price differs from the agreed one, quality of the work, behaviour, other.
+
+    ComplaintPhoto:
+      type: object
+      required: [mediaId, url, thumbnailUrl]
+      properties:
+        mediaId: { type: string, format: uuid }
+        url: { type: [string, "null"], format: uri }
+        thumbnailUrl: { type: [string, "null"], format: uri }
+
+    Complaint:
+      type: object
+      required: [id, inquiryId, category, description, status, photos, businessAnswer, businessAnsweredAt, businessDueAt, decisionDueAt, outcome, outcomeNote, closedAt, createdAt, trade, business, customerName, organizationId, businessOpenCount, businessTotalCount]
+      description: >-
+        One report about a job (task TRUST-1). The customer name is for the business only; `organizationId` and the
+        counts are for the operator only. `description` is null after the customer's erasure or the retention period.
+      properties:
+        id: { type: string, format: uuid }
+        inquiryId: { type: string, format: uuid }
+        category: { $ref: "#/components/schemas/ComplaintCategory" }
+        description: { type: [string, "null"] }
+        status: { type: string, enum: [open, closed] }
+        photos:
+          type: array
+          items: { $ref: "#/components/schemas/ComplaintPhoto" }
+        businessAnswer: { type: [string, "null"] }
+        businessAnsweredAt: { type: [string, "null"], format: date-time }
+        businessDueAt: { type: string, format: date-time, description: "The business should answer by then: 3 working days (an owner decision, working value)." }
+        decisionDueAt: { type: string, format: date-time, description: "The platform decides by then: 7 working days (an owner decision, working value)." }
+        outcome:
+          type: [string, "null"]
+          enum: [resolved, unfounded, referred, warning, suspension, null]
+        outcomeNote: { type: [string, "null"], description: The note the customer sees. }
+        closedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        trade: { $ref: "#/components/schemas/Trade" }
+        business:
+          oneOf:
+            - { $ref: "#/components/schemas/InquiryBusiness" }
+            - { type: "null" }
+        customerName: { type: [string, "null"] }
+        organizationId: { type: [string, "null"], format: uuid }
+        businessOpenCount: { type: [integer, "null"] }
+        businessTotalCount: { type: [integer, "null"] }
+
+    ComplaintList:
+      type: object
+      required: [items, openCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Complaint" }
+        openCount: { type: integer, minimum: 0 }
+
+    AnswerComplaintRequest:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: string, minLength: 2, maxLength: 1500 }
+
+    DecideComplaintRequest:
+      type: object
+      required: [outcome, note]
+      properties:
+        outcome: { type: string, enum: [resolved, unfounded, referred, warning, suspension] }
+        note: { type: string, minLength: 5, maxLength: 500 }
+
+    LicenceBadge:
+      type: object
+      required: [tradeSlug, licenceType, licenceLabel, expiresOn]
+      description: "A licence in force, approved and not past its expiry date (task TRUST-1)."
+      properties:
+        tradeSlug: { type: string }
+        licenceType: { type: string }
+        licenceLabel: { type: [string, "null"], description: "The wording of the trade's licence, e.g. רישיון חשמלאי." }
+        expiresOn: { type: string, format: date }
+
+    Licence:
+      type: object
+      required: [id, licenceType, numberMasked, holderName, expiresOn, status, photoUrl, decisionNote, submittedAt, decidedAt]
+      properties:
+        id: { type: string, format: uuid }
+        licenceType: { type: string }
+        numberMasked: { type: string }
+        holderName: { type: string }
+        expiresOn: { type: string, format: date }
+        status: { type: string, enum: [pending, approved, rejected, expired] }
+        photoUrl: { type: [string, "null"], format: uri, description: Private to the owner and the operator. }
+        decisionNote: { type: [string, "null"], description: The operator's reason when rejected. }
+        submittedAt: { type: string, format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+
+    LicenceTrade:
+      type: object
+      required: [trade, licenceLabel, licence]
+      properties:
+        trade: { $ref: "#/components/schemas/Trade" }
+        licenceLabel: { type: [string, "null"] }
+        licence:
+          oneOf:
+            - { $ref: "#/components/schemas/Licence" }
+            - { type: "null" }
+
+    LicenceList:
+      type: object
+      required: [items, requiredForListing]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/LicenceTrade" }
+        requiredForListing:
+          type: boolean
+          description: >-
+            `LICENCE_REQUIRED_FOR_LISTING` (default on): a business with a licensed trade and no licence in force is not
+            listed (rule R-1, `listing.missing` has `licence`). An owner decision (docs/55 section 10.4).
+
+    SubmitLicenceRequest:
+      type: object
+      required: [tradeId, licenceType, number, holderName, expiresOn]
+      properties:
+        tradeId: { type: string, format: uuid }
+        licenceType: { type: string, minLength: 2, maxLength: 60 }
+        number: { type: string, minLength: 3, maxLength: 20 }
+        holderName: { type: string, minLength: 2, maxLength: 80 }
+        expiresOn: { type: string, format: date }
+        photoMediaId: { type: [string, "null"], format: uuid }
+
+    LicenceCase:
+      type: object
+      required: [id, trade, licenceType, number, holderName, expiresOn, status, photoUrl, decisionNote, submittedAt, decidedAt, checkUrl, checkHint]
+      properties:
+        id: { type: string, format: uuid }
+        trade: { $ref: "#/components/schemas/Trade" }
+        licenceType: { type: string }
+        number: { type: string }
+        holderName: { type: string }
+        expiresOn: { type: string, format: date }
+        status: { type: string, enum: [pending, approved, rejected, expired] }
+        photoUrl: { type: [string, "null"], format: uri }
+        decisionNote: { type: [string, "null"] }
+        submittedAt: { type: string, format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        checkUrl: { type: [string, "null"], format: uri, description: "Where to check the licence by hand (no paid service is called)." }
+        checkHint: { type: [string, "null"] }
+
+    LicenceCaseList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/LicenceCase" }
+
+    LicenceDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject] }
+        reason: { type: [string, "null"], minLength: 5, maxLength: 500 }

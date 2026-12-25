@@ -69,6 +69,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IReviewModerationService>(sp => new ReviewModerationService(sp.GetRequiredService<IDataSourceProvider>()));
         services.AddSingleton<IVerificationDataKeys>(sp => new VerificationDataKeys(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IVerificationService>(sp => new VerificationService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>()));
+        // Complaints and licences (task TRUST-1).
+        services.AddSingleton<IComplaintService>(sp => new ComplaintService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<ILicenceService>(sp => new LicenceService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();
         services.AddSingleton<IPublicDirectory, PublicDirectory>();
         // Photos in the chat (task INQ-2): INQUIRY_PHOTOS_PER_MESSAGE, default 5.

@@ -76,7 +76,8 @@ public sealed record PublicBusinessResponse(
     IReadOnlyList<PriceLineResponse> PriceLines,
     IReadOnlyList<PublicBusinessPictureResponse> Pictures,
     RatingResponse Rating,
-    int? ResponseMinutes);
+    int? ResponseMinutes,
+    IReadOnlyList<LicenceBadgeResponse>? Licences = null);
 
 /// <summary>`DirectoryEntry`: one listed business in the directory (docs/54, task M-3). Public fields only.</summary>
 public sealed record DirectoryEntryResponse(
@@ -91,7 +92,8 @@ public sealed record DirectoryEntryResponse(
     int? PriceFromIls,
     int? ResponseMinutes,
     IReadOnlyList<TradeResponse> Trades,
-    IReadOnlyList<CityResponse> Cities);
+    IReadOnlyList<CityResponse> Cities,
+    string? LicenceLabel = null);
 
 /// <summary>`DirectoryPage`: a page of results, the trade and city searched, and the next page's cursor.</summary>
 public sealed record DirectoryPageResponse(

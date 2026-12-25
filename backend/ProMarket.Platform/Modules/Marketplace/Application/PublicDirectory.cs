@@ -26,7 +26,8 @@ public sealed record DirectoryEntryView(
     int? PriceFromIls,
     int? ResponseMinutes,
     IReadOnlyList<TradeView> Trades,
-    IReadOnlyList<CityView> Cities);
+    IReadOnlyList<CityView> Cities,
+    string? LicenceLabel = null);
 
 /// <summary>A page of results, the trade and city it was for, and the cursor of the next page (null on the last).</summary>
 public sealed record DirectoryPageView(
@@ -81,7 +82,7 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
     private const string SearchSql =
         $"""
         SELECT e.organization_id, e.slug, e.display_name, e.summary, e.cover_media_id, e.rating_avg, e.rating_count,
-               e.years_in_business, e.verified, e.price_from_ils, e.response_minutes_p50, e.rank_score
+               e.years_in_business, e.verified, e.price_from_ils, e.response_minutes_p50, e.rank_score, e.licence_label
         FROM marketplace.directory_entries e
         {Live}
           AND EXISTS (SELECT 1 FROM marketplace.directory_trade_city tc
@@ -164,7 +165,8 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
                     reader.IsDBNull(9) ? null : reader.GetInt32(9),
                     reader.IsDBNull(10) ? null : reader.GetInt32(10),
                     [],
-                    []), reader.GetDecimal(11)));
+                    [],
+                    reader.IsDBNull(12) ? null : reader.GetString(12)), reader.GetDecimal(11)));
             }
         }
 

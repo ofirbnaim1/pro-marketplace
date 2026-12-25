@@ -118,6 +118,24 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 cancellationToken,
                 accountId);
 
+            // Reports about a job (task TRUST-1): the words, the business's answer and the outcome the customer was shown.
+            export["complaints"] = await JsonAsync(
+                unitOfWork,
+                """
+                SELECT coalesce(jsonb_agg(jsonb_build_object(
+                    'id', c.id, 'organizationId', c.organization_id, 'inquiryId', c.inquiry_id, 'trade', t.name_he,
+                    'category', c.category, 'description', c.description, 'status', c.status,
+                    'photoIds', (SELECT coalesce(jsonb_agg(p.media_id ORDER BY p.position), '[]') FROM marketplace.complaint_photos p WHERE p.organization_id = c.organization_id AND p.complaint_id = c.id),
+                    'businessAnswer', c.business_answer, 'businessAnsweredAt', c.business_answered_at,
+                    'outcome', c.outcome, 'outcomeNote', c.outcome_note, 'closedAt', c.closed_at,
+                    'erased', c.erased_at IS NOT NULL, 'createdAt', c.created_at) ORDER BY c.created_at), '[]')::text
+                FROM marketplace.complaints c
+                JOIN marketplace.trades t ON t.id = c.trade_id
+                WHERE c.customer_account_id = $1
+                """,
+                cancellationToken,
+                accountId);
+
             export["phoneSignInCodes"] = await JsonAsync(
                 unitOfWork,
                 """
@@ -179,7 +197,7 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
 
             // The names of the businesses the document mentions.
             var ids = new HashSet<Guid>();
-            foreach (var key in new[] { "memberships", "businessRecords", "inquiries", "reviews", "reviewReports", "reviewLinks" })
+            foreach (var key in new[] { "memberships", "businessRecords", "inquiries", "complaints", "reviews", "reviewReports", "reviewLinks" })
             {
                 foreach (var item in export[key]!.AsArray())
                 {

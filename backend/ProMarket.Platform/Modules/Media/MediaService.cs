@@ -36,10 +36,17 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
 
     /// <summary>Upload tickets one membership may take in an hour: with the POST's size cap, this bounds what a caller can leave in incoming/.</summary>
     public const int UploadsPerHour = 20;
-    private static readonly string[] Purposes = ["studio_cover", "avatar", "studio_logo", "studio_icon", BusinessPicture];
+    private static readonly string[] Purposes = ["studio_cover", "avatar", "studio_logo", "studio_icon", BusinessPicture, LicencePhoto];
 
     /// <summary>A picture of work on the business page; removed and arranged through the marketplace routes.</summary>
     public const string BusinessPicture = "business_picture";
+
+    /// <summary>
+    /// A photo of a trade licence (task TRUST-1), owned by the business and private to its owner and the operator: only the
+    /// owner's licence routes and the operator's case sign its URL. It points at nothing until the licence is submitted
+    /// with its id; an upload never submitted is released by the daily retention run.
+    /// </summary>
+    public const string LicencePhoto = "licence_photo";
 
     /// <summary>
     /// A photo in an inquiry's chat (task INQ-2, docs/56 section 1.2), owned by the inquiry inside the business's tenant.
@@ -246,6 +253,11 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
     public async Task RemoveAsync(TenantContext tenant, string? purpose, Guid? ownerId, CancellationToken cancellationToken)
     {
         var (kind, owner) = ValidPurpose(purpose, ownerId);
+        if (kind == LicencePhoto)
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "media.purpose", "A licence photo is replaced by submitting the licence again.", "purpose");
+        }
+
         if (kind == BusinessPicture)
         {
             // A page has many: DELETE /business/pictures/{mediaId} names the one.
@@ -321,7 +333,7 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
                 exists = owner == tenant.OrganizationId;
                 allowed = tenant.Has(Permissions.OrganizationSettingsManage);
                 break;
-            case BusinessPicture:
+            case BusinessPicture or LicencePhoto:
                 exists = owner == tenant.OrganizationId;
                 allowed = tenant.Has(Permissions.MarketplacePageEdit);
                 break;
@@ -346,6 +358,12 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
     /// <summary>Points the owner at <paramref name="mediaId"/> (null clears it) and returns the picture it replaced.</summary>
     private static async Task<Guid?> PointAsync(UnitOfWork unitOfWork, Guid organizationId, string kind, Guid owner, Guid? mediaId, CancellationToken cancellationToken)
     {
+        if (kind == LicencePhoto)
+        {
+            // The licence points at the photo when it is submitted (LicenceService); nothing to replace here.
+            return null;
+        }
+
         if (kind == BusinessPicture && mediaId is { } picture)
         {
             // Added last; the room is checked again, as another upload may have finished in the meantime.

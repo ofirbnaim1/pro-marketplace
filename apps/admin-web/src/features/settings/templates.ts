@@ -27,6 +27,13 @@ const kindLabels: Record<string, string> = {
   "member.milestone": "אבן דרך במספר השיעורים",
   "member.referral_rewarded": "פרס על חבר.ה שהגיע.ה בפעם הראשונה",
   "business.paused": "העסק הושהה בחיפוש (פניות שלא נענו)",
+  "complaint.new": "דיווח חדש על בעיה מלקוח",
+  "complaint.answered": "העסק הגיב לדיווח (ללקוח)",
+  "complaint.closed": "הדיווח של הלקוח טופל (ללקוח)",
+  "complaint.decided": "דיווח על העסק נסגר",
+  "business.licence_decided": "הרישיון נבדק",
+  "business.licence_expiring": "הרישיון עומד לפוג",
+  "business.licence_expired": "הרישיון פג",
 };
 
 export const kindLabel = (kind: string) => kindLabels[kind] ?? kind;

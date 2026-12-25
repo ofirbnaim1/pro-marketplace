@@ -43,6 +43,9 @@ logs in CloudWatch. Every table of a business carries `organization_id` and row-
 | Review links (after an inquiry) | `marketplace.review_requests` | Ask for a review 7 or 14 days after an inquiry | The customer | As above | Account link cleared, the link can no longer be used |
 | Business page: name, about, trades, cities, price lines, pictures | `organizations.organizations`, `marketplace.businesses`, `business_*`, `price_lines`, `media.*` | The directory (contract) | **Public** once listed | While the business exists | Organization removal (operator, docs/26) |
 | Registration and licence numbers | `marketplace.businesses.*_enc` (AES-GCM, key in SSM) | Verification (legal requirement for licensed trades, legitimate interest) | Operators decrypt in the queue | While the business exists | With the business |
+| Complaints about a job: category, the customer's words, the business's one answer, outcome and the operator's note (TRUST-1) | `marketplace.complaints` | Resolve disputes about jobs found through the platform; keep the platform trustworthy (legitimate interest, terms of use section 5) | The customer, the business's owner and admins, operators | **24 months after closing**, then the words and the answer are cleared (category, outcome and note stay) | Words and photos cleared at once; the report stays |
+| Complaint photos | `marketplace.complaint_photos`, `media.media_objects` | Evidence the customer chose to attach | Same | Released with the words (24 months after closing) | Released at once |
+| Licences of licensed trades: type, number (encrypted), holder's name, expiry date, optional photo, decision (TRUST-1) | `marketplace.business_licences`, `media.media_objects` (`licence_photo`) | The "מורשה" badge and rule R-1 for trades the law licenses (legal requirement, legitimate interest) | The owner (number masked); operators decrypt in the queue; the badge shows only the licence type and is **public** | While the business exists; photos of replaced licences released by the daily run | With the business |
 | Team: memberships, roles | `organizations.memberships`, `authz.*` | Access control | The business's owner and admins | Removed memberships kept with the business | Membership ended and detached |
 | Subscription and billing | `billing.*` | Charging the subscription, tax records (legal obligation) | The owner, operators | Seven years (placeholder, accountant to confirm) | Kept as the law requires |
 | Notification requests, deliveries, inbox items | `notifications.requests`, `deliveries`, `inbox_items` | Delivering service messages | The recipient | Requests and deliveries 90 days, inbox items 180 days (`RetentionJob`) | Deleted for an anonymized person |
@@ -63,6 +66,8 @@ schedule and no new cost). Counts only are logged.
 | Used review links | `PrivacyRetentionJob` | Phone hash, last four digits and label cleared 180 days after `used_at` (twice the R-4 window); `redacted_at` set |
 | Phone sign-in challenges | `PrivacyRetentionJob` | Deleted a day after `created_at` |
 | Local picture files (development only) | `LocalMediaOrphanSweep`, when the Worker runs with `MEDIA_LOCAL_DIRECTORY` outside Lambda | Unfinished uploads under `incoming/` after a day; files under `media/` whose row is gone, deleted or rejected, after a day. In S3 the bucket's lifecycle rule expires `incoming/` after a day |
+| Closed complaints (TRUST-1) | `PrivacyRetentionJob` | 24 months after `closed_at`: description and the business's answer cleared (`erased_at` set), complaint photos released |
+| Unattached licence photos (TRUST-1) | `PrivacyRetentionJob` | A `licence_photo` upload that no licence points at is marked deleted a day after the upload |
 | Chat photos never sent (INQ-2) | `PrivacyRetentionJob` | A photo uploaded to an inquiry but not sent in a message is marked deleted a day after the upload |
 
 Gap: a chat photo marked deleted by the retention above keeps its S3 object until a sweep with delete permission
@@ -103,5 +108,7 @@ content), billing records.
 
 - Whether keeping the business's own messages for 24 months after a customer's erasure is proportionate.
 - Whether a "former customer" review (text kept) is acceptable after erasure, or the text must go on request.
+- Complaints (TRUST-1): whether 24 months after closing is proportionate; whether the customer's words and the business's answer may be shown to the operator and the business as designed; the wording that ProMarket does not mediate and owes no refund.
+- Licences (TRUST-1): the holder's name is personal data (it may be a person other than the owner); lawful basis for keeping a copy of a licence photo; whether the badge may state "מורשה" without ProMarket verifying beyond the manual check.
 - Retention of audit logs, billing records and technical logs (placeholders in the privacy policy, section 7).
 - Database registration and a privacy protection officer after amendment 13 (also in [README.md](README.md)).

@@ -12,7 +12,8 @@ public sealed record VerificationQueueItemResponse(
     bool LicenceRequired,
     bool HasLicence,
     DateTimeOffset? SubmittedAt,
-    DateTimeOffset? DecidedAt);
+    DateTimeOffset? DecidedAt,
+    int PendingLicences = 0);
 
 /// <summary>`VerificationQueue`.</summary>
 public sealed record VerificationQueueResponse(IReadOnlyList<VerificationQueueItemResponse> Items);
@@ -45,3 +46,25 @@ public sealed record ModerationQueueResponse(IReadOnlyList<ModerationItemRespons
 
 /// <summary>`ModerationDecisionRequest`: publish or hide.</summary>
 public sealed record ModerationDecisionRequest(string? Decision);
+
+/// <summary>`LicenceCase`: one licence for the operator, number in full, with the manual-check hint of its trade.</summary>
+public sealed record LicenceCaseResponse(
+    Guid Id,
+    TradeResponse Trade,
+    string LicenceType,
+    string Number,
+    string HolderName,
+    DateOnly ExpiresOn,
+    string Status,
+    Uri? PhotoUrl,
+    string? DecisionNote,
+    DateTimeOffset SubmittedAt,
+    DateTimeOffset? DecidedAt,
+    string? CheckUrl,
+    string? CheckHint);
+
+/// <summary>`LicenceCaseList`: reading it is audited.</summary>
+public sealed record LicenceCaseListResponse(IReadOnlyList<LicenceCaseResponse> Items);
+
+/// <summary>`LicenceDecisionRequest`: approve, or reject with a reason the owner sees.</summary>
+public sealed record LicenceDecisionRequest(string? Decision, string? Reason);

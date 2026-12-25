@@ -6,7 +6,7 @@ namespace ProMarket.Platform.Modules.Privacy.Application;
 /// How long the marketplace keeps what it no longer needs (task PRIV-1; docs/legal/data-inventory.md section 3,
 /// privacy policy section 7). Every period counts from a time the row already has.
 /// </summary>
-public sealed record PrivacyRetentionPolicy(int InquiryChatMonths, int UnusedReviewLinkDaysAfterExpiry, int UsedReviewLinkDays, int PhoneChallengeHours)
+public sealed record PrivacyRetentionPolicy(int InquiryChatMonths, int UnusedReviewLinkDaysAfterExpiry, int UsedReviewLinkDays, int PhoneChallengeHours, int ClosedComplaintMonths = 24)
 {
     /// <summary>
     /// Chat: 24 months after the inquiry's last activity (docs/56 section 4). Unused review links: 30 days after they
@@ -17,7 +17,7 @@ public sealed record PrivacyRetentionPolicy(int InquiryChatMonths, int UnusedRev
 }
 
 /// <summary>What one run removed.</summary>
-public sealed record PrivacyRetentionResult(int InquiriesPurged, int MessagesDeleted, int ReviewLinksDeleted, int ReviewLinksRedacted, int PhoneChallengesDeleted, int MediaReleased, int UnsentPhotosReleased = 0);
+public sealed record PrivacyRetentionResult(int InquiriesPurged, int MessagesDeleted, int ReviewLinksDeleted, int ReviewLinksRedacted, int PhoneChallengesDeleted, int MediaReleased, int UnsentPhotosReleased = 0, int ComplaintsCleared = 0);
 
 /// <summary>
 /// The marketplace half of the daily retention run, as the platform role, in the Worker's existing `retention.daily`
@@ -112,12 +112,64 @@ public sealed class PrivacyRetentionJob(IDataSourceProvider dataSources, TimePro
             UPDATE media.media_objects o SET status = 'deleted', updated_at = now()
             WHERE o.purpose = 'inquiry_photo' AND o.status IN ('pending', 'ready') AND o.created_at <= $1
               AND NOT EXISTS (SELECT 1 FROM marketplace.inquiry_messages m WHERE m.organization_id = o.organization_id AND m.media_id = o.id)
+              AND NOT EXISTS (SELECT 1 FROM marketplace.complaint_photos c WHERE c.organization_id = o.organization_id AND c.media_id = o.id)
             """,
             now - UnsentPhotoGrace);
         var unsentReleased = await unsent.ExecuteNonQueryAsync(cancellationToken);
 
+        // 5b. Licence photos uploaded but never sent with a licence (task TRUST-1).
+        await using var unsentLicence = unitOfWork.Command(
+            """
+            UPDATE media.media_objects o SET status = 'deleted', updated_at = now()
+            WHERE o.purpose = 'licence_photo' AND o.status IN ('pending', 'ready') AND o.created_at <= $1
+              AND NOT EXISTS (SELECT 1 FROM marketplace.business_licences l WHERE l.organization_id = o.organization_id AND l.photo_media_id = o.id)
+            """,
+            now - UnsentPhotoGrace);
+        unsentReleased += await unsentLicence.ExecuteNonQueryAsync(cancellationToken);
+
+        // 6. Closed complaints (task TRUST-1): 24 months after closing, the words, the business's answer and the photos go;
+        //    the category, outcome, dates and the operator's note stay as the platform's record of the decision.
+        var complaintsCleared = 0;
+        var complaintMedia = new List<(Guid Organization, Guid Media)>();
+        await using (var clear = unitOfWork.Command(
+            """
+            UPDATE marketplace.complaints
+            SET description = NULL, business_answer = NULL, business_answered_at = NULL, erased_at = $2, updated_at = $2
+            WHERE status = 'closed' AND erased_at IS NULL AND closed_at <= $1
+            RETURNING organization_id, id
+            """,
+            now.AddMonths(-policy.ClosedComplaintMonths),
+            now))
+        await using (var reader = await clear.ExecuteReaderAsync(cancellationToken))
+        {
+            var cleared = new List<(Guid Organization, Guid Complaint)>();
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                cleared.Add((reader.GetGuid(0), reader.GetGuid(1)));
+            }
+
+            complaintsCleared = cleared.Count;
+            await reader.CloseAsync();
+            foreach (var group in cleared.GroupBy(c => c.Organization))
+            {
+                await using var photos = unitOfWork.Command(
+                    "SELECT media_id FROM marketplace.complaint_photos WHERE organization_id = $1 AND complaint_id = ANY($2)",
+                    group.Key, group.Select(c => c.Complaint).ToArray());
+                await using var photoReader = await photos.ExecuteReaderAsync(cancellationToken);
+                while (await photoReader.ReadAsync(cancellationToken))
+                {
+                    complaintMedia.Add((group.Key, photoReader.GetGuid(0)));
+                }
+            }
+        }
+
+        foreach (var group in complaintMedia.GroupBy(m => m.Organization))
+        {
+            media += await ReleaseMediaAsync(unitOfWork, group.Key, group.Select(m => m.Media).ToArray(), cancellationToken);
+        }
+
         await unitOfWork.CommitAsync(cancellationToken);
-        return new PrivacyRetentionResult(purged.Count, messages, linksDeleted, linksRedacted, challengesDeleted, media, unsentReleased);
+        return new PrivacyRetentionResult(purged.Count, messages, linksDeleted, linksRedacted, challengesDeleted, media, unsentReleased, complaintsCleared);
     }
 
     /// <summary>Marks the pictures of removed messages deleted; their bytes follow (the local sweep, or the store's own cleanup).</summary>

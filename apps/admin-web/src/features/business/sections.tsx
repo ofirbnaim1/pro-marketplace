@@ -737,6 +737,8 @@ function gapAction(gap: ListingGap, base: string, editor: string) {
   switch (gap) {
     case "verification":
       return { to: `${base}/verification`, label: "לאימות העסק" };
+    case "licence":
+      return { to: `${base}/verification`, label: "לשליחת רישיון" };
     case "subscription":
       return { to: `${base}/plans`, label: "לתוכניות ולמנוי" };
     case "name":

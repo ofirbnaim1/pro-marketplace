@@ -22,7 +22,8 @@ public sealed record PublicBusinessView(
     IReadOnlyList<PriceLineView> PriceLines,
     IReadOnlyList<PublicPictureView> Pictures,
     RatingView Rating,
-    int? ResponseMinutes = null);
+    int? ResponseMinutes = null,
+    IReadOnlyList<LicenceBadge>? Licences = null);
 
 /// <summary>A published business, as the reviews routes find it by its slug (task M-8).</summary>
 public sealed record PublishedBusiness(Guid Id, string Slug, string DisplayName);
@@ -140,7 +141,8 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
             cancellationToken);
 
         var rating = await ReviewService.RatingAsync(unitOfWork, id, cancellationToken);
-        return new PublicBusinessView(id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures, rating, responseMinutes);
+        var licences = await BusinessLicences.BadgesAsync(unitOfWork, id, cancellationToken);
+        return new PublicBusinessView(id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures, rating, responseMinutes, licences);
     }
 
     private static async Task<List<T>> ListAsync<T>(UnitOfWork unitOfWork, string sql, Guid organizationId, Func<Npgsql.NpgsqlDataReader, T> map, CancellationToken cancellationToken)
