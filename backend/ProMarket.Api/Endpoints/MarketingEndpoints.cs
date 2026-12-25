@@ -11,7 +11,7 @@ using ProMarket.Platform.Modules.Marketing;
 namespace ProMarket.Api.Endpoints;
 
 /// <summary>
-/// Studio marketing, stage A (docs/37): the public page settings. Any member of the studio may read whether the page
+/// The business's public page settings and links (docs/37). Any member of the business may read whether the page
 /// is on (the console's "פרסום" builds links from it); owners and admins change it.
 /// </summary>
 public static class MarketingEndpoints
@@ -45,25 +45,13 @@ public static class MarketingEndpoints
             new PublicPageChanges(
                 request.Enabled,
                 request.OpenJoin,
-                SentGuid(request.IntroProductId, "introProductId"),
-                SentText(request.SuggestWeeklyAt, "suggestWeeklyAt"),
-                SentText(request.InstagramHandle, "instagramHandle"),
-                SentGuid(request.ReferralRewardProductId, "referralRewardProductId"),
-                request.ListedProducts?.Select(p => new ListedProduct(p.ProductId, p.NewcomersOnly, p.PublicUntil, p.Blurb)).ToList()),
+                SentText(request.InstagramHandle, "instagramHandle")),
             OrganizationEndpoints.ParseVersion(ifMatch),
             httpContext.RequestAborted);
         return Results.Ok(ToResponse(updated));
     }
 
-    /// <summary>Left out: null (kept). Sent as null: a <see cref="Sent{T}"/> of null (cleared). Anything else: the id, or 400.</summary>
-    private static Sent<Guid?>? SentGuid(JsonElement element, string field) => element.ValueKind switch
-    {
-        JsonValueKind.Undefined => null,
-        JsonValueKind.Null => new Sent<Guid?>(null),
-        JsonValueKind.String when element.TryGetGuid(out var id) => new Sent<Guid?>(id),
-        _ => throw new DomainRuleViolationException(ViolationKind.Validation, $"{field}.invalid", "Use an id or null.", field)
-    };
-
+    /// <summary>Left out: null (kept). Sent as null: a <see cref="Sent{T}"/> of null (cleared). Anything else: the text, or 400.</summary>
     private static Sent<string?>? SentText(JsonElement element, string field) => element.ValueKind switch
     {
         JsonValueKind.Undefined => null,
@@ -76,23 +64,16 @@ public static class MarketingEndpoints
     {
         var tenant = TenantRouteFilter.Current(httpContext);
         await limiter.HitAsync("marketing.links.user", tenant.UserAccountId.ToString(), limits.LinksPerUserPerHour, httpContext.RequestAborted);
-        var link = await links.CreateAsync(tenant, new NewMarketingLink(request.Channel, request.Template, request.SessionId, request.Target?.Kind, request.Target?.Id), httpContext.RequestAborted);
+        var link = await links.CreateAsync(tenant, new NewMarketingLink(request.Channel, request.Template, request.Target?.Kind), httpContext.RequestAborted);
         return Results.Created($"/api/v1/organizations/{tenant.OrganizationId}/marketing/links/{link.Id}", LinkResponse(link, apps));
     }
 
-    /// <summary>The members-app address of a link by its target (SL-1): a class, an offer, the prices or the week.</summary>
+    /// <summary>The customer-app address of a link: the business's own app, `/s/{slug}/`, with the source code.</summary>
     private static MarketingLinkResponse LinkResponse(MarketingLinkView link, AppLinks apps)
     {
-        var studio = $"/s/{Uri.EscapeDataString(link.Slug)}";
-        var path = link.TargetKind switch
-        {
-            "session" => $"{studio}/c/{link.TargetId}",
-            "offer" => $"{studio}/o/{link.TargetId}",
-            "prices" => $"{studio}/prices",
-            _ => $"{studio}/"
-        };
-        return new MarketingLinkResponse(link.Id, link.Code, link.Channel, link.Template, link.SessionId, new Uri($"{apps.ClientApp}{path}?src={link.Code}"), link.CreatedAt,
-            new MarketingTargetBody(link.TargetKind, link.TargetId), link.ShowName);
+        var path = $"/s/{Uri.EscapeDataString(link.Slug)}/";
+        return new MarketingLinkResponse(link.Id, link.Code, link.Channel, link.Template, new Uri($"{apps.ClientApp}{path}?src={link.Code}"), link.CreatedAt,
+            new MarketingTargetBody(link.TargetKind), link.ShowName);
     }
 
     private static async Task<IResult> ShareLinkAsync(HttpContext httpContext, ShareLinkRequest request, IMemberMarketingService members, AppLinks apps, IClientRateLimiter limiter, ClientRateLimits limits)
@@ -100,16 +81,14 @@ public static class MarketingEndpoints
         var tenant = TenantRouteFilter.Current(httpContext);
         // One limit for every link a person makes, the studio's and their own (S-A, board #404).
         await limiter.HitAsync("marketing.links.user", tenant.UserAccountId.ToString(), limits.LinksPerUserPerHour, httpContext.RequestAborted);
-        var link = await members.ShareLinkAsync(tenant, request.Channel, request.SessionId, httpContext.RequestAborted, request.ShowName);
+        var link = await members.ShareLinkAsync(tenant, request.Channel, httpContext.RequestAborted, request.ShowName);
         return Results.Ok(LinkResponse(link, apps));
     }
 
     private static async Task<IResult> ReadShareLinkAsync(HttpContext httpContext, string? channel, IMemberMarketingService members, AppLinks apps)
     {
         var mine = await members.ReadShareLinkAsync(TenantRouteFilter.Current(httpContext), channel, httpContext.RequestAborted);
-        return Results.Ok(new MyShareLinkResponse(
-            mine.Link is { } link ? LinkResponse(link, apps) : null,
-            mine.RewardProductName is { } product ? new PublicLinkRewardResponse(product) : null));
+        return Results.Ok(new MyShareLinkResponse(mine.Link is { } link ? LinkResponse(link, apps) : null));
     }
 
     private static async Task<IResult> ReportAsync(HttpContext httpContext, int? days, IMarketingLinkService links)
@@ -117,12 +96,11 @@ public static class MarketingEndpoints
         var report = await links.ReportAsync(TenantRouteFilter.Current(httpContext), days ?? 7, httpContext.RequestAborted);
         return Results.Ok(new SourceReportResponse(
             report.Days,
-            [.. report.ByChannel.Select(c => new ChannelSourceResponse(c.Channel, c.Counts.Members, c.Counts.Bookings, c.Counts.Attended))],
-            [.. report.ByLink.Select(l => new LinkSourceResponse(l.LinkId, l.Code, l.Channel, l.Template, l.SessionId, l.CreatedAt, l.Counts.Members, l.Counts.Bookings, l.Counts.Attended, new MarketingTargetBody(l.TargetKind, l.TargetId)))],
-            [.. (report.ByTarget ?? []).Select(t => new TargetSourceResponse(t.Kind, t.Counts.Members, t.Counts.Bookings, t.Counts.Attended))]));
+            [.. report.ByChannel.Select(c => new ChannelSourceResponse(c.Channel, c.Members))],
+            [.. report.ByLink.Select(l => new LinkSourceResponse(l.LinkId, l.Code, l.Channel, l.Template, l.CreatedAt, l.Members, new MarketingTargetBody(l.TargetKind)))],
+            [.. report.ByTarget.Select(t => new TargetSourceResponse(t.Kind, t.Members))]));
     }
 
     private static PublicPageResponse ToResponse(PublicPageView p) =>
-        new(p.Enabled, p.OpenJoin, p.IntroProductId, p.SuggestWeeklyAt, p.Version.ToString(CultureInfo.InvariantCulture), p.InstagramHandle, p.ReferralRewardProductId,
-            [.. p.Listed.Select(l => new ListedProductBody(l.ProductId, l.NewcomersOnly, l.PublicUntil, l.Blurb))]);
+        new(p.Enabled, p.OpenJoin, p.Version.ToString(CultureInfo.InvariantCulture), p.InstagramHandle);
 }

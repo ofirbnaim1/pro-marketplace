@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ProMarket.Platform.BuildingBlocks.Errors;
@@ -14,7 +13,7 @@ public sealed record TemplatedKind(string Kind, string Group, IReadOnlyList<stri
 /// <summary>
 /// The templated kinds and their platform defaults, kept in code (migration 0014: "part one renders the platform
 /// defaults from code"). The Hebrew defaults read like the apps' own text before step 7, so nothing changes for a
-/// studio that never edits. `session.message` and `studio.announcement` carry the staff's text and have none.
+/// business that never edits. `studio.announcement` carries the business's own text and has none.
 /// </summary>
 public static class TemplateCatalog
 {
@@ -26,33 +25,9 @@ public static class TemplateCatalog
     public static readonly IReadOnlyList<string> Locales = ["he", "en"];
 
     private static readonly string[] Common = ["person.firstName", "studio.name", "link.preferences"];
-    private static readonly string[] Session = [.. Common, "session.classTypeName", "session.startsLocal", "session.room", "link.session"];
-    private static readonly string[] Pass = [.. Common, "pass.entriesLeft"];
-
-    private const string ClassLine = "{{session.classTypeName}}, {{session.startsLocal}}";
 
     private static readonly IReadOnlyList<TemplatedKind> All =
     [
-        Class("booking.promoted", "התפנה מקום ונרשמת", "נרשמת אוטומטית מרשימת ההמתנה, ונוצלה כניסה מהכרטיסייה."),
-        Class("booking.promotion_failed", "התפנה מקום, אבל אין כרטיסייה בתוקף", "לכן יצאת מרשימת ההמתנה. כדי להירשם, פנו לסטודיו."),
-        Class("booking.moved", "הסטודיו העביר אותך לשיעור אחר", "המקום שלך עבר לשיעור הזה, עם אותה כניסה: לא נוצלה כניסה נוספת."),
-        Class("session.cancelled", "הסטודיו ביטל שיעור", "אם נרשמת, הכניסה חזרה אליך."),
-        Class("waitlist.expired", "לא התפנה מקום", "השיעור התחיל ורשימת ההמתנה נסגרה. לא נוצלה כניסה."),
-        new("pass.frozen", NotificationGroups.Bookings, [.. Pass, "pass.frozenUntil"],
-            new("הסטודיו הקפיא את המנוי שלך", "בימי ההקפאה אי אפשר להירשם לשיעורים, והתוקף של המנוי הוארך באותו מספר ימים."),
-            new("המנוי הוקפא", "הפרטים בתיבת ההודעות באפליקציה.")),
-        Class("reminder.class_tomorrow", "תזכורת: יש לך שיעור מחר", "אם התוכניות השתנו, אפשר לבטל בעמוד השיעור ולפנות את המקום."),
-        Class("reminder.class_soon", "תזכורת: השיעור מתחיל בקרוב", "כל הפרטים בעמוד השיעור."),
-        PassKind("reminder.pass_ending", "המנוי או הכרטיסייה עומדים לפוג", "כדי להמשיך להירשם לשיעורים, פנו לסטודיו לחידוש."),
-        PassKind("reminder.entries_low", "נשארו מעט כניסות בכרטיסייה", "כדי להמשיך להירשם לשיעורים, פנו לסטודיו לכרטיסייה חדשה."),
-        // Stage B of studio marketing (docs/37 section 8): an event a week ahead, a milestone, a friend's first class.
-        Class("reminder.event_week", "תזכורת: האירוע בעוד שבוע", "כל הפרטים בעמוד האירוע. אם התוכניות השתנו, אפשר לבטל שם ולפנות את המקום."),
-        new("member.milestone", NotificationGroups.Celebrations, Common,
-            new("הגעת לאבן דרך ב{{studio.name}}", "הכרטיס שלך מוכן, אם בא לך לשתף."),
-            new("הגעת לאבן דרך ב{{studio.name}}", "הכרטיס שלך מוכן באפליקציה.")),
-        new("member.referral_rewarded", NotificationGroups.Celebrations, Common,
-            new("חברה שהזמנת הגיעה לשיעור הראשון", "תודה שהבאת אותה. קיבלת כרטיסייה מהסטודיו, והיא כבר אצלך בפרופיל."),
-            new("חברה שהזמנת הגיעה לשיעור הראשון", "קיבלת כרטיסייה מהסטודיו.")),
         // Inquiries and their chat (docs/56 section 2, task M-5): to the business's staff and to the customer.
         new("inquiry.new", NotificationGroups.Bookings, Common,
             new("פנייה חדשה מלקוח", "לקוח שלח פנייה ל{{studio.name}}. כדאי לענות מהר: לקוחות בוחרים את מי שעונה ראשון."),
@@ -75,14 +50,8 @@ public static class TemplateCatalog
     public static readonly IReadOnlyDictionary<string, string> SampleValues = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["person.firstName"] = "נועה",
-        ["studio.name"] = "סטודיו לדוגמה",
-        ["link.preferences"] = "/profile/notifications",
-        ["session.classTypeName"] = "יוגה ויניאסה",
-        ["session.startsLocal"] = "יום רביעי, 21.10, בשעה 18:30",
-        ["session.room"] = "האולם הגדול",
-        ["link.session"] = "/classes/00000000-0000-7000-8000-000000000001",
-        ["pass.entriesLeft"] = "2",
-        ["pass.frozenUntil"] = "יום ראשון, 1.11"
+        ["studio.name"] = "עסק לדוגמה",
+        ["link.preferences"] = "/profile/notifications"
     };
 
     public static IReadOnlyList<TemplatedKind> Kinds => All;
@@ -91,12 +60,6 @@ public static class TemplateCatalog
 
     /// <summary>The platform default; English has none yet, so it falls back to Hebrew.</summary>
     public static TemplateWords Default(TemplatedKind kind, string channel) => channel == Push ? kind.Push : kind.Inbox;
-
-    private static TemplatedKind Class(string kind, string subject, string body) =>
-        new(kind, NotificationGroups.Of(kind), Session, new(subject, body), new(subject, ClassLine));
-
-    private static TemplatedKind PassKind(string kind, string subject, string body) =>
-        new(kind, NotificationGroups.Of(kind), Pass, new(subject, body), new(subject, body));
 }
 
 /// <summary>
@@ -206,19 +169,4 @@ public static partial class TemplateText
     private static string Unmark(string text) => Link().Replace(text, m => m.Groups[1].Value).Replace("**", "", StringComparison.Ordinal);
 
     private static string Plain(string text) => Spaces().Replace(text, " ").Trim();
-}
-
-/// <summary>Dates in words that read right to left (docs/30 section 6): "יום רביעי, 21.10, בשעה 18:30", never a dash.</summary>
-public static class TemplateDates
-{
-    private static readonly string[] HebrewDays = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
-
-    public static string Day(DateOnly date) =>
-        $"יום {HebrewDays[(int)date.DayOfWeek]}, {date.Day.ToString(CultureInfo.InvariantCulture)}.{date.Month.ToString(CultureInfo.InvariantCulture)}";
-
-    public static string StartsLocal(DateTimeOffset startsAt, TimeZoneInfo zone)
-    {
-        var local = TimeZoneInfo.ConvertTime(startsAt, zone);
-        return $"{Day(DateOnly.FromDateTime(local.DateTime))}, בשעה {local.ToString("HH:mm", CultureInfo.InvariantCulture)}";
-    }
 }

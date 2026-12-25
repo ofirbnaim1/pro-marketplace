@@ -200,8 +200,8 @@ describe("Phase 1 routes and database access (docs/26)", () => {
           DATABASE_NAME: "neondb",
           DATABASE_APP_PASSWORD_PARAMETER: "/promarket/dev/db/app-password",
           DATABASE_PLATFORM_PASSWORD_PARAMETER: "/promarket/dev/db/platform-password",
-          ADMIN_APP_URL: "https://promarket-studio-console.pages.dev",
-          CLIENT_APP_URL: "https://promarket-members.pages.dev"
+          ADMIN_APP_URL: "https://promarket-console-placeholder.pages.dev",
+          CLIENT_APP_URL: "https://promarket-customer-placeholder.pages.dev"
         })
       }
     });

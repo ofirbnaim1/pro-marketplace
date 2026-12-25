@@ -9,38 +9,22 @@ public sealed record NotificationChannelsDto(bool? Inbox, bool? Push);
 /// <summary>`NotificationGroupPreference`.</summary>
 public sealed record NotificationGroupPreferenceDto(string? Group, NotificationChannelsDto? Channels);
 
-/// <summary>`ReminderSwitches`.</summary>
-public sealed record ReminderSwitchesDto(bool? ClassTomorrow, bool? ClassSoon, bool? PassEnding, bool? EntriesLow);
-
 /// <summary>`NotificationPreferences`.</summary>
 public sealed record NotificationPreferencesResponse(
     IReadOnlyList<NotificationGroupPreferenceDto> Groups,
-    ReminderSwitchesDto Reminders,
     QuietHoursDto? QuietHours,
     QuietHoursDto StudioQuietHours,
-    ReminderSwitchesDto StudioReminders,
     string TimeZone,
     string Version);
 
 /// <summary>`NotificationPreferencesInput`.</summary>
-public sealed record NotificationPreferencesInput(IReadOnlyList<NotificationGroupPreferenceDto>? Groups, ReminderSwitchesDto? Reminders, QuietHoursDto? QuietHours);
-
-public sealed record ClassTomorrowTimingDto(bool? Enabled, string? SendAtLocal);
-
-public sealed record ClassSoonTimingDto(bool? Enabled, int? HoursBefore);
-
-public sealed record PassEndingTimingDto(bool? Enabled, int? DaysBefore);
-
-public sealed record EntriesLowTimingDto(bool? Enabled, int? EntriesLeft);
-
-/// <summary>`ReminderTiming`.</summary>
-public sealed record ReminderTimingDto(ClassTomorrowTimingDto? ClassTomorrow, ClassSoonTimingDto? ClassSoon, PassEndingTimingDto? PassEnding, EntriesLowTimingDto? EntriesLow);
+public sealed record NotificationPreferencesInput(IReadOnlyList<NotificationGroupPreferenceDto>? Groups, QuietHoursDto? QuietHours);
 
 /// <summary>`NotificationSettings`.</summary>
-public sealed record NotificationSettingsResponse(QuietHoursDto QuietHours, ReminderTimingDto Reminders, string TimeZone, string Version);
+public sealed record NotificationSettingsResponse(QuietHoursDto QuietHours, string TimeZone, string Version);
 
 /// <summary>`NotificationSettingsInput`.</summary>
-public sealed record NotificationSettingsInput(QuietHoursDto? QuietHours, ReminderTimingDto? Reminders);
+public sealed record NotificationSettingsInput(QuietHoursDto? QuietHours);
 
 /// <summary>`PushSubscription`: never the endpoint or the keys.</summary>
 public sealed record PushSubscriptionResponse(Guid Id, string DeviceLabel, DateTimeOffset CreatedAt, DateTimeOffset? LastSuccessAt);

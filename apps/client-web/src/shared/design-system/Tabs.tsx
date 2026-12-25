@@ -1,6 +1,7 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "./cx";
 import { isRtl } from "./direction";
+import { useScrollEdges } from "./scrollEdges";
 
 export interface TabItem<T extends string> {
   value: T;
@@ -31,6 +32,7 @@ export function Tabs<T extends string>({
   children,
 }: TabsProps<T>) {
   const id = useId();
+  const row = useScrollEdges<HTMLDivElement>();
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
   const selected = Math.max(
     tabs.findIndex((tab) => tab.value === value),
@@ -68,6 +70,7 @@ export function Tabs<T extends string>({
     <>
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- roving tabindex on the tabs (WAI-ARIA tabs pattern); the tablist is not a tab stop. */}
       <div
+        ref={row}
         role="tablist"
         aria-label={label}
         className={cx("tp-tabs", block && "tp-tabs--block", className)}

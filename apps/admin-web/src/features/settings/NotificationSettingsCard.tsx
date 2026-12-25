@@ -9,9 +9,8 @@ import { useStudio } from "../console/studio";
 type NotificationSettings = Schemas["NotificationSettings"];
 
 /**
- * The business's quiet hours (docs/30 D-4). The studio reminders (class, pass) are no longer offered here (docs/57,
- * C-4); the API still keeps their timing, which a save sends back unchanged until SR-7 removes it. Everyone with `organization.view` sees them;
- * `organization.settings.manage` changes them.
+ * The business's quiet hours (docs/30 D-4). Everyone with `organization.view` sees them; `organization.settings.manage`
+ * changes them.
  */
 export function NotificationSettingsCard() {
   const api = useApi();
@@ -66,7 +65,7 @@ function NotificationSettingsForm({ settings }: { settings: NotificationSettings
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (quietValid && changed) save.mutate({ quietHours, reminders: settings.reminders });
+    if (quietValid && changed) save.mutate({ quietHours });
   };
 
   return (
@@ -77,8 +76,8 @@ function NotificationSettingsForm({ settings }: { settings: NotificationSettings
         <fieldset className="tp-stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="tp-label">שעות שקטות</legend>
           <p className="tp-caption tp-muted">
-            בשעות האלה תזכורות והודעות מהעסק מחכות לסוף החלון. כל לקוח יכול לקבוע שעות משלו. השעות לפי אזור הזמן של העסק
-            (<bdi className="tp-ltr">{settings.timeZone}</bdi>).
+            בשעות האלה התראות בטלפון מחכות לסוף החלון. כל לקוח יכול לקבוע שעות משלו. השעות לפי אזור הזמן של העסק (
+            <bdi className="tp-ltr">{settings.timeZone}</bdi>).
           </p>
           <TimeRange label="שעות שקטות" value={quietHours} disabled={!editable} onChange={setQuietHours} />
         </fieldset>

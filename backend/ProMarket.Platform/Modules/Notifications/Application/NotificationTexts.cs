@@ -10,7 +10,7 @@ namespace ProMarket.Platform.Modules.Notifications.Application;
 /// </summary>
 public static class NotificationTexts
 {
-    /// <summary>Null for a kind without a template (`session.message`, `studio.announcement`).</summary>
+    /// <summary>Null for a kind without a template (`studio.announcement`).</summary>
     public static async Task<TemplateWords?> RenderAsync(
         UnitOfWork unitOfWork,
         Guid organizationId,
@@ -43,12 +43,9 @@ public static class NotificationTexts
     private static async Task<Dictionary<string, string>> ValuesAsync(
         UnitOfWork unitOfWork, Guid organizationId, Guid personId, CancellationToken cancellationToken)
     {
-        // The class and pass values (session.*, pass.*) went with the scheduling module (docs/57 SR-6); a template that
-        // still names them renders them as missing, like any value without data.
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["link.preferences"] = "/profile/notifications",
-            ["link.session"] = "/inbox"
+            ["link.preferences"] = "/profile/notifications"
         };
 
         await using var command = unitOfWork.Command(

@@ -491,7 +491,7 @@ public sealed class PersonLifecycleService(IDataSourceProvider dataSources, Time
     {
         foreach (var table in new[]
         {
-            "notifications.preferences", "notifications.quiet_hours", "notifications.reminder_switches",
+            "notifications.preferences", "notifications.quiet_hours",
             "notifications.preference_versions", "notifications.push_subscriptions", "notifications.requests"
         })
         {

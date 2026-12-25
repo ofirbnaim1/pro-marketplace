@@ -35,7 +35,9 @@ export function BusinessPageEditor() {
   const header = (
     <header className="tp-row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
       <div>
-        <span className="tp-eyebrow">{studio.displayName}</span>
+        <span className="tp-eyebrow">
+          <bdi>{studio.displayName}</bdi>
+        </span>
         <h1>דף העסק</h1>
       </div>
       {page.data?.listing.listed && publicPageUrl(page.data.slug) && (

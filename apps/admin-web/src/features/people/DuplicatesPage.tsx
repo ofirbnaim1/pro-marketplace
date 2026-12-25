@@ -94,7 +94,7 @@ function CandidateCard({ candidate }: { candidate: Candidate }) {
       toast.show({
         tone: "success",
         icon: "check",
-        message: body.resolution === "merge" ? "הרשומות אוחדו" : "סומנו כשני אנשים",
+        message: body.resolution === "merge" ? "הרשומות אוחדו" : "סומנו כשני לקוחות",
       }),
     onError: (error) =>
       toast.show({ tone: "danger", icon: "info", message: errorMessage(error, "לא הצלחנו לשמור. נסו שוב.") }),
@@ -136,7 +136,7 @@ function CandidateCard({ candidate }: { candidate: Candidate }) {
           </PersonSummary>
         ))}
       </div>
-      {bothSignIn && <p className="tp-caption tp-muted">לשתי הרשומות יש חשבון, ולכן אלה שני אנשים שונים.</p>}
+      {bothSignIn && <p className="tp-caption tp-muted">לשתי הרשומות יש חשבון, ולכן אלה שני לקוחות שונים.</p>}
       <div>
         <Button
           variant="ghost"
@@ -144,7 +144,7 @@ function CandidateCard({ candidate }: { candidate: Candidate }) {
           loading={resolve.isPending && resolve.variables?.resolution === "not_duplicate"}
           onClick={() => resolve.mutate({ resolution: "not_duplicate" })}
         >
-          אלה שני אנשים שונים
+          אלה שני לקוחות שונים
         </Button>
       </div>
     </Card>

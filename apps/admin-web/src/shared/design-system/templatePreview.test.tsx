@@ -6,8 +6,8 @@ import { PUSH_BODY_LIMIT, pushBody, TemplatePreview, TimeRange, type TimeWindow 
 
 const values = {
   "person.firstName": "דנה",
-  "session.classTypeName": "פילאטיס",
-  "link.session": "https://example.com/s/1",
+  "studio.name": "פילאטיס",
+  "link.preferences": "https://example.com/s/1",
 };
 
 describe("TemplatePreview", () => {
@@ -16,7 +16,7 @@ describe("TemplatePreview", () => {
       <TemplatePreview
         channel="inbox"
         subject="היי {{person.firstName}}"
-        body={"השיעור **{{session.classTypeName}}** בוטל.\n\n[לפרטים]({{link.session}})"}
+        body={"השיעור **{{studio.name}}** בוטל.\n\n[לפרטים]({{link.preferences}})"}
         values={values}
       />,
     );
@@ -77,7 +77,7 @@ describe("TemplatePreview", () => {
   });
 
   it("strips markup from the push body and fills variables, including inside bold", () => {
-    expect(pushBody("שלום **{{person.firstName}}**, [לשיעור]({{link.session}})", values)).toBe("שלום דנה, לשיעור");
+    expect(pushBody("שלום **{{person.firstName}}**, [לשיעור]({{link.preferences}})", values)).toBe("שלום דנה, לשיעור");
     expect(pushBody("קצר")).toBe("קצר");
   });
 });

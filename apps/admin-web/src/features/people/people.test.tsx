@@ -80,7 +80,7 @@ describe("people list", () => {
 
   it("shows people with local phone numbers, and searches a typed phone in E.164", async () => {
     const { api } = renderAt("/o/neshima/people", { [`GET ${base}`]: { items: [person()], nextBefore: null } });
-    const table = await screen.findByRole("table", { name: "אנשים" });
+    const table = await screen.findByRole("table", { name: "לקוחות" });
     const row = within(table).getAllByRole("row")[1]!;
     expect(row).toHaveTextContent("נועה לוי");
     expect(row).toHaveTextContent("050-123-4567");
@@ -110,8 +110,8 @@ describe("people list", () => {
       [`POST ${base}`]: () => json(detail(), 201),
       [`GET ${base}/${personId}`]: detail(),
     });
-    await userEvent.click(await screen.findByRole("button", { name: "אדם חדש" }));
-    const dialog = screen.getByRole("dialog", { name: "אדם חדש" });
+    await userEvent.click(await screen.findByRole("button", { name: "לקוח חדש" }));
+    const dialog = screen.getByRole("dialog", { name: "לקוח חדש" });
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));
     expect(within(dialog).getByText("צריך שם")).toBeInTheDocument();
     expect(within(dialog).getByText("צריך טלפון או מייל")).toBeInTheDocument();
@@ -130,8 +130,8 @@ describe("people list", () => {
       [`GET ${base}`]: { items: [], nextBefore: null },
       [`POST ${base}`]: problem(400, "contact_point.invalid_phone"),
     });
-    await userEvent.click(await screen.findByRole("button", { name: "אדם חדש" }));
-    const dialog = screen.getByRole("dialog", { name: "אדם חדש" });
+    await userEvent.click(await screen.findByRole("button", { name: "לקוח חדש" }));
+    const dialog = screen.getByRole("dialog", { name: "לקוח חדש" });
     await userEvent.type(within(dialog).getByRole("textbox", { name: /שם לתצוגה/ }), "דן");
     await userEvent.type(within(dialog).getByRole("textbox", { name: "טלפון" }), "123");
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));

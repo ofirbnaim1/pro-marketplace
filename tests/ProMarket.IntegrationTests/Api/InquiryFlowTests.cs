@@ -217,6 +217,10 @@ public sealed class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<P
         await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("noa"), new { displayName = "נועה כהן" });
         var id = (await SendAsync(client, HttpMethod.Post, "/api/v1/me/inquiries", Customer("noa"), Draft(slug), HttpStatusCode.Created)).GetProperty("id").GetString()!;
         (await db.AsMasterAsync("SELECT response_minutes_p50 FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(DBNull.Value);
+        (await SendAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}", Customer("owner"))).GetProperty("responseMinutes").ValueKind
+            .Should().Be(JsonValueKind.Null, "no reply yet means no data, not 0 minutes");
+        (await SendAsync(client, HttpMethod.Get, "/api/v1/public/directory", Customer("owner"))).GetProperty("items")[0].GetProperty("responseMinutes").ValueKind
+            .Should().Be(JsonValueKind.Null);
 
         // The first answer, 30 minutes after the inquiry, sets the directory's reply time at once (docs/54 section 4).
         await db.AsMasterAsync("UPDATE marketplace.inquiries SET created_at = now() - interval '30 minutes' WHERE organization_id = $1", businessId);

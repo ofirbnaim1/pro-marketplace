@@ -12,12 +12,6 @@ const base = `/api/v1/organizations/${studio.organization.id}`;
 
 const settings = {
   quietHours: { startsLocal: "22:00", endsLocal: "08:00" },
-  reminders: {
-    classTomorrow: { enabled: true, sendAtLocal: "18:00" },
-    classSoon: { enabled: true, hoursBefore: 2 },
-    passEnding: { enabled: true, daysBefore: 7 },
-    entriesLow: { enabled: true, entriesLeft: 1 },
-  },
   timeZone: "Asia/Jerusalem",
   version: "5",
 };
@@ -41,7 +35,7 @@ function renderAt(routesForApi: Record<string, unknown>, role: "owner" | "staff"
 }
 
 describe("business notification settings", () => {
-  it("saves quiet hours with If-Match and sends the stored reminder timing back unchanged", async () => {
+  it("saves quiet hours with If-Match", async () => {
     const api = renderAt({
       [`PUT ${base}/notification-settings`]: (request: Request) =>
         request
@@ -52,7 +46,6 @@ describe("business notification settings", () => {
     const card = await screen.findByRole("region", { name: "התראות" });
     const save = within(card).getByRole("button", { name: "שמירת הגדרות ההתראות" });
     expect(save).toBeDisabled();
-    // The studio reminders (class, pass) left with the studio vertical (docs/57, C-4).
     expect(within(card).queryByRole("switch")).not.toBeInTheDocument();
     expect(card).not.toHaveTextContent("שיעור");
 
@@ -64,10 +57,7 @@ describe("business notification settings", () => {
     expect(await screen.findByText("הגדרות ההתראות נשמרו")).toBeInTheDocument();
     const put = api.requests.findIndex((request) => request.method === "PUT");
     expect(api.requests[put]!.headers.get("If-Match")).toBe("5");
-    expect(api.bodies[put]).toEqual({
-      quietHours: { startsLocal: "22:00", endsLocal: "07:00" },
-      reminders: settings.reminders,
-    });
+    expect(api.bodies[put]).toEqual({ quietHours: { startsLocal: "22:00", endsLocal: "07:00" } });
   });
 
   it("refuses quiet hours that start and end at the same time", async () => {
