@@ -8,6 +8,9 @@ import { signedInAuth } from "../../test/auth";
 
 const studio = sampleMe.memberships[0]!;
 
+/** The Team plan: more than an owner and two helpers (docs/53 section 2). */
+const teamMe = { ...sampleMe, memberships: [{ ...studio, entitlements: { "staff.max": 6 } }] };
+
 const roles = {
   items: [
     {
@@ -30,7 +33,7 @@ const roles = {
 describe("roles", () => {
   it("lists each role with its permissions in Hebrew, and marks the caller's own", async () => {
     const api = apiStub({
-      "POST /api/v1/session": sampleMe,
+      "POST /api/v1/session": teamMe,
       [`GET /api/v1/organizations/${studio.organization.id}/roles`]: roles,
     });
     render(
@@ -55,5 +58,22 @@ describe("roles", () => {
         .map((item) => item.textContent),
     ).toEqual(["צפייה בפרטי העסק", "העברת הבעלות על העסק"]);
     expect(screen.getByRole("link", { name: "תפקידים" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("leaves roles out of the menu on a plan without a team, keeping the page reachable", async () => {
+    const api = apiStub({
+      "POST /api/v1/session": { ...sampleMe, memberships: [{ ...studio, entitlements: { "staff.max": 3 } }] },
+      [`GET /api/v1/organizations/${studio.organization.id}/roles`]: roles,
+    });
+    render(
+      <App
+        router={createMemoryRouter(routes, { initialEntries: ["/o/neshima/roles"] })}
+        auth={signedInAuth()}
+        apiUrl="https://api.test"
+        fetch={api.fetch}
+      />,
+    );
+    expect(await screen.findByRole("region", { name: "בעלים" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "תפקידים" })).not.toBeInTheDocument();
   });
 });

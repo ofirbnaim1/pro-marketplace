@@ -49,6 +49,11 @@ export function PeoplePage() {
           <h1>אנשים</h1>
         </div>
         <div className="tp-row" style={{ gap: 8 }}>
+          {studio.can("people.merge") && (
+            <ButtonLink to="../duplicates" relative="path" variant="ghost" icon="users">
+              כפילויות
+            </ButtonLink>
+          )}
           {/* Importing a member list from a file (docs/34, I-1): owners and admins. */}
           {studio.can("people.import") && (
             <ButtonLink to="import" variant="secondary" icon="upload">

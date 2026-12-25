@@ -53,14 +53,14 @@ describe("console notices", () => {
 
   it("says when the studio's subscription is restricted, and still lists the members", async () => {
     renderAt({}, membershipAs("owner", { subscriptionState: "restricted" }));
-    expect(await screen.findByRole("table", { name: "חברי העסק" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "הצוות" })).toBeInTheDocument();
     expect(warnings()).toHaveLength(1);
     expect(warnings()[0]).toHaveTextContent("המנוי של העסק מושהה");
   });
 
   it("tells the owner a renewal failed and links to the billing page, while everything keeps working", async () => {
     renderAt({}, membershipAs("owner", { subscriptionState: "past_due" }));
-    expect(await screen.findByRole("table", { name: "חברי העסק" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "הצוות" })).toBeInTheDocument();
     expect(warnings()).toHaveLength(1);
     expect(warnings()[0]).toHaveTextContent("החיוב האחרון של המנוי נכשל");
     expect(within(warnings()[0]!).getByRole("link", { name: "למנוי ולתשלום" })).toHaveAttribute(
@@ -71,13 +71,13 @@ describe("console notices", () => {
 
   it.each([undefined, null, "active", "trialing"])("shows nothing for subscription state %s", async (state) => {
     renderAt({}, membershipAs("owner", { subscriptionState: state }));
-    expect(await screen.findByRole("table", { name: "חברי העסק" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "הצוות" })).toBeInTheDocument();
     expect(warnings()).toHaveLength(0);
   });
 
   it("explains a write refused with 402 billing.restricted", async () => {
     renderAt({ [`PATCH ${membersPath}/${client.id}`]: problem(402, "billing.restricted") });
-    const table = await screen.findByRole("table", { name: "חברי העסק" });
+    const table = await screen.findByRole("table", { name: "הצוות" });
     const row = within(table).getByRole("row", { name: /נגה רוזן/ });
     await userEvent.click(within(row).getByRole("button", { name: "פעולות עבור נגה רוזן" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "השעיה" }));

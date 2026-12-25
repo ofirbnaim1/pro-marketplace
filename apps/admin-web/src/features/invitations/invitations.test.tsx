@@ -180,6 +180,6 @@ describe("invitations", () => {
     renderAs("staff", {}, "/o/neshima");
     const nav = await screen.findByRole("navigation", { name: "ניהול העסק" });
     expect(within(nav).queryByRole("link", { name: "הזמנות" })).not.toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "חברי העסק" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "הצוות" })).toBeInTheDocument();
   });
 });

@@ -70,6 +70,14 @@ function renderAt(url: string, routesForApi: Record<string, unknown>, permission
 }
 
 describe("people list", () => {
+  it("opens the duplicates from the list, now that the menu leaves them out", async () => {
+    renderAt("/o/neshima/people", { [`GET ${base}`]: { items: [person()], nextBefore: null } });
+    expect(await screen.findByRole("link", { name: "כפילויות" })).toHaveAttribute("href", "/o/neshima/duplicates");
+    expect(
+      within(screen.getByRole("navigation", { name: "ניהול העסק" })).queryByRole("link", { name: "כפילויות" }),
+    ).toBeNull();
+  });
+
   it("shows people with local phone numbers, and searches a typed phone in E.164", async () => {
     const { api } = renderAt("/o/neshima/people", { [`GET ${base}`]: { items: [person()], nextBefore: null } });
     const table = await screen.findByRole("table", { name: "אנשים" });

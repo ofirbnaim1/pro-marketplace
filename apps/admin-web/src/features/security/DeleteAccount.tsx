@@ -116,7 +116,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           <Banner tone="warning" icon="info">
             <span>
               אין בעלים נוסף מלבדך ב{owned.length === 1 ? "עסק הזה" : "עסקים האלה"}. לפני המחיקה העבירו את הבעלות לאדם
-              אחר, בתפריט שלו בעמוד חברי העסק:
+              אחר, בתפריט שלו בעמוד הצוות:
             </span>
             <ul>
               {owned.map((organization) => (

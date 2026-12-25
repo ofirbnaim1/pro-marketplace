@@ -89,7 +89,7 @@ describe("the owner's setup checklist", () => {
 
   it("hides when every step is done", async () => {
     const stub = renderAs("owner", done);
-    await screen.findByRole("heading", { name: "חברי העסק" });
+    await screen.findByRole("heading", { name: "הצוות" });
     await waitFor(() => expect(stub.requests.some((r) => new URL(r.url).pathname.endsWith("/people"))).toBe(true));
     expect(screen.queryByRole("region", { name: "מכינים את העסק" })).not.toBeInTheDocument();
   });
@@ -104,13 +104,13 @@ describe("the owner's setup checklist", () => {
   it("stays out of the way when a read fails", async () => {
     const { [`GET ${org}/people`]: _people, ...withoutPeople } = empty;
     renderAs("owner", withoutPeople);
-    await screen.findByRole("heading", { name: "חברי העסק" });
+    await screen.findByRole("heading", { name: "הצוות" });
     await waitFor(() => expect(screen.queryByRole("region", { name: "מכינים את העסק" })).not.toBeInTheDocument());
   });
 
   it("is not shown to staff", async () => {
     const stub = renderAs("staff", empty);
-    await screen.findByRole("heading", { name: "חברי העסק" });
+    await screen.findByRole("heading", { name: "הצוות" });
     expect(screen.queryByRole("region", { name: "מכינים את העסק" })).not.toBeInTheDocument();
     expect(stub.requests.some((r) => new URL(r.url).pathname.endsWith("/brand"))).toBe(false);
   });

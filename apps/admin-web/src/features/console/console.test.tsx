@@ -121,14 +121,14 @@ describe("the console", () => {
         nextBefore: null,
       },
     });
-    const table = await screen.findByRole("table", { name: "חברי העסק" });
+    const table = await screen.findByRole("table", { name: "הצוות" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent("דנה כהן");
     expect(rows[0]).toHaveTextContent("בעלים");
     expect(rows[0]).toHaveTextContent("14.10.2026");
     expect(rows[1]).toHaveTextContent("member2");
     expect(within(rows[1]!).getByText("מושעה")).toHaveClass("tp-chip--warning");
-    expect(screen.getByRole("link", { name: "חברי העסק" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "הצוות" })).toHaveAttribute("aria-current", "page");
   });
 
   it("loads the next page with the keyset cursor", async () => {

@@ -102,7 +102,7 @@ export function MembersPage() {
     <>
       <header>
         <span className="tp-eyebrow">ניהול</span>
-        <h1>חברי העסק</h1>
+        <h1>הצוות</h1>
       </header>
 
       <OutgoingTransferBanner />
@@ -121,9 +121,9 @@ export function MembersPage() {
           <Skeleton height={48} />
         </div>
       ) : (
-        <TableScroll label="חברי העסק">
+        <TableScroll label="הצוות">
           <table className="tp-table tp-table--stack">
-            <caption className="tp-sr-only">חברי העסק</caption>
+            <caption className="tp-sr-only">הצוות</caption>
             <thead>
               <tr>
                 <th scope="col">שם</th>
