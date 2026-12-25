@@ -41,6 +41,8 @@ public static class MarketplaceEndpoints
         tenant.MapPut("/business/cities", SetCitiesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessCities").Produces<BusinessPageResponse>();
         // The console's page editor (task M-2): the owner's publish switch and the pictures of work.
         tenant.MapPut("/business/publication", SetPublicationAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessPublication").Produces<BusinessPageResponse>();
+        // Rule R-7 (task INQ-2): the owner lifts a pause for unanswered inquiries.
+        tenant.MapPost("/business/resume", ResumeAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("resumeBusinessListing").Produces<BusinessPageResponse>();
         tenant.MapGet("/business/pictures", ListPicturesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("listBusinessPictures").Produces<BusinessPictureListResponse>();
         tenant.MapPut("/business/pictures", ArrangePicturesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("arrangeBusinessPictures").Produces<BusinessPictureListResponse>();
         tenant.MapDelete("/business/pictures/{mediaId:guid}", RemovePictureAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("removeBusinessPicture").Produces(StatusCodes.Status204NoContent);
@@ -163,6 +165,9 @@ public static class MarketplaceEndpoints
         return Results.Ok(ToResponse(await marketplace.SetPublishedAsync(TenantRouteFilter.Current(httpContext), published, httpContext.RequestAborted)));
     }
 
+    private static async Task<IResult> ResumeAsync(HttpContext httpContext, IMarketplaceService marketplace) =>
+        Results.Ok(ToResponse(await marketplace.ResumeAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted)));
+
     private static async Task<IResult> ListPicturesAsync(HttpContext httpContext, IMarketplaceService marketplace) =>
         Results.Ok(ToResponse(await marketplace.ListPicturesAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted)));
 
@@ -200,5 +205,6 @@ public static class MarketplaceEndpoints
             [.. p.PriceLines.Select(l => new PriceLineResponse(l.Id, l.Label, l.PriceFromIls, l.PriceToIls))],
             p.PictureCount,
             p.Version.ToString(CultureInfo.InvariantCulture),
-            p.Published);
+            p.Published,
+            p.PausedAt);
 }

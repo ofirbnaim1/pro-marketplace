@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Audit;
+using ProMarket.Platform.Modules.Media;
 
 namespace ProMarket.Platform.Modules.Privacy.Application;
 
@@ -20,7 +21,7 @@ public interface ICustomerDataExport
 /// (row-level security); the rows kept inside businesses that only the platform role may read across businesses
 /// (reviews, reports, review links, business names) as the platform role, by the account's id.
 /// </summary>
-public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProvider clock) : ICustomerDataExport
+public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProvider clock, IMediaStore? mediaStore = null) : ICustomerDataExport
 {
     public const int FormatVersion = 1;
 
@@ -94,7 +95,7 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                     'neighbourhood', i.neighbourhood, 'status', i.status, 'createdAt', i.created_at, 'closedAt', i.closed_at,
                     'messages', (
                         SELECT coalesce(jsonb_agg(jsonb_build_object(
-                            'author', m.author, 'body', m.body, 'hasPicture', m.media_id IS NOT NULL,
+                            'author', m.author, 'body', m.body, 'hasPicture', m.media_id IS NOT NULL, 'pictureId', m.media_id,
                             'erased', m.erased_at IS NOT NULL, 'createdAt', m.created_at) ORDER BY m.created_at, m.id), '[]')
                         FROM marketplace.inquiry_messages m
                         WHERE m.organization_id = i.organization_id AND m.inquiry_id = i.id))
@@ -116,6 +117,11 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 cancellationToken,
                 accountId,
                 phone);
+
+            foreach (var inquiry in export["inquiries"]!.AsArray())
+            {
+                AddPictureLinks(mediaStore, Guid.Parse(inquiry!["organizationId"]!.GetValue<string>()), inquiry["messages"]!.AsArray());
+            }
 
             await AuditWriter.WriteAsync(unitOfWork, new AuditEvent(null, "user", accountId, "account.exported", "user_account", accountId, correlationId), cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
@@ -183,6 +189,25 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
         }
 
         return export;
+    }
+
+    /// <summary>
+    /// Chat photos in an export (task INQ-2): each message with a picture gets a signed link to the full-size photo,
+    /// valid for <see cref="MediaKeys.UrlLifetime"/> (null where storage is off). The file says so in `pictureLinkValidUntil`
+    /// on each message, so the reader knows to save the photos soon.
+    /// </summary>
+    internal static void AddPictureLinks(IMediaStore? store, Guid organizationId, JsonArray messages)
+    {
+        foreach (var message in messages)
+        {
+            if (message?["pictureId"]?.GetValue<string>() is { } id && Guid.TryParse(id, out var mediaId))
+            {
+                message["pictureUrl"] = store is { Available: true }
+                    ? store.PresignGet(MediaKeys.Large(organizationId, mediaId), MediaKeys.UrlLifetime).ToString()
+                    : null;
+                message["pictureLinkValidUntil"] = store is { Available: true } ? DateTimeOffset.UtcNow.Add(MediaKeys.UrlLifetime) : null;
+            }
+        }
     }
 
     /// <summary>One JSON value from a statement that answers one text column, or null for no row.</summary>

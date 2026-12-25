@@ -17,7 +17,7 @@ public sealed record PrivacyRetentionPolicy(int InquiryChatMonths, int UnusedRev
 }
 
 /// <summary>What one run removed.</summary>
-public sealed record PrivacyRetentionResult(int InquiriesPurged, int MessagesDeleted, int ReviewLinksDeleted, int ReviewLinksRedacted, int PhoneChallengesDeleted, int MediaReleased);
+public sealed record PrivacyRetentionResult(int InquiriesPurged, int MessagesDeleted, int ReviewLinksDeleted, int ReviewLinksRedacted, int PhoneChallengesDeleted, int MediaReleased, int UnsentPhotosReleased = 0);
 
 /// <summary>
 /// The marketplace half of the daily retention run, as the platform role, in the Worker's existing `retention.daily`
@@ -27,6 +27,9 @@ public sealed class PrivacyRetentionJob(IDataSourceProvider dataSources, TimePro
 {
     /// <summary>What an inquiry's description becomes when its chat is purged or its customer is erased (the column is required).</summary>
     public const string RemovedText = "[התוכן נמחק לפי מדיניות השמירה]";
+
+    /// <summary>How long a chat photo may wait between its upload and the message that sends it.</summary>
+    public static readonly TimeSpan UnsentPhotoGrace = TimeSpan.FromDays(1);
 
     public async Task<PrivacyRetentionResult> RunAsync(CancellationToken cancellationToken)
     {
@@ -103,8 +106,18 @@ public sealed class PrivacyRetentionJob(IDataSourceProvider dataSources, TimePro
             now.AddHours(-policy.PhoneChallengeHours));
         var challengesDeleted = await challenges.ExecuteNonQueryAsync(cancellationToken);
 
+        // 5. Chat photos uploaded but never sent (task INQ-2): a day after the upload no message will carry them.
+        await using var unsent = unitOfWork.Command(
+            """
+            UPDATE media.media_objects o SET status = 'deleted', updated_at = now()
+            WHERE o.purpose = 'inquiry_photo' AND o.status IN ('pending', 'ready') AND o.created_at <= $1
+              AND NOT EXISTS (SELECT 1 FROM marketplace.inquiry_messages m WHERE m.organization_id = o.organization_id AND m.media_id = o.id)
+            """,
+            now - UnsentPhotoGrace);
+        var unsentReleased = await unsent.ExecuteNonQueryAsync(cancellationToken);
+
         await unitOfWork.CommitAsync(cancellationToken);
-        return new PrivacyRetentionResult(purged.Count, messages, linksDeleted, linksRedacted, challengesDeleted, media);
+        return new PrivacyRetentionResult(purged.Count, messages, linksDeleted, linksRedacted, challengesDeleted, media, unsentReleased);
     }
 
     /// <summary>Marks the pictures of removed messages deleted; their bytes follow (the local sweep, or the store's own cleanup).</summary>

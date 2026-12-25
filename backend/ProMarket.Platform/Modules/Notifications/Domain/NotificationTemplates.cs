@@ -63,6 +63,10 @@ public static class TemplateCatalog
         new("inquiry.reply", NotificationGroups.Bookings, Common,
             new("{{studio.name}} ענו לפנייה שלך", "התשובה מחכה ב„הפניות שלי”."),
             new("{{studio.name}} ענו לפנייה שלך", "התשובה מחכה ב„הפניות שלי”.")),
+        // Rule R-7 (docs/56 section 1.3, task INQ-2): to the owners when the daily run pauses the business.
+        new("business.paused", NotificationGroups.Bookings, Common,
+            new("{{studio.name}} הושהה בחיפוש", "שלוש פניות אחרונות לא נענו תוך 24 שעות, ולכן העסק לא מופיע כרגע בחיפוש. כדי לחזור, ענו לפניות שמחכות או לחצו „חזרה לחיפוש” בעמוד העסק."),
+            new("{{studio.name}} הושהה בחיפוש", "שלוש פניות לא נענו תוך 24 שעות. ענו להן כדי לחזור לחיפוש.")),
         // A review request after an inquiry (docs/55 section 3.1): the link opens from the inquiry in "My inquiries".
         new("review.request", NotificationGroups.Bookings, Common,
             new("איך היה עם {{studio.name}}?", "נשמח שתדרגו את העבודה. הדירוג עוזר ללקוחות אחרים לבחור, ואפשר לכתוב אותו מהפנייה ב„הפניות שלי”."),

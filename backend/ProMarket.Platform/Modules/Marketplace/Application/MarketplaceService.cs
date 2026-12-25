@@ -26,7 +26,8 @@ public sealed record BusinessPageView(
     IReadOnlyList<PriceLineView> PriceLines,
     int PictureCount,
     long Version,
-    bool Published = true);
+    bool Published = true,
+    DateTimeOffset? PausedAt = null);
 
 /// <summary>A picture of work on the owner's page, in display order (task M-2 console).</summary>
 public sealed record BusinessPictureView(Guid MediaId, string? Caption, int? Width, int? Height);
@@ -55,6 +56,12 @@ public interface IMarketplaceService
     /// A page is published from the start, so an approved, complete business is listed as docs/51 journey 2.2 says.
     /// </summary>
     Task<BusinessPageView> SetPublishedAsync(TenantContext tenant, bool published, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lifts rule R-7's pause (docs/56 section 1.3): the business is back in the directory as far as R-7 goes, and the
+    /// count of unanswered inquiries starts again. Nothing to lift is fine.
+    /// </summary>
+    Task<BusinessPageView> ResumeAsync(TenantContext tenant, CancellationToken cancellationToken);
 
     /// <summary>The page's pictures of work in display order. They are added by the Media module (`business_picture`).</summary>
     Task<IReadOnlyList<BusinessPictureView>> ListPicturesAsync(TenantContext tenant, CancellationToken cancellationToken);
@@ -201,6 +208,17 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProv
 
         await AuditAsync(unitOfWork, tenant, selection.AuditAction, new Dictionary<string, object> { [selection.Field] = wanted }, cancellationToken);
         var after = await RefreshListingAsync(unitOfWork, tenant, cancellationToken);
+        await unitOfWork.CommitAsync(cancellationToken);
+        return after;
+    }
+
+    public async Task<BusinessPageView> ResumeAsync(TenantContext tenant, CancellationToken cancellationToken)
+    {
+        RequireEditor(tenant);
+        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
+        await EnsureBusinessAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        await UnansweredInquiries.ResumeAsync(unitOfWork, tenant.OrganizationId, tenant.UserAccountId, tenant.CorrelationId, "owner", clock.GetUtcNow(), cancellationToken);
+        var after = await ReadPageAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
         return after;
     }
@@ -429,6 +447,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProv
         var verification = "pending";
         long version = 0;
         var published = true;
+        DateTimeOffset? pausedAt = null;
         string? subscription;
         int pictures;
         await using (var command = unitOfWork.Command(
@@ -436,7 +455,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProv
             SELECT o.slug, o.display_name, b.about, b.years_in_business, b.verification_status, b.version,
                    (SELECT s.state FROM billing.subscriptions s WHERE s.organization_id = o.id AND s.state <> 'canceled'),
                    (SELECT count(*) FROM marketplace.business_pictures p WHERE p.organization_id = o.id)::int,
-                   b.published
+                   b.published, b.unanswered_paused_at
             FROM organizations.organizations o
             LEFT JOIN marketplace.businesses b ON b.organization_id = o.id
             WHERE o.id = $1
@@ -458,6 +477,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProv
                 verification = reader.GetString(4);
                 version = reader.GetInt64(5);
                 published = reader.GetBoolean(8);
+                pausedAt = reader.IsDBNull(9) ? null : reader.GetFieldValue<DateTimeOffset>(9);
             }
 
             subscription = reader.IsDBNull(6) ? null : reader.GetString(6);
@@ -483,8 +503,8 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProv
             reader => new PriceLineView(reader.GetGuid(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetInt32(2), reader.IsDBNull(3) ? null : reader.GetInt32(3)),
             cancellationToken);
 
-        var listing = ListingRule.Evaluate(new ListingFacts(verification, subscription, displayName, trades.Count, cities.Count, pictures, published));
-        return new BusinessPageView(slug, displayName, about, years, verification, listing.Listed, listing.Missing, trades, cities, lines, pictures, version, published);
+        var listing = ListingRule.Evaluate(new ListingFacts(verification, subscription, displayName, trades.Count, cities.Count, pictures, published, pausedAt is not null));
+        return new BusinessPageView(slug, displayName, about, years, verification, listing.Listed, listing.Missing, trades, cities, lines, pictures, version, published, pausedAt);
     }
 
     private static async Task<List<T>> ListAsync<T>(UnitOfWork unitOfWork, string sql, Guid organizationId, Func<Npgsql.NpgsqlDataReader, T> map, CancellationToken cancellationToken)

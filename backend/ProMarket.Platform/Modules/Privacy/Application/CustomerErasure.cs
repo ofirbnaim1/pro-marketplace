@@ -104,6 +104,26 @@ public static class CustomerErasure
             await inquiry.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        // Chat photos the customer uploaded but never sent (task INQ-2): the uploader's id is the account.
+        await using (var unsent = unitOfWork.Command(
+            """
+            UPDATE media.media_objects o SET status = 'deleted', updated_at = now()
+            WHERE o.organization_id = $1 AND o.purpose = 'inquiry_photo' AND o.created_by = $2 AND o.status IN ('pending', 'ready')
+              AND NOT EXISTS (SELECT 1 FROM marketplace.inquiry_messages m WHERE m.organization_id = o.organization_id AND m.media_id = o.id)
+            RETURNING o.id
+            """,
+            organizationId,
+            accountId))
+        await using (var reader = await unsent.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var unsentId = reader.GetGuid(0);
+                mediaKeys.Add(MediaKeys.Incoming(organizationId, unsentId));
+                mediaKeys.AddRange(MediaKeys.Objects(organizationId, unsentId, MediaService.InquiryPhoto));
+            }
+        }
+
         var people = new List<Guid>();
         await using (var command = unitOfWork.Command(
             """

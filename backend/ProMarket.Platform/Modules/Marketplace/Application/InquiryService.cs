@@ -25,7 +25,8 @@ public sealed record InquiryBusinessView(string Slug, string DisplayName);
 /// <summary>The customer as the business sees them after the inquiry (rule R-6). Phone comes with phone sign-in (M-6).</summary>
 public sealed record InquiryCustomerView(string DisplayName, string? Email, string? Phone);
 
-public sealed record InquiryMessageView(Guid Id, string Author, string? Body, Guid? MediaId, DateTimeOffset CreatedAt);
+/// <summary>A message; <see cref="OrganizationId"/> is set on a message just written, for its photo's link.</summary>
+public sealed record InquiryMessageView(Guid Id, string Author, string? Body, Guid? MediaId, DateTimeOffset CreatedAt, Guid? OrganizationId = null);
 
 /// <summary>One row of an inbox: <see cref="Unread"/> counts the other side's messages the reader has not seen.</summary>
 public sealed record InquirySummaryView(
@@ -82,7 +83,11 @@ public interface IInquiryService
 
     Task<InquiryDetailView> GetMineAsync(AccountSnapshot customer, Guid inquiryId, CancellationToken cancellationToken);
 
-    Task<InquiryMessageView> SendAsCustomerAsync(AccountSnapshot customer, Guid inquiryId, string? body, CancellationToken cancellationToken);
+    /// <summary>
+    /// Sends text, photos (finished uploads of this customer for this inquiry, <see cref="IInquiryPhotoService"/>) or
+    /// both: one message per photo, in order, the text on the last. Returns the last message written.
+    /// </summary>
+    Task<InquiryMessageView> SendAsCustomerAsync(AccountSnapshot customer, Guid inquiryId, string? body, CancellationToken cancellationToken, IReadOnlyList<Guid>? mediaIds = null);
 
     Task MarkReadAsCustomerAsync(AccountSnapshot customer, Guid inquiryId, CancellationToken cancellationToken);
 
@@ -99,7 +104,8 @@ public interface IInquiryService
 
     Task<InquiryDetailView> GetForBusinessAsync(TenantContext tenant, Guid inquiryId, CancellationToken cancellationToken);
 
-    Task<InquiryMessageView> SendAsBusinessAsync(TenantContext tenant, Guid inquiryId, string? body, CancellationToken cancellationToken);
+    /// <summary>As <see cref="SendAsCustomerAsync"/>, for the business; any message also lifts rule R-7's pause.</summary>
+    Task<InquiryMessageView> SendAsBusinessAsync(TenantContext tenant, Guid inquiryId, string? body, CancellationToken cancellationToken, IReadOnlyList<Guid>? mediaIds = null);
 
     Task MarkReadAsBusinessAsync(TenantContext tenant, Guid inquiryId, CancellationToken cancellationToken);
 
@@ -119,8 +125,11 @@ public interface IInquiryFacts
     Task<Guid?> LatestInquiryAsync(Guid organizationId, Guid customerAccountId, CancellationToken cancellationToken);
 }
 
-public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusinessPages businesses) : IInquiryService, IInquiryFacts
+public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusinessPages businesses, InquiryPhotoLimits? photoLimits = null, TimeProvider? clock = null) : IInquiryService, IInquiryFacts
 {
+    private readonly InquiryPhotoLimits limits = photoLimits ?? InquiryPhotoLimits.Default;
+    private readonly TimeProvider time = clock ?? TimeProvider.System;
+
     private const int ListLimit = 100;
     private const int MessageLimit = 500;
 
@@ -252,9 +261,9 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
         return detail with { Business = names.GetValueOrDefault(organizationId) ?? new InquiryBusinessView("", "עסק שאינו פעיל") };
     }
 
-    public async Task<InquiryMessageView> SendAsCustomerAsync(AccountSnapshot customer, Guid inquiryId, string? body, CancellationToken cancellationToken)
+    public async Task<InquiryMessageView> SendAsCustomerAsync(AccountSnapshot customer, Guid inquiryId, string? body, CancellationToken cancellationToken, IReadOnlyList<Guid>? mediaIds = null)
     {
-        var text = InquiryRules.Message(body);
+        var clean = InquiryRules.Message(body, mediaIds, limits.PerMessage);
         var organizationId = await OrganizationOfMineAsync(customer, inquiryId, cancellationToken);
         await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, customer.UserAccountId, organizationId, cancellationToken);
         var state = await LockAsync(unitOfWork, organizationId, inquiryId, customer.UserAccountId, cancellationToken);
@@ -265,7 +274,7 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
 
         // The staff hear about the first message they have not read yet, not about every line of a burst.
         var firstUnread = state.BusinessReadAt is not null && !await HasUnreadAsync(unitOfWork, organizationId, inquiryId, "customer", state.BusinessReadAt, cancellationToken);
-        var message = await InsertMessageAsync(unitOfWork, organizationId, inquiryId, "customer", customer.UserAccountId, text, cancellationToken);
+        var message = await WriteMessagesAsync(unitOfWork, organizationId, inquiryId, "customer", customer.UserAccountId, customer.UserAccountId, clean, cancellationToken);
         await using (var touch = unitOfWork.Command(
             "UPDATE marketplace.inquiries SET last_message_at = $3, customer_read_at = $3, updated_at = now() WHERE organization_id = $1 AND id = $2",
             organizationId, inquiryId, message.CreatedAt))
@@ -383,10 +392,10 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
         return await ReadDetailAsync(unitOfWork, tenant.OrganizationId, inquiryId, "business", cancellationToken);
     }
 
-    public async Task<InquiryMessageView> SendAsBusinessAsync(TenantContext tenant, Guid inquiryId, string? body, CancellationToken cancellationToken)
+    public async Task<InquiryMessageView> SendAsBusinessAsync(TenantContext tenant, Guid inquiryId, string? body, CancellationToken cancellationToken, IReadOnlyList<Guid>? mediaIds = null)
     {
         RequireManager(tenant);
-        var text = InquiryRules.Message(body);
+        var clean = InquiryRules.Message(body, mediaIds, limits.PerMessage);
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         var state = await LockAsync(unitOfWork, tenant.OrganizationId, inquiryId, null, cancellationToken);
         if (!InquiryRules.AcceptsMessages(state.Status))
@@ -395,7 +404,7 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
         }
 
         var firstUnread = !await HasUnreadAsync(unitOfWork, tenant.OrganizationId, inquiryId, "business", state.CustomerReadAt, cancellationToken);
-        var message = await InsertMessageAsync(unitOfWork, tenant.OrganizationId, inquiryId, "business", tenant.UserAccountId, text, cancellationToken);
+        var message = await WriteMessagesAsync(unitOfWork, tenant.OrganizationId, inquiryId, "business", tenant.UserAccountId, tenant.MembershipId, clean, cancellationToken);
 
         // The first answer moves a new inquiry to "contacted" and starts the reply-time clock (R-7).
         await using (var touch = unitOfWork.Command(
@@ -419,8 +428,11 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
                 cancellationToken);
         }
 
+        // Rule R-7: answering lifts a pause for unanswered inquiries (and stores R-1 and the directory row again).
+        var resumed = await UnansweredInquiries.ResumeAsync(unitOfWork, tenant.OrganizationId, tenant.UserAccountId, tenant.CorrelationId, "reply", time.GetUtcNow(), cancellationToken);
+
         // The first answer changes the median reply time, which the directory shows and ranks by (docs/54 section 4).
-        if (!state.Replied)
+        if (!state.Replied && !resumed)
         {
             await DirectoryIndex.RefreshAsync(unitOfWork, tenant.OrganizationId, message.CreatedAt, cancellationToken);
         }
@@ -535,18 +547,59 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
         return await command.ExecuteScalarAsync(cancellationToken) is not null;
     }
 
-    private static async Task<InquiryMessageView> InsertMessageAsync(UnitOfWork unitOfWork, Guid organizationId, Guid inquiryId, string author, Guid accountId, string body, CancellationToken cancellationToken)
+    private static async Task<InquiryMessageView> InsertMessageAsync(
+        UnitOfWork unitOfWork, Guid organizationId, Guid inquiryId, string author, Guid accountId, string? body, CancellationToken cancellationToken, Guid? mediaId = null)
     {
         var id = Guid.CreateVersion7();
         await using var insert = unitOfWork.Command(
             """
-            INSERT INTO marketplace.inquiry_messages (organization_id, inquiry_id, id, author, author_account_id, body, created_at)
-            VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())
+            INSERT INTO marketplace.inquiry_messages (organization_id, inquiry_id, id, author, author_account_id, body, media_id, created_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp())
             RETURNING created_at
             """,
-            organizationId, inquiryId, id, author, accountId, body);
+            organizationId, inquiryId, id, author, accountId, body, mediaId);
         var createdAt = (DateTime)(await insert.ExecuteScalarAsync(cancellationToken))!;
-        return new InquiryMessageView(id, author, body, null, new DateTimeOffset(DateTime.SpecifyKind(createdAt, DateTimeKind.Utc)));
+        return new InquiryMessageView(id, author, body, mediaId, new DateTimeOffset(DateTime.SpecifyKind(createdAt, DateTimeKind.Utc)), organizationId);
+    }
+
+    /// <summary>
+    /// One send (task INQ-2): each photo its own message, in order, the text on the last one; returns the last. A photo
+    /// must be a finished upload (`ready`) of this inquiry by this uploader (<paramref name="createdBy"/>: the customer's
+    /// account, or the member's membership) that no message carries yet; otherwise 400 `message.photo_invalid`.
+    /// </summary>
+    private static async Task<InquiryMessageView> WriteMessagesAsync(
+        UnitOfWork unitOfWork, Guid organizationId, Guid inquiryId, string author, Guid accountId, Guid createdBy, CleanMessage clean, CancellationToken cancellationToken)
+    {
+        if (clean.MediaIds.Count == 0)
+        {
+            return await InsertMessageAsync(unitOfWork, organizationId, inquiryId, author, accountId, clean.Body, cancellationToken);
+        }
+
+        await using (var check = unitOfWork.Command(
+            """
+            SELECT count(*) FROM (
+                SELECT o.id FROM media.media_objects o
+                WHERE o.organization_id = $1 AND o.id = ANY($2) AND o.purpose = 'inquiry_photo' AND o.owner_id = $3
+                  AND o.created_by = $4 AND o.status = 'ready'
+                  AND NOT EXISTS (SELECT 1 FROM marketplace.inquiry_messages m WHERE m.organization_id = o.organization_id AND m.media_id = o.id)
+                FOR UPDATE OF o) found
+            """,
+            organizationId, clean.MediaIds.ToArray(), inquiryId, createdBy))
+        {
+            if ((long)(await check.ExecuteScalarAsync(cancellationToken))! != clean.MediaIds.Count)
+            {
+                throw new DomainRuleViolationException(ViolationKind.Validation, "message.photo_invalid", "A photo is not ready, not yours or already sent.", "mediaIds");
+            }
+        }
+
+        InquiryMessageView? last = null;
+        for (var i = 0; i < clean.MediaIds.Count; i++)
+        {
+            var body = i == clean.MediaIds.Count - 1 ? clean.Body : null;
+            last = await InsertMessageAsync(unitOfWork, organizationId, inquiryId, author, accountId, body, cancellationToken, clean.MediaIds[i]);
+        }
+
+        return last!;
     }
 
     /// <summary>docs/56 section 1: 5 a day per customer and 2 a week per business per customer, counted from the rows.</summary>
