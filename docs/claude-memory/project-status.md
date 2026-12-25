@@ -104,7 +104,8 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   `/operator/*` at `/operator/login` with the operator pool (`VITE_OPERATOR_COGNITO_*`), in a session of their own with
   expiry back to sign-in; the console's token never reaches `/api/v1/platform/*` (and locally `local-operator-web` is the
   only client the operator scheme accepts); docs/26 section 9.1. The footer no longer shifts (`.tp-site-body`, one
-  screen tall); mocked CLS limit now 0.02. Deployed use needs E-1 (an operator user and its `platform_admin.operators` row).
+  screen tall) and client-web preloads its Rubik text faces (a late face rewrapped the home greeting on phones);
+  mocked CLS limit now 0.02. Deployed use needs E-1 (an operator user and its `platform_admin.operators` row).
 - SEC-3 follow-ups (2026-12-25, branch `fix/sec-3-followups`, no migration): the central security document
   [docs/security/README.md](../security/README.md) (threat model, every control, reviews and their status, how to
   re-run, open items); export buttons "ייצוא המידע שלי" (`/me`) and "ייצוא נתוני העסק" (console settings, owners) with a
