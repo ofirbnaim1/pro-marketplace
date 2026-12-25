@@ -76,8 +76,8 @@ function NotificationSettingsForm({ settings }: { settings: NotificationSettings
         <fieldset className="tp-stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="tp-label">שעות שקטות</legend>
           <p className="tp-caption tp-muted">
-            בשעות האלה התראות בטלפון מחכות לסוף החלון. כל לקוח יכול לקבוע שעות משלו. השעות לפי אזור הזמן של העסק
-            (<bdi className="tp-ltr">{settings.timeZone}</bdi>).
+            בשעות האלה התראות בטלפון מחכות לסוף החלון. כל לקוח יכול לקבוע שעות משלו. השעות לפי אזור הזמן של העסק (
+            <bdi className="tp-ltr">{settings.timeZone}</bdi>).
           </p>
           <TimeRange label="שעות שקטות" value={quietHours} disabled={!editable} onChange={setQuietHours} />
         </fieldset>

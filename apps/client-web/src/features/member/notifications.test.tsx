@@ -74,9 +74,9 @@ describe("notification preferences", () => {
     expect(api.bodies[put]).toEqual({
       groups: [
         { group: "bookings", channels: { inbox: true, push: true } },
-            { group: "studio", channels: { inbox: true, push: false } },
-          ],
-          quietHours: { startsLocal: "22:00", endsLocal: "08:00" },
+        { group: "studio", channels: { inbox: true, push: false } },
+      ],
+      quietHours: { startsLocal: "22:00", endsLocal: "08:00" },
     });
   });
 

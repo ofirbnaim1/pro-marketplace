@@ -59,9 +59,8 @@ public sealed class PublicStudioPageFlowTests(PostgresFixture postgres) : IClass
         page.StatusCode.Should().Be(HttpStatusCode.OK);
         page.Headers.CacheControl!.ToString().Should().Contain("max-age=300");
         var studio = JsonSerializer.Deserialize<JsonElement>(await page.Content.ReadAsStringAsync());
-        studio.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("slug", "name", "appName", "accentId", "logoUrl", "coverUrl", "timeZone", "introOffer", "openJoin");
+        studio.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("slug", "name", "appName", "accentId", "logoUrl", "coverUrl", "timeZone", "openJoin");
         studio.GetProperty("name").GetString().Should().Be("סטודיו נשימה");
-        studio.GetProperty("introOffer").ValueKind.Should().Be(JsonValueKind.Null);
         studio.GetProperty("openJoin").GetBoolean().Should().BeTrue();
 
         // 3. A burst from one address is cut at the limit. The window is a calendar minute, so start the burst early in one.

@@ -32,3 +32,8 @@ WHERE kind IN (
     'booking.promoted', 'booking.promotion_failed', 'booking.moved', 'session.cancelled', 'waitlist.expired', 'pass.frozen',
     'reminder.class_tomorrow', 'reminder.class_soon', 'reminder.pass_ending', 'reminder.entries_low', 'reminder.event_week',
     'member.milestone', 'member.referral_rewarded');
+
+-- 5. A link leads to the business's public page (`schedule`); the class, offer and prices targets are gone.
+UPDATE marketing.links SET target_kind = 'schedule' WHERE target_kind <> 'schedule';
+ALTER TABLE marketing.links DROP CONSTRAINT links_target_kind_check;
+ALTER TABLE marketing.links ADD CONSTRAINT links_target_kind_check CHECK ((target_kind = 'schedule'::text));
