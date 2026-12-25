@@ -131,6 +131,7 @@ function plan({ token, organizationId, outDir, specFile }) {
     `${api}/api/v1/public/cities`,
     `${api}/api/v1/public/directory?trade=mizug-avir&city=raanana&limit=20`,
     `${api}/api/v1/public/directory/counts`,
+    `${api}/api/v1/public/directory/slugs?limit=50`,
     `${api}/api/v1/public/businesses/demo-kor-hasharon`,
     `${api}/api/v1/public/businesses/demo-kor-hasharon/reviews`,
     `${api}/api/v1/me`,

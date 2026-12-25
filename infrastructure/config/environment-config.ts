@@ -44,6 +44,12 @@ export interface ObservabilityConfig {
   readonly alarmNotificationsEnabled: boolean;
   /** Email subscribed to the alarm SNS topic. Required when alarmNotificationsEnabled is true. */
   readonly alarmEmail?: string;
+  /**
+   * PERF-1: alarms on the log-event metrics (phone sign-in failure spike, billing webhook failures, API 5xx, failed
+   * jobs). Off everywhere: production already uses the ten free alarms, so each of these costs $0.10 a month and needs
+   * the owner's approval first (ADR-0021). The metric filters and the dashboard row exist either way, at no cost.
+   */
+  readonly logEventAlarmsEnabled?: boolean;
 }
 
 /** Cost guardrails per account (ADR-0020, ADR-0021). */
@@ -274,6 +280,9 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
 
   if (config.observability.alarmNotificationsEnabled && !config.observability.alarmEmail) {
     errors.push("observability.alarmEmail is required when alarmNotificationsEnabled is true");
+  }
+  if (config.observability.logEventAlarmsEnabled && !config.observability.alarmsEnabled) {
+    errors.push("observability.logEventAlarmsEnabled requires observability.alarmsEnabled");
   }
   if (config.observability.alarmNotificationsEnabled && !config.observability.alarmsEnabled) {
     errors.push("observability.alarmNotificationsEnabled requires observability.alarmsEnabled");

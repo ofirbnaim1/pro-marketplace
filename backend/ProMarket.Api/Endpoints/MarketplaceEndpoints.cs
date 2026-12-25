@@ -33,6 +33,7 @@ public static class MarketplaceEndpoints
         anyone.MapGet("/businesses/{slug}", PublicBusinessAsync).AllowAnonymous().WithName("getPublicBusiness").Produces<PublicBusinessResponse>();
         anyone.MapGet("/directory", DirectoryAsync).AllowAnonymous().WithName("searchDirectory").Produces<DirectoryPageResponse>();
         anyone.MapGet("/directory/counts", DirectoryCountsAsync).AllowAnonymous().WithName("listDirectoryCounts").Produces<DirectoryCountListResponse>();
+        anyone.MapGet("/directory/slugs", DirectorySlugsAsync).AllowAnonymous().WithName("listDirectorySlugs").Produces<DirectorySlugPageResponse>();
 
         var tenant = endpoints.MapTenantGroup();
         tenant.MapGet("/business/page", GetPageAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("getBusinessPage").Produces<BusinessPageResponse>();
@@ -133,6 +134,13 @@ public static class MarketplaceEndpoints
         var counts = await directory.CountsAsync(httpContext.RequestAborted);
         httpContext.Response.Headers.CacheControl = DirectoryCaching;
         return Results.Ok(new DirectoryCountListResponse([.. counts.Select(c => new DirectoryCountResponse(c.Trade, c.City, c.Businesses))]));
+    }
+
+    private static async Task<IResult> DirectorySlugsAsync(HttpContext httpContext, IPublicDirectory directory, string? cursor, int? limit)
+    {
+        var page = await directory.SlugsAsync(string.IsNullOrEmpty(cursor) ? null : cursor, limit ?? PublicDirectory.MaxSlugLimit, httpContext.RequestAborted);
+        httpContext.Response.Headers.CacheControl = DirectoryCaching;
+        return Results.Ok(new DirectorySlugPageResponse(page.Slugs, page.NextCursor));
     }
 
     private static async Task<IResult> GetPageAsync(HttpContext httpContext, IMarketplaceService marketplace) =>

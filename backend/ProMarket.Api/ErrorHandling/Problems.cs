@@ -66,7 +66,14 @@ public static class Problems
         return problem;
     }
 
-    private static ProblemDetails Create(HttpContext httpContext, int status, string code, string title) => new()
+    private static ProblemDetails Create(HttpContext httpContext, int status, string code, string title)
+    {
+        // The request line logs the code (MarketEvents); a fixed string, never the title's details.
+        httpContext.Items[MarketEvents.ProblemCodeItem] = code;
+        return Build(httpContext, status, code, title);
+    }
+
+    private static ProblemDetails Build(HttpContext httpContext, int status, string code, string title) => new()
     {
         Status = status,
         Title = title,

@@ -11,6 +11,7 @@ import { ProMarketStage } from "../../../lib/promarket-stage";
  * `cdk synth` and fail on the same template validation errors.
  *
  * `devWithPhoneSignIn` is dev with phone sign-in's routes open to its tokens.
+ * `prodWithLogEventAlarms` is prod with the PERF-1 log-event alarms on, which cost money and are off by default.
  * `devWithEdge` is dev with the edge stack switched on. Dev runs without it
  * until AWS verifies the account for CloudFront, but the edge code must stay
  * tested for dev as well as prod.
@@ -31,8 +32,13 @@ function synthesize() {
     config: { ...developmentConfig, featureFlags: { ...developmentConfig.featureFlags, enablePhoneSignIn: true } },
     buildVersion: "test-sha"
   });
+  // Production with the log-event alarms on (PERF-1): off by default, since they are beyond the ten free alarms.
+  const prodWithLogEventAlarms = new ProMarketStage(app, "TestProMarketProdWithLogEventAlarms", {
+    config: { ...productionConfig, observability: { ...productionConfig.observability, logEventAlarmsEnabled: true } },
+    buildVersion: "test-sha"
+  });
   app.synth();
-  return { dev, prod, devWithEdge, devWithPhoneSignIn };
+  return { dev, prod, devWithEdge, devWithPhoneSignIn, prodWithLogEventAlarms };
 }
 
-export const { dev, prod, devWithEdge, devWithPhoneSignIn } = synthesize();
+export const { dev, prod, devWithEdge, devWithPhoneSignIn, prodWithLogEventAlarms } = synthesize();

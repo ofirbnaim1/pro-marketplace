@@ -114,9 +114,25 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
             .Select(c => $"{c.GetProperty("trade").GetString()}/{c.GetProperty("city").GetString()}={c.GetProperty("businesses").GetInt32()}");
         counts.Should().Equal("mizug-avir/raanana=2", "mizug-avir/herzliya=1", "instalator/raanana=1", "instalator/herzliya=1");
 
+        // 5b. The sitemap's slug list (PERF-1): listed businesses only, in slug order, keyset pages, slugs and nothing else.
+        var expected = new[] { a.Slug, b.Slug }.Order(StringComparer.Ordinal).ToArray();
+        var slugList = await SearchAsync(client, "/api/v1/public/directory/slugs");
+        slugList.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("items", "nextCursor");
+        slugList.GetProperty("items").EnumerateArray().Select(s => s.GetString()).Should().Equal(expected);
+        slugList.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
+        var slugOne = await SearchAsync(client, "/api/v1/public/directory/slugs?limit=1");
+        slugOne.GetProperty("items").EnumerateArray().Select(s => s.GetString()).Should().Equal(expected[0]);
+        var slugCursor = slugOne.GetProperty("nextCursor").GetString()!;
+        var slugTwo = await SearchAsync(client, $"/api/v1/public/directory/slugs?limit=1&cursor={Uri.EscapeDataString(slugCursor)}");
+        slugTwo.GetProperty("items").EnumerateArray().Select(s => s.GetString()).Should().Equal(expected[1]);
+        slugTwo.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
+        await ProblemAsync(client, "/api/v1/public/directory/slugs?limit=1001", HttpStatusCode.BadRequest, "directory.limit_invalid");
+        await ProblemAsync(client, "/api/v1/public/directory/slugs?cursor=%25%25", HttpStatusCode.BadRequest, "directory.cursor_invalid");
+
         // 6. Public is checked at read time: a suspended approval hides B at once though its row is still there.
         await db.AsMasterAsync("UPDATE marketplace.businesses SET verification_status = 'suspended' WHERE organization_id = $1", b.Id);
         Slugs(await SearchAsync(client, "/api/v1/public/directory")).Should().Equal(a.Slug);
+        (await SearchAsync(client, "/api/v1/public/directory/slugs")).GetProperty("items").EnumerateArray().Select(s => s.GetString()).Should().Equal(a.Slug);
         (await db.AsMasterAsync("SELECT count(*) FROM marketplace.directory_entries WHERE organization_id = $1", b.Id)).Should().Be(1L);
 
         // ... and the daily rebuild removes the stale row; an owner's change that unlists A removes A's in the same transaction.
