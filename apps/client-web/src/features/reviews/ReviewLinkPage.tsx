@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap, type Schemas } from "@promarket/api-client";
-import { useEffect, useState } from "react";
+import { phoneSignInError, type PhoneChallenge } from "@promarket/api-client/auth";
+import { useEffect, useMemo, useState } from "react";
 import { meKey, useMe } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
 import { useAuth } from "../../auth/AuthProvider";
 import { SignInButtons } from "../../auth/SignInButtons";
+import { PhoneSignInScreen, type PhoneSignInApi } from "../../auth/phone/PhoneSignInScreen";
 import { Banner, Button, ButtonLink, Field, Input, Skeleton, Textarea } from "../../shared/design-system";
 import { needsName } from "../../shared/NameField";
 import { useLinkSecret } from "../../shared/utilities/linkSecret";
@@ -19,7 +21,9 @@ type ScoreField = (typeof scoreParameters)[number]["field"];
 /**
  * Writing a review from a review link, `<app>/r#<token>` (docs/51 section 3, docs/55 section 3, task M-8). The token
  * waits in sessionStorage through sign-in. Anyone sees which business the link is for; writing needs a signed-in
- * account with a name and, for a link the business sent to a phone, that phone number (rule R-4).
+ * account with a name and, for a link the business sent to a phone, that phone (rule R-4). Where phone sign-in is on
+ * (`needsVerifiedPhone`, decided 2026-12-25) only the account's phone verified by a code counts: an account without
+ * one verifies it here first (`/me/phone`) and comes back to the form; elsewhere the number may be typed.
  */
 export function ReviewLinkPage() {
   const { secret, clear } = useLinkSecret("review");
@@ -85,9 +89,11 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   // An account with a verified phone (phone sign-in) is matched by it on the server; the box shows only if the link
-  // was sent to another number, so the customer can type the one it went to.
+  // was sent to another number, so the customer can type the one it went to. Never where a verified phone is required.
   const [otherPhone, setOtherPhone] = useState(false);
-  const askPhone = preview.needsPhone && (!me.data?.phoneVerified || otherPhone);
+  const verifiedOnly = preview.needsPhone && preview.needsVerifiedPhone;
+  const askPhone = preview.needsPhone && !verifiedOnly && (!me.data?.phoneVerified || otherPhone);
+  const [verifyPhone, setVerifyPhone] = useState(false);
   const [text, setText] = useState("");
   const [scores, setScores] = useState<Record<ScoreField, number | null>>({
     scoreQuality: null,
@@ -115,6 +121,11 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
       );
     },
     onError: (error) => {
+      if (hasCode(error, "review_request.phone_unverified")) {
+        setVerifyPhone(true);
+        return;
+      }
+      if (verifiedOnly) return;
       if (hasCode(error, "review_request.phone_mismatch", "phone.invalid") && !otherPhone) {
         // The box appears empty: say why it is there rather than that it is empty.
         setOtherPhone(true);
@@ -130,6 +141,25 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
 
   if (write.isSuccess) return <Done title="תודה! הביקורת פורסמה" slug={write.data.businessSlug} />;
   if (hasCode(write.error, "review_request.used")) return <Done title="כבר כתבת ביקורת בקישור הזה" />;
+  if (verifiedOnly && me.isPending) {
+    return (
+      <main className="tp-page tp-page--center" aria-busy="true">
+        <span className="tp-sr-only">טוענים את החשבון…</span>
+        <Skeleton height={260} />
+      </main>
+    );
+  }
+  if (verifiedOnly && (verifyPhone || (me.data && !me.data.phoneVerified))) {
+    return (
+      <VerifyPhoneStep
+        businessName={preview.businessName}
+        onVerified={() => {
+          setVerifyPhone(false);
+          write.reset();
+        }}
+      />
+    );
+  }
 
   const missingScore = scoreParameters.some((p) => scores[p.field] === null);
   const nameError =
@@ -222,6 +252,13 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
           </Field>
         )}
 
+        {verifiedOnly && hasCode(write.error, "review_request.phone_mismatch") && (
+          <Banner tone="danger" icon="info">
+            הקישור נשלח למספר אחר מזה שמאומת בחשבון שלך. רק מי שקיבל את הקישור לטלפון שלו יכול לכתוב את הביקורת: אם הוא
+            נשלח למספר אחר שלך, התחברו עם המספר ההוא.
+          </Banner>
+        )}
+
         {write.isError && !hasCode(write.error, "review_request.phone_mismatch", "phone.invalid") && (
           <Banner tone="danger" icon="info">
             {reviewError(write.error)}
@@ -236,12 +273,56 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
   );
 }
 
+/**
+ * Rule R-4's step for an account without a verified phone: the phone sign-in screen, pointed at `/me/phone`, so the
+ * phone joins this account; then the review form opens again with the same link.
+ */
+function VerifyPhoneStep({ businessName, onVerified }: { businessName: string; onVerified: () => void }) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const linkPhone = useMemo<PhoneSignInApi<unknown>>(
+    () => ({
+      start: (phone) => phoneCall(api.POST("/api/v1/me/phone", { body: { phone } })) as Promise<PhoneChallenge>,
+      verify: (challengeId, code) => phoneCall(api.POST("/api/v1/me/phone/verify", { body: { challengeId, code } })),
+    }),
+    [api],
+  );
+  return (
+    <PhoneSignInScreen
+      api={linkPhone}
+      title="רגע לפני הביקורת: אימות הטלפון"
+      subtitle={
+        <>
+          כדי שהביקורות יהיו אמינות, רק מי שקיבל את הקישור לטלפון שלו כותב אותן. כתבו את המספר שאליו{" "}
+          <bdi>{businessName}</bdi> שלח את הקישור, ונשלח אליו קוד לאימות.
+        </>
+      }
+      submitLabel="אימות"
+      onSignedIn={() => {
+        void queryClient.invalidateQueries({ queryKey: meKey }).then(onVerified);
+      }}
+    />
+  );
+}
+
+/** A `/me/phone` call whose Problem becomes the phone screen's error, so it speaks the same sentences. */
+async function phoneCall<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+  try {
+    return await unwrap(request);
+  } catch (error) {
+    throw error instanceof ProMarketApiError
+      ? phoneSignInError(error.code, error.retryAfterSeconds)
+      : phoneSignInError(null);
+  }
+}
+
 function reviewError(error: unknown): string {
   if (hasCode(error, "review.too_soon")) return "כבר כתבת ביקורת על העסק הזה ב־90 הימים האחרונים.";
   if (hasCode(error, "review.own_business")) return "אי אפשר לכתוב ביקורת על עסק שאתם חלק מהצוות שלו.";
   if (hasCode(error, "review_request.wrong_account"))
     return "הקישור הזה שייך לחשבון אחר. התחברו עם החשבון שממנו פניתם לעסק.";
   if (hasCode(error, "review_request.expired")) return "פג התוקף של הקישור. בקשו מבעל המקצוע קישור חדש.";
+  if (hasCode(error, "review_request.unavailable")) return "אי אפשר לכתוב ביקורות כרגע. נסו שוב מאוחר יותר.";
   return errorMessage(error, "לא הצלחנו לפרסם את הביקורת. נסו שוב.");
 }
 

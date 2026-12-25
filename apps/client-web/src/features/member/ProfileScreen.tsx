@@ -7,6 +7,7 @@ import { useSignOut } from "../../account/signOut";
 import { useStudioProfile } from "../../account/studioProfile";
 import { ConsentRows } from "./ConsentRows";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import { ExportMyDataRow } from "./ExportMyData";
 import { EditNameDialog } from "./EditNameDialog";
 import { InstallAppRow } from "./InstallApp";
 import { MyDetailsDialog } from "./MyDetailsDialog";
@@ -147,6 +148,8 @@ export function ProfileScreen() {
             <span>שפה</span>
             <span className="tp-muted">עברית</span>
           </div>
+          <hr className="tp-divider" />
+          <ExportMyDataRow />
           <hr className="tp-divider" />
           <button type="button" className="tp-setting" onClick={() => setDeleting(true)}>
             <span className={styles.settingText}>

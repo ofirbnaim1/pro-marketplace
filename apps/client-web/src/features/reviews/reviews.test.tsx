@@ -18,6 +18,7 @@ const preview: Schemas["ReviewLinkPreview"] = {
   businessSlug: "mizug-hasharon",
   businessName: "מיזוג השרון",
   needsPhone: true,
+  needsVerifiedPhone: false,
   expiresAt: "2027-01-20T09:00:00Z",
 };
 
@@ -208,6 +209,72 @@ describe("/r: writing a review from a link (M-8)", () => {
     const sent = api.requests.findIndex((r) => r.url.endsWith("/api/v1/reviews"));
     expect(api.bodies[sent]).toMatchObject({ phone: null });
     expect(screen.getByLabelText(/מספר הטלפון שלך/)).toBeInTheDocument();
+  }, 20_000);
+
+  it.each([360, 1280])(
+    "where phone sign-in is on, an account without a verified phone verifies it first, then writes, at %i px",
+    async (width) => {
+      restoreWidth = screenWidth(width);
+      let verified = false;
+      const { api } = renderAt(`/r#${token}`, signedInAuth(), {
+        "POST /api/v1/session": () =>
+          json(verified ? { ...sampleMe, phone: "+972501112233", phoneVerified: true } : sampleMe),
+        "POST /api/v1/public/review-links/preview": { ...preview, needsVerifiedPhone: true },
+        "POST /api/v1/me/phone": json(
+          {
+            challengeId: "0199e5a1-0000-7000-8000-000000000d01",
+            maskedPhone: "050-***-2233",
+            channel: "whatsapp",
+            expiresAt: "2027-01-20T09:05:00Z",
+            resendAfterSeconds: 60,
+            codeLength: 6,
+          },
+          202,
+        ),
+        "POST /api/v1/me/phone/verify": () => {
+          verified = true;
+          return json({ ...sampleMe, phone: "+972501112233", phoneVerified: true });
+        },
+        "POST /api/v1/reviews": json(
+          { reviewId: "0199e5a1-0000-7000-8000-000000000c03", businessSlug: "mizug-hasharon", businessName: "מיזוג השרון" },
+          201,
+        ),
+      });
+
+      expect(await screen.findByRole("heading", { name: "רגע לפני הביקורת: אימות הטלפון" })).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText("מספר נייד"), "0501112233");
+      await userEvent.click(screen.getByRole("button", { name: "שליחת קוד" }));
+      await userEvent.type(await screen.findByLabelText("ספרה 1 מתוך 6"), "123456");
+
+      for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
+        await userEvent.click(within(await screen.findByRole("group", { name: legend })).getByLabelText("5 מתוך 5"));
+      }
+      expect(screen.queryByLabelText(/מספר הטלפון שלך/)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "פרסום הביקורת" }));
+      expect(await screen.findByRole("heading", { name: "תודה! הביקורת פורסמה" })).toBeInTheDocument();
+
+      const linked = api.requests.findIndex((r) => r.url.endsWith("/api/v1/me/phone"));
+      expect(api.bodies[linked]).toEqual({ phone: "050-111-2233" });
+      const checked = api.requests.findIndex((r) => r.url.endsWith("/api/v1/me/phone/verify"));
+      expect(api.bodies[checked]).toEqual({ challengeId: "0199e5a1-0000-7000-8000-000000000d01", code: "123456" });
+      const sent = api.requests.findIndex((r) => r.url.endsWith("/api/v1/reviews"));
+      expect(api.bodies[sent]).toMatchObject({ phone: null });
+    },
+    20_000,
+  );
+
+  it("where a verified phone is required, a link sent to another number says so and asks for no number", async () => {
+    renderAt(`/r#${token}`, signedInAuth(), {
+      "POST /api/v1/session": { ...sampleMe, phone: "+972527654321", phoneVerified: true },
+      "POST /api/v1/public/review-links/preview": { ...preview, needsVerifiedPhone: true },
+      "POST /api/v1/reviews": problem(403, "review_request.phone_mismatch"),
+    });
+    for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
+      await userEvent.click(within(await screen.findByRole("group", { name: legend })).getByLabelText("5 מתוך 5"));
+    }
+    await userEvent.click(screen.getByRole("button", { name: "פרסום הביקורת" }));
+    expect(await screen.findByText(/הקישור נשלח למספר אחר מזה שמאומת בחשבון שלך/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/מספר הטלפון שלך/)).not.toBeInTheDocument();
   }, 20_000);
 
   it("shows a used link as done", async () => {

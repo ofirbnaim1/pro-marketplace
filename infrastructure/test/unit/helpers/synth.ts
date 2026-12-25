@@ -10,6 +10,7 @@ import { ProMarketStage } from "../../../lib/promarket-stage";
  * gets the context from cdk.json, so tests see the same feature flags as
  * `cdk synth` and fail on the same template validation errors.
  *
+ * `devWithPhoneSignIn` is dev with phone sign-in's routes open to its tokens.
  * `devWithEdge` is dev with the edge stack switched on. Dev runs without it
  * until AWS verifies the account for CloudFront, but the edge code must stay
  * tested for dev as well as prod.
@@ -25,8 +26,13 @@ function synthesize() {
     },
     buildVersion: "test-sha"
   });
+  // Dev with phone sign-in on (docs/security/dast-2026-12.md F-9): its tokens' second issuer reaches the account routes.
+  const devWithPhoneSignIn = new ProMarketStage(app, "TestProMarketDevWithPhoneSignIn", {
+    config: { ...developmentConfig, featureFlags: { ...developmentConfig.featureFlags, enablePhoneSignIn: true } },
+    buildVersion: "test-sha"
+  });
   app.synth();
-  return { dev, prod, devWithEdge };
+  return { dev, prod, devWithEdge, devWithPhoneSignIn };
 }
 
-export const { dev, prod, devWithEdge } = synthesize();
+export const { dev, prod, devWithEdge, devWithPhoneSignIn } = synthesize();

@@ -121,9 +121,13 @@ public static class ReviewRules
             : throw InvalidPhone(field);
     }
 
-    /// <summary>The phone kept for a request: HMAC-SHA256 keyed by the business, so one business's hashes match only its own.</summary>
-    public static byte[] PhoneHash(Guid organizationId, string e164) =>
-        HMACSHA256.HashData(organizationId.ToByteArray(), Encoding.UTF8.GetBytes(e164));
+    /// <summary>
+    /// The phone kept for a request: HMAC-SHA256 under the server's pepper (<c>ReviewPhonePepper</c>, SEC-1 F-7) over the
+    /// business and the number, so a copy of the table can't be searched for the 10^7 mobile numbers, and one business's
+    /// hashes still match only its own.
+    /// </summary>
+    public static byte[] PhoneHash(byte[] pepper, Guid organizationId, string e164) =>
+        HMACSHA256.HashData(pepper, Encoding.UTF8.GetBytes($"promarket.review-phone|{organizationId:N}|{e164}"));
 
     public static string LastFour(string e164) => e164[^4..];
 

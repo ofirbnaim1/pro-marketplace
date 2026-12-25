@@ -16,14 +16,17 @@ public sealed record PublicPageResponse(
 /// <summary>
 /// `PublicPageInput`: `enabled` and `openJoin` are required. Every other field is kept when it is left out and cleared
 /// when it is sent as null, so each is a raw element: `Undefined` when absent, `Null` when cleared (#396 review).
+/// The elements have no `= default`: the JSON reader passes `Undefined` for a missing member anyway, and the OpenAPI
+/// schema exporter cannot write `default(JsonElement)` as a default value (`GET /openapi/v1.json` answered 500,
+/// SEC-2 F-6).
 /// </summary>
 public sealed record UpdatePublicPageRequest(
     bool? Enabled,
     bool? OpenJoin,
-    JsonElement IntroProductId = default,
-    JsonElement SuggestWeeklyAt = default,
-    JsonElement InstagramHandle = default,
-    JsonElement ReferralRewardProductId = default,
+    JsonElement IntroProductId,
+    JsonElement SuggestWeeklyAt,
+    JsonElement InstagramHandle,
+    JsonElement ReferralRewardProductId,
     IReadOnlyList<ListedProductBody>? ListedProducts = null);
 
 /// <summary>`ListedProduct` (SL-4, SL-5): the array order is the public order.</summary>
