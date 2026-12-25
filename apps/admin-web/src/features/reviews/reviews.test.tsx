@@ -9,6 +9,7 @@ import { apiStub, json, problem, sampleMe } from "../../test/api";
 import { signedInAuth, signedInOperatorAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
 import { requestMessage, whatsAppNumber } from "./ReviewRequests";
+import { chooseOption } from "../../test/select";
 
 const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}/business`;
@@ -103,7 +104,7 @@ describe("the business's reviews (M-8)", () => {
       [`POST ${base}/reviews/${review.id}/reports`]: { ...review, reportedByBusiness: true, openReports: 1 },
     });
     await userEvent.click(await screen.findByRole("button", { name: "דיווח" }));
-    await userEvent.selectOptions(await screen.findByLabelText(/מה הבעיה/), "not_a_customer");
+    await chooseOption(userEvent, await screen.findByLabelText(/מה הבעיה/), "not_a_customer");
     await userEvent.click(screen.getByRole("button", { name: "שליחת הדיווח" }));
     await waitFor(() => expect(api.requests.some((r) => r.url.endsWith("/reports"))).toBe(true));
     const sent = api.requests.findIndex((r) => r.url.endsWith("/reports"));

@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { Banner, Button, ButtonLink, Chip, EmptyState, Skeleton, Textarea } from "../../shared/design-system";
+import {
+  BackHeader,
+  Banner,
+  Button,
+  ButtonLink,
+  Chip,
+  EmptyState,
+  Skeleton,
+  Textarea,
+} from "../../shared/design-system";
 import {
   clockText,
   inquiryError,
@@ -14,8 +23,9 @@ import {
   useSendMessage,
   type Inquiry,
 } from "./inquiries";
-import { BackButton } from "../../shared/BackButton";
+
 import styles from "./inquiries.module.css";
+import { useGoBack } from "../../shared/BackButton";
 import { MessagePhoto, PhotoPicker } from "./ChatPhotos";
 
 /**
@@ -58,6 +68,8 @@ export function InquiryChatScreen() {
 
 function Chat({ inquiry }: { inquiry: Inquiry }) {
   const navigate = useNavigate();
+  // Always the list: one step back would be the contact form after a first message.
+  const back = useGoBack("/me/inquiries", true);
   const send = useSendMessage(inquiry.id);
   const close = useCloseInquiry(inquiry.id);
   const reviewLink = useOpenReviewLink(inquiry.id);
@@ -107,8 +119,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
   const business = inquiry.business;
   return (
     <main className={`tp-page tp-page--tabbar ${styles.chatPage}`}>
-      <header className={styles.chatHead}>
-        <BackButton fallback="/me/inquiries" always label="חזרה להפניות" />
+      <BackHeader label="חזרה להפניות שלי" onBack={back}>
         <div className={styles.chatTitle}>
           <h1 className={styles.title}>
             {business?.slug ? (
@@ -134,7 +145,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
             </span>
           </span>
         </div>
-      </header>
+      </BackHeader>
 
       <ol className={styles.messages} aria-label="ההודעות בפנייה">
         {inquiry.messages.map((message) => (
@@ -149,7 +160,11 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
                 title={message.author === "customer" ? "תמונה ששלחת" : `תמונה מ${business?.displayName ?? "העסק"}`}
               />
             )}
-            {message.body && <p className={styles.body}>{message.body}</p>}
+            {message.body && (
+              <p className={styles.body}>
+                <bdi>{message.body}</bdi>
+              </p>
+            )}
             <time className={styles.time} dateTime={message.createdAt}>
               {clockText(message.createdAt)}
             </time>
@@ -176,7 +191,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
           הפנייה סגורה. כדי לחדש אותה, פנו לעסק דרך העמוד שלו.
         </Banner>
       ) : (
-        <form className={styles.composer} onSubmit={(event) => void submit(event)}>
+        <form className={`tp-composer ${styles.composer}`} onSubmit={(event) => void submit(event)}>
           {failure && (
             <Banner tone="danger" icon="info">
               {failure}
@@ -188,6 +203,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
           <Textarea
             id="inquiry-message"
             rows={2}
+            growTo={160}
             maxLength={2000}
             placeholder="כתבו הודעה"
             value={text}

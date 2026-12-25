@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { BackButton } from "../../shared/BackButton";
-import { Card, Chip, EmptyState, Icon, type IconName } from "../../shared/design-system";
+import { useGoBack } from "../../shared/BackButton";
+import { BackHeader, Card, Chip, EmptyState, Icon, type IconName } from "../../shared/design-system";
 import { addDays, type IsoDate } from "../../shared/utilities/dates";
 import { dayName } from "./format";
 import styles from "./member.module.css";
@@ -37,19 +37,19 @@ export function InboxScreen() {
 }
 
 function StudioInbox({ studio }: { studio: Studio }) {
+  const back = useGoBack("/");
   const inbox = useInbox(studio.id);
   const { timeZone, today } = useStudioClock(studio.id);
   const items = inbox.data ? knownNotices(inbox.data.items) : [];
 
   return (
     <main className={`tp-page tp-page--tabbar ${styles.screen} ${styles.narrow}`} aria-busy={inbox.isPending}>
-      <header className={styles.header}>
-        <BackButton fallback="/" />
-        <div className={styles.heading}>
-          <span className="tp-eyebrow">{studio.name}</span>
-          <h1 className={styles.title}>{title}</h1>
-        </div>
-      </header>
+      <BackHeader label="חזרה" onBack={back}>
+        <span className="tp-eyebrow">
+          <bdi>{studio.name}</bdi>
+        </span>
+        <h1 className={styles.title}>{title}</h1>
+      </BackHeader>
 
       {inbox.isPending ? (
         <ListSkeleton />

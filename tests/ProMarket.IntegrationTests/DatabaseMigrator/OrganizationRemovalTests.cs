@@ -165,21 +165,20 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO media.media_objects (organization_id, id, purpose, owner_id, status, content_type, declared_bytes, created_by, created_at, updated_at) VALUES (org, gen_random_uuid(), 'avatar', person, 'ready', 'image/png', 100, owner_membership, now(), now());
                 INSERT INTO organizations.brands (organization_id, app_name, accent_id, updated_at) VALUES (org, 'סטודיו', 'ocean', now());
 
-                INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, created_at) VALUES (org, gen_random_uuid(), person, 'booking.confirmed', now());
-                INSERT INTO notifications.templates (organization_id, id, kind, locale, channel, version, body, status, created_at) VALUES (org, gen_random_uuid(), 'booking.confirmed', 'he', 'inbox', 1, 'נרשמת', 'active', now());
+                INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, created_at) VALUES (org, gen_random_uuid(), person, 'inquiry.message', now());
+                INSERT INTO notifications.templates (organization_id, id, kind, locale, channel, version, body, status, created_at) VALUES (org, gen_random_uuid(), 'inquiry.message', 'he', 'inbox', 1, 'נרשמת', 'active', now());
                 INSERT INTO notifications.studio_settings (organization_id, updated_at) VALUES (org, now()) ON CONFLICT DO NOTHING;
                 INSERT INTO notifications.preferences (organization_id, person_id, "group", channel, enabled, updated_at) VALUES (org, person, 'bookings', 'push', false, now());
                 INSERT INTO notifications.quiet_hours (organization_id, person_id, starts_local, ends_local, updated_at) VALUES (org, person, '22:00', '07:00', now());
-                INSERT INTO notifications.reminder_switches (organization_id, person_id, reminder, enabled, updated_at) VALUES (org, person, 'class_soon', false, now());
                 INSERT INTO notifications.preference_versions (organization_id, person_id, updated_at) VALUES (org, person, now());
                 INSERT INTO notifications.push_subscriptions (organization_id, id, person_id, endpoint, p256dh, auth, device_label, created_at) VALUES (org, gen_random_uuid(), person, 'https://push.example.com/e2e', 'k', 'a', 'טלפון', now());
-                INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES (org, request, 'booking.confirmed', person, 'person', person, 'e2e-' || request, now());
+                INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES (org, request, 'inquiry.message', person, 'person', person, 'e2e-' || request, now());
                 INSERT INTO notifications.deliveries (organization_id, id, request_id, channel, status, created_at, updated_at) VALUES (org, gen_random_uuid(), request, 'inbox', 'queued', now(), now());
                 INSERT INTO notifications.whatsapp_messages (organization_id, delivery_id, template, status, created_at, status_at) VALUES (org, gen_random_uuid(), 'promarket_inquiry_new', 'sent', now(), now());
                 INSERT INTO notifications.announcements (organization_id, id, sent_by, subject, body, recipients, created_at) VALUES (org, gen_random_uuid(), owner_membership, 'הודעה', 'תוכן לדוגמה', 1, now());
                 INSERT INTO organizations.public_pages (organization_id, enabled, updated_at, updated_by) VALUES (org, true, now(), owner_membership);
                 INSERT INTO marketing.links (organization_id, id, code, channel, template, target_kind, created_by, created_at) VALUES (org, gen_random_uuid(), 'abc123', 'story', 'week', 'schedule', owner_membership, now());
-                INSERT INTO marketing.links (organization_id, id, code, channel, target_kind, created_by, created_at) VALUES (org, gen_random_uuid(), 'abc124', 'story', 'prices', owner_membership, now());
+                INSERT INTO marketing.links (organization_id, id, code, channel, target_kind, created_by, created_at) VALUES (org, gen_random_uuid(), 'abc124', 'story', 'schedule', owner_membership, now());
                 INSERT INTO media.media_objects (organization_id, id, purpose, owner_id, status, content_type, declared_bytes, created_by, created_at, updated_at) VALUES (org, picture, 'studio_cover', org, 'ready', 'image/webp', 100, owner_membership, now(), now());
                 INSERT INTO marketplace.businesses (organization_id, about, created_at, updated_at) VALUES (org, 'מיזוג ותיקונים', now(), now());
                 INSERT INTO marketplace.business_trades (organization_id, trade_id) VALUES (org, '00000000-0000-7000-8000-00000000c001');

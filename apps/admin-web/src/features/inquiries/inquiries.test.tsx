@@ -9,6 +9,7 @@ import { apiStub, json, problem, roleSummary, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
 import { permissionsFor } from "../../test/permissions";
 import { screenWidth } from "../../test/screens";
+import { chooseOption } from "../../test/select";
 
 const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}`;
@@ -64,7 +65,11 @@ afterEach(() => restore?.());
 
 function renderAt(url: string, width: number, extra: Record<string, unknown> = {}, canInquiries = true) {
   restore = screenWidth(width);
-  const permissions = [...permissionsFor.owner, ...(canInquiries ? ["inquiries.manage"] : [])];
+  const permissions = [
+    ...permissionsFor.owner,
+    "marketplace.reviews.reply",
+    ...(canInquiries ? ["inquiries.manage"] : []),
+  ];
   const me = { ...sampleMe, memberships: [{ ...studio, roles: [roleSummary("owner")], permissions }] };
   const api = apiStub({
     "POST /api/v1/session": me,
@@ -90,7 +95,7 @@ describe("the business's inquiries in the console (M-5)", () => {
     expect(within(row).getByRole("img", { name: "הודעה חדשה אחת" })).toBeInTheDocument();
     expect(row).toHaveAttribute("href", `/o/${studio.organization.slug}/inquiries/${id}`);
     await waitFor(() =>
-      expect(screen.getAllByRole("img", { name: "פנייה אחת עם הודעה חדשה" }).length).toBeGreaterThan(0),
+      expect(screen.getAllByRole("img", { name: "פנייה אחת מחכה לתשובה" }).length).toBeGreaterThan(0),
     );
   });
 
@@ -123,7 +128,7 @@ describe("the business's inquiries in the console (M-5)", () => {
     expect(await screen.findByText("נגיע מחר ב-9")).toBeInTheDocument();
     expect(api.bodies).toContainEqual({ body: "נגיע מחר ב-9" });
 
-    await userEvent.selectOptions(screen.getByLabelText("מה המצב של הפנייה?"), "quoted");
+    await chooseOption(userEvent, screen.getByLabelText("מה המצב של הפנייה?"), "quoted");
     await waitFor(() => expect(api.bodies).toContainEqual({ status: "quoted" }));
   });
 
@@ -194,4 +199,33 @@ describe("the business's inquiries in the console (M-5)", () => {
     expect(screen.queryByRole("link", { name: /פניות מלקוחות/ })).not.toBeInTheDocument();
     expect(api.requests.some((r) => r.url.endsWith("/inquiries"))).toBe(false);
   });
+});
+
+describe("the professional's dashboard and the one waiting-for-reply number", () => {
+  const reviews = {
+    items: [],
+    nextBefore: null,
+    rating: { count: 12, overall: 4.8, quality: 4.9, price: 4.6, time: 4.8, attitude: 4.9 },
+  };
+
+  it.each([360, 1280])(
+    "shows the same count in the badge, the inbox headline and the dashboard, at %i px",
+    async (width) => {
+      const { router } = renderAt(`/o/${studio.organization.slug}/today`, width, {
+        [`GET ${base}/business/reviews`]: reviews,
+      });
+      const hero = await screen.findByRole("region", { name: "הצעד הבא" });
+      expect(within(hero).getByText("פנייה אחת מחכה לתשובה")).toBeInTheDocument();
+      expect(within(hero).getByRole("link", { name: "לתיבת הפניות" })).toHaveAttribute(
+        "href",
+        `/o/${studio.organization.slug}/inquiries`,
+      );
+      const rating = await screen.findByRole("region", { name: "הדירוג שלכם" });
+      expect(within(rating).getByText("12 ביקורות", { exact: false })).toBeInTheDocument();
+      expect(screen.getAllByRole("img", { name: "פנייה אחת מחכה לתשובה" }).length).toBeGreaterThan(0);
+
+      await router.navigate(`/o/${studio.organization.slug}/inquiries`);
+      expect(await screen.findByText(/פנייה אחת מחכה לתשובה/)).toBeInTheDocument();
+    },
+  );
 });

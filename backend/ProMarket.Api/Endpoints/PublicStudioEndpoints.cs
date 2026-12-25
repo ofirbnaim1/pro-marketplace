@@ -61,19 +61,15 @@ public static class PublicStudioEndpoints
             MediaLinks.UrlFor(studio.Id, studio.Brand.LogoMediaId, small: true),
             MediaLinks.UrlFor(studio.Id, page.CoverMediaId),
             page.TimeZone,
-            page.HasIntroOffer ? new PublicIntroOfferResponse(page.IntroProductName!, page.IntroPriceAgorot) : null,
             page.OpenJoin));
     }
 
-    /// <summary>SL-1, SL-8, R-1: where a link leads, her first name on a member's own link she shows, the reward on a referral.</summary>
+    /// <summary>SL-1, SL-8: where a link leads and the inviter's first name on a member's own link she shows.</summary>
     private static async Task<IResult> LinkAsync(HttpContext httpContext, string code, IPublicStudioReads reads)
     {
         var link = await reads.GetLinkAsync(PublicStudioRouteFilter.Current(httpContext), code, httpContext.RequestAborted);
         httpContext.Response.Headers.CacheControl = "public, max-age=60";
-        return Results.Ok(new PublicLinkTargetResponse(
-            new MarketingTargetBody(link.TargetKind, link.TargetId),
-            link.InviterFirstName,
-            link.RewardProductName is { } product ? new PublicLinkRewardResponse(product) : null));
+        return Results.Ok(new PublicLinkTargetResponse(new MarketingTargetBody(link.TargetKind), link.InviterFirstName));
     }
 
     /// <summary>SL-9: the studio's cover for a link preview, else its icon; the picture's URL lives an hour.</summary>

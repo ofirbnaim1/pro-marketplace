@@ -28,7 +28,7 @@
 
 | # | Task | Docs |
 |---|---|---|
-| E-1 | Own AWS account, Neon project, Cognito pools, Cloudflare Pages projects; fill `infrastructure/config`, restore the deploy trigger | 50 section 6 |
+| E-1 | Own AWS account, Neon project, Cognito pools, Cloudflare Pages projects; fill `infrastructure/config`, restore the deploy trigger | 50 section 6, [59](59_Environment_Bring_Up_Runbook.md) |
 | M-1 | `marketplace` schema: trades, cities, businesses, trades and cities per business, price lines, pictures; seed launch trades and cities | 52 |
 | M-2 | Business page: console editing and public page `/p/<slug>` (from Tempo's public studio page) | 51, 52 |
 | L-1 | Terms of use and privacy policy for a marketplace with reviews (Privacy Protection Law amendment 13) | 55 |

@@ -6,6 +6,7 @@ import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, membershipAs, problem, roleSummary, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
+import { chooseOption } from "../../test/select";
 
 const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}/members`;
@@ -74,6 +75,7 @@ describe("member actions", () => {
     await openActions("staff person");
     await userEvent.click(screen.getByRole("menuitem", { name: "שינוי תפקיד" }));
     const dialog = screen.getByRole("dialog", { name: "שינוי תפקיד" });
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "תפקיד חדש" }));
     expect(
       within(dialog)
         .getAllByRole("option")
@@ -107,7 +109,7 @@ describe("member actions", () => {
     await openActions("נגה רוזן");
     await userEvent.click(screen.getByRole("menuitem", { name: "שינוי תפקיד" }));
     const dialog = screen.getByRole("dialog", { name: "שינוי תפקיד" });
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "תפקיד חדש" }), "staff");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "תפקיד חדש" }), "staff");
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));
 
     expect(await screen.findByText("נגה רוזן: צוות")).toBeInTheDocument();
@@ -138,7 +140,7 @@ describe("member actions", () => {
     await openActions("נגה רוזן");
     await userEvent.click(screen.getByRole("menuitem", { name: "שינוי תפקיד" }));
     const dialog = screen.getByRole("dialog", { name: "שינוי תפקיד" });
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "תפקיד חדש" }), "admin");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "תפקיד חדש" }), "admin");
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));
 
     expect(await within(dialog).findByRole("status")).toHaveTextContent("לפעולה הזו צריך לאמת שוב את הזהות");

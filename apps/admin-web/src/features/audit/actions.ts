@@ -37,7 +37,7 @@ const actionLabels: Record<string, string> = {
   "account.created": "פתיחת חשבון",
   "account.deleted": "מחיקת חשבון",
   "membership.joined_via_public_page": "הצטרפות מהדף הציבורי",
-  "people.imported": "ייבוא אנשים",
+  "people.imported": "ייבוא לקוחות",
   "person.tagged": "הוספת תגית לאדם",
   "person.untagged": "הסרת תגית מאדם",
   "tag.created": "הוספת תגית",

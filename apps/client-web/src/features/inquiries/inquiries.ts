@@ -184,7 +184,7 @@ export function useOpenReviewLink(id: string) {
 
 const inquiryMessages: Record<string, string> = {
   "inquiry.daily_limit": "הגעתם היום למספר הפניות המרבי. אפשר לשלוח שוב מחר.",
-  "inquiry.business_limit": "כבר נשלחה פנייה לעסק הזה השבוע. אפשר להמשיך בשיחה ב„הפניות שלי”.",
+  "inquiry.business_limit": "כבר נשלחה פנייה לעסק הזה השבוע. אפשר להמשיך בשיחה הקיימת:",
   "inquiry.own_business": "אי אפשר לשלוח פנייה לעסק שלכם.",
   "inquiry.name_required": "כתבו את השם שלכם, כדי שהעסק יידע למי לענות.",
   "inquiry.trade_not_offered": "העסק לא מציע את סוג העבודה הזה. בחרו מהרשימה.",

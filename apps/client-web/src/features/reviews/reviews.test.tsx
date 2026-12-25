@@ -9,6 +9,7 @@ import { routes } from "../../app/routes";
 import { apiStub, json, problem, sampleMe } from "../../test/api";
 import { memoryStorage, signedInAuth, signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
+import { chooseOption } from "../../test/select";
 
 // Built at runtime so the secret scan never sees a token-shaped literal (.gitleaksignore).
 const token = "rv_" + "c".repeat(40);
@@ -115,7 +116,7 @@ describe("reviews on the business page /p/<slug> (M-8)", () => {
       [`POST ${report}`]: () => new Response(null, { status: 204 }),
     });
     await userEvent.click((await screen.findAllByRole("button", { name: "דיווח על הביקורת" }))[0]!);
-    await userEvent.selectOptions(await screen.findByLabelText(/מה הבעיה/), "personal_data");
+    await chooseOption(userEvent, await screen.findByLabelText(/מה הבעיה/), "personal_data");
     await userEvent.click(screen.getByRole("button", { name: "שליחת הדיווח" }));
     expect(await screen.findByText(/יבדוק אותו/)).toBeInTheDocument();
     const sent = api.requests.findIndex((r) => r.url.endsWith("/reports"));

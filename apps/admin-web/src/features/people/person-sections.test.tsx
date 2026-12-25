@@ -6,6 +6,7 @@ import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, membershipAs, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
+import { chooseOption } from "../../test/select";
 
 const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}/people`;
@@ -92,8 +93,8 @@ describe("consent on the person card", () => {
       within(await screen.findByRole("region", { name: "הסכמות" })).getByRole("button", { name: "רישום בחירה" }),
     );
     const dialog = screen.getByRole("dialog", { name: "רישום בחירה" });
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "מטרה" }), "marketing");
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "ערוץ" }), "whatsapp");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "מטרה" }), "marketing");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "ערוץ" }), "whatsapp");
     await userEvent.click(within(dialog).getByRole("button", { name: "רישום" }));
     expect(await screen.findByText("הבחירה נרשמה")).toBeInTheDocument();
     const post = api.requests.findIndex((request) => request.method === "POST" && request.url.endsWith("/consents"));
@@ -204,7 +205,7 @@ describe("deliveries on the person card", () => {
   const organization = `/api/v1/organizations/${studio.organization.id}`;
   const delivery = (n: number, overrides: Record<string, unknown>) => ({
     id: `0199e5a1-0000-7000-8000-0000000f000${n}`,
-    kind: "reminder.class_soon",
+    kind: "inquiry.reply",
     channel: "push",
     status: "delivered",
     reason: null,
@@ -222,7 +223,7 @@ describe("deliveries on the person card", () => {
         items: [
           delivery(1, {}),
           delivery(2, { kind: "studio.announcement", channel: "inbox", status: "skipped", reason: "quiet_hours" }),
-          delivery(3, { kind: "booking.promoted", status: "dead", reason: "http_410", attempts: 3 }),
+          delivery(3, { kind: "review.request", status: "dead", reason: "http_410", attempts: 3 }),
         ],
       },
     });
@@ -231,7 +232,7 @@ describe("deliveries on the person card", () => {
     expect(rows).toHaveLength(4);
     // 05:00Z is 08:00 in Israel (UTC+3 until 25 October).
     expect(rows[1]).toHaveTextContent(/08:00/);
-    expect(rows[1]).toHaveTextContent("תזכורת זמן קצר לפני שיעור");
+    expect(rows[1]).toHaveTextContent("תשובת העסק ללקוח");
     expect(rows[1]).toHaveTextContent("התראה בטלפון");
     expect(rows[1]).toHaveTextContent("הגיעה");
     expect(rows[2]).toHaveTextContent("הודעה לכל העסק");

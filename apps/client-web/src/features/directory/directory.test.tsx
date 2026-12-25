@@ -10,6 +10,7 @@ import { signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
 import { countText } from "./ResultsPage";
 import { priceFromText, priceSummaryLine, ratingText, responseText, resultsTitle, searchPath } from "./directory";
+import { chooseOption } from "../../test/select";
 
 const airConditioning = {
   id: "00000000-0000-7000-8000-00000000c001",
@@ -103,8 +104,8 @@ describe("the search home / (M-3)", () => {
 
     const user = userEvent.setup();
     const form = screen.getByRole("search", { name: "חיפוש בעל מקצוע" });
-    await user.selectOptions(await within(form).findByRole("combobox", { name: "תחום" }), "mizug-avir");
-    await user.selectOptions(within(form).getByRole("combobox", { name: "עיר" }), "raanana");
+    await chooseOption(user, await within(form).findByRole("combobox", { name: "תחום" }), "mizug-avir");
+    await chooseOption(user, within(form).getByRole("combobox", { name: "עיר" }), "raanana");
     await user.type(within(form).getByRole("searchbox", { name: "חיפוש חופשי" }), "מזגן");
     await user.click(within(form).getByRole("button", { name: "חיפוש" }));
 
@@ -182,12 +183,14 @@ describe("the trade and city list /<trade>/<city> (M-3)", () => {
 
     await screen.findAllByRole("article");
     const sort = screen.getByRole("combobox", { name: "מיון" });
+    const user = userEvent.setup();
+    await user.click(sort);
     expect(
-      within(sort)
+      within(await screen.findByRole("listbox"))
         .getAllByRole("option")
         .map((option) => option.textContent),
     ).toEqual(["מומלצים", "דירוג גבוה", "הכי הרבה ביקורות", "מענה מהיר"]);
-    await userEvent.setup().selectOptions(sort, "reply");
+    await user.click(screen.getByRole("option", { name: "מענה מהיר" }));
     expect(router.state.location.search).toBe("?sort=reply");
     await waitFor(() =>
       expect(directoryCalls(stub.requests).at(-1)).toBe("?trade=mizug-avir&city=raanana&sort=reply&limit=20"),
