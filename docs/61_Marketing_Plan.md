@@ -3,6 +3,9 @@
 > **Status:** 2026-12-25. The owner asked how ProMarket gets marketed: Google, Bing, other sites, what has to be done
 > and in what order (app stores are a separate, later topic). This is the answer and the task list. Task numbers are
 > MKT-n; the owner's tasks say **Owner**, the ones Claude builds say **Claude**. Section 8 tracks status.
+>
+> **The ready-to-use Hebrew kit (playbook, call script, one-pager, messages, ads preparation) is in
+> [docs/marketing](marketing/README.md)** (MKT-12). It replaces the Tempo studio kit that was in `docs/pilot`.
 
 ## 1. The rule that decides the order
 
@@ -145,4 +148,5 @@ collected; Search Console impressions and clicks; trade and city pages that pass
 | MKT-8 | Weekly presence in local community groups | Owner | From launch |
 | MKT-9 | Google Ads test | Owner approves budget, Claude prepares | After 20 paying |
 | MKT-10 | Meta ads test for professionals | Owner approves budget, Claude prepares | After 20 paying |
+| MKT-12 | Hebrew marketing kit in `docs/marketing`: playbook, pilot kit, messages, customer acquisition, ads preparation | Claude | Built 2026-12-25 (`docs/marketing-kit-he`); the owner fills the blanks listed in its README |
 | MKT-11 | Guide pages per trade (what to check before hiring, typical jobs and prices) once a trade has 10+ businesses | Claude | Later |
