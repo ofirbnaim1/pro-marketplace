@@ -23,7 +23,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 function parseArgs(argv) {
-  const args = { kind: "", environment: "dev", version: "1", profile: "promarket", region: "eu-central-1", dryRun: false };
+  const args = {
+    kind: "",
+    environment: "dev",
+    version: "1",
+    profile: "promarket",
+    region: "eu-central-1",
+    dryRun: false,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--kind") args.kind = argv[++i];
@@ -61,9 +68,13 @@ function put(args, name, value) {
   const dir = mkdtempSync(join(tmpdir(), "promarket-ssm-key-"));
   const file = join(dir, "input.json");
   try {
-    writeFileSync(file, JSON.stringify({ Name: name, Type: "SecureString", Value: value, Overwrite: false, Tier: "Standard" }), {
-      mode: 0o600,
-    });
+    writeFileSync(
+      file,
+      JSON.stringify({ Name: name, Type: "SecureString", Value: value, Overwrite: false, Tier: "Standard" }),
+      {
+        mode: 0o600,
+      },
+    );
     aws(args, ["ssm", "put-parameter", "--cli-input-json", `file://${file}`]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -77,7 +88,9 @@ const name =
     : `/promarket/${args.environment}/phone-sign-in/key`;
 
 if (exists(args, name)) {
-  console.error(`Already set: ${name}. Nothing changed. A key version is never overwritten; rotate with the next --version.`);
+  console.error(
+    `Already set: ${name}. Nothing changed. A key version is never overwritten; rotate with the next --version.`,
+  );
   process.exit(1);
 }
 
