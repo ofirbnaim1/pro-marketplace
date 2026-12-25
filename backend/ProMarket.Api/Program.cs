@@ -113,6 +113,7 @@ try
     app.MapInquiryEndpoints();
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();
+    app.MapPrivacyEndpoints();
     app.MapMediaEndpoints();
     app.MapNotificationEndpoints();
     app.MapBillingEndpoints();

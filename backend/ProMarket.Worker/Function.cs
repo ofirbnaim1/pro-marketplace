@@ -7,6 +7,7 @@ using Serilog.Formatting.Compact;
 using ProMarket.Worker.Consumers;
 using ProMarket.Worker.Consumers.Outbox;
 using ProMarket.Platform.BuildingBlocks.Persistence;
+using ProMarket.Platform.Modules.Privacy.Application;
 using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.PlatformAdmin;
 using ProMarket.Worker.Consumers.SmokeTest;
@@ -64,7 +65,9 @@ public class Function
                 Logger,
                 new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default),
                 cancellationToken => DirectoryIndex.RebuildAsync(DataSources, TimeProvider.System, cancellationToken),
-                cancellationToken => InquiryReviewRequests.IssueDueAsync(DataSources, TimeProvider.System, cancellationToken)),
+                cancellationToken => InquiryReviewRequests.IssueDueAsync(DataSources, TimeProvider.System, cancellationToken),
+                new PrivacyRetentionJob(DataSources, TimeProvider.System, PrivacyRetentionPolicy.Default),
+                LocalMediaSweep()),
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
             [MessageTypes.BillingDaily] = new BillingDailyMessageHandler(
                 Logger,
@@ -77,6 +80,16 @@ public class Function
 
     public Task<SQSBatchResponse> FunctionHandler(SQSEvent sqsEvent, ILambdaContext context)
         => _dispatcher.HandleAsync(sqsEvent, context);
+
+    /// <summary>
+    /// The file-system picture store's sweep, only when a local run names `MEDIA_LOCAL_DIRECTORY` outside Lambda (the
+    /// API's local store, docs/local-run section 6); deployed pictures live in S3.
+    /// </summary>
+    private static LocalMediaOrphanSweep? LocalMediaSweep() =>
+        Environment.GetEnvironmentVariable("MEDIA_LOCAL_DIRECTORY") is { Length: > 0 } root
+        && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AWS_LAMBDA_FUNCTION_NAME"))
+            ? new LocalMediaOrphanSweep(DataSources, TimeProvider.System, root)
+            : null;
 
     private static async Task<IPushSender?> PushSenderAsync(CancellationToken cancellationToken) =>
         await VapidKeys.GetAsync(cancellationToken) is { } keys ? new WebPushSender(PushHttp, keys, TimeProvider.System) : null;

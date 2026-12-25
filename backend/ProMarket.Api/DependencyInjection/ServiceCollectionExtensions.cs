@@ -5,6 +5,7 @@ using ProMarket.Api.Tenancy;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.BuildingBlocks.RateLimits;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
+using ProMarket.Platform.Modules.Privacy.Application;
 using ProMarket.Platform.Modules.Audit;
 using ProMarket.Platform.Modules.Identity.Application;
 using ProMarket.Platform.Modules.Identity.Infrastructure;
@@ -45,6 +46,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAccountService, AccountService>();
         services.AddSingleton<ICognitoUserDeleter, CognitoUserDeleter>();
         services.AddSingleton<IAccountDeletionService, AccountDeletionService>();
+        services.AddSingleton<ICustomerDataExport, CustomerDataExport>();
+        services.AddSingleton<IBusinessDataExport, BusinessDataExport>();
         services.AddSingleton<IAccountProfiles, AccountProfiles>();
         services.AddSingleton<IOrganizationService, OrganizationService>();
         services.AddSingleton<IBrandService, BrandService>();

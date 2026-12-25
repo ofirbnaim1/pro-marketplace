@@ -555,6 +555,29 @@ paths:
               schema: { $ref: "#/components/schemas/DirectoryCountList" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /api/v1/me/export:
+    get:
+      tags: [Account]
+      operationId: exportMe
+      summary: Download a copy of my data (recent sign-in)
+      description: |
+        Task PRIV-1, privacy policy section 8.1 (Privacy Protection Law amendment 13, right of access). One JSON file
+        (`Content-Disposition: attachment`, `Cache-Control: no-store`) with `format` `promarket.customer-export` and
+        `formatVersion` 1: the account, notification switches and devices, memberships, the business records the
+        account is a person of, every inquiry with its whole chat, the reviews written, the reports filed, the review
+        links received, the phone sign-in codes sent (times only) and the names of the businesses mentioned. Never a
+        hash, token or another person's contact details. The fields are listed in docs/legal/data-inventory.md. Audit
+        `account.exported`.
+      responses:
+        "200":
+          description: The export document.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/StepUpOrUnauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/me:
     get:
       tags: [Account]
@@ -596,10 +619,13 @@ paths:
       operationId: deleteMe
       summary: Delete my login (recent sign-in, typed confirmation)
       description: |
-        docs/32 section 9 (A-1, A-2). In one transaction every membership ends, the account row is removed and each
-        studio's person record is detached from the login and kept: its bookings, passes and attendance are the
-        studio's record (the person can ask the studio to erase it). Then the sign-in user is deleted. The audit
-        records `account.deleted` without the email. While the caller is the only active owner of a studio the
+        docs/32 section 9 (A-1, A-2) and task PRIV-1 (erasure). In one transaction every membership ends, the account
+        row is removed and each business's person record is detached from the login; a person record that only an
+        inquiry made is anonymized. In every business the account wrote to, the customer's messages lose their words
+        and pictures, the inquiry's free text is replaced and an open inquiry is closed; the business's own messages
+        stay until the 24-month retention. Reviews stay as "former customer" without the writer's name. The phone
+        sign-in codes sent to the account's phone are deleted. Then the sign-in user is deleted. The audit records
+        `account.deleted` (and `customer.erased` with counts) without the email. While the caller is the only active owner of a studio the
         answer is 409 `account.sole_owner`, with that studio's id in `organizationIds`: transfer ownership first.
       requestBody:
         required: true
@@ -1860,6 +1886,30 @@ paths:
               schema: { $ref: "#/components/schemas/ImportPeopleResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/export:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Marketplace]
+      operationId: exportBusiness
+      summary: "Download a copy of the business's data (`business.export`, owner; recent sign-in)"
+      description: |
+        Task PRIV-1. One JSON file (`Content-Disposition: attachment`, `Cache-Control: no-store`) with `format`
+        `promarket.business-export` and `formatVersion` 1: the page, trades, cities, price lines and pictures, the
+        team, the customers who wrote (name and contact, rule R-6), the inquiries with their chat, reviews and
+        replies, the review links sent (label and last four digits) and the reports filed. Registration and licence
+        numbers stay encrypted and are only flagged as on file. Allowed while the subscription is restricted. Audit
+        `business.exported`.
+      responses:
+        "200":
+          description: The export document.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/StepUpOrUnauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
