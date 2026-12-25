@@ -4672,12 +4672,12 @@ export interface components {
             mediaId: string;
             /**
              * Format: uri
-             * @description 1600 px WebP
+             * @description 1600 px WebP, signed; null where storage is off.
              */
             url: string | null;
             /**
              * Format: uri
-             * @description 400 px WebP
+             * @description 400 px WebP, signed.
              */
             smallUrl: string | null;
             caption: string | null;
@@ -4860,7 +4860,7 @@ export interface components {
             summary: string | null;
             /**
              * Format: uri
-             * @description The first picture of work; signed
+             * @description The first picture of work; signed, lives an hour.
              */
             coverUrl: string | null;
             /** @description Null until the business has reviews (M-8). */
@@ -4868,7 +4868,7 @@ export interface components {
             ratingCount: number;
             yearsInBusiness: number | null;
             verified: boolean;
-            /** @description The lowest price on the price list */
+            /** @description The lowest price on the price list, ILS including VAT (R-8). */
             priceFromIls: number | null;
             /** @description Median minutes to the first reply; null until inquiries (M-5). */
             responseMinutes: number | null;
