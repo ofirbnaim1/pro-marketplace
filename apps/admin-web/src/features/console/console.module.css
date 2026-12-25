@@ -1,6 +1,11 @@
 /* The console's frame. Placement only; the look is the design system's (tp-appbar, tp-drawer, tp-tabbar, tp-card,
    tp-nav). Narrower than 1024px (phones, upright tablets) the page takes the whole width between a top bar and a
    bottom bar, and the menu is a drawer; from 1024px the menu is a column at the start with the page beside it (D15). */
+/* At least a screen tall, so the site footer after it starts below the fold and the page does not push it down while
+   it loads (a 0.23 layout shift on a phone, W-1). */
+.frame {
+  min-height: 100dvh;
+}
 .content {
   min-width: 0;
   display: flex;

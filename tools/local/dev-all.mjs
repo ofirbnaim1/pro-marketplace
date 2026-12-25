@@ -55,12 +55,17 @@ const fail = (text) => {
   stopAll(1);
 };
 
+// Semgrep spawn-shell-true: a shell only on Windows, where pnpm and docker are .cmd shims that Node 22 refuses to
+// spawn without one (CVE-2024-27980). Every command and argument is a literal from this file (configuration and ports
+// come from the developer's own environment), never input from outside the machine.
 function has(command, versionArgs = ["--version"]) {
+  // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
   return spawnSync(command, versionArgs, { stdio: "ignore", shell: isWindows }).status === 0;
 }
 
 function run(command, commandArgs, extraEnv = {}, label = command) {
   say(`${label}…`);
+  // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
   const result = spawnSync(command, commandArgs, {
     cwd: root,
     stdio: "inherit",
@@ -71,6 +76,7 @@ function run(command, commandArgs, extraEnv = {}, label = command) {
 }
 
 function start(name, command, commandArgs, extraEnv, color) {
+  // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
   const child = spawn(command, commandArgs, { cwd: root, shell: isWindows, env: { ...env, ...extraEnv } });
   const prefix = `\x1b[${color}m[${name}]\x1b[0m `;
   const forward = (stream, out) => {

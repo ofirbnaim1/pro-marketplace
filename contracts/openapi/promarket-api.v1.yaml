@@ -6228,8 +6228,8 @@ components:
       required: [mediaId, url, smallUrl, caption, width, height]
       properties:
         mediaId: { type: string, format: uuid }
-        url: { type: [string, "null"], format: uri, description: 1600 px WebP, signed; null where storage is off. }
-        smallUrl: { type: [string, "null"], format: uri, description: 400 px WebP, signed. }
+        url: { type: [string, "null"], format: uri, description: "1600 px WebP, signed; null where storage is off." }
+        smallUrl: { type: [string, "null"], format: uri, description: "400 px WebP, signed." }
         caption: { type: [string, "null"], maxLength: 120 }
         width: { type: [integer, "null"] }
         height: { type: [integer, "null"] }
@@ -6466,12 +6466,12 @@ components:
         slug: { type: string, description: The page is /p/<slug>. }
         displayName: { type: string }
         summary: { type: [string, "null"], maxLength: 161, description: The start of the about text. }
-        coverUrl: { type: [string, "null"], format: uri, description: The first picture of work; signed, lives an hour. }
+        coverUrl: { type: [string, "null"], format: uri, description: "The first picture of work; signed, lives an hour." }
         ratingAverage: { type: [number, "null"], minimum: 1, maximum: 5, description: Null until the business has reviews (M-8). }
         ratingCount: { type: integer, minimum: 0 }
         yearsInBusiness: { type: [integer, "null"], minimum: 0, maximum: 80 }
         verified: { type: boolean }
-        priceFromIls: { type: [integer, "null"], description: The lowest price on the price list, ILS including VAT (R-8). }
+        priceFromIls: { type: [integer, "null"], description: "The lowest price on the price list, ILS including VAT (R-8)." }
         responseMinutes: { type: [integer, "null"], description: Median minutes to the first reply; null until inquiries (M-5). }
         trades:
           type: array
