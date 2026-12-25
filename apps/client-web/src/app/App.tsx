@@ -8,6 +8,7 @@ import { AuthProvider } from "../auth/AuthProvider";
 import { ClockProvider } from "../features/member/clock";
 import { ToastProvider } from "../shared/design-system";
 import { ScreenSkeleton } from "./lazyScreen";
+import { SiteFooter, SkipLink } from "../shared/SiteChrome";
 import { StudioLook } from "./studioLook";
 import { StudioPathProvider } from "./studioPath";
 
@@ -41,10 +42,12 @@ export function App({ router, auth, apiUrl = "", fetch, now, studioSlug = null, 
             <StudioPathProvider value={studioSlug}>
               {studioSlug && <StudioLook slug={studioSlug} />}
               <ToastProvider>
+                <SkipLink />
                 {/* The pages outside the member layout (public pages, sign-in, invitation, join) load as chunks too. */}
                 <Suspense fallback={<ScreenSkeleton />}>
                   <RouterProvider router={router} />
                 </Suspense>
+                <SiteFooter />
               </ToastProvider>
             </StudioPathProvider>
           </ClockProvider>

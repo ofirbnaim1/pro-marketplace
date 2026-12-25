@@ -91,5 +91,11 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   Fixed: the fake payment provider stops startup outside local/dev/tests; a review link refuses a typed phone that another
   account verified, and writes are limited per link (10/h) and per address (30/h); every API answer is `nosniff`.
   Open for the owner: R-4 (reviews only from a verified phone) once phone sign-in is deployed.
+- Accessibility A11Y-1 (2026-12-25, branch feat/a11y-is5568, issue #16): IS 5568 / WCAG 2.1 AA pass of both apps.
+  Focus ring is a real 2px `--focus` outline (survives forced colours), skip link and footer with "הצהרת נגישות" on
+  every page, statement at `/accessibility` in both apps (coordinator details are placeholders the owner fills), the
+  console's page is a `<main>`, field errors are `role="alert"` and the contact form focuses the first wrong field.
+  Playwright project `a11y` (tests/e2e/specs/a11y) runs axe, keyboard, reflow and reduced-motion checks against
+  `pnpm dev:all` with a local Chrome (`E2E_CHROME`).
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

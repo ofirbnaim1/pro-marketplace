@@ -4,7 +4,6 @@ import {
   demoOperator,
   demoPro,
   expectFitsWidth,
-  person,
   phoneFor,
   reviewCount,
   signInAsDemo,

@@ -2,6 +2,9 @@ import { NavLink, Outlet } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../shared/design-system";
 
+/** A finger-sized tab (44px tall, WCAG 2.5.8 and the design system's floor). */
+const navLink = { display: "inline-flex", alignItems: "center", minHeight: 44 } as const;
+
 /**
  * The operator's marketplace screens (docs/51 section 3.3, docs/55 sections 5 and 6, task M-8): the verification
  * queue and the review reports. They call `/api/v1/platform/*`, which answers only an operator-pool sign-in from a
@@ -20,9 +23,15 @@ export function OperatorLayout() {
           </Button>
         </div>
         <nav aria-label="תפעול" className="tp-row" style={{ gap: 16 }}>
-          <NavLink to="/operator/verifications">אימות עסקים</NavLink>
-          <NavLink to="/operator/reviews">דיווחים על ביקורות</NavLink>
-          <NavLink to="/operator/subscriptions">מנויים</NavLink>
+          <NavLink to="/operator/verifications" style={navLink}>
+            אימות עסקים
+          </NavLink>
+          <NavLink to="/operator/reviews" style={navLink}>
+            דיווחים על ביקורות
+          </NavLink>
+          <NavLink to="/operator/subscriptions" style={navLink}>
+            מנויים
+          </NavLink>
         </nav>
       </header>
       <Outlet />

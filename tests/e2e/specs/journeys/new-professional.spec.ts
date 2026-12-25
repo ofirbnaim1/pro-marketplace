@@ -3,7 +3,6 @@ import { adminUrl, clientUrl, runTag } from "../../support/env";
 import {
   demoOperator,
   expectFitsWidth,
-  person,
   phoneFor,
   signInAsDemo,
   signInWithPhone,

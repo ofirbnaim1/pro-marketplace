@@ -918,7 +918,7 @@ export function PagePreview({ page }: { page: BusinessPage }) {
                 {items.map((picture) => (
                   <figure key={picture.mediaId}>
                     {picture.smallUrl ? (
-                      <img src={picture.smallUrl} alt={picture.caption ?? ""} />
+                      <img src={picture.smallUrl} alt={picture.caption?.trim() ? "" : "תמונת עבודה"} />
                     ) : (
                       <Icon name="image" />
                     )}

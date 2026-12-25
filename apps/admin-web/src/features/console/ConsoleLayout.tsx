@@ -243,7 +243,8 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         </div>
       </aside>
 
-      <div className={styles.content} inert={open}>
+      {/* The page's main landmark, so a screen reader and the skip link jump past the menu (WCAG 1.3.1, 2.4.1). */}
+      <main className={styles.content} inert={open}>
         <ConsoleNotices />
         <IncomingTransferBanner />
         <CommandPaletteProvider value={openPalette}>
@@ -251,7 +252,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             <Outlet />
           </Suspense>
         </CommandPaletteProvider>
-      </div>
+      </main>
 
       {palette.open && <CommandPalette sections={visible} onClose={() => palette.setOpen(false)} />}
 

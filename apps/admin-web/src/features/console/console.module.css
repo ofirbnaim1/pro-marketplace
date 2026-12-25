@@ -98,6 +98,7 @@ html:has(.scrim) {
   text-align: start;
 }
 .search:focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   box-shadow: var(--shadow-sunken), var(--shadow-focus);
 }

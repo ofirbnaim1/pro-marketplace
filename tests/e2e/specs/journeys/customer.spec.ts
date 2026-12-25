@@ -2,7 +2,6 @@ import { adminUrl, clientUrl, runTag } from "../../support/env";
 import {
   demoPro,
   expectFitsWidth,
-  person,
   phoneFor,
   signInAsDemo,
   signInWithPhone,

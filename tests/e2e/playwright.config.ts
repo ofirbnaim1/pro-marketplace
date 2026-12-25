@@ -84,6 +84,13 @@ export default defineConfig({
       name: "mocked",
       testDir: "./specs/mocked",
     },
+    {
+      // A11Y-1 (IS 5568, WCAG 2.1 AA): every customer, professional and operator screen of the local stack
+      // (`pnpm dev:all`, no AWS) at 360 and 1280 px with axe, keyboard and reflow checks. Run it with
+      // E2E_NO_SERVERS=1 against the running stack: `pnpm e2e --project=a11y`.
+      name: "a11y",
+      testDir: "./specs/a11y",
+    },
   ],
   webServer: journeysOnly
     ? [

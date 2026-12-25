@@ -133,7 +133,9 @@ describe("inviting a recorded person to the app", () => {
     await userEvent.type(within(dialog).getByRole("textbox", { name: /מייל/ }), "yael@example.c0m");
     await userEvent.click(within(dialog).getByRole("button", { name: "יצירת הזמנה" }));
     expect(await within(dialog).findByText("כתובת מייל לא תקינה")).toBeInTheDocument();
-    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    // On the field, not in a banner: the field's own error is the only alert (announced, A11Y-1).
+    expect(within(dialog).getAllByRole("alert")).toHaveLength(1);
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("כתובת מייל לא תקינה");
   });
 
   it.each([
