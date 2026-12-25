@@ -35,7 +35,8 @@
   color: inherit;
 }
 .box:focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
   border-color: var(--focus);
   box-shadow: var(--shadow-focus);
 }
@@ -50,4 +51,11 @@
 }
 .timer {
   font-variant-numeric: tabular-nums;
+}
+
+/* "Another way in" under the form: a link a finger can hit (44px tall, WCAG 2.5.8 and the design system's floor). */
+.other a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

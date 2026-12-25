@@ -307,7 +307,8 @@
 .tp-input:focus-visible,
 .tp-select:focus-visible,
 .tp-textarea:focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
   box-shadow: var(--shadow-sunken), var(--shadow-focus);
 }
 .tp-field--invalid .tp-input,
@@ -565,6 +566,8 @@
   transform: translateX(24px);
 }
 .tp-toggle input:focus-visible + .tp-toggle__track {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   box-shadow: var(--shadow-sunken), var(--shadow-focus);
 }
 .tp-toggle input:checked:focus-visible + .tp-toggle__track {
@@ -628,7 +631,8 @@
   background: var(--on-brand);
 }
 .tp-check input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   box-shadow: var(--shadow-sunken), var(--shadow-focus);
 }
 
@@ -1141,6 +1145,8 @@ button.tp-setting {
   cursor: pointer;
 }
 .tp-slider input[type="range"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
   box-shadow: var(--shadow-sunken), var(--shadow-focus);
 }
 .tp-slider__ticks {
@@ -2342,6 +2348,8 @@ html:has(.tp-tabbar--fixed) {
   box-shadow: var(--shadow-raise-sm);
 }
 .tp-question__opt input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   box-shadow: var(--shadow-raise-sm), var(--shadow-focus);
 }
 .tp-question__opt input:disabled,
@@ -4068,4 +4076,49 @@ h1,
   font-size: 10px;
   padding-inline: 4px;
   white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ Site footer
+   A quiet line at the end of every page of both apps with the accessibility statement (IS 5568, A11Y-1). Under the
+   fixed phone tab bar it leaves the bar's height free, so the link is never covered. */
+.tp-site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-5) var(--space-4) var(--space-8);
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.tp-site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--space-2);
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tp-site-footer a:hover {
+  color: var(--ink);
+}
+body:has(.tp-tabbar--fixed) .tp-site-footer {
+  padding-block-end: calc(128px + env(safe-area-inset-bottom));
+}
+
+/* The accessibility statement: a reading page, headings and lists in the body's measure. */
+.tp-statement {
+  max-width: 760px;
+}
+.tp-statement h2 {
+  margin-block: var(--space-6) var(--space-2);
+  font-size: 20px;
+}
+.tp-statement p,
+.tp-statement li {
+  line-height: 1.7;
+}
+.tp-statement ul {
+  padding-inline-start: var(--space-5);
 }

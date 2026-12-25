@@ -134,7 +134,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
                 שליחת קוד
               </Button>
             </form>
-            {other}
+            {other && <div className={styles.other}>{other}</div>}
           </>
         ) : (
           <CodeStep
