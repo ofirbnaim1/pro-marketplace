@@ -10,7 +10,6 @@ import {
   type NotificationGroup,
   type NotificationPreferences,
   type QuietHours,
-  type ReminderSwitches,
 } from "../../account/notificationPreferences";
 import { errorMessage, hasCode } from "../../api/errors";
 import {
@@ -31,20 +30,13 @@ import styles from "./member.module.css";
 
 const groupText: Record<NotificationGroup, { label: string; hint: string }> = {
   bookings: { label: "הפניות שלי", hint: "תשובות ועדכונים על פניות ששלחת לבעלי מקצוע" },
-  reminders: { label: "תזכורות", hint: "למשל בקשה לכתוב ביקורת אחרי שהעבודה הסתיימה" },
   studio: { label: "הודעות מהעסק", hint: "הודעות ועדכונים מבעלי המקצוע" },
-  celebrations: { label: "חגיגות", hint: "" },
 };
 
-/**
- * The groups this app offers. `celebrations` (class milestones, referrals) and the studio reminder switches (class,
- * pass) left with the studio vertical (docs/57, C-4); the API still keeps them, and a save sends them back as stored.
- */
-const shownGroups: NotificationGroup[] = ["bookings", "reminders", "studio"];
+const shownGroups: NotificationGroup[] = ["bookings", "studio"];
 
 interface Draft {
   push: Record<NotificationGroup, boolean>;
-  reminders: ReminderSwitches;
   /** null: the studio's window. */
   quietHours: QuietHours | null;
 }
@@ -52,12 +44,10 @@ interface Draft {
 function draftOf(preferences: NotificationPreferences): Draft {
   const push: Record<NotificationGroup, boolean> = {
     bookings: true,
-    reminders: true,
     studio: true,
-    celebrations: true,
   };
   for (const group of preferences.groups) push[group.group] = group.channels.push;
-  return { push, reminders: preferences.reminders, quietHours: preferences.quietHours ?? null };
+  return { push, quietHours: preferences.quietHours ?? null };
 }
 
 /**
@@ -127,7 +117,6 @@ function PreferencesForm({
           group,
           channels: { inbox: true, push: draft.push[group] },
         })),
-        reminders: draft.reminders,
         quietHours: draft.quietHours,
       },
       {

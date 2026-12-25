@@ -6,41 +6,15 @@ using ProMarket.Platform.Modules.Audit;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-/// <summary>
-/// The studio's public page settings; version 0 while nothing was saved (the defaults: off, open join on). The intro
-/// offer, the bring-a-friend reward, the listed products and the weekly story time went with the scheduling module
-/// (docs/57 SR-6): they read as empty until the contract drops them in SR-7.
-/// </summary>
-public sealed record PublicPageView(
-    bool Enabled,
-    bool OpenJoin,
-    Guid? IntroProductId,
-    string? SuggestWeeklyAt,
-    long Version,
-    string? InstagramHandle = null,
-    Guid? ReferralRewardProductId = null,
-    IReadOnlyList<ListedProduct>? ListedProducts = null)
-{
-    /// <summary>The products on the prices page, in their public order (SL-4, SL-5); empty when none.</summary>
-    public IReadOnlyList<ListedProduct> Listed => ListedProducts ?? [];
-}
-
-/// <summary>A product the studio lists publicly (SL-4, SL-5): an offer when `NewcomersOnly`, until its last day.</summary>
-public sealed record ListedProduct(Guid ProductId, bool NewcomersOnly, DateOnly? PublicUntil, string? Blurb);
+/// <summary>The business's public page settings; version 0 while nothing was saved (the defaults: off, open join on).</summary>
+public sealed record PublicPageView(bool Enabled, bool OpenJoin, long Version, string? InstagramHandle = null);
 
 /// <summary>
-/// A PUT of the public page. `enabled` and `openJoin` are required; every other field is kept when it isn't sent
+/// A PUT of the public page. `enabled` and `openJoin` are required; the Instagram handle is kept when it isn't sent
 /// (null here) and cleared when it is sent as null (a <see cref="Sent{T}"/> holding null), so a form that doesn't know a
 /// field never erases it (#396 review).
 /// </summary>
-public sealed record PublicPageChanges(
-    bool? Enabled,
-    bool? OpenJoin,
-    Sent<Guid?>? IntroProductId = null,
-    Sent<string?>? SuggestWeeklyAt = null,
-    Sent<string?>? InstagramHandle = null,
-    Sent<Guid?>? ReferralRewardProductId = null,
-    IReadOnlyList<ListedProduct>? ListedProducts = null);
+public sealed record PublicPageChanges(bool? Enabled, bool? OpenJoin, Sent<string?>? InstagramHandle = null);
 
 /// <summary>A field the request did send, null included.</summary>
 public readonly record struct Sent<T>(T Value);
@@ -48,7 +22,7 @@ public readonly record struct Sent<T>(T Value);
 /// <summary>
 /// The studio's public page (docs/37 sections 4.4 and 5, M-7, M-8, M-15): whether strangers see it, whether they may join
 /// without a code, and its Instagram handle. Staff read it (the console shows the link); `organization.settings.manage`
-/// changes it. A product, a list of products or a weekly story time is refused: none exists any more.
+/// changes it.
 /// </summary>
 public interface IPublicPageService
 {
@@ -59,7 +33,7 @@ public interface IPublicPageService
 
 public sealed partial class PublicPageService(IDataSourceProvider dataSources) : IPublicPageService
 {
-    private static readonly PublicPageView Defaults = new(false, true, null, null, 0);
+    private static readonly PublicPageView Defaults = new(false, true, 0);
 
     public async Task<PublicPageView> GetAsync(TenantContext tenant, CancellationToken cancellationToken)
     {
@@ -76,10 +50,6 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
 
         var enabled = changes.Enabled ?? throw Required("enabled");
         var openJoin = changes.OpenJoin ?? throw Required("openJoin");
-        Removed(changes.IntroProductId?.Value is not null, "introProductId");
-        Removed(changes.ReferralRewardProductId?.Value is not null, "referralRewardProductId");
-        Removed(!string.IsNullOrWhiteSpace(changes.SuggestWeeklyAt?.Value), "suggestWeeklyAt");
-        Removed(changes.ListedProducts is { Count: > 0 }, "listedProducts");
         var handle = changes.InstagramHandle is { } sentHandle ? Handle(sentHandle.Value) : null;
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         var before = await ReadAsync(unitOfWork, tenant.OrganizationId, lockRow: true, cancellationToken) ?? Defaults;
@@ -91,8 +61,6 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
         var after = new PublicPageView(
             enabled,
             openJoin,
-            null,
-            null,
             before.Version + 1,
             changes.InstagramHandle is null ? before.InstagramHandle : handle);
         var fields = new[]
@@ -140,16 +108,7 @@ public sealed partial class PublicPageService(IDataSourceProvider dataSources) :
         }
 
         string? handle = reader.IsDBNull(3) ? null : reader.GetString(3);
-        return new PublicPageView(reader.GetBoolean(0), reader.GetBoolean(1), null, null, reader.GetInt64(2), handle);
-    }
-
-    /// <summary>A field of a feature that is gone: sending a value is a 400 `{field}.invalid`, sending null is fine.</summary>
-    private static void Removed(bool sent, string field)
-    {
-        if (sent)
-        {
-            throw new DomainRuleViolationException(ViolationKind.Validation, $"{field}.invalid", "This setting no longer exists.", field);
-        }
+        return new PublicPageView(reader.GetBoolean(0), reader.GetBoolean(1), reader.GetInt64(2), handle);
     }
 
     /// <summary>A handle, "@handle" or an instagram.com link become the handle alone (M-15); empty clears it.</summary>

@@ -5,26 +5,18 @@ using Xunit;
 
 namespace ProMarket.UnitTests.Notifications;
 
-/// <summary>Templates of docs/30 section 6 and section 13 step 7: the closed variables, rendering as text, push cut, dates in words.</summary>
+/// <summary>Templates of docs/30 section 6 and section 13 step 7: the closed variables, rendering as text, push cut.</summary>
 public sealed class NotificationTemplatesTests
 {
-    private static readonly TemplatedKind Promoted = TemplateCatalog.Find("booking.promoted")!;
+    private static readonly TemplatedKind Promoted = TemplateCatalog.Find("inquiry.reply")!;
 
     [Fact]
-    public void Catalog_HasTheSixteenTemplatedKinds_AndNoneForStaffText()
+    public void Catalog_HasTheInquiryAndReviewKinds_AndNoneForTheBusinessText()
     {
-        TemplateCatalog.Kinds.Select(k => k.Kind).Should().BeEquivalentTo(
-            "booking.promoted", "booking.promotion_failed", "booking.moved", "session.cancelled", "waitlist.expired", "pass.frozen",
-            "reminder.class_tomorrow", "reminder.class_soon", "reminder.pass_ending", "reminder.entries_low",
-            "reminder.event_week", "member.milestone", "member.referral_rewarded",
-            "inquiry.new", "inquiry.message", "inquiry.reply", "review.request");
-        TemplateCatalog.Find("member.milestone")!.Group.Should().Be("celebrations");
-        TemplateCatalog.Find("member.referral_rewarded")!.Group.Should().Be("celebrations");
-        TemplateCatalog.Find("reminder.event_week")!.Group.Should().Be("reminders");
-        TemplateCatalog.Find("session.message").Should().BeNull();
+        TemplateCatalog.Kinds.Select(k => k.Kind).Should().BeEquivalentTo("inquiry.new", "inquiry.message", "inquiry.reply", "review.request");
+        TemplateCatalog.Kinds.Should().OnlyContain(k => k.Group == NotificationGroups.Bookings);
         TemplateCatalog.Find("studio.announcement").Should().BeNull();
-        TemplateCatalog.Find("pass.frozen")!.Variables.Should().Contain("pass.frozenUntil");
-        TemplateCatalog.Find("reminder.entries_low")!.Variables.Should().NotContain("session.startsLocal");
+        TemplateCatalog.Find("review.request")!.Variables.Should().BeEquivalentTo("person.firstName", "studio.name", "link.preferences");
     }
 
     [Fact]
@@ -89,10 +81,10 @@ public sealed class NotificationTemplatesTests
     [Fact]
     public void Push_IsTheFirstParagraph_WithoutMarkup_CutAt120()
     {
-        var words = new TemplateWords("התפנה מקום", "**{{session.classTypeName}}** [בעמוד השיעור]({{link.session}})\n\nפסקה שנייה");
-        var values = new Dictionary<string, string> { ["session.classTypeName"] = "יוגה", ["link.session"] = "/classes/1" };
+        var words = new TemplateWords("התשובה מחכה", "**{{studio.name}}** [בעמוד ההעדפות]({{link.preferences}})\n\nפסקה שנייה");
+        var values = new Dictionary<string, string> { ["studio.name"] = "אינסטלציה כהן", ["link.preferences"] = "/me/notifications" };
 
-        TemplateText.RenderPush(words, values).Should().Be(new TemplateWords("התפנה מקום", "יוגה בעמוד השיעור"));
+        TemplateText.RenderPush(words, values).Should().Be(new TemplateWords("התשובה מחכה", "אינסטלציה כהן בעמוד ההעדפות"));
 
         var longBody = TemplateText.RenderPush(new("כותרת", new string('א', 200)), values).Body;
         longBody.Should().HaveLength(120).And.EndWith("…");
@@ -104,15 +96,6 @@ public sealed class NotificationTemplatesTests
     [Fact]
     public void AMissingValue_RendersEmpty()
     {
-        TemplateText.RenderInbox(new("בחדר {{session.room}}", "גוף"), new Dictionary<string, string>()).Subject.Should().Be("בחדר");
-    }
-
-    [Fact]
-    public void Dates_ReadInWords_InTheStudiosTimeZone()
-    {
-        var israel = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem");
-
-        TemplateDates.StartsLocal(new DateTimeOffset(2026, 10, 21, 15, 30, 0, TimeSpan.Zero), israel).Should().Be("יום רביעי, 21.10, בשעה 18:30");
-        TemplateDates.Day(new DateOnly(2026, 11, 1)).Should().Be("יום ראשון, 1.11");
+        TemplateText.RenderInbox(new("בחדר {{studio.name}}", "גוף"), new Dictionary<string, string>()).Subject.Should().Be("בחדר");
     }
 }

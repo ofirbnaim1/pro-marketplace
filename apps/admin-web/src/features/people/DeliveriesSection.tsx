@@ -38,7 +38,6 @@ const reasonLabel: Record<string, string> = {
 
 /** Kinds that have no editable template, so the templates list does not name them. */
 const otherKinds: Record<string, string> = {
-  "session.message": "הודעה לרשומים לשיעור",
   "studio.announcement": "הודעה לכל העסק",
 };
 
