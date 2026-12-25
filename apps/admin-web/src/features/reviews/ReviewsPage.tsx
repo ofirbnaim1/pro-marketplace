@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
 import {
@@ -19,6 +19,7 @@ import {
 } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import { ReviewRequests } from "./ReviewRequests";
+import styles from "./reviews.module.css";
 import {
   reportReasons,
   reviewStatus,
@@ -130,18 +131,27 @@ function RatingCard({ rating }: { rating: Rating }) {
       {rating.count === 0 ? (
         <p className="tp-muted">עוד אין דירוג. הדירוג מחושב מהביקורות המפורסמות.</p>
       ) : (
-        <div className="tp-row" style={{ gap: 24, alignItems: "flex-start" }}>
-          <div>
-            <div style={{ fontSize: "2.25rem", fontWeight: 700, lineHeight: 1 }}>{scoreText(rating.overall)}</div>
+        <div className={styles.rating}>
+          <div className={styles.overall}>
+            <div className={styles.big}>{scoreText(rating.overall)}</div>
+            <span className={styles.stars} aria-hidden="true">
+              {rating.overall === null || rating.overall === undefined ? "" : stars(rating.overall)}
+            </span>
             <div className="tp-muted">{rating.count === 1 ? "ביקורת אחת" : `${rating.count} ביקורות`}</div>
           </div>
-          <dl className="tp-stack" style={{ gap: 4, margin: 0, flex: 1, minWidth: 180 }}>
-            {scoreParameters.map((p) => (
-              <div key={p.key} className="tp-row" style={{ justifyContent: "space-between" }}>
-                <dt>{p.label}</dt>
-                <dd style={{ margin: 0 }}>{scoreText(rating[p.key])}</dd>
-              </div>
-            ))}
+          <dl className={styles.scores}>
+            {scoreParameters.map((p) => {
+              const score = rating[p.key];
+              return (
+                <Fragment key={p.key}>
+                  <dt>{p.label}</dt>
+                  <dd className={styles.bar} aria-hidden="true">
+                    <span className={styles.fill} style={{ inlineSize: `${((score ?? 0) / 5) * 100}%` }} />
+                  </dd>
+                  <dd className="tp-num">{scoreText(score)}</dd>
+                </Fragment>
+              );
+            })}
           </dl>
         </div>
       )}

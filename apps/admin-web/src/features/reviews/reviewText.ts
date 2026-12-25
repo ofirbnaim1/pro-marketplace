@@ -1,6 +1,7 @@
 // Shared wording and formatting for reviews in the console (docs/55, task M-8).
 import type { Schemas } from "@promarket/api-client";
 import type { ChipTone } from "../../shared/design-system";
+import { formatInstant } from "../../shared/utilities/dates";
 
 export type ReviewScores = Schemas["ReviewScores"];
 export type Rating = Schemas["Rating"];
@@ -36,9 +37,7 @@ export const scoreText = (score: number | null | undefined) =>
 
 export const stars = (score: number) => "★".repeat(Math.round(score)) + "☆".repeat(5 - Math.round(score));
 
-const dateFormat = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "short", year: "numeric" });
-
-export const shortDay = (iso: string) => dateFormat.format(new Date(iso));
+export const shortDay = (iso: string) => formatInstant(iso);
 
 /** The scores as one line: "איכות העבודה 5 · מחיר 4 · …". */
 export const scoresLine = (scores: ReviewScores) =>

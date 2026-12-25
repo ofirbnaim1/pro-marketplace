@@ -1,5 +1,6 @@
 import { ProMarketApiError } from "@promarket/api-client";
 import { errorMessage } from "../../api/errors";
+import { formatInstantTime } from "../../shared/utilities/dates";
 
 /** A refusal from the platform routes: not signed in as an operator, or not a registered one. */
 export function operatorError(error: unknown, fallback: string): string {
@@ -8,14 +9,7 @@ export function operatorError(error: unknown, fallback: string): string {
   return errorMessage(error, fallback);
 }
 
-const dateFormat = new Intl.DateTimeFormat("he-IL", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-export const when = (iso: string | null) => (iso ? dateFormat.format(new Date(iso)) : "—");
+export const when = (iso: string | null) => (iso ? formatInstantTime(iso) : "—");
 
 /** Whole days since <paramref name="iso"/>: operators decide reports within 3 (docs/55 section 6). */
 export const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
