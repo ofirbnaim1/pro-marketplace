@@ -26,7 +26,7 @@ public sealed record PublicReviewPageResponse(RatingResponse Rating, IReadOnlyLi
 public sealed record ReviewLinkRequest(string? Token);
 
 /// <summary>`ReviewLinkPreview`.</summary>
-public sealed record ReviewLinkPreviewResponse(string BusinessSlug, string BusinessName, bool NeedsPhone, DateTimeOffset ExpiresAt);
+public sealed record ReviewLinkPreviewResponse(string BusinessSlug, string BusinessName, bool NeedsPhone, DateTimeOffset ExpiresAt, bool NeedsVerifiedPhone);
 
 /// <summary>`WriteReviewRequest`.</summary>
 public sealed record WriteReviewRequest(string? Token, string? Phone, int? ScoreQuality, int? ScorePrice, int? ScoreTime, int? ScoreAttitude, string? Text);

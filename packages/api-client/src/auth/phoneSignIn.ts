@@ -102,6 +102,11 @@ export class PhoneSignIn {
   }
 }
 
+/** The {@link PhoneSignInError} a Problem code of a phone route stands for (`failed` for any other code). */
+export function phoneSignInError(code: string | null | undefined, retryAfterSeconds: number | null = null): PhoneSignInError {
+  return new PhoneSignInError((code && problemCodes[code]) || "failed", retryAfterSeconds);
+}
+
 /** The answer of a phone route, or the {@link PhoneSignInError} its Problem Details stand for. */
 export async function readAnswer<T>(response: Response): Promise<T> {
   if (response.ok) return (await response.json()) as T;
@@ -113,10 +118,7 @@ export async function readAnswer<T>(response: Response): Promise<T> {
     // Not Problem Details: an outage or a proxy page.
   }
   const retryAfter = Number(response.headers.get("Retry-After"));
-  throw new PhoneSignInError(
-    (code && problemCodes[code]) || "failed",
-    Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null,
-  );
+  throw phoneSignInError(code, Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null);
 }
 
 /**

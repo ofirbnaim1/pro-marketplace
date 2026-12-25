@@ -3666,12 +3666,15 @@ paths:
       description: >-
         Rules R-3 and R-4 (docs/51): only through a review link, which is single use; a phone link only with the phone
         it was sent to (403 `review_request.phone_mismatch`), an inquiry link only by its customer's account (403
-        `review_request.wrong_account`). One review per customer per business per 90 days (409 `review.too_soon`). A
+        `review_request.wrong_account`). Where phone sign-in is on (the preview's `needsVerifiedPhone`), only the
+        account's phone verified by a code counts and `phone` is ignored; an account without one gets 403
+        `review_request.phone_unverified` and verifies it with `POST /me/phone` (docs/55 section 8, 2026-12-25). One review per customer per business per 90 days (409 `review.too_soon`). A
         member of the business's team cannot review it (403 `review.own_business`). The account needs a name (400
         `review.name_required`; set it with `PATCH /me`). 400 `review.score_invalid` (each 1 to 5),
         `review.text_too_long` (over 2000), `phone.invalid`; 404 `review_request.not_found`; 410
-        `review_request.used` or `review_request.expired`; 429 above 10 reviews and reports an hour. Audit
-        `review.published` without the text.
+        `review_request.used` or `review_request.expired`; 429 above 10 reviews and reports an hour; 503
+        `review_request.unavailable` when the environment has no phone-hash pepper. Audit `review.published` without
+        the text.
       requestBody:
         required: true
         content:
@@ -3694,6 +3697,7 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
   /api/v1/businesses/{slug}/reviews/{reviewId}/reports:
     post:
@@ -3839,9 +3843,11 @@ paths:
       description: >-
         docs/55 section 3.2. The link `<client app>/r#<token>` is returned once and lives 30 days; the console shares
         it by WhatsApp, SMS or copy from the professional's own phone (no message is sent by ProMarket until the
-        WhatsApp channel, M-7). The phone is kept only as a keyed hash and its last four digits. 400 `phone.invalid`
+        WhatsApp channel, M-7). The phone is kept only as a hash keyed by a server secret (SSM
+        `/promarket/<env>/review-phone-pepper`) and the business, and its last four digits. 400 `phone.invalid`
         (an Israeli number), `review_request.label_too_long` (over 40); 409 `review_request.already_open` or
-        `review_request.recently_reviewed` (90 days); 429 `review_request.limit_reached` (20 in 30 days).
+        `review_request.recently_reviewed` (90 days); 429 `review_request.limit_reached` (20 in 30 days); 503
+        `review_request.unavailable` when the environment has no pepper.
       requestBody:
         required: true
         content:
@@ -3859,6 +3865,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
   /api/v1/organizations/{organizationId}/business/verification:
     parameters:
@@ -6567,11 +6574,16 @@ components:
 
     ReviewLinkPreview:
       type: object
-      required: [businessSlug, businessName, needsPhone, expiresAt]
+      required: [businessSlug, businessName, needsPhone, needsVerifiedPhone, expiresAt]
       properties:
         businessSlug: { type: string }
         businessName: { type: string }
-        needsPhone: { type: boolean }
+        needsPhone: { type: boolean, description: The link was sent to a phone. }
+        needsVerifiedPhone:
+          type: boolean
+          description: >-
+            Only an account whose phone, verified by a code, is the one the link went to may write (rule R-4, where
+            phone sign-in is on). False: an account without a verified phone may type the number.
         expiresAt: { type: string, format: date-time }
 
     WriteReviewRequest:
@@ -6579,7 +6591,11 @@ components:
       required: [token, scoreQuality, scorePrice, scoreTime, scoreAttitude]
       properties:
         token: { type: string, minLength: 20, maxLength: 100 }
-        phone: { type: [string, "null"], description: The phone the link was sent to; needed when the preview says so. }
+        phone:
+          type: [string, "null"]
+          description: >-
+            The phone the link was sent to, typed; only when the preview says `needsPhone` and not
+            `needsVerifiedPhone`. Ignored where a verified phone is required.
         scoreQuality: { type: integer, minimum: 1, maximum: 5 }
         scorePrice: { type: integer, minimum: 1, maximum: 5 }
         scoreTime: { type: integer, minimum: 1, maximum: 5 }
