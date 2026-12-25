@@ -65,7 +65,7 @@ CREATE TABLE notifications.whatsapp_messages (
     CONSTRAINT whatsapp_messages_pkey PRIMARY KEY (organization_id, delivery_id),
     CONSTRAINT whatsapp_messages_organization_fkey FOREIGN KEY (organization_id) REFERENCES organizations.organizations(id) ON DELETE CASCADE,
     CONSTRAINT whatsapp_messages_account_fkey FOREIGN KEY (user_account_id) REFERENCES identity.user_accounts(id) ON DELETE SET NULL,
-    CONSTRAINT whatsapp_messages_template_check CHECK (template ~ '^[a-z0-9_]{1,512}$'),
+    CONSTRAINT whatsapp_messages_template_check CHECK (template ~ '^[a-z0-9_]{1,100}$'),
     CONSTRAINT whatsapp_messages_wamid_check CHECK (length(wamid) <= 200),
     CONSTRAINT whatsapp_messages_status_check CHECK (status = ANY (ARRAY['sending'::text, 'sent'::text, 'delivered'::text, 'read'::text, 'failed'::text])),
     CONSTRAINT whatsapp_messages_error_code_check CHECK (length(error_code) <= 60)
