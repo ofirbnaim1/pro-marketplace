@@ -17,7 +17,7 @@ export function DirectoryHeader() {
         <span>ProMarket</span>
       </Link>
       <nav className={styles.topLinks} aria-label="קישורים">
-        <ButtonLink to="/how-it-works" variant="ghost" size="sm">
+        <ButtonLink to="/how-it-works" variant="ghost" size="sm" className={styles.howLink}>
           איך זה עובד
         </ButtonLink>
         {isSignedIn ? (

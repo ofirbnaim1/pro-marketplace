@@ -43,6 +43,10 @@
   .topLinks :global(.tp-btn) {
     padding-inline: var(--space-2);
   }
+  /* The footer carries "how it works" on a phone; four links do not fit the bar at 360 px. */
+  .howLink {
+    display: none;
+  }
 }
 .page {
   display: flex;

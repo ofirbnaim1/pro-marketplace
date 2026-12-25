@@ -84,7 +84,9 @@ describe("a business accepting the terms", () => {
   });
 
   it("opens the console for an account that already accepted the current version", async () => {
-    renderAt("/o/neshima", { "GET /api/v1/me/terms": status({ accepted: true, acceptedVersion: legalVersion.version }) });
+    renderAt("/o/neshima", {
+      "GET /api/v1/me/terms": status({ accepted: true, acceptedVersion: legalVersion.version }),
+    });
     expect(await screen.findByRole("navigation", { name: "ניהול העסק" }, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /קראתי/ })).toBeNull();
   });

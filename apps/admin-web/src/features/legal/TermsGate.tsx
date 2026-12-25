@@ -1,4 +1,4 @@
-import { TermsGateScreen } from "@promarket/legal";
+import { TermsGateScreen } from "@promarket/legal/gate";
 import type { ReactNode } from "react";
 
 import { errorMessage } from "../../api/errors";

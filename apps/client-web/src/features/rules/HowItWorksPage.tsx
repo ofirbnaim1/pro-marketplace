@@ -1,4 +1,4 @@
-import { legalVersion } from "@promarket/legal";
+import { legalVersion } from "@promarket/legal/gate";
 import { useEffect } from "react";
 import { ButtonLink, Card, CardTitle } from "../../shared/design-system";
 import { buildLegalMode } from "../legal/legalMode";

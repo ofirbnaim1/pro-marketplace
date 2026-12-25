@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
-import { legalVersion } from "@promarket/legal";
+import { legalVersion } from "@promarket/legal/gate";
 import { useApi } from "../../api/ApiProvider";
 
 export type TermsStatus = Schemas["TermsStatus"];

@@ -5,7 +5,8 @@
   "description": "The Hebrew terms of use and privacy policy as one source for both apps, generated from docs/legal/*.he.md, with the version the API records acceptances against (docs/legal/README.md).",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./gate": "./src/gate.ts"
   },
   "scripts": {
     "generate": "node scripts/generate.mjs",

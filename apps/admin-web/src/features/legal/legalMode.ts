@@ -1,4 +1,4 @@
-import { legalMode, type LegalMode } from "@promarket/legal";
+import { legalMode, type LegalMode } from "@promarket/legal/gate";
 
 /**
  * Whether the terms and privacy pages, their footer links and the acceptance screen are on in this build
