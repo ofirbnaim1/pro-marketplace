@@ -87,5 +87,9 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   hardening headers, Pages headers use DENY/COOP/no camera, request logs show the real status. Rerun with
   `tools/security/dast-checks.mjs` and `tools/security/zap-baseline.mjs`; open: API Gateway's authorizer blocks the
   anonymous and phone sign-in routes once deployed (docs/security/dast-2026-12.md F-9).
+- Security review SEC-1 (2026-12-25, branch fix/sec-1-security-review, no migration): docs/security/review-2026-12.md.
+  Fixed: the fake payment provider stops startup outside local/dev/tests; a review link refuses a typed phone that another
+  account verified, and writes are limited per link (10/h) and per address (30/h); every API answer is `nosniff`.
+  Open for the owner: R-4 (reviews only from a verified phone) once phone sign-in is deployed.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
