@@ -32,9 +32,11 @@ export function App({ router, auth, apiUrl = "", fetch, queryClient: given }: Ap
           <ToastProvider>
             <SkipLink />
             {/* The pages outside the console (sign-in, invitation, studio choice) load as chunks too. */}
-            <Suspense fallback={<ScreenSkeleton />}>
-              <RouterProvider router={router} />
-            </Suspense>
+            <div className="tp-site-body">
+              <Suspense fallback={<ScreenSkeleton />}>
+                <RouterProvider router={router} />
+              </Suspense>
+            </div>
             <SiteFooter />
           </ToastProvider>
         </QueryClientProvider>
