@@ -4,7 +4,10 @@ import { useAuth } from "../../auth/AuthProvider";
 import { BrandMark } from "../../shared/BrandMark";
 import styles from "./directory.module.css";
 
-/** The public pages' top bar: the name home, and sign-in for a visitor or the account for a signed-in customer. */
+/**
+ * The public pages' top bar: the name home, the professionals' page (MKT-1) for a visitor, and sign-in for a visitor
+ * or the account for a signed-in customer.
+ */
 export function DirectoryHeader() {
   const { isSignedIn } = useAuth();
   return (
@@ -18,9 +21,14 @@ export function DirectoryHeader() {
           החשבון שלי
         </ButtonLink>
       ) : (
-        <ButtonLink to="/login" variant="ghost" size="sm" icon="user">
-          כניסה
-        </ButtonLink>
+        <nav className={styles.topLinks} aria-label="קישורים">
+          <ButtonLink to="/pros" variant="ghost" size="sm">
+            לבעלי מקצוע
+          </ButtonLink>
+          <ButtonLink to="/login" variant="ghost" size="sm" icon="user">
+            כניסה
+          </ButtonLink>
+        </nav>
       )}
     </header>
   );

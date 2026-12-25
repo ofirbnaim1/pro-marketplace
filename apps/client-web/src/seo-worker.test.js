@@ -11,7 +11,10 @@ import {
   injectPage,
   jsonLd,
   listPage,
+  MIN_INDEXABLE_BUSINESSES,
   placeUrls,
+  priceSummary,
+  PROS_PAGE,
   renderRobots,
   seoRoute,
   SITEMAP_MAX_PAGES,
@@ -85,7 +88,7 @@ function memoryCache() {
   };
 }
 
-function setup(routes, { cache, apiBase = API } = {}) {
+function setup(routes, { cache, apiBase = API, indexNowKey = "" } = {}) {
   const fetchFn = vi.fn(async (url) => {
     const path = String(url).replace(API, "");
     const hit = typeof routes === "function" ? routes(path) : routes[path];
@@ -103,7 +106,7 @@ function setup(routes, { cache, apiBase = API } = {}) {
       },
     });
   });
-  const handler = createHandler({ apiBase, fetchFn, cache: cache ?? undefined });
+  const handler = createHandler({ apiBase, indexNowKey, fetchFn, cache: cache ?? undefined });
   const pending = [];
   const call = (path, method = "GET", ua = CHROME) =>
     handler.fetch(
@@ -197,21 +200,27 @@ describe("helpers", () => {
     expect(robots).toContain("Disallow: /me\n");
     expect(robots).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
   });
-  it("placeUrls lists home, each trade once, then its cities", () => {
+  it("placeUrls lists home, the professionals' page, each full trade once, then its full cities", () => {
+    expect(MIN_INDEXABLE_BUSINESSES).toBe(3);
+    // kfar-saba (1) and chashmal/raanana (2) are thin: served, but not offered to search engines.
     expect(placeUrls(ORIGIN, counts.items)).toEqual([
       `${ORIGIN}/`,
+      `${ORIGIN}/pros`,
       `${ORIGIN}/mizug-avir`,
       `${ORIGIN}/mizug-avir/raanana`,
-      `${ORIGIN}/mizug-avir/kfar-saba`,
-      `${ORIGIN}/chashmal`,
-      `${ORIGIN}/chashmal/raanana`,
     ]);
     expect(
       placeUrls(ORIGIN, [
-        { trade: "me", city: "x1" },
-        { trade: "a-b", city: "<x>" },
+        { trade: "me", city: "x1", businesses: 9 },
+        { trade: "a-b", city: "<x>", businesses: 9 },
       ]),
-    ).toEqual([`${ORIGIN}/`]);
+    ).toEqual([`${ORIGIN}/`, `${ORIGIN}/pros`]);
+  });
+  it("priceSummary needs three prices and gives the low, median and high", () => {
+    const at = (...prices) => prices.map((p, i) => entry(`b${i}`, { priceFromIls: p }));
+    expect(priceSummary(at(300, null, 250))).toBeNull();
+    expect(priceSummary(at(400, 250, 300))).toEqual({ count: 3, low: 250, median: 300, high: 400 });
+    expect(priceSummary(at(400, 250, 300, 351))).toEqual({ count: 4, low: 250, median: 326, high: 400 });
   });
 });
 
@@ -219,6 +228,25 @@ describe("listPage", () => {
   it("renders a trade and city list with its head, breadcrumbs and item list (snapshot)", () => {
     const page = listPage({ origin: ORIGIN, trade, city, items: [entry("mizug-hasharon")], count: 3 });
     expect(page).toMatchSnapshot();
+  });
+  it("marks a thin list noindex until it has three businesses", () => {
+    const two = listPage({ origin: ORIGIN, trade, city, items: [entry("a1"), entry("a2")], count: 2 });
+    expect(two.head.noindex).toBe(true);
+    const three = listPage({ origin: ORIGIN, trade, city, items: [entry("a1"), entry("a2"), entry("a3")], count: 3 });
+    expect(three.head.noindex).toBe(false);
+  });
+  it("writes the price sentence into the body and keeps it out with fewer than three prices", () => {
+    const items = [
+      entry("a1", { priceFromIls: 250 }),
+      entry("a2", { priceFromIls: 1500 }),
+      entry("a3", { priceFromIls: 300 }),
+    ];
+    const page = listPage({ origin: ORIGIN, trade, city, items, count: 3 });
+    expect(page.body).toContain("כמה עולה מיזוג אוויר ברעננה?");
+    expect(page.body).toContain("בין 250\u00a0₪ ל־1,500\u00a0₪");
+    expect(page.body).toContain("סביב 300\u00a0₪");
+    const few = listPage({ origin: ORIGIN, trade, city, items: items.slice(0, 2), count: 2 });
+    expect(few.body).not.toContain("כמה עולה");
   });
   it("marks an empty list noindex and leaves out the item list", () => {
     const page = listPage({ origin: ORIGIN, trade, city, items: [], count: 0 });
@@ -423,11 +451,25 @@ describe("handler: robots.txt and sitemaps", () => {
     expect(xml).toContain(`<loc>${ORIGIN}/sitemaps/businesses.xml</loc>`);
   });
 
-  it("lists every trade and city pair from the counts", async () => {
+  it("lists the full trade and city pairs from the counts and leaves the thin ones out", async () => {
     const { call } = setup(listRoutes);
     const xml = await (await call("/sitemaps/places.xml")).text();
-    expect(xml).toContain(`<loc>${ORIGIN}/mizug-avir/kfar-saba</loc>`);
-    expect(xml).toContain(`<loc>${ORIGIN}/chashmal</loc>`);
+    expect(xml).toContain(`<loc>${ORIGIN}/mizug-avir/raanana</loc>`);
+    expect(xml).toContain(`<loc>${ORIGIN}/pros</loc>`);
+    expect(xml).not.toContain(`<loc>${ORIGIN}/mizug-avir/kfar-saba</loc>`);
+    expect(xml).not.toContain(`<loc>${ORIGIN}/chashmal</loc>`);
+  });
+
+  it("serves the IndexNow key file only when a valid key is built in", async () => {
+    const key = "indexnow-test-key";
+    const { call } = setup({}, { indexNowKey: key, apiBase: "" });
+    const res = await call(`/${key}.txt`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(await res.text()).toBe(key);
+    expect((await call("/other0123456789.txt")).headers.get("x-from")).toBe("assets");
+    const unset = setup({}, { indexNowKey: "__PROMARKET_INDEXNOW_KEY__" });
+    expect((await unset.call("/__PROMARKET_INDEXNOW_KEY__.txt")).headers.get("x-from")).toBe("assets");
   });
 
   it("pages the directory for every business page", async () => {
@@ -466,6 +508,23 @@ describe("handler: robots.txt and sitemaps", () => {
     const { call } = setup(() => json({}, 500));
     expect((await call("/sitemaps/places.xml")).headers.get("x-from")).toBe("assets");
     expect((await call("/sitemaps/other.xml")).headers.get("x-from")).toBe("assets");
+  });
+});
+
+describe("handler: the professionals' page", () => {
+  it("pre-renders /pros with its head and plans, without the API, keeping the shell's headers", async () => {
+    const { call, fetchFn } = setup({}, { apiBase: "" });
+    for (const path of ["/pros", "/pros/"]) {
+      const res = await call(path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-security-policy")).toBe("default-src 'self'");
+      const html = await res.text();
+      expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/pros">`);
+      expect(html).toContain(`<title>${PROS_PAGE.title}</title>`);
+      expect(html).toContain("49\u00a0₪ לחודש, נעול לתמיד");
+      expect(html).not.toContain('name="robots"');
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });
 

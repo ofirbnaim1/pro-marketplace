@@ -241,6 +241,8 @@ if (!args.has("--no-apps")) {
         VITE_COGNITO_CLIENT_ID: clientId,
         // Phone sign-in first (M-6), as the API runs with PROMARKET_LOCAL_PHONE_SIGN_IN; email stays one tap away.
         VITE_PHONE_SIGN_IN: "true",
+        // The customer app's "for professionals" page (MKT-1) sends a professional to the console's sign-up.
+        VITE_CONSOLE_URL: adminUrl,
         // The team's sign-in at /operator/login (OPS-1): the local stand-in for the operator pool's client.
         ...(name === "admin-web"
           ? { VITE_OPERATOR_COGNITO_DOMAIN: `${url}/local-auth`, VITE_OPERATOR_COGNITO_CLIENT_ID: "local-operator-web" }

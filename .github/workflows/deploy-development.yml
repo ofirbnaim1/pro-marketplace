@@ -266,6 +266,10 @@ jobs:
           VITE_COGNITO_CLIENT_ID: ${{ needs.deploy.outputs.client-client-id }}
           # Our own branded sign-in (docs/36, branded_login) instead of the Hosted UI. Kris, 2026-10-20: on in dev.
           VITE_BRANDED_LOGIN: "true"
+          # The "for professionals" page (MKT-1) sends a professional to the console's sign-up.
+          VITE_CONSOLE_URL: https://${{ env.ADMIN_PROJECT }}.pages.dev
+          # The IndexNow key (MKT-1, docs/61 section 2), a repository variable; public by design. Unset, no key file.
+          VITE_INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
 
       - name: Write the security headers
         if: steps.secrets.outputs.ready == 'true'
