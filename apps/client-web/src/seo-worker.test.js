@@ -472,26 +472,17 @@ describe("handler: robots.txt and sitemaps", () => {
     expect((await unset.call("/__PROMARKET_INDEXNOW_KEY__.txt")).headers.get("x-from")).toBe("assets");
   });
 
-  it("pages the directory for every business page", async () => {
+  it("pages the slug list for every business page", async () => {
     const pages = {
-      "/api/v1/public/directory?limit=50": {
-        trade: null,
-        city: null,
-        items: [entry("aaa1"), entry("bbb2")],
-        nextCursor: "abc",
-      },
-      "/api/v1/public/directory?limit=50&cursor=abc": {
-        trade: null,
-        city: null,
-        items: [entry("ccc3")],
-        nextCursor: null,
-      },
+      "/api/v1/public/directory/slugs?limit=1000": { items: ["aaa1", "bbb2", "<bad>"], nextCursor: "abc" },
+      "/api/v1/public/directory/slugs?limit=1000&cursor=abc": { items: ["ccc3"], nextCursor: null },
     };
     const cache = memoryCache();
     const { call, fetchFn, settle } = setup(pages, { cache });
     const xml = await (await call("/sitemaps/businesses.xml")).text();
     await settle();
     for (const slug of ["aaa1", "bbb2", "ccc3"]) expect(xml).toContain(`<loc>${ORIGIN}/p/${slug}</loc>`);
+    expect(xml).not.toContain("bad");
     expect(fetchFn).toHaveBeenCalledTimes(2);
     // The second request is the edge's copy.
     await call("/sitemaps/businesses.xml");
@@ -499,7 +490,7 @@ describe("handler: robots.txt and sitemaps", () => {
   });
 
   it("stops paging at the subrequest budget", async () => {
-    const { call, fetchFn } = setup(() => json({ trade: null, city: null, items: [entry("a1")], nextCursor: "more" }));
+    const { call, fetchFn } = setup(() => json({ items: ["a1"], nextCursor: "more" }));
     await call("/sitemaps/businesses.xml");
     expect(fetchFn).toHaveBeenCalledTimes(SITEMAP_MAX_PAGES);
   });

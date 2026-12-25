@@ -13,7 +13,7 @@ public sealed class NotificationTemplatesTests
     [Fact]
     public void Catalog_HasTheInquiryAndReviewKinds_AndNoneForTheBusinessText()
     {
-        TemplateCatalog.Kinds.Select(k => k.Kind).Should().BeEquivalentTo("inquiry.new", "inquiry.message", "inquiry.reply", "review.request");
+        TemplateCatalog.Kinds.Select(k => k.Kind).Should().BeEquivalentTo("inquiry.new", "inquiry.message", "inquiry.reply", "review.request", "business.paused");
         TemplateCatalog.Kinds.Should().OnlyContain(k => k.Group == NotificationGroups.Bookings);
         TemplateCatalog.Find("studio.announcement").Should().BeNull();
         TemplateCatalog.Find("review.request")!.Variables.Should().BeEquivalentTo("person.firstName", "studio.name", "link.preferences");

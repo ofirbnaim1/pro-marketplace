@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap, type Schemas } from "@promarket/api-client";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
+import { sendToStorage } from "../console/media";
 
 export type Inquiry = Schemas["Inquiry"];
 export type InquirySummary = Schemas["InquirySummary"];
@@ -78,29 +79,60 @@ export function useBusinessInquiry(organizationId: string, id: string) {
   });
 }
 
+type PhotoType = Schemas["InquiryPhotoUploadRequest"]["contentType"];
+
+/**
+ * An answer: text, photos or both (task INQ-2). Each photo is uploaded first (a ticket, the file straight to storage,
+ * finalize, where the API checks and re-encodes it), then all are sent with the text.
+ */
 export function useAnswer(organizationId: string, id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: string) =>
-      unwrap(
+    mutationFn: async ({ body, files = [] }: { body: string; files?: File[] }) => {
+      const mediaIds: string[] = [];
+      for (const file of files) {
+        const ticket = await unwrap(
+          api.POST("/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/photos", {
+            params: { path: { organizationId, inquiryId: id } },
+            body: { contentType: file.type as PhotoType, bytes: file.size },
+          }),
+        );
+        await sendToStorage(ticket.uploadForm, file);
+        const photo = await unwrap(
+          api.POST("/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/photos/{mediaId}/finalize", {
+            params: { path: { organizationId, inquiryId: id, mediaId: ticket.mediaId } },
+          }),
+        );
+        mediaIds.push(photo.mediaId);
+      }
+      const message = await unwrap(
         api.POST("/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/messages", {
           params: { path: { organizationId, inquiryId: id } },
-          body: { body },
+          body: mediaIds.length > 0 ? { body: body || null, mediaIds } : { body },
         }),
-      ),
-    onSuccess: (message) => {
-      queryClient.setQueryData<Inquiry>(inquiryKey(organizationId, id), (inquiry) =>
-        // The first answer moves a new inquiry to "contacted" on the server (docs/56 section 1.1); show it at once.
-        inquiry
-          ? {
-              ...inquiry,
-              status: inquiry.status === "new" ? "contacted" : inquiry.status,
-              messages: [...inquiry.messages, message],
-            }
-          : inquiry,
       );
+      return { message, withPhotos: mediaIds.length > 0 };
+    },
+    onSuccess: ({ message, withPhotos }) => {
+      if (withPhotos) {
+        // One message per photo was written; the conversation is read again to show them all.
+        void queryClient.invalidateQueries({ queryKey: inquiryKey(organizationId, id), exact: true });
+      } else {
+        queryClient.setQueryData<Inquiry>(inquiryKey(organizationId, id), (inquiry) =>
+          // The first answer moves a new inquiry to "contacted" on the server (docs/56 section 1.1); show it at once.
+          inquiry
+            ? {
+                ...inquiry,
+                status: inquiry.status === "new" ? "contacted" : inquiry.status,
+                messages: [...inquiry.messages, message],
+              }
+            : inquiry,
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: listKey(organizationId), exact: true });
+      // Answering lifts rule R-7's pause, which the business page and the Today screen show.
+      void queryClient.invalidateQueries({ queryKey: ["studio", organizationId, "business-page"], exact: true });
     },
   });
 }
@@ -151,6 +183,15 @@ const messages: Record<string, string> = {
   "inquiry.closed": "הפנייה סגורה. כדי לכתוב בה, שנו קודם את הסטטוס.",
   "inquiry.not_found": "הפנייה לא נמצאה.",
   "message.body_too_long": "הודעה יכולה להכיל עד 2000 תווים.",
+  "message.too_many_photos": "אפשר לצרף עד 5 תמונות בכל שליחה.",
+  "message.photo_invalid": "אחת התמונות לא הועלתה כמו שצריך. בחרו אותה שוב.",
+  "inquiry.too_many_photos": "הגעתם למספר התמונות המרבי בפנייה הזו.",
+  "media.type": "אפשר לצרף תמונות JPEG, PNG או WebP בלבד.",
+  "media.too_large": "תמונה יכולה להיות עד 8MB.",
+  "media.empty": "הקובץ ריק. בחרו תמונה אחרת.",
+  "media.not_an_image": "הקובץ הזה לא תמונה שאפשר להשתמש בה. בחרו תמונה אחרת.",
+  "media.unavailable": "אי אפשר לשלוח תמונות כרגע. אפשר לשלוח הודעה בלי תמונה.",
+  "media.storage_refused": "שליחת התמונה נכשלה. נסו שוב.",
 };
 
 export function inquiryError(error: unknown, fallback = "לא הצלחנו לשמור. נסו שוב."): string {

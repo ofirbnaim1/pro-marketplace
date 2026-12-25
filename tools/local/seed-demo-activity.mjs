@@ -77,7 +77,8 @@ export async function seedDemoActivity(api = "http://localhost:5080", log = cons
     tokens[subject] = await tokenFor(api, subject);
     await call(api, tokens[subject], "POST", "/api/v1/session");
   }
-  tokens[demo.operator] = await tokenFor(api, demo.operator, "local-admin-web");
+  // The operator pool's stand-in (task OPS-1): only this client's tokens reach /api/v1/platform/*.
+  tokens[demo.operator] = await tokenFor(api, demo.operator, "local-operator-web");
 
   const org = `/api/v1/organizations/${demo.business.id}`;
   const done = (await call(api, tokens[demo.pro], "GET", `${org}/business/reviews`)).json?.items?.length > 0;

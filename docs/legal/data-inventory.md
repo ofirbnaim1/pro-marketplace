@@ -30,6 +30,8 @@ logs in CloudWatch. Every table of a business carries `organization_id` and row-
 | Phone sign-in codes | `identity.phone_sign_in_challenges` (HMAC of the code, phone, times) | Sign-in security (contract, security) | Nobody (API only) | **1 day** (daily run) | Deleted with the account |
 | Rate counters | `identity.rate_counters` (SHA-256 of phone or address) | Abuse prevention (legitimate interest) | Nobody | 1 day after the window | Not linked to the account |
 | Notification switches and devices | `notifications.account_preferences`, `notifications.account_push_subscriptions` | Service messages the customer chose (consent for push) | The account | Until changed or the account is deleted | Deleted (FK cascade) |
+| WhatsApp opt-in and its history: the consenting number, state, source, wording version, times | `notifications.whatsapp_consents`, `notifications.whatsapp_consent_events` | Proof of the person's opt-in that WhatsApp requires (consent) | The account (and its export) | Until the account is deleted; withdrawals are kept as events | Deleted (FK cascade) |
+| WhatsApp message records: template, Meta's message id, status (never the number or the words) | `notifications.whatsapp_messages` | Delivery status, the sending caps, Meta's billing questions | Nobody (worker and webhook only) | **90 days** (delivery run) | Account link cleared |
 | Inquiry: trade, city, urgency, status, dates | `marketplace.inquiries` | Connect customer and business (contract) | The customer, the business's owner, admins and staff | Row kept while the business exists | Link to the account removed; status closed |
 | Inquiry free text: description, neighbourhood, preferred time | `marketplace.inquiries` | Same | Same | **24 months after the last activity** (daily run replaces it) | Replaced at once |
 | Chat messages and pictures | `marketplace.inquiry_messages`, `media.media_objects` | Same | Same | **24 months after the inquiry's last activity**, then deleted | The customer's messages lose words and pictures at once; the business's own messages stay until the 24 months (the business's record, disputes) |
@@ -61,9 +63,11 @@ schedule and no new cost). Counts only are logged.
 | Used review links | `PrivacyRetentionJob` | Phone hash, last four digits and label cleared 180 days after `used_at` (twice the R-4 window); `redacted_at` set |
 | Phone sign-in challenges | `PrivacyRetentionJob` | Deleted a day after `created_at` |
 | Local picture files (development only) | `LocalMediaOrphanSweep`, when the Worker runs with `MEDIA_LOCAL_DIRECTORY` outside Lambda | Unfinished uploads under `incoming/` after a day; files under `media/` whose row is gone, deleted or rejected, after a day. In S3 the bucket's lifecycle rule expires `incoming/` after a day |
+| Chat photos never sent (INQ-2) | `PrivacyRetentionJob` | A photo uploaded to an inquiry but not sent in a message is marked deleted a day after the upload |
 
-Gap: a picture marked deleted by the chat retention keeps its S3 object until a sweep with delete permission exists
-(the Worker has no bucket access today). Chat pictures are not built yet (docs/56 section 1.1), so nothing is affected.
+Gap: a chat photo marked deleted by the retention above keeps its S3 object until a sweep with delete permission
+exists (the Worker has no bucket access today; docs/security O-4). Erasure deletes the customer's photo objects at
+once. Chat photos exist since INQ-2 (docs/56 section 1.2).
 
 ## 4. Access and export (right of access, section 13)
 
@@ -88,7 +92,8 @@ Both new routes need a sign-in within ten minutes, answer a JSON file (`Content-
 3. Phone sign-in challenges of the account's phone are deleted.
 4. The account row goes; foreign keys clear the account from inquiries, messages, reviews (shown name cleared by
    `forget_reviewer`), review links and reports, and delete preferences and devices.
-5. Pictures of erased messages are deleted from the store after the commit; then the Cognito user.
+5. Pictures of erased messages, and chat photos the customer uploaded but never sent, are deleted from the store after
+   the commit; then the Cognito user.
 
 **Kept on purpose** (what the law or a dispute needs): the business's own messages until the 24-month retention,
 review scores and text as "former customer", moderation reports, consent records, the audit log (no personal

@@ -326,6 +326,9 @@ export class ApiStack extends Stack {
     // The payment providers' webhooks (docs/53 section 8): signed, checked by the API; the stage's default throttle,
     // so a provider's retries are never refused for a visitor's burst.
     this.httpApi.addRoutes({ path: "/api/v1/webhooks/billing/{provider}", methods: [HttpMethod.POST], integration });
+    // Meta's WhatsApp webhook (docs/56 section 2.1, M-7): GET once to register (the verify token), POST for delivery
+    // statuses (the app secret's X-Hub-Signature-256), both checked by the API; 404 until WhatsApp is connected.
+    this.httpApi.addRoutes({ path: "/api/v1/webhooks/whatsapp", methods: [HttpMethod.GET, HttpMethod.POST], integration });
 
     const accessLogGroup = createLogGroup(this, "AccessLogGroup", config, {
       logGroupName: `/aws/apigateway/${config.apiName}`

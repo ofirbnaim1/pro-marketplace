@@ -553,6 +553,49 @@ paths:
               schema: { $ref: "#/components/schemas/DirectoryCountList" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /api/v1/public/directory/slugs:
+    get:
+      tags: [Marketplace]
+      operationId: listDirectorySlugs
+      summary: Every listed business's slug, for the sitemap (anyone)
+      description: >-
+        The slugs of the businesses the directory lists (the same live test as the search), in slug order, a page at a
+        time with a keyset cursor: the sitemap of business pages reads two small pages instead of paging the cards
+        fifty at a time (PERF-1, docs/perf/load-test-2026-12.md). `Cache-Control: public, max-age=60`.
+      security: []
+      parameters:
+        - { name: cursor, in: query, required: false, description: The previous page's `nextCursor`., schema: { type: string } }
+        - { name: limit, in: query, required: false, description: 1 to 1000; default 1000., schema: { type: integer, minimum: 1, maximum: 1000 } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DirectorySlugPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/public/client-errors:
+    post:
+      tags: [Health]
+      operationId: reportClientError
+      summary: Report an uncaught error in an app (anyone)
+      description: >-
+        The apps' own error reporter (PERF-1, docs/19 section 6): one uncaught error or unhandled promise rejection.
+        The API scrubs the text (emails, long numbers, tokens, the query strings of addresses) and writes one Warning
+        line to its log with `Event` client.error; nothing is stored and nothing is answered. Limited to 120 a minute
+        and 30 an hour per address; the app sends at most five a page load.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientErrorReport" }
+      responses:
+        "204": { description: "Logged, or dropped." }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /api/v1/me/export:
     get:
       tags: [Account]
@@ -2037,6 +2080,30 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/organizations/{organizationId}/business/resume:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Marketplace]
+      operationId: resumeBusinessListing
+      summary: "Back in the directory after rule R-7's pause (`marketplace.page.edit`)"
+      description: >-
+        Rule R-7 (docs/51 section 4, docs/56 section 1.3, task INQ-2): the Worker's daily run pauses a listed business
+        whose last three inquiries, each past its 24 hours, went unanswered within them (`listing.missing` ends with
+        `paused`, `pausedAt` is set; the owners get `business.paused`). This lifts the pause and restarts the count, so
+        only inquiries after now count; answering any inquiry does the same. Nothing to lift is fine. Audit
+        `business.resumed` (`by: owner`) and `business.listing.changed` when R-1's result changes.
+      responses:
+        "200":
+          description: The business page now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/organizations/{organizationId}/business/pictures:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -2627,6 +2694,46 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/me/whatsapp-consent:
+    get:
+      tags: [Notifications]
+      operationId: getMyWhatsAppConsent
+      summary: "The account's WhatsApp opt-in, for customers and professionals alike (self)"
+      description: >-
+        docs/56 section 2.1 (M-7). `available` says whether this environment sends WhatsApp at all; the apps show the
+        switch only then. `granted` is true only for the account's currently verified phone, shown masked in `phone`.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WhatsAppConsent" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Notifications]
+      operationId: updateMyWhatsAppConsent
+      summary: "Opt in to or out of WhatsApp notifications (self)"
+      description: >-
+        Stored with its time, source and wording version as proof of consent. Opting in needs a verified phone
+        (400 `whatsapp.phone_required`); `source` is `customer_settings` (the app) or `console_settings` (the console).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WhatsAppConsentInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WhatsAppConsent" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/me/push-subscriptions:
     get:
       tags: [Notifications]
@@ -3113,6 +3220,53 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/webhooks/whatsapp:
+    get:
+      tags: [Notifications]
+      operationId: verifyWhatsAppWebhook
+      summary: "Meta's webhook registration (no token: the verify token)"
+      description: >-
+        docs/56 section 2.1. Answers `hub.challenge` as text when `hub.mode` is `subscribe` and `hub.verify_token`
+        matches the environment's token; 403 otherwise; 404 where WhatsApp is not connected.
+      security: []
+      parameters:
+        - { name: hub.mode, in: query, required: true, schema: { type: string } }
+        - { name: hub.verify_token, in: query, required: true, schema: { type: string } }
+        - { name: hub.challenge, in: query, required: true, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: The challenge.
+          content:
+            text/plain:
+              schema: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Notifications]
+      operationId: receiveWhatsAppWebhook
+      summary: "Meta's delivery statuses and replies (no token: the app secret's signature)"
+      description: >-
+        docs/56 section 2.1. `X-Hub-Signature-256` must be `sha256=` and the HMAC-SHA256 of the raw body under the app
+        secret (401 `whatsapp.signature_invalid`). Statuses only move forward; a `failed` message hands the notice to
+        push. A whole answer "STOP" or "הסר" withdraws the consent of that number. The body is never stored.
+      security: []
+      parameters:
+        - { name: X-Hub-Signature-256, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: Received.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WhatsAppWebhookAck" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/public/fake-payments/{token}:
     parameters:
       - name: token
@@ -3403,6 +3557,11 @@ paths:
         400 `message.body_required`, `message.body_too_long` (over 2000); 404 `inquiry.not_found`; 409 `inquiry.closed`;
         429 `rate_limited` (120 messages an hour per account). The staff get `inquiry.message` for the first message they
         have not read yet.
+        Photos (task INQ-2, docs/56 section 1.2): `mediaIds` names up to `maxPhotosPerMessage` (default 5) finished
+        uploads of the caller for this inquiry (`startMyInquiryPhotoUpload`, then the file to storage, then `finalizeMyInquiryPhotoUpload`),
+        each sent once; each photo becomes its own message, in order, and the text goes on the last one (text is then
+        optional). The answer is the last message written. 400 `message.too_many_photos`, `message.photo_invalid` (not
+        ready, not the caller's, not this inquiry's, or already sent).
       requestBody:
         required: true
         content:
@@ -3419,6 +3578,68 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/me/inquiries/{inquiryId}/photos:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: startMyInquiryPhotoUpload
+      summary: "A photo for the inquiry's chat: an upload ticket"
+      description: >-
+        Task INQ-2, docs/56 section 1.2. The media pipeline of docs/33 section 6 with purpose `inquiry_photo`, owned
+        by the inquiry inside the business's tenant: POST the file to `uploadForm` (every field as given, the file last
+        as `file`; storage refuses another type or over 8 MB), then `finalizeMyInquiryPhotoUpload`. The inquiry must take messages (409
+        `inquiry.closed`). 400 `media.type` (JPEG, PNG or WebP), `media.empty`, `media.too_large`,
+        `inquiry.too_many_photos` (30 per side per inquiry, unsent uploads included); 404 `inquiry.not_found`; 429
+        `rate_limited` (20 uploads an hour per uploader); 503 `media.unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InquiryPhotoUploadRequest" }
+      responses:
+        "201":
+          description: The ticket.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaUploadTicket" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/me/inquiries/{inquiryId}/photos/{mediaId}/finalize:
+    parameters:
+      - $ref: "#/components/parameters/InquiryId"
+      - name: mediaId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Inquiries]
+      operationId: finalizeMyInquiryPhotoUpload
+      summary: "Finish a chat photo: checked by its bytes and re-encoded"
+      description: >-
+        The API reads the upload back, accepts JPEG, PNG or WebP by their magic bytes only, and writes it again as WebP
+        at two sizes, which drops EXIF, location and anything else the file carried. The photo is then ready to send
+        (`mediaIds` of a message) by the same uploader, once; an unsent photo is removed after a day. 400
+        `media.not_an_image`, `media.empty`; 404 `media.not_found` (not this uploader's, not this inquiry's) or
+        `inquiry.not_found`; 409 `media.not_uploaded`, `media.not_pending`; 503 `media.unavailable`. Audit
+        `media.uploaded`.
+      responses:
+        "200":
+          description: The photo.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryPhoto" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
   /api/v1/me/inquiries/{inquiryId}/read:
     parameters:
@@ -3525,7 +3746,13 @@ paths:
       description: >-
         The first answer moves a `new` inquiry to `contacted` and records the reply time. The customer gets
         `inquiry.reply` for the first answer they have not read yet. 400 `message.body_required`,
-        `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account).
+        `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account). Any answer also
+        lifts rule R-7's pause (docs/56 section 1.3; audit `business.resumed` with `by: reply`).
+        Photos (task INQ-2, docs/56 section 1.2): `mediaIds` names up to `maxPhotosPerMessage` (default 5) finished
+        uploads of the caller for this inquiry (`startBusinessInquiryPhotoUpload`, then the file to storage, then `finalizeBusinessInquiryPhotoUpload`),
+        each sent once; each photo becomes its own message, in order, and the text goes on the last one (text is then
+        optional). The answer is the last message written. 400 `message.too_many_photos`, `message.photo_invalid` (not
+        ready, not the caller's, not this inquiry's, or already sent).
       requestBody:
         required: true
         content:
@@ -3544,6 +3771,72 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/photos:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InquiryId"
+    post:
+      tags: [Inquiries]
+      operationId: startBusinessInquiryPhotoUpload
+      summary: "A photo for the inquiry's chat: an upload ticket (`inquiries.manage`)"
+      description: >-
+        Task INQ-2, docs/56 section 1.2. The media pipeline of docs/33 section 6 with purpose `inquiry_photo`, owned
+        by the inquiry inside the business's tenant: POST the file to `uploadForm` (every field as given, the file last
+        as `file`; storage refuses another type or over 8 MB), then `finalizeBusinessInquiryPhotoUpload`. The inquiry must take messages (409
+        `inquiry.closed`). 400 `media.type` (JPEG, PNG or WebP), `media.empty`, `media.too_large`,
+        `inquiry.too_many_photos` (30 per side per inquiry, unsent uploads included); 404 `inquiry.not_found`; 429
+        `rate_limited` (20 uploads an hour per uploader); 503 `media.unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InquiryPhotoUploadRequest" }
+      responses:
+        "201":
+          description: The ticket.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaUploadTicket" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/photos/{mediaId}/finalize:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InquiryId"
+      - name: mediaId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Inquiries]
+      operationId: finalizeBusinessInquiryPhotoUpload
+      summary: "Finish a chat photo: checked by its bytes and re-encoded (`inquiries.manage`)"
+      description: >-
+        The API reads the upload back, accepts JPEG, PNG or WebP by their magic bytes only, and writes it again as WebP
+        at two sizes, which drops EXIF, location and anything else the file carried. The photo is then ready to send
+        (`mediaIds` of a message) by the same uploader, once; an unsent photo is removed after a day. 400
+        `media.not_an_image`, `media.empty`; 404 `media.not_found` (not this uploader's, not this inquiry's) or
+        `inquiry.not_found`; 409 `media.not_uploaded`, `media.not_pending`; 503 `media.unavailable`. Audit
+        `media.uploaded`.
+      responses:
+        "200":
+          description: The photo.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InquiryPhoto" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
   /api/v1/organizations/{organizationId}/inquiries/{inquiryId}/read:
     parameters:
@@ -4319,6 +4612,28 @@ components:
       properties:
         inquiryRepliesPush: { type: boolean }
         reviewRequestsPush: { type: boolean }
+
+    WhatsAppConsent:
+      type: object
+      required: [available, granted, phoneVerified, phone, grantedAt, textVersion]
+      properties:
+        available: { type: boolean, description: This environment sends WhatsApp notifications. }
+        granted: { type: boolean, description: Opted in for the account's currently verified phone. }
+        phoneVerified: { type: boolean }
+        phone: { type: [string, "null"], description: "The verified phone, masked (050-***-4567)." }
+        grantedAt: { type: [string, "null"], format: date-time }
+        textVersion: { type: string, description: The version of the consent wording shown. }
+    WhatsAppConsentInput:
+      type: object
+      required: [granted, source]
+      properties:
+        granted: { type: boolean }
+        source: { type: string, enum: [customer_settings, console_settings] }
+    WhatsAppWebhookAck:
+      type: object
+      required: [result]
+      properties:
+        result: { type: string, enum: [received] }
 
     MyMembership:
       type: object
@@ -6034,12 +6349,14 @@ components:
         listed: { type: boolean, description: Rule R-1 (docs/51 section 4) now. }
         missing:
           type: array
-          description: What keeps the business out of the directory, in this order; empty when listed.
-          items: { type: string, enum: [verification, subscription, name, trade, city, picture, published] }
+          description: >-
+            What keeps the business out of the directory, in this order; empty when listed. `paused`: rule R-7, three
+            inquiries in a row unanswered for 24 hours (`resumeBusinessListing`, or answering, lifts it).
+          items: { type: string, enum: [verification, subscription, name, trade, city, picture, published, paused] }
 
     BusinessPage:
       type: object
-      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version, published]
+      required: [slug, displayName, about, yearsInBusiness, verificationStatus, listing, trades, cities, priceLines, pictureCount, version, published, pausedAt]
       properties:
         slug: { type: string, description: The organization's slug; the public page is /p/<slug>. }
         displayName: { type: string, description: The organization's display name. }
@@ -6061,6 +6378,10 @@ components:
         published:
           type: boolean
           description: The owner's switch (`setBusinessPublication`); a page starts published.
+        pausedAt:
+          type: [string, "null"]
+          format: date-time
+          description: When rule R-7 paused the business for unanswered inquiries; null when not paused.
 
     SetBusinessPublicationRequest:
       type: object
@@ -6196,11 +6517,35 @@ components:
         urgency: { $ref: "#/components/schemas/InquiryUrgency" }
         preferredTime: { type: [string, "null"], maxLength: 80, description: "When suits the customer, in their words." }
         neighbourhood: { type: [string, "null"], maxLength: 80 }
+        whatsAppOptIn:
+          type: [boolean, "null"]
+          description: >-
+            The form's "tell me on WhatsApp" box (docs/56 section 2.1): recorded as the account's WhatsApp consent when
+            it has a verified phone, ignored otherwise.
     InquiryMessageRequest:
       type: object
-      required: [body]
+      description: Text, photos or both (task INQ-2).
       properties:
-        body: { type: string, minLength: 1, maxLength: 2000 }
+        body: { type: [string, "null"], maxLength: 2000, description: Required when no photo is sent. }
+        mediaIds:
+          type: [array, "null"]
+          description: Finished uploads of the caller for this inquiry, each once; at most `maxPhotosPerMessage`.
+          items: { type: string, format: uuid }
+    InquiryPhotoUploadRequest:
+      type: object
+      required: [contentType, bytes]
+      properties:
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        bytes: { type: integer, minimum: 1, maximum: 8388608 }
+    InquiryPhoto:
+      type: object
+      required: [mediaId, url, thumbnailUrl, width, height]
+      properties:
+        mediaId: { type: string, format: uuid, description: Send it in `mediaIds`. }
+        url: { type: [string, "null"], format: uri, description: "The 1600 px WebP; signed, lives six hours." }
+        thumbnailUrl: { type: [string, "null"], format: uri, description: "The 400 px WebP; signed, lives six hours." }
+        width: { type: integer }
+        height: { type: integer }
     InquiryStatusRequest:
       type: object
       required: [status]
@@ -6222,12 +6567,13 @@ components:
         phone: { type: [string, "null"] }
     InquiryMessage:
       type: object
-      required: [id, author, body, photoUrl, createdAt]
+      required: [id, author, body, photoUrl, photoThumbnailUrl, createdAt]
       properties:
         id: { type: string, format: uuid }
         author: { type: string, enum: [customer, business] }
         body: { type: [string, "null"] }
-        photoUrl: { type: [string, "null"], format: uri, description: A signed URL that lives an hour. }
+        photoUrl: { type: [string, "null"], format: uri, description: "The photo (1600 px WebP), signed, lives six hours; only the inquiry's customer and business receive it." }
+        photoThumbnailUrl: { type: [string, "null"], format: uri, description: "The same photo at 400 px, for the thread." }
         createdAt: { type: string, format: date-time }
     InquirySummary:
       type: object
@@ -6260,7 +6606,7 @@ components:
         newCount: { type: integer, minimum: 0, description: "Inquiries still `new` (the business's list; 0 for the customer)." }
     Inquiry:
       type: object
-      required: [id, status, urgency, preferredTime, neighbourhood, trade, city, description, createdAt, firstReplyAt, otherSideReadAt, messages, business, customer, reviewAvailable]
+      required: [id, status, urgency, preferredTime, neighbourhood, trade, city, description, createdAt, firstReplyAt, otherSideReadAt, messages, business, customer, reviewAvailable, maxPhotosPerMessage]
       properties:
         id: { type: string, format: uuid }
         status: { $ref: "#/components/schemas/InquiryStatus" }
@@ -6296,6 +6642,11 @@ components:
             For the customer: a review link for this inquiry waits (docs/55 section 3.1, 7 days after the business marked
             it won or 14 days after an unmarked inquiry). Open it with `POST /me/inquiries/{inquiryId}/review-link`.
             Always false for the business.
+        maxPhotosPerMessage:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: How many photos one send takes (`INQUIRY_PHOTOS_PER_MESSAGE`, default 5; task INQ-2).
 
     InquiryReviewLink:
       type: object
@@ -6356,6 +6707,26 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/DirectoryCount" }
+    ClientErrorReport:
+      type: object
+      required: [app, kind]
+      properties:
+        app: { type: string, enum: [client-web, admin-web] }
+        kind: { type: string, enum: [error, unhandledrejection] }
+        message: { type: [string, "null"], maxLength: 2000 }
+        source: { type: [string, "null"], maxLength: 2000, description: "The script's address, without its query." }
+        line: { type: [integer, "null"] }
+        column: { type: [integer, "null"] }
+        path: { type: [string, "null"], maxLength: 2000, description: "The page's path, without its query." }
+        release: { type: [string, "null"], maxLength: 200 }
+    DirectorySlugPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { type: string, description: A business's slug (`/p/<slug>`). }
+        nextCursor: { type: [string, "null"], description: The next page's cursor; null on the last page. }
 
     ReviewScores:
       type: object

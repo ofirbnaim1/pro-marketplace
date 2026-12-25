@@ -2,7 +2,7 @@ import type { Schemas } from "@promarket/api-client";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, problem, sampleMe, signedInRoutes } from "../../test/api";
@@ -42,12 +42,27 @@ const inquiry: Schemas["Inquiry"] = {
   firstReplyAt: "2026-12-24T08:10:00Z",
   otherSideReadAt: "2026-12-24T08:09:00Z",
   messages: [
-    { id: "m1", author: "customer", body: "המזגן בסלון מטפטף מים", photoUrl: null, createdAt: "2026-12-24T08:00:00Z" },
-    { id: "m2", author: "business", body: "אפשר מחר בבוקר", photoUrl: null, createdAt: "2026-12-24T08:10:00Z" },
+    {
+      id: "m1",
+      author: "customer",
+      body: "המזגן בסלון מטפטף מים",
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      createdAt: "2026-12-24T08:00:00Z",
+    },
+    {
+      id: "m2",
+      author: "business",
+      body: "אפשר מחר בבוקר",
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      createdAt: "2026-12-24T08:10:00Z",
+    },
   ],
   business: { slug: "mizug-hasharon", displayName: "מיזוג השרון" },
   customer: null,
   reviewAvailable: false,
+  maxPhotosPerMessage: 5,
 };
 
 const list: Schemas["InquiryList"] = {
@@ -73,6 +88,7 @@ const list: Schemas["InquiryList"] = {
 
 let restore: (() => void) | null = null;
 afterEach(() => {
+  vi.unstubAllGlobals();
   restore?.();
   restore = null;
   sessionStorage.clear();
@@ -225,6 +241,7 @@ describe("My inquiries and the chat (M-5)", () => {
       author: "customer",
       body: "מעולה, תודה",
       photoUrl: null,
+      photoThumbnailUrl: null,
       createdAt: "2026-12-24T09:00:00Z",
     };
     const { stub } = renderAt(
@@ -247,6 +264,87 @@ describe("My inquiries and the chat (M-5)", () => {
     await userEvent.click(screen.getByRole("button", { name: "שליחה" }));
     expect(await within(messages).findByText("מעולה, תודה")).toBeInTheDocument();
     expect(stub.bodies).toContainEqual({ body: "מעולה, תודה" });
+  });
+
+  it.each([360, 1280])(
+    "sends photos: each to storage, finalized, then one message with their ids, at %i px",
+    async (width) => {
+      const mediaId = "0199e5a1-0000-7000-8000-00000000f001";
+      const storage = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", storage);
+      const withPhoto = {
+        ...inquiry,
+        messages: [
+          ...inquiry.messages,
+          {
+            id: "m3",
+            author: "customer" as const,
+            body: "ככה זה נראה",
+            photoUrl: "https://media.test/large.webp",
+            photoThumbnailUrl: "https://media.test/small.webp",
+            createdAt: "2026-12-24T09:00:00Z",
+          },
+        ],
+      };
+      let sentYet = false;
+      const { stub } = renderAt(
+        `/me/inquiries/${id}`,
+        {
+          [`GET /api/v1/me/inquiries/${id}`]: () => json(sentYet ? withPhoto : inquiry),
+          [`POST /api/v1/me/inquiries/${id}/read`]: new Response(null, { status: 204 }),
+          [`POST /api/v1/me/inquiries/${id}/photos`]: json(
+            {
+              mediaId,
+              uploadForm: { url: "https://storage.test/media", fields: { key: `incoming/${mediaId}` } },
+              maxBytes: 8388608,
+              contentType: "image/png",
+              expiresAt: "2026-12-24T09:10:00Z",
+            },
+            201,
+          ),
+          [`POST /api/v1/me/inquiries/${id}/photos/${mediaId}/finalize`]: {
+            mediaId,
+            url: null,
+            thumbnailUrl: null,
+            width: 800,
+            height: 600,
+          },
+          [`POST /api/v1/me/inquiries/${id}/messages`]: () => {
+            sentYet = true;
+            return json(withPhoto.messages[2], 201);
+          },
+          "GET /api/v1/me/inquiries": list,
+        },
+        true,
+        width,
+      );
+      await screen.findByRole("list", { name: "ההודעות בפנייה" });
+      const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      await userEvent.upload(input, new File([new Uint8Array([137, 80, 78, 71])], "leak.png", { type: "image/png" }));
+      expect(await screen.findByRole("list", { name: "תמונות שיישלחו" })).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText("הודעה לעסק"), "ככה זה נראה");
+      await userEvent.click(screen.getByRole("button", { name: "שליחה עם התמונות" }));
+
+      const photo = await screen.findByRole("button", { name: "פתיחה בגודל מלא: תמונה ששלחת" });
+      expect(storage).toHaveBeenCalledTimes(1);
+      expect(storage.mock.calls[0]![0]).toBe("https://storage.test/media");
+      expect(stub.bodies).toContainEqual({ contentType: "image/png", bytes: 4 });
+      expect(stub.bodies).toContainEqual({ body: "ככה זה נראה", mediaIds: [mediaId] });
+      await userEvent.click(photo);
+      expect(await screen.findByRole("dialog", { name: "תמונה ששלחת" })).toBeInTheDocument();
+    },
+  );
+
+  it("refuses a file that is not a photo before anything is sent", async () => {
+    const { stub } = renderAt(`/me/inquiries/${id}`, {
+      [`GET /api/v1/me/inquiries/${id}`]: inquiry,
+      [`POST /api/v1/me/inquiries/${id}/read`]: new Response(null, { status: 204 }),
+    });
+    await screen.findByRole("list", { name: "ההודעות בפנייה" });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, new File(["%PDF"], "bill.pdf", { type: "application/pdf" }), { applyAccept: false });
+    expect(await screen.findByText("אפשר לצרף תמונות JPEG, PNG או WebP בלבד.")).toBeInTheDocument();
+    expect(stub.requests.some((r) => r.url.includes("/photos"))).toBe(false);
   });
 
   it("shows a closed inquiry without the message box", async () => {

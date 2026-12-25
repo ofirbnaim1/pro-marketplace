@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, problem, sampleMe } from "../../test/api";
-import { signedInAuth } from "../../test/auth";
+import { signedInAuth, signedInOperatorAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
 import { requestMessage, whatsAppNumber } from "./ReviewRequests";
 import { chooseOption } from "../../test/select";
@@ -48,7 +48,15 @@ function renderAt(url: string, routesForApi: Record<string, unknown>, width = 12
   restore = screenWidth(width);
   const api = apiStub({ "POST /api/v1/session": owner, ...routesForApi });
   const router = createMemoryRouter(routes, { initialEntries: [url] });
-  render(<App router={router} auth={signedInAuth()} apiUrl="https://api.test" fetch={api.fetch} />);
+  render(
+    <App
+      router={router}
+      auth={signedInAuth()}
+      operatorAuth={signedInOperatorAuth()}
+      apiUrl="https://api.test"
+      fetch={api.fetch}
+    />,
+  );
   return { api, router };
 }
 
@@ -316,10 +324,11 @@ describe("the operator's queues (M-8)", () => {
     20_000,
   );
 
-  it("tells a console user who is not an operator, and keeps them signed in", async () => {
+  it("tells an operator-pool sign-in that is not a registered operator, and keeps them signed in", async () => {
     renderAt("/operator/reviews", {
-      "GET /api/v1/platform/marketplace/review-reports": problem(401, "auth.unauthorized"),
+      "GET /api/v1/platform/marketplace/review-reports": problem(403, "operator.not_registered"),
     });
-    expect(await screen.findByText("המסך הזה לצוות ProMarket בלבד. התחברו עם חשבון מפעיל רשום.")).toBeInTheDocument();
+    expect(await screen.findByText(/עדיין לא רשום כמפעיל/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "התנתקות" })).toBeInTheDocument();
   }, 20_000);
 });

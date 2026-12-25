@@ -52,3 +52,41 @@ export function signedOutAuth(overrides: Partial<ConstructorParameters<typeof Au
     ...overrides,
   });
 }
+
+export const testOperatorAuthConfig: AuthConfig = {
+  cognitoDomain: "https://promarket-test-ops.auth.eu-central-1.amazoncognito.com",
+  clientId: "test-operator-client",
+  redirectUri: "http://localhost:5173/operator/auth/callback",
+  logoutUri: "http://localhost:5173/operator/login",
+};
+
+/** The operator's own session (the operator pool, task OPS-1), signed in with a token valid for 15 minutes. */
+export function signedInOperatorAuth(overrides: Partial<ConstructorParameters<typeof AuthClient>[0]> = {}): AuthClient {
+  return new AuthClient({
+    config: testOperatorAuthConfig,
+    app: "admin-web-operator",
+    storage: memoryStorage({
+      "promarket.admin-web-operator.session": JSON.stringify({
+        accessToken: "operator-access-1",
+        refreshToken: "operator-refresh-1",
+        expiresAt: Date.now() + 900_000,
+      }),
+    }),
+    flowStorage: memoryStorage(),
+    redirect: () => {},
+    ...overrides,
+  });
+}
+
+export function signedOutOperatorAuth(
+  overrides: Partial<ConstructorParameters<typeof AuthClient>[0]> = {},
+): AuthClient {
+  return new AuthClient({
+    config: testOperatorAuthConfig,
+    app: "admin-web-operator",
+    storage: memoryStorage(),
+    flowStorage: memoryStorage(),
+    redirect: () => {},
+    ...overrides,
+  });
+}

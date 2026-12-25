@@ -3,6 +3,7 @@ import "@promarket/design-system/base.css";
 import "@promarket/design-system/components.css";
 
 import { AuthClient } from "@promarket/api-client/auth";
+import { installClientErrorReporter } from "@promarket/api-client/client-errors";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
@@ -25,6 +26,8 @@ listenForInstall();
 captureSource(window.location.search);
 
 const config = readAppConfig();
+// Uncaught errors go to the API's log, scrubbed, at most five a page load (PERF-1, docs/19 section 6). Not in dev.
+if (import.meta.env.PROD) installClientErrorReporter({ apiUrl: config.apiUrl, app: "client-web" });
 // `/s/<slug>/` is that studio's own app (docs/35 W-4): the same screens under a basename, its manifest and icon set
 // before the first render so the browser's install reads them.
 const studioSlug = studioSlugOf(window.location.pathname);

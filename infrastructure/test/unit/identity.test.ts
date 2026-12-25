@@ -146,6 +146,28 @@ describe.each([
   });
 });
 
+describe("operator sign-in in the console (OPS-1)", () => {
+  const template = stackTemplate(dev, "Identity");
+
+  it("returns the team to the console's /operator screens, and nowhere else", () => {
+    template.hasResourceProperties("AWS::Cognito::UserPoolClient", {
+      ClientName: "promarket-dev-operators-platform-admin-web",
+      CallbackURLs: Match.arrayEquals([
+        "https://promarket-studio-console.pages.dev/operator/auth/callback",
+        "http://localhost:5173/operator/auth/callback"
+      ]),
+      LogoutURLs: Match.arrayEquals([
+        "https://promarket-studio-console.pages.dev/operator/login",
+        "http://localhost:5173/operator/login"
+      ])
+    });
+  });
+
+  it("hands the deploy workflow the operator client's id", () => {
+    template.hasOutput("OperatorWebClientId", {});
+  });
+});
+
 describe("API configuration for two pools (ADR-0023)", () => {
   const template = stackTemplate(dev, "Api");
 

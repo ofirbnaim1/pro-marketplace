@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAppConfig } from "./config";
+import { readAppConfig, readOperatorAuthConfig } from "./config";
 
 describe("readAppConfig", () => {
   it("builds the callback and logout URLs from the app origin", () => {
@@ -28,5 +28,28 @@ describe("readAppConfig", () => {
 
   it("has no auth when the Cognito variables are missing", () => {
     expect(readAppConfig({} as ImportMetaEnv, "http://localhost:5173").auth).toBeNull();
+  });
+});
+
+describe("readOperatorAuthConfig (OPS-1)", () => {
+  it("signs in with the operator pool and comes back under /operator", () => {
+    const env = {
+      VITE_OPERATOR_COGNITO_DOMAIN: "https://ops.example/",
+      VITE_OPERATOR_COGNITO_CLIENT_ID: "ops",
+    } as ImportMetaEnv;
+    expect(readOperatorAuthConfig(env, "http://localhost:5173")).toEqual({
+      cognitoDomain: "https://ops.example",
+      clientId: "ops",
+      redirectUri: "http://localhost:5173/operator/auth/callback",
+      logoutUri: "http://localhost:5173/operator/login",
+    });
+  });
+
+  it("is off without both variables, and never borrows the console's pool", () => {
+    const console = { VITE_COGNITO_DOMAIN: "https://auth.example", VITE_COGNITO_CLIENT_ID: "abc" } as ImportMetaEnv;
+    expect(readOperatorAuthConfig(console, "http://localhost:5173")).toBeNull();
+    expect(
+      readOperatorAuthConfig({ VITE_OPERATOR_COGNITO_DOMAIN: "https://ops.example" } as ImportMetaEnv, "http://x"),
+    ).toBeNull();
   });
 });

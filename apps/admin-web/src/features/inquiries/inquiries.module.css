@@ -156,3 +156,61 @@
   display: block;
   text-align: end;
 }
+/* Photos in the chat (task INQ-2): previews before a send, a thumbnail in the thread, the full-size viewer. */
+.photoPicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.photoNote {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger-ink, inherit);
+}
+.photoPreviews {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.photoPreview {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+.photoPreview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.photoPreview button {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -6px;
+}
+.photoButton {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--radius-md);
+}
+.photoButton .photo {
+  display: block;
+  width: min(240px, 100%);
+  max-height: 240px;
+  object-fit: cover;
+}
+.viewerPhoto {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin-inline: auto;
+  border-radius: var(--radius-md);
+}

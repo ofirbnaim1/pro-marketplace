@@ -17,7 +17,8 @@ describe("Cloudflare Pages headers (ADR-0027)", () => {
     const csp = file.split("\n").find((line) => line.includes("Content-Security-Policy"));
     expect(csp).toContain(
       "connect-src 'self' https://placeholder.execute-api.eu-central-1.amazonaws.com " +
-        "https://promarket-dev-111111111111.auth.eu-central-1.amazoncognito.com https://cognito-idp.eu-central-1.amazonaws.com " +
+        "https://promarket-dev-111111111111.auth.eu-central-1.amazoncognito.com " +
+        "https://promarket-dev-ops-111111111111.auth.eu-central-1.amazoncognito.com https://cognito-idp.eu-central-1.amazonaws.com " +
         "https://promarket-dev-media-111111111111.s3.eu-central-1.amazonaws.com;"
     );
     expect(csp).toContain("script-src 'self'");

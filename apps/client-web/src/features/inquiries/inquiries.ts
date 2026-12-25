@@ -5,6 +5,7 @@ import { ProMarketApiError, unwrap, type Schemas } from "@promarket/api-client";
 import { useApi } from "../../api/ApiProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import { errorMessage } from "../../api/errors";
+import { sendToStorage } from "../member/myProfile";
 
 export type Inquiry = Schemas["Inquiry"];
 export type InquirySummary = Schemas["InquirySummary"];
@@ -79,18 +80,57 @@ export function useCreateInquiry() {
   });
 }
 
+type PhotoType = Schemas["InquiryPhotoUploadRequest"]["contentType"];
+
+/**
+ * One photo for the customer's inquiry (task INQ-2): an upload ticket, the file straight to storage, then finalize,
+ * where the API checks and re-encodes it. Returns its id, to send in `mediaIds`.
+ */
+export function useUploadInquiryPhoto() {
+  const api = useApi();
+  return async (inquiryId: string, file: File): Promise<string> => {
+    const ticket = await unwrap(
+      api.POST("/api/v1/me/inquiries/{inquiryId}/photos", {
+        params: { path: { inquiryId } },
+        body: { contentType: file.type as PhotoType, bytes: file.size },
+      }),
+    );
+    await sendToStorage(ticket.uploadForm, file);
+    const photo = await unwrap(
+      api.POST("/api/v1/me/inquiries/{inquiryId}/photos/{mediaId}/finalize", {
+        params: { path: { inquiryId, mediaId: ticket.mediaId } },
+      }),
+    );
+    return photo.mediaId;
+  };
+}
+
+/** A send: text, photos or both. Photos are uploaded one by one first, then sent together with the text. */
 export function useSendMessage(id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
+  const upload = useUploadInquiryPhoto();
   return useMutation({
-    mutationFn: (body: string) =>
-      unwrap(
-        api.POST("/api/v1/me/inquiries/{inquiryId}/messages", { params: { path: { inquiryId: id } }, body: { body } }),
-      ),
-    onSuccess: (message) => {
-      queryClient.setQueryData<Inquiry>(inquiryKey(id), (inquiry) =>
-        inquiry ? { ...inquiry, messages: [...inquiry.messages, message] } : inquiry,
+    mutationFn: async ({ body, files = [] }: { body: string; files?: File[] }) => {
+      const mediaIds: string[] = [];
+      for (const file of files) mediaIds.push(await upload(id, file));
+      const message = await unwrap(
+        api.POST("/api/v1/me/inquiries/{inquiryId}/messages", {
+          params: { path: { inquiryId: id } },
+          body: mediaIds.length > 0 ? { body: body || null, mediaIds } : { body },
+        }),
       );
+      return { message, withPhotos: mediaIds.length > 0 };
+    },
+    onSuccess: ({ message, withPhotos }) => {
+      if (withPhotos) {
+        // One message per photo was written; the conversation is read again to show them all.
+        void queryClient.invalidateQueries({ queryKey: inquiryKey(id), exact: true });
+      } else {
+        queryClient.setQueryData<Inquiry>(inquiryKey(id), (inquiry) =>
+          inquiry ? { ...inquiry, messages: [...inquiry.messages, message] } : inquiry,
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: myInquiriesKey, exact: true });
     },
   });
@@ -154,7 +194,30 @@ const inquiryMessages: Record<string, string> = {
   "review_request.not_found": "הקישור לביקורת כבר לא בתוקף.",
   "business.not_found": "העסק לא נמצא, או שהעמוד שלו לא פעיל כרגע.",
   "message.body_too_long": "הודעה יכולה להכיל עד 2000 תווים.",
+  "message.too_many_photos": "אפשר לצרף עד 5 תמונות בכל שליחה.",
+  "message.photo_invalid": "אחת התמונות לא הועלתה כמו שצריך. בחרו אותה שוב.",
+  "inquiry.too_many_photos": "הגעתם למספר התמונות המרבי בפנייה הזו.",
+  "media.type": "אפשר לצרף תמונות JPEG, PNG או WebP בלבד.",
+  "media.too_large": "תמונה יכולה להיות עד 8MB.",
+  "media.empty": "הקובץ ריק. בחרו תמונה אחרת.",
+  "media.not_an_image": "הקובץ הזה לא תמונה שאפשר להשתמש בה. בחרו תמונה אחרת.",
+  "media.unavailable": "אי אפשר לשלוח תמונות כרגע. אפשר לשלוח הודעה בלי תמונה.",
+  "media.storage_refused": "שליחת התמונה נכשלה. נסו שוב.",
 };
+
+/** Photos chosen on the contact form wait here while the customer signs in (files can't be kept in session storage). */
+const pendingPhotos = new Map<string, File[]>();
+
+export function keepPhotos(slug: string, files: File[]) {
+  if (files.length > 0) pendingPhotos.set(slug, files);
+  else pendingPhotos.delete(slug);
+}
+
+export function takePhotos(slug: string): File[] {
+  const files = pendingPhotos.get(slug) ?? [];
+  pendingPhotos.delete(slug);
+  return files;
+}
 
 /** A sentence for an inquiry error: its own codes first, then the app's shared messages. */
 export function inquiryError(error: unknown, fallback = "לא הצלחנו לשלוח. נסו שוב."): string {

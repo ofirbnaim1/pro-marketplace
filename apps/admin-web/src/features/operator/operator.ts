@@ -2,10 +2,16 @@ import { ProMarketApiError } from "@promarket/api-client";
 import { errorMessage } from "../../api/errors";
 import { formatInstantTime } from "../../shared/utilities/dates";
 
-/** A refusal from the platform routes: not signed in as an operator, or not a registered one. */
+/**
+ * A refusal from the platform routes. A 401 also signs the operator out, and the routes then send them back to
+ * /operator/login (task OPS-1); `operator.not_registered` is an operator-pool sign-in with no row in
+ * platform_admin.operators (docs/26 section 9).
+ */
 export function operatorError(error: unknown, fallback: string): string {
-  if (error instanceof ProMarketApiError && (error.status === 401 || error.code === "operator.not_registered"))
-    return "המסך הזה לצוות ProMarket בלבד. התחברו עם חשבון מפעיל רשום.";
+  if (error instanceof ProMarketApiError && error.code === "operator.not_registered")
+    return "החשבון הזה עדיין לא רשום כמפעיל ProMarket. פנו לבעלים של ProMarket כדי לרשום אותו.";
+  if (error instanceof ProMarketApiError && error.status === 401)
+    return "המסך הזה לצוות ProMarket בלבד. התחברו עם חשבון צוות.";
   return errorMessage(error, fallback);
 }
 

@@ -89,3 +89,15 @@ public sealed record AccountNotificationPreferencesResponse(bool InquiryRepliesP
 
 /// <summary>`AccountNotificationPreferencesInput`.</summary>
 public sealed record AccountNotificationPreferencesInput(bool? InquiryRepliesPush, bool? ReviewRequestsPush);
+
+/// <summary>
+/// `WhatsAppConsent`: the account's WhatsApp opt-in (docs/56 section 2.1). `available`: this environment sends WhatsApp;
+/// `granted` only for the verified phone shown masked in `phone`.
+/// </summary>
+public sealed record WhatsAppConsentResponse(bool Available, bool Granted, bool PhoneVerified, string? Phone, DateTimeOffset? GrantedAt, string TextVersion);
+
+/// <summary>`WhatsAppConsentInput`: `source` is `customer_settings` (the app) or `console_settings` (the console).</summary>
+public sealed record WhatsAppConsentInput(bool? Granted, string? Source);
+
+/// <summary>`WhatsAppWebhookAck`.</summary>
+public sealed record WhatsAppWebhookAckResponse(string Result);

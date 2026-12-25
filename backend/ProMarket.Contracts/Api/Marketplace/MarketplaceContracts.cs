@@ -31,7 +31,8 @@ public sealed record BusinessPageResponse(
     IReadOnlyList<PriceLineResponse> PriceLines,
     int PictureCount,
     string Version,
-    bool Published);
+    bool Published,
+    DateTimeOffset? PausedAt = null);
 
 /// <summary>`SetBusinessPublicationRequest`: put a complete page in the directory, or take it out.</summary>
 public sealed record SetBusinessPublicationRequest(bool? Published);
@@ -105,6 +106,9 @@ public sealed record DirectoryCountResponse(string Trade, string City, int Busin
 /// <summary>`DirectoryCountList`.</summary>
 public sealed record DirectoryCountListResponse(IReadOnlyList<DirectoryCountResponse> Items);
 
+/// <summary>`DirectorySlugPage`: listed businesses' slugs in slug order, for the sitemap (PERF-1).</summary>
+public sealed record DirectorySlugPageResponse(IReadOnlyList<string> Items, string? NextCursor);
+
 /// <summary>`CreateInquiryRequest`: what a customer sends from `/p/&lt;slug&gt;/contact` (docs/56 section 1, task M-5).</summary>
 public sealed record CreateInquiryRequest(
     string? BusinessSlug,
@@ -113,10 +117,17 @@ public sealed record CreateInquiryRequest(
     string? Description,
     string? Urgency,
     string? PreferredTime,
-    string? Neighbourhood);
+    string? Neighbourhood,
+    bool? WhatsAppOptIn = null);
 
 /// <summary>`InquiryMessageRequest`.</summary>
-public sealed record InquiryMessageRequest(string? Body);
+public sealed record InquiryMessageRequest(string? Body, IReadOnlyList<Guid>? MediaIds = null);
+
+/// <summary>`InquiryPhotoUploadRequest`: the photo's declared type and size (task INQ-2).</summary>
+public sealed record InquiryPhotoUploadRequest(string? ContentType, int? Bytes);
+
+/// <summary>`InquiryPhoto`: a finished photo, to send by its id; URLs signed and short-lived.</summary>
+public sealed record InquiryPhotoResponse(Guid MediaId, Uri? Url, Uri? ThumbnailUrl, int Width, int Height);
 
 /// <summary>`InquiryStatusRequest`: contacted, quoted, won, lost or closed.</summary>
 public sealed record InquiryStatusRequest(string? Status);
@@ -128,7 +139,7 @@ public sealed record InquiryBusinessResponse(string Slug, string DisplayName);
 public sealed record InquiryCustomerResponse(string DisplayName, string? Email, string? Phone);
 
 /// <summary>`InquiryMessage`.</summary>
-public sealed record InquiryMessageResponse(Guid Id, string Author, string? Body, Uri? PhotoUrl, DateTimeOffset CreatedAt);
+public sealed record InquiryMessageResponse(Guid Id, string Author, string? Body, Uri? PhotoUrl, DateTimeOffset CreatedAt, Uri? PhotoThumbnailUrl = null);
 
 /// <summary>`InquirySummary`: one row of "My inquiries" or of the business's inbox.</summary>
 public sealed record InquirySummaryResponse(
@@ -164,7 +175,8 @@ public sealed record InquiryResponse(
     IReadOnlyList<InquiryMessageResponse> Messages,
     InquiryBusinessResponse? Business,
     InquiryCustomerResponse? Customer,
-    bool ReviewAvailable);
+    bool ReviewAvailable,
+    int MaxPhotosPerMessage = 5);
 
 /// <summary>`InquiryReviewLink`: a fresh token for `/r#&lt;token&gt;`, for the inquiry's customer only (docs/55 section 3.1).</summary>
 public sealed record InquiryReviewLinkResponse(string Token);

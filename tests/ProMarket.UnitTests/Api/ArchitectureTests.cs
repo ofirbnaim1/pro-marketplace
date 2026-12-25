@@ -39,12 +39,17 @@ public sealed class ArchitectureTests
         "/api/v1/public/businesses/{slug}",
         // Payment provider webhooks (docs/28 section 6.2, M-9): no token, the provider's signature is checked instead.
         "/api/v1/webhooks/billing/{provider}",
+        // Meta's WhatsApp webhook (docs/56 section 2.1, M-7): registration (GET, the verify token) and delivery statuses
+        // (POST, the app secret's X-Hub-Signature-256); 404 where WhatsApp is not connected.
+        "/api/v1/webhooks/whatsapp",
         // The fake provider's hosted page (D-4, M-9): the token is the page's secret; the plan, its price and the
         // business's name only. 404 unless the fake provider is enabled.
         "/api/v1/public/fake-payments/{token}",
         // The directory (docs/54, M-3): the read model's public fields of listed businesses, no person.
         "/api/v1/public/directory",
         "/api/v1/public/directory/counts",
+        // The sitemap's slug list (PERF-1): the same listed businesses' public slugs, nothing else.
+        "/api/v1/public/directory/slugs",
         // Published reviews (docs/55, M-8): a first name and an initial, never an account or a phone.
         "/api/v1/public/businesses/{slug}/reviews",
         // A review link's business and state, from the token in the link (M-8); no person.
@@ -53,7 +58,10 @@ public sealed class ArchitectureTests
         // there is a token. Limited per address and per phone; the answers never say whether a phone has an account.
         "/api/v1/auth/phone/start",
         "/api/v1/auth/phone/verify",
-        "/api/v1/auth/phone/refresh"
+        "/api/v1/auth/phone/refresh",
+        // The apps' error reporter (PERF-1): takes a scrubbed error text into the log, answers nothing, stores nothing;
+        // 120 a minute and 30 an hour per address.
+        "/api/v1/public/client-errors"
     ];
 
     [Fact]

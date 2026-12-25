@@ -1,6 +1,7 @@
 # Inquiries, Messaging and Phone Sign-In LLD
 
-> **Status:** Draft, 2026-12-24; section 3 decided (D-2) and built (M-6) on 2026-12-24. Builds on docs/30
+> **Status:** Draft, 2026-12-24; section 3 decided (D-2) and built (M-6) on 2026-12-24; section 2.1 built (M-7) on
+> 2026-12-25, off until the cost decision D-5. Builds on docs/30
 > (communications) and docs/36 (own sign-in screen).
 
 ## 1. Inquiry
@@ -28,7 +29,7 @@ create table marketplace.inquiry_messages (
 - The customer reads their inquiries across businesses through a customer-scoped query on `customer_account_id`,
   run by a dedicated role with RLS on that column, never by switching tenant contexts in a loop.
 - Rate limits: at most 5 inquiries per customer per day and 2 per business per customer per week.
-- Rule R-7 (pause after three unanswered in 24 hours) is evaluated by the Worker.
+- Rule R-7 (pause after three unanswered in 24 hours) is evaluated by the Worker (section 1.3).
 
 ### 1.1 As built (task M-5, migration `0105_inquiries.sql`)
 
@@ -50,11 +51,57 @@ create table marketplace.inquiry_messages (
   address and 120 messages an hour per account (`identity.rate_counters`). No inquiry to one's own business.
 - Notifications through the docs/30 pipeline (inbox and push): `inquiry.new` to every active owner, admin and staff
   member; `inquiry.message` to them for the first customer message they have not read; `inquiry.reply` to the
-  customer's person for the first answer they have not read. WhatsApp (M-7) and email (D-1) are not routed yet.
+  customer's person for the first answer they have not read. WhatsApp is routed by M-7 (section 2.1, off until D-5); email (D-1) is not routed yet.
 - For reviews (M-8): `IInquiryFacts.HasInquiredAsync` and `LatestInquiryAsync` (organization, customer account).
-- Not built yet: pictures in the chat (the `media_id` column and `photoUrl` field exist; uploads need a customer
-  path in the Media module), rule R-7's Worker job and R-3's verified phone (until M-6 any signed-in account may
-  send). The 24-month retention and export/erase of messages are built by PRIV-1 (section 4).
+- Not built yet: R-3's verified phone for deployed environments (phone sign-in, section 3.5). Photos in the chat
+  (section 1.2) and rule R-7 (section 1.3) are built by INQ-2. The 24-month retention and export/erase of messages
+  are built by PRIV-1 (section 4).
+
+### 1.2 Photos in the chat (task INQ-2, migration `0161_inquiry_photos_r7.sql`)
+
+- **Who.** The inquiry's customer (no membership) and the business's members with `inquiries.manage`, in the contact
+  form (after the inquiry is created) and in the chat composer on both sides. Nobody else: the customer routes find
+  the inquiry through row-level security on `customer_account_id`, the business routes inside the tenant.
+- **Pipeline.** The one of docs/33 section 6, with purpose `inquiry_photo` and the inquiry as owner, in the business's
+  tenant: `POST /me/inquiries/{id}/photos` or `/organizations/{org}/inquiries/{id}/photos` gives an upload ticket (a
+  presigned POST limited to the declared type, JPEG, PNG or WebP, and 8 MB), the app posts the file straight to
+  storage, then `.../photos/{mediaId}/finalize` reads it back, accepts it only by its magic bytes (at most 12 MP)
+  and writes it again as WebP at 1600 and 400 px, which drops EXIF, GPS and anything else the file carried. The
+  generic `/media/uploads` refuses this purpose. For a customer's upload `created_by` is the account, for a member's
+  the membership.
+- **Sending.** `POST .../messages` takes `body`, `mediaIds` or both. Each photo becomes its own message (the existing
+  `media_id` column) in order, and the text goes on the last; text is optional with photos. A photo must be finished,
+  of this inquiry, by this uploader, and not sent before (a unique index holds that under concurrency); otherwise 400
+  `message.photo_invalid`. Limits: `maxPhotosPerMessage` per send (`INQUIRY_PHOTOS_PER_MESSAGE`, 1 to 10, default
+  5; returned on every conversation), 30 photos per side per inquiry (unsent uploads count, 400
+  `inquiry.too_many_photos`), and the media rate of 20 uploads an hour per uploader. The notices are the same as for
+  text (one per burst).
+- **Reading.** Messages carry `photoUrl` (1600 px) and `photoThumbnailUrl` (400 px), presigned for six hours, only in
+  that inquiry's responses. The apps show the thumbnail in the thread and the full photo in a dialog.
+- **Privacy.** Exports (section 4) give every chat photo a `pictureId` and a signed `pictureUrl` valid six hours. An
+  upload never sent is released by the daily run after a day (`PrivacyRetentionJob`); erasure releases the customer's
+  sent and unsent photos and deletes their files; the 24-month retention releases the photos of purged messages.
+  Deployed, released photos keep their S3 objects until the Worker may delete them (docs/security O-4).
+
+### 1.3 Rule R-7: pause after three unanswered inquiries (task INQ-2, migration 0161)
+
+docs/51: professionals who do not answer three inquiries in a row within 24 hours are paused in the directory until
+they reopen. As built (`UnansweredRule`, `UnansweredInquiries`):
+
+- **When.** In the Worker's existing daily run (`retention.daily`, no schedule of its own), before the directory
+  rebuild, as the platform role, for every listed business of an active organization that is not paused.
+- **The rule.** Take the business's latest three inquiries that count; pause when none of them was answered within
+  its 24 hours. Answered = the first business message within 24 hours of the inquiry. Counting: only inquiries whose
+  24 hours are over, from the last 30 days, created after the last resume; an inquiry the customer erased, or that
+  was closed within its 24 hours without an answer (a withdrawn request, or spam the business closed), is skipped.
+- **The pause.** `marketplace.businesses.unanswered_paused_at` is set and rule R-1 gains its last reason, `paused`:
+  the stored `listed`, the directory row, the public page and the search follow in the same transaction. Every
+  active owner gets `business.paused` (inbox and push); audit `business.paused` with the rule and the inquiry ids.
+- **Back.** The owner's `POST /organizations/{id}/business/resume` (`marketplace.page.edit`, the console's "חזרה
+  לחיפוש" on the page status and the dashboard), or any answer from the business in any inquiry, clears the pause,
+  sets `unanswered_counted_from` to now (so the inquiries behind a pause never cause the next one) and stores R-1
+  again; audit `business.resumed` with `by: owner` or `by: reply`.
+- **Locally.** `pnpm dev:daily` runs the daily jobs (docs/local-run/README.md).
 
 ## 2. Notifications
 
@@ -72,13 +119,124 @@ route, 10 at most). The delivery job applies the account's switch before the per
 and sends them to the account's devices as well as to any device the person registered in the business, once per
 endpoint. The client's `/me/notifications` shows these switches to a customer without a membership.
 
-### 2.1 WhatsApp channel
+### 2.1 WhatsApp channel (task M-7, built 2026-12-25; real sending waits for the cost approval D-5)
 
 docs/30 section 4.4 planned WhatsApp as a later channel; ProMarket needs it at launch because professionals live in
-WhatsApp. Implementation: a new channel adapter behind the docs/30 delivery queue, calling the WhatsApp Cloud API with
-approved Utility templates (new inquiry, reply, review request). Per Meta's Israel rate card (October 2026) a utility or
-authentication template costs about $0.0053, and service replies are free up to 1,000 a month. This is the first
-running cost; it starts in phase 1 only with the owner's approval (P-5).
+WhatsApp. It is built behind the docs/30 delivery queue and **off by default** in every environment: nothing is sent
+until the owner approves the cost below (D-5) and a person writes the WhatsApp secrets in SSM.
+
+**What goes by WhatsApp.** Three marketplace kinds, each as an approved Meta **utility** template in Hebrew with
+variables and a URL button: `inquiry.new` (to each owner, admin and staff member of the business),
+`inquiry.reply` and `review.request` (to the customer). Every other kind stays in the app and on push. The in-app
+notice (the inbox item, the inquiry chat) is always written as before; WhatsApp only replaces push for that notice.
+
+**Opt-in (consent).** WhatsApp requires the person's opt-in before a business sends templates. One switch per
+account, for every business, kept in `notifications.whatsapp_consents` (migration `0163_whatsapp_channel.sql`) with
+the number that consented, the time, the source and the wording version; every grant and withdrawal is also appended
+to `notifications.whatsapp_consent_events` as the proof. Sources:
+
+| Source | Where | Who |
+|---|---|---|
+| `contact_form` | The contact form's box "שלחו לי עדכונים על הפנייה בוואטסאפ", never ticked in advance (`whatsAppOptIn` on `POST /api/v1/me/inquiries`) | A customer with a verified phone who has not opted in |
+| `customer_settings` | `/me/notifications` in the app, switch "עדכונים בוואטסאפ" | Customers |
+| `console_settings` | Console settings, section "התראות", card "וואטסאפ", switch "הודעה בוואטסאפ על כל פנייה חדשה" | Each professional for themselves |
+| `whatsapp_reply` | A whole answer "STOP" / "הסר" / "עצור" to any of our messages (the webhook) | Anyone; withdrawal only |
+
+`GET/PUT /api/v1/me/whatsapp-consent` (`{ granted, source }`) serves both apps; the answer says whether the
+environment sends WhatsApp at all (`available`), and the apps show nothing when it does not. Opting in needs a phone
+verified by a code (400 `whatsapp.phone_required`); a consent counts only for the number the account has verified
+now, so changing the phone voids it until the person opts in again. Account deletion deletes both tables' rows; the
+customer export (`GET /me/export`) includes the consent events.
+
+**Delivery** (`WhatsAppDelivery`, run by the worker's `notifications.deliver` before push):
+
+1. Route: each request of the three kinds gets one `whatsapp` line: `skipped` `undeliverable` without a verified
+   phone, `skipped` `no_consent` without the opt-in for that number, else `queued`; inside quiet hours (the person's,
+   else the business's, else 22:00 to 08:00) it waits until they end.
+2. Send: due lines are claimed (`FOR UPDATE SKIP LOCKED`), consent and limits are checked again, the message is
+   recorded in `notifications.whatsapp_messages` (delivery id, account, template, Meta's `wamid`, status; never the
+   number or the words) and handed to the sender. A busy Meta (429, 5xx, Meta's throughput codes, unreachable) is
+   retried after 1 minute, 10 minutes and 1 hour; anything else is `dead`.
+3. **At most once:** a line a dead worker left in `sending` is closed as `dead` `unknown_outcome` after ten minutes,
+   never sent again; a timeout is final too. A second copy would be billed and read twice; the person still has the
+   in-app notice and push.
+4. **Fallback to push:** the push line of the same request waits while the WhatsApp line is queued or sending; once
+   WhatsApp accepted it, push is `skipped` `other_channel`; when WhatsApp is skipped, dead, or later reported
+   `failed` by the webhook, push is routed as before (the webhook frees the skipped push line and wakes the worker).
+   With the channel off, push behaves exactly as before M-7.
+5. **Limits** (`WhatsApp:<name>`, a line over a cap is `skipped` `rate_limited` and push goes instead): 5 an hour and 20
+   a day per recipient (`PerRecipientPerHour`, `PerRecipientPerDay`), 300 a day for the whole platform
+   (`PlatformPerDay`, a hard ceiling on the bill: about $1.60 a day). `WhatsApp:SendsDisabled=true` is the manual kill
+   switch, as OPS-1's `PhoneSignIn:SendsDisabled` for sign-in codes: no WhatsApp line is made and push goes as before.
+   These caps count from `whatsapp_messages` (exact per recipient); they are separate from OPS-1's daily send budget
+   for sign-in codes, which bounds anonymous sends.
+6. Audit: `notification.sent` / `notification.failed` with kind, channel, template, ids and Meta's error code; never
+   the number or the words.
+
+**Senders** (`IWhatsAppSender`, chosen by `WHATSAPP_NOTIFICATIONS` in the worker; the API reads it only to offer the
+opt-in):
+
+| Sender | When | Notes |
+|---|---|---|
+| `WhatsAppCloudSender` | `WHATSAPP_NOTIFICATIONS=cloud` and M-6's `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN_PARAMETER` | `POST https://graph.facebook.com/<WHATSAPP_GRAPH_VERSION>/<phone number id>/messages`, `type: template`, language `he`, body parameters and the URL button's suffix. Token: the same SSM SecureString as M-6's code sender. **Billable; owner's approval (D-5).** |
+| `LocalWhatsAppSender` | `WHATSAPP_NOTIFICATIONS=local` | Writes the message to the worker's log with the number masked (`050-***-4567`). Refused on Lambda or with `PROMARKET_ENVIRONMENT` other than `local`, by the API and the worker, like `LocalCodeSender`. |
+| none | otherwise (every environment today) | No WhatsApp line is made; notices go to the app and push. |
+
+**Webhook** `GET/POST /api/v1/webhooks/whatsapp` (anonymous at the gateway, its own route keys like the billing
+webhooks of SEC-3; listed in `ArchitectureTests`):
+
+- `GET` (registration once, at Meta): answers `hub.challenge` as text when `hub.mode=subscribe` and
+  `hub.verify_token` matches the SecureString named by `WHATSAPP_WEBHOOK_VERIFY_TOKEN_PARAMETER`
+  (`/promarket/<env>/whatsapp/webhook-verify-token`); 403 otherwise.
+- `POST`: `X-Hub-Signature-256` must be `sha256=` + the HMAC-SHA256 of the raw body under the app secret
+  (`WHATSAPP_APP_SECRET_PARAMETER`, `/promarket/<env>/whatsapp/app-secret`), compared in constant time; else 401
+  `whatsapp.signature_invalid`. Bodies over 256 KB are refused. Statuses only move forward (`sent` → `delivered` →
+  `read`; `failed` only before delivery), so a repeated or late event changes nothing; `delivered`/`read` mark the
+  line `delivered`; `failed` marks it `failed` (`wa_<Meta code>`) and hands the notice to push. A STOP answer
+  withdraws the consent of the account with that number. The body is never stored or logged.
+- Without the secrets (every environment today) both answer 404 `whatsapp.webhook_disabled`. Local runs and tests
+  may set `WHATSAPP_APP_SECRET` and `WHATSAPP_WEBHOOK_VERIFY_TOKEN` inline.
+
+**Templates to submit to Meta** (category Utility, language Hebrew `he`, all with the footer
+"להפסקת ההודעות בוואטסאפ השיבו הסר"). The words are in `WhatsAppTemplates` (code) and must match what Meta approves;
+a change means a new template name. `<console-host>` and `<app-host>` are the production hosts (D-1).
+
+| Name | For | Body | Variables | Button (URL, dynamic suffix) |
+|---|---|---|---|---|
+| `promarket_inquiry_new` | Business | פנייה חדשה ל{{1}}: {{2}} ב{{3}}. הפרטים והצ׳אט עם הלקוח מחכים בתיבת הפניות. | 1 business name, 2 trade, 3 city | "לפנייה" → `https://<console-host>/o/{{1}}` (`<slug>/inquiries/<id>`) |
+| `promarket_inquiry_reply` | Customer | התקבלה תשובה מ{{1}} לפנייה שלך. התשובה מחכה בצ׳אט של הפנייה. | 1 business name | "לתשובה" → `https://<app-host>/me/inquiries/{{1}}` (inquiry id) |
+| `promarket_review_request` | Customer | איך הייתה העבודה עם {{1}}? נשמח לדירוג שלך. הדירוג עוזר ללקוחות אחרים לבחור בעל מקצוע. | 1 business name | "לדירוג" → `https://<app-host>/me/inquiries/{{1}}` (inquiry id) |
+
+No message carries the customer's name, phone or words: the business reads them in the console. Meta may classify a
+review request as Marketing instead of Utility (it decides the category on review); if it does, it costs the
+marketing rate below, or the kind can stay on push only.
+
+**Cost (decision D-5; checked 2026-12-25).** Meta charges per delivered template message since 2025-07-01, by the
+recipient's country and the template's category; utility messages sent inside an open customer-service window are no
+longer free from 2026-10-01; the free tier (1,000 a month per number) covers service messages only, not
+templates ([Meta, Pricing on the WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)).
+Meta's own page links its rate card files rather than listing countries; the rate for Israel (`IL`, +972) in the
+2026-10-01 rate card, as reproduced by a third party, is **$0.0053 per delivered utility (and authentication)
+message**, $0.0353 per marketing message, with volume discounts of up to 25% on utility
+([Invent, WhatsApp pricing for Israel](https://www.useinvent.com/whatsapp-pricing/israel)); an Israeli developer's
+reading of the same card gives $0.0053 too
+([Times of Israel blog, Oct 2026](https://blogs.timesofisrael.com/your-whatsapp-bots-october-bill-is-₪0-almost/)).
+Confirm the figure in Meta's rate card in WhatsApp Manager before approving.
+
+| Volume | Utility at $0.0053 | Notes |
+|---|---|---|
+| 1,000 notices a month | ≈ $5.30 | e.g. 30 businesses, a few inquiries a day each |
+| 5,000 a month | ≈ $26.50 | |
+| 9,000 a month (the 300 a day ceiling) | ≈ $47.70 | the hard cap above; raise it only with the owner |
+
+There is no monthly fee; Meta bills only delivered messages (a failed one is free). The phone number and the Meta
+business account themselves cost nothing. No AWS resource is added (the worker and the API already exist).
+
+**To turn it on (owner, after approving D-5):** a Meta business account and number (M-6's), the three templates
+approved, a person writes `/promarket/<env>/whatsapp/app-secret` and `/promarket/<env>/whatsapp/webhook-verify-token`
+(and M-6's token), then one PR sets `WHATSAPP_NOTIFICATIONS=cloud` on the worker, the parameter names on the API and
+worker, and their IAM read permission; the webhook URL `https://<api-host>/api/v1/webhooks/whatsapp` is registered at
+Meta with the verify token.
 
 ## 3. Phone sign-in (decision D-2: a code by WhatsApp; built in M-6)
 
@@ -226,7 +384,8 @@ is [docs/legal/data-inventory.md](legal/data-inventory.md)):
   digits and label after 180 days (`redacted_at`), phone sign-in challenges go after a day. In local runs with
   `MEDIA_LOCAL_DIRECTORY`, `LocalMediaOrphanSweep` removes picture files nothing points at.
 - **Export:** `GET /api/v1/me/export` (any account) and `GET /organizations/{id}/business/export` (owner,
-  `business.export`), both with a sign-in in the last ten minutes, one JSON file each, audited.
+  `business.export`), both with a sign-in in the last ten minutes, one JSON file each, audited. Chat photos are in
+  them as `pictureId` and a signed `pictureUrl` valid six hours (INQ-2).
 - **Erasure** (`DELETE /api/v1/me`): in every business the customer wrote to, the customer's messages are erased
   (`erased_at`, words and picture gone; the database lets a message be erased, never edited), the inquiry's free text
   is replaced and an open inquiry closed (`erased_at`), and the person the inquiry made is anonymized. The business's

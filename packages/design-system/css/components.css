@@ -4216,6 +4216,14 @@ h1,
   white-space: nowrap;
 }
 
+/* ------------------------------------------------------------ Site body
+   Every page of both apps sits in this box, and the footer comes after it. It is at least one screen tall, so the
+   footer starts below the fold and stays there while a screen loads and grows: a footer drawn right under a short
+   skeleton would jump down when the content arrives (a layout shift, task OPS-1). Like the console's `.frame`. */
+.tp-site-body {
+  min-height: 100dvh;
+}
+
 /* ------------------------------------------------------------ Site footer
    A quiet line at the end of every page of both apps with the accessibility statement (IS 5568, A11Y-1). Under the
    fixed phone tab bar it leaves the bar's height free, so the link is never covered. */

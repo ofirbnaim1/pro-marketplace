@@ -15,6 +15,7 @@ const kindLabels: Record<string, string> = {
   "inquiry.message": "הודעה חדשה מלקוח בפנייה",
   "inquiry.reply": "תשובת העסק ללקוח",
   "review.request": "בקשה לדרג את העבודה",
+  "business.paused": "העסק הושהה בחיפוש (פניות שלא נענו)",
 };
 
 export const kindLabel = (kind: string) => kindLabels[kind] ?? kind;

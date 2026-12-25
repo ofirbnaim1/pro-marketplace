@@ -105,6 +105,23 @@ export async function signInAsDemo(page: Page, origin: string, who: RegExp): Pro
   await page.waitForURL((url) => !/^\/(local-auth|auth\/callback|login)/.test(url.pathname), { waitUntil: "commit" });
 }
 
+/**
+ * The ProMarket team's own sign-in (task OPS-1): /operator/login, then the operator pool's stand-in on the local sign-in
+ * page, which offers only the demo operator. Lands on `returnTo` (an operator screen).
+ */
+export async function signInAsOperator(
+  page: Page,
+  origin: string,
+  returnTo = "/operator/verifications",
+): Promise<void> {
+  await page.goto(`${origin}${returnTo}`);
+  await page.waitForURL((url) => url.pathname === "/operator/login");
+  await expect(page.getByRole("heading", { level: 1, name: "כניסת צוות ProMarket" })).toBeVisible();
+  await page.getByRole("button", { name: "התחברות לצוות" }).click();
+  await page.getByRole("button", { name: demoOperator }).click();
+  await page.waitForURL((url) => url.pathname === returnTo, { waitUntil: "commit" });
+}
+
 export const demoPro = /אבי – בעל מקצוע/;
 export const demoOperator = /צוות ProMarket – מפעיל/;
 

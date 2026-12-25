@@ -8,6 +8,10 @@ interface ImportMetaEnv {
   readonly VITE_COGNITO_MFA_SETUP?: string;
   /** The customer app, for "view the public page" links (/p/<slug>); optional. */
   readonly VITE_CLIENT_URL?: string;
+  /** The operator pool's Cognito domain, for the team's sign-in at /operator/login (task OPS-1). */
+  readonly VITE_OPERATOR_COGNITO_DOMAIN?: string;
+  /** The operator pool's app client (`promarket-<env>-operators-platform-admin-web`). */
+  readonly VITE_OPERATOR_COGNITO_CLIENT_ID?: string;
 }
 
 interface ImportMeta {
