@@ -44,6 +44,15 @@ export function mockedData(now: number) {
     })),
     unreadCount: 1,
   };
+  const trades = [
+    { id: id(1200), slug: "mizug-avir", name: "מיזוג אוויר", licensed: false },
+    { id: id(1201), slug: "hashmal", name: "חשמלאי", licensed: true },
+    { id: id(1202), slug: "instalatsia", name: "אינסטלטור", licensed: false },
+  ];
+  const cities = [
+    { id: id(1300), slug: "raanana", name: "רעננה", area: "sharon" },
+    { id: id(1301), slug: "kfar-saba", name: "כפר סבא", area: "sharon" },
+  ];
   /** Each answer by the last part of its path; `undefined` for a path no screen here needs. */
   return {
     [`/public/studios/${mockedSlug}/brand`]: () => ({
@@ -54,6 +63,15 @@ export function mockedData(now: number) {
       instagramHandle: null,
     }),
     "/me/notifications": () => inbox,
+    // A member who has not sent an inquiry yet (the home screen's "my inquiries" card).
+    "/me/inquiries": () => ({ items: [], unreadConversations: 0, newCount: 0 }),
+    "/public/trades": () => ({ items: trades }),
+    "/public/cities": () => ({ items: cities }),
+    "/public/directory/counts": () => ({
+      items: trades.flatMap((trade, t) =>
+        cities.map((city, c) => ({ trade: trade.slug, city: city.slug, businesses: 1 + t + c })),
+      ),
+    }),
     "/me/share-link": () => ({
       link: {
         id: id(1100),

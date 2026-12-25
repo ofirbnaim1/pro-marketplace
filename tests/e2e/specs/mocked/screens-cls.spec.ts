@@ -60,6 +60,9 @@ for (const screen of screens)
           if (path.endsWith(".webmanifest"))
             return route.fulfill({ json: { name: "Mock Studio", start_url: "/", display: "standalone", icons: [] } });
           const key = path.replace(/^\/api\/v1(\/organizations\/[^/]+)?/, "") as MockedPath;
+          // Opening the inbox marks what it shows as read: the one write a measured screen makes on its own.
+          if (method === "POST" && /^\/me\/notifications\/[^/]+\/read$/.test(key))
+            return route.fulfill({ status: 204 });
           const answer = method === "GET" && key in data ? data[key]() : undefined;
           if (answer === undefined || answer === null) {
             unknown.add(`${method} ${key}`);
