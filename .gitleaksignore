@@ -8,3 +8,6 @@
 773a9f9da458ad16de467c89b63d8a9354b6a3c2:tools/scripts/communications-live-check.mjs:generic-api-key:46
 773a9f9da458ad16de467c89b63d8a9354b6a3c2:tools/scripts/notifications-live-check.mjs:generic-api-key:36
 773a9f9da458ad16de467c89b63d8a9354b6a3c2:tools/scripts/notifications-live-check.mjs:generic-api-key:37
+# MKT-1 (PR #34): a fake IndexNow test key in the first commit, replaced in the next one (2026-12-25).
+37f9675523dfb1634388f3ac4f807220c3c551b0:tools/scripts/lib/indexnow.test.mjs:generic-api-key:7
+37f9675523dfb1634388f3ac4f807220c3c551b0:apps/client-web/src/seo-worker.test.js:generic-api-key:464

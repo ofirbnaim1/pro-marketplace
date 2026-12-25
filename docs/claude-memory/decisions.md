@@ -23,6 +23,10 @@ The owner made these. Don't re-open them without a new reason; record any change
   fallback where phone sign-in works. `REVIEWS_REQUIRE_VERIFIED_PHONE` (unset = follows phone sign-in) keeps the typed
   fallback only where phone sign-in answers 503 (docs/55 section 8; closes SEC-1 F-4).
 
+- **MKT (2026-12-25, docs/61):** professionals first, customers second; no paid advertising before 20 paying
+  businesses (P-5), each campaign with a budget approval. A trade and city page is offered to search engines only from
+  3 listed businesses. Outreach is one personal message per person (anti-spam law), never a broadcast list.
+
 ## Architecture
 
 - The Tempo stack is kept: .NET 10 on Lambda, Neon Postgres with RLS, Cognito Essentials with our own sign-in screen,
