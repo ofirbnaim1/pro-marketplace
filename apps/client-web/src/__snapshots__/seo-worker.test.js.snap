@@ -1,0 +1,130 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`businessPage > renders the business with AggregateRating and breadcrumbs (snapshot) 1`] = `
+{
+  "body": "<main><nav aria-label="פירורי לחם"><a href="/">ראשי</a> › <a href="/mizug-avir">מיזוג אוויר</a> › <a href="/mizug-avir/raanana">מיזוג אוויר ברעננה</a> › מיזוג השרון</nav><h1>מיזוג השרון</h1><p>מיזוג אוויר ברעננה, כפר סבא</p><p>דירוג 4.8 מתוך 5 (23 ביקורות) · עסק מאומת · 12 שנות ניסיון</p><p>התקנה, תיקון ותחזוקה של מזגנים ברעננה ובסביבה, עם אחריות על כל עבודה.</p><h2>מחירון</h2><ul><li>ביקור טכנאי · החל מ־₪250</li><li>התקנת מזגן · ₪900–₪1,500</li></ul><p><a href="/p/mizug-hasharon/contact">פנייה לעסק</a></p></main>",
+  "head": {
+    "canonical": "https://app.example/p/mizug-hasharon",
+    "description": "התקנה, תיקון ותחזוקה של מזגנים ברעננה ובסביבה, עם אחריות על כל עבודה.",
+    "image": "https://media.example/p1.jpg?sig=x",
+    "largeImage": true,
+    "noindex": false,
+    "structured": [
+      {
+        "@context": "https://schema.org",
+        "@id": "https://app.example/p/mizug-hasharon#business",
+        "@type": "HVACBusiness",
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "bestRating": 5,
+          "ratingValue": 4.8,
+          "reviewCount": 23,
+          "worstRating": 1,
+        },
+        "areaServed": [
+          {
+            "@type": "City",
+            "name": "רעננה",
+          },
+          {
+            "@type": "City",
+            "name": "כפר סבא",
+          },
+        ],
+        "description": "התקנה, תיקון ותחזוקה של מזגנים ברעננה ובסביבה, עם אחריות על כל עבודה.",
+        "image": [
+          "https://media.example/p1.jpg?sig=x",
+        ],
+        "name": "מיזוג השרון",
+        "priceRange": "₪250–₪1,500",
+        "url": "https://app.example/p/mizug-hasharon",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "item": "https://app.example/",
+            "name": "ראשי",
+            "position": 1,
+          },
+          {
+            "@type": "ListItem",
+            "item": "https://app.example/mizug-avir",
+            "name": "מיזוג אוויר",
+            "position": 2,
+          },
+          {
+            "@type": "ListItem",
+            "item": "https://app.example/mizug-avir/raanana",
+            "name": "מיזוג אוויר ברעננה",
+            "position": 3,
+          },
+          {
+            "@type": "ListItem",
+            "item": "https://app.example/p/mizug-hasharon",
+            "name": "מיזוג השרון",
+            "position": 4,
+          },
+        ],
+      },
+    ],
+    "title": "מיזוג השרון · מיזוג אוויר ברעננה, כפר סבא | ProMarket",
+  },
+}
+`;
+
+exports[`listPage > renders a trade and city list with its head, breadcrumbs and item list (snapshot) 1`] = `
+{
+  "body": "<main><nav aria-label="פירורי לחם"><a href="/">ראשי</a> › <a href="/mizug-avir">מיזוג אוויר</a> › מיזוג אוויר ברעננה</nav><h1>מיזוג אוויר ברעננה</h1><p>3 בעלי מקצוע למיזוג אוויר ברעננה, עם דירוגים של לקוחות מאומתים. משווים, קוראים ביקורות ופונים ישירות, בלי עמלה.</p><ol><li><h2><a href="/p/mizug-hasharon">עסק mizug-hasharon</a></h2><p>התקנה ותיקון מזגנים</p><p>דירוג 4.8 מתוך 5 (12 ביקורות) · עסק מאומת · החל מ־₪250</p></li></ol></main>",
+  "head": {
+    "canonical": "https://app.example/mizug-avir/raanana",
+    "description": "3 בעלי מקצוע למיזוג אוויר ברעננה, עם דירוגים של לקוחות מאומתים. משווים, קוראים ביקורות ופונים ישירות, בלי עמלה.",
+    "image": "https://app.example/icons/icon-512.png",
+    "largeImage": false,
+    "noindex": false,
+    "structured": [
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "item": "https://app.example/",
+            "name": "ראשי",
+            "position": 1,
+          },
+          {
+            "@type": "ListItem",
+            "item": "https://app.example/mizug-avir",
+            "name": "מיזוג אוויר",
+            "position": 2,
+          },
+          {
+            "@type": "ListItem",
+            "item": "https://app.example/mizug-avir/raanana",
+            "name": "מיזוג אוויר ברעננה",
+            "position": 3,
+          },
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "name": "עסק mizug-hasharon",
+            "position": 1,
+            "url": "https://app.example/p/mizug-hasharon",
+          },
+        ],
+        "name": "מיזוג אוויר ברעננה",
+        "numberOfItems": 1,
+      },
+    ],
+    "title": "מיזוג אוויר ברעננה | ProMarket",
+  },
+}
+`;

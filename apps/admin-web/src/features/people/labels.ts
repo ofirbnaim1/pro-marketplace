@@ -9,9 +9,9 @@ export const personStatus: Record<Schemas["PersonStatus"], { text: string; tone:
 };
 
 export const sourceLabel: Record<Schemas["PersonSource"], string> = {
-  organization_created: "פתיחת הסטודיו",
+  organization_created: "פתיחת העסק",
   join_link: "קישור הצטרפות",
   invitation: "הזמנה",
-  staff_created: "הוספה בסטודיו",
+  staff_created: "הוספה בעסק",
   import: "ייבוא",
 };

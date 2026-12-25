@@ -20,3 +20,12 @@ export type {
   SignInStep,
 } from "./cognitoSignIn";
 export { codeChallenge, randomUrlSafe } from "./pkce";
+export {
+  codeDigits,
+  formatIsraeliMobileInput,
+  israeliMobileE164,
+  PhoneSignIn,
+  PhoneSignInError,
+  readAnswer,
+} from "./phoneSignIn";
+export type { PhoneChallenge, PhoneSignInErrorCode, PhoneSignInOptions, PhoneTokens } from "./phoneSignIn";

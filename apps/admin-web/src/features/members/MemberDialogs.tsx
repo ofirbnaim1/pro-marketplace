@@ -146,7 +146,7 @@ export function RemoveDialog({ member, onClose }: { member: Member; onClose: () 
         }),
       ),
     onSuccess: () => {
-      toast.show({ tone: "success", icon: "check", message: `הסרנו את ${nameOfMember(member)} מהסטודיו` });
+      toast.show({ tone: "success", icon: "check", message: `הסרנו את ${nameOfMember(member)} מהעסק` });
       onClose();
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
@@ -156,7 +156,7 @@ export function RemoveDialog({ member, onClose }: { member: Member; onClose: () 
     <Dialog
       open
       onClose={onClose}
-      title="הסרה מהסטודיו"
+      title="הסרה מהעסק"
       description={`אחרי ההסרה לא תהיה ל${nameOfMember(member)} גישה ל${displayName}. אפשר להזמין שוב בכל עת.`}
       actions={
         <>

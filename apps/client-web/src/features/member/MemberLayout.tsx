@@ -5,31 +5,30 @@ import { memberScreens } from "../../app/memberScreens";
 import { useStudioAccent, useStudioBrand } from "../../app/studioLook";
 import { useStudioPath } from "../../app/studioPath";
 import { activeMemberships, useAccount } from "../../account/account";
+import { useMyInquiries } from "../inquiries/inquiries";
 import { useMarkRead, useStudio } from "./studio";
 import { chooseStudio } from "./studioChoice";
 import { SideNav, TabBar, type TabBarLink } from "../../shared/design-system";
 import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
 
-const tabs: TabBarLink[] = [
-  { to: "/", label: "בית", icon: "home" },
-  { to: "/book", label: "מערכת", icon: "calendar" },
-  { to: "/bookings", label: "הזמנות", icon: "list" },
-  { to: "/profile", label: "פרופיל", icon: "user" },
-];
-
-/** A computer has room for the inbox in the menu too; on a phone it is the bell on the home screen. */
-const sideTabs: TabBarLink[] = [...tabs.slice(0, 3), { to: "/inbox", label: "התראות", icon: "bell" }, ...tabs.slice(3)];
-
-const book: TabBarLink = { to: "/book", label: "הרשמה לשיעור", icon: "plus" };
+/** The tabs, with "My inquiries" counting the conversations that have an answer not read yet (task M-5). */
+function memberTabs(unread: number, wide: boolean): TabBarLink[] {
+  const inquiries: TabBarLink = {
+    to: "/me/inquiries",
+    label: "הפניות שלי",
+    icon: "list",
+    count: { value: unread, label: unread === 1 ? "שיחה אחת עם תשובה חדשה" : `${unread} שיחות עם תשובה חדשה` },
+  };
+  const home: TabBarLink = { to: "/", label: "בית", icon: "home" };
+  const profile: TabBarLink = { to: "/me", label: "פרופיל", icon: "user" };
+  // A computer has room for the inbox in the menu too; on a phone it is the bell on the home screen.
+  return wide
+    ? [home, inquiries, { to: "/inbox", label: "התראות", icon: "bell" }, profile]
+    : [home, inquiries, profile];
+}
 
 /** The tabs' screens and the inbox (the bell on a phone), loaded ahead once the first screen has painted. */
-const tabScreens = [
-  memberScreens.home,
-  memberScreens.book,
-  memberScreens.bookings,
-  memberScreens.inbox,
-  memberScreens.profile,
-];
+const tabScreens = [memberScreens.home, memberScreens.inquiries, memberScreens.inbox, memberScreens.profile];
 
 /**
  * The member app's frame. On a phone or an upright tablet: the page, then the fixed bottom tab bar. On a computer or a
@@ -38,6 +37,7 @@ const tabScreens = [
 export function MemberLayout() {
   useOpenedNotification();
   const wide = useMediaQuery(WIDE_SCREEN);
+  const unread = useMyInquiries().data?.unreadConversations ?? 0;
   const studio = useStudio();
   // A studio's own app wears its accent from the first screen (StudioLook); the generic app takes the chosen one's.
   const path = useStudioPath();
@@ -51,22 +51,21 @@ export function MemberLayout() {
           <Outlet />
           <PrefetchScreens loads={tabScreens} />
         </Suspense>
-        <TabBar items={tabs} action={book} />
+        <TabBar items={memberTabs(unread, false)} />
       </>
     );
   }
   return (
     <div className="tp-app">
       <SideNav
-        items={sideTabs}
-        action={book}
+        items={memberTabs(unread, true)}
         header={
           <div className="tp-sidenav__head">
             {logoUrl ? (
               <img className="tp-rail__logo tp-rail__logo--sm" src={logoUrl} alt="" />
             ) : (
               <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-                {(studio?.name ?? "ProMarket").replace(/^סטודיו\s+/, "").charAt(0)}
+                {(studio?.name ?? "ProMarket").charAt(0)}
               </span>
             )}
             <strong>{studio?.name ?? "ProMarket"}</strong>
@@ -82,8 +81,8 @@ export function MemberLayout() {
 }
 
 /**
- * A tapped push notification opens `/inbox` or the class with `?studio=…&notification=…` (public/sw.js): show that
- * studio in the generic app, mark that inbox item read, then drop the parameters.
+ * A tapped push notification opens `/inbox` with `?studio=…&notification=…` (public/sw.js): show that studio in the
+ * generic app, mark that inbox item read, then drop the parameters.
  */
 function useOpenedNotification() {
   const [params, setParams] = useSearchParams();

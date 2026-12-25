@@ -1,5 +1,5 @@
 using ProMarket.Api.Tenancy;
-using ProMarket.Contracts.Api.Scheduling;
+using ProMarket.Contracts.Api.Media;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Media;
 
@@ -15,9 +15,9 @@ public static class MediaEndpoints
     {
         var tenant = endpoints.MapTenantGroup();
 
-        tenant.MapPost("/media/uploads", StartAsync).RequirePermission(Permissions.ScheduleView).WithName("startMediaUpload").Produces<MediaUploadTicketResponse>(StatusCodes.Status201Created);
-        tenant.MapPost("/media/uploads/{mediaId:guid}/finalize", FinalizeAsync).RequirePermission(Permissions.ScheduleView).WithName("finalizeMediaUpload").Produces<MediaResponse>();
-        tenant.MapDelete("/media", RemoveAsync).RequirePermission(Permissions.ScheduleView).WithName("removeMedia").Produces(StatusCodes.Status204NoContent);
+        tenant.MapPost("/media/uploads", StartAsync).RequirePermission(Permissions.OrganizationView).WithName("startMediaUpload").Produces<MediaUploadTicketResponse>(StatusCodes.Status201Created);
+        tenant.MapPost("/media/uploads/{mediaId:guid}/finalize", FinalizeAsync).RequirePermission(Permissions.OrganizationView).WithName("finalizeMediaUpload").Produces<MediaResponse>();
+        tenant.MapDelete("/media", RemoveAsync).RequirePermission(Permissions.OrganizationView).WithName("removeMedia").Produces(StatusCodes.Status204NoContent);
 
         return endpoints;
     }

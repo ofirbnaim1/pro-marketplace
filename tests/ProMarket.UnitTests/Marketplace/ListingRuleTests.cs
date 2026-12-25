@@ -12,6 +12,7 @@ public sealed class ListingRuleTests
     [Theory]
     [InlineData("active")]
     [InlineData("trialing")]
+    [InlineData("past_due")] // R-2: listed during its 7 days of grace (M-9)
     public void ACompleteApprovedBusiness_WithALiveSubscription_IsListed(string subscription)
     {
         var decision = ListingRule.Evaluate(Complete with { SubscriptionState = subscription });
@@ -28,7 +29,6 @@ public sealed class ListingRuleTests
         ListingRule.Evaluate(Complete with { VerificationStatus = status }).Missing.Should().Equal(ListingRule.Verification);
 
     [Theory]
-    [InlineData("past_due")]
     [InlineData("grace")]
     [InlineData("restricted")]
     [InlineData("canceled")]
@@ -58,5 +58,13 @@ public sealed class ListingRuleTests
 
         decision.Listed.Should().BeFalse();
         decision.Missing.Should().Equal(ListingRule.Verification, ListingRule.Trade, ListingRule.City, ListingRule.Picture);
+    }
+
+    [Fact]
+    public void APageItsOwnerTookOffline_IsNotListed_AndThatComesLast()
+    {
+        ListingRule.Evaluate(Complete with { Published = false }).Missing.Should().Equal(ListingRule.Published);
+        ListingRule.Evaluate(Complete with { PictureCount = 0, Published = false }).Missing
+            .Should().Equal(ListingRule.Picture, ListingRule.Published);
     }
 }

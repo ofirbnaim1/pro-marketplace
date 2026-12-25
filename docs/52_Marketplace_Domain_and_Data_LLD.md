@@ -27,9 +27,10 @@ client in `packages/api-client` is refreshed in the same PR (CI checks it).
 
 ## 3. Database (schema `marketplace`)
 
-Built in migration `0045_marketplace.sql` (task M-1). The tenant column is `organization_id`, as in every inherited
-table, so `platform_admin.delete_organization` (migration 0023) removes a business's rows with its organization.
-Tenant tables have row-level security for the app role in the pattern of `0025_tags_and_notes.sql` (the current
+Built in migration `0045_marketplace.sql` (task M-1), now part of the baseline `0001_baseline.sql` (docs/57 SR-6). The
+tenant column is `organization_id`, as in every inherited table, so `platform_admin.delete_organization` removes a
+business's rows with its organization. Tenant tables have row-level security for the app role in the pattern of the
+people tags and notes tables (the current
 organization only, for read and write) and a `USING (true)` policy with SELECT only for the platform role. Reference
 tables (trades, cities) are global: no `organization_id`, no row-level security, SELECT for both runtime roles, and
 written only by migrations. There is no separate public database role: anonymous public reads run as the platform role
@@ -66,6 +67,14 @@ create table marketplace.business_pictures (
   foreign key (organization_id, media_id) references media.media_objects (organization_id, id));
 ```
 
+Migration `0102_business_page_editor.sql` (M-2 console) adds `published boolean not null default true` to
+`marketplace.businesses` (the owner's switch; R-1 lists a business only while it is published, reported last as
+`published` in the listing's `missing`) and the Media purpose `business_picture`: a picture of work is uploaded with
+the Media module (owner = the business, `marketplace.page.edit`), and each finalized upload is appended to
+`business_pictures`, up to 12 (`business.too_many_pictures`); it never replaces another picture. Order, captions
+(up to 120 characters) and removal go through the business picture routes; the first picture is the directory's
+cover.
+
 Added with the tasks that need them: `registration_number_enc` and `licence_number_enc` (field-level encrypted,
 ADR-0026) with verification (M-8), and `paused_until` for rule R-7 (M-5). Seeded launch data: trades `mizug-avir`,
 `instalator` and `chashmal` (licensed); cities `raanana`, `kfar-saba`, `hod-hasharon` and `herzliya` in area `sharon`.
@@ -95,13 +104,27 @@ In the table, `/business/...` is short for `/api/v1/organizations/{organizationI
 |---|---|---|
 | `GET /api/v1/public/trades`, `/public/cities` | anyone | Reference data, cached 1 h (M-1) |
 | `GET /api/v1/public/directory?trade=&city=&cursor=` | anyone | docs/54 |
-| `GET /api/v1/public/businesses/{slug}` | anyone | Business page, public fields only, cached 5 min |
-| `GET /api/v1/public/businesses/{slug}/reviews?cursor=` | anyone | docs/55 |
+| `GET /api/v1/public/businesses/{slug}` | anyone | Business page, public fields only, cached 5 min (M-2); `responseMinutes` is the directory's median reply time |
+| `GET /api/v1/public/businesses/{slug}/reviews?before=` | anyone | Rating and published reviews (M-8) |
+| `POST /api/v1/public/review-links/preview` | anyone | The business a review link is for (M-8) |
+| `POST /api/v1/reviews` | customer | Write a review from a link (M-8) |
+| `POST /api/v1/businesses/{slug}/reviews/{id}/reports` | customer | Report a review (M-8) |
+| `GET /business/reviews`, `POST /business/reviews/{id}/reply`, `/reports` | owner | Reviews, one reply, report (M-8) |
+| `GET/POST /business/review-requests` | owner | Review links for past customers (M-8) |
 | `GET/PUT /business/page` | owner | Edit the page (M-1) |
 | `PUT /business/trades`, `/business/cities` | owner | Trades and service areas (M-1) |
-| `POST /business/verification` | owner | Submit numbers |
+| `PUT /business/publication` | owner | Publish or hide a complete page (M-2 console) |
+| `GET/PUT /business/pictures`, `DELETE /business/pictures/{mediaId}` | owner | Pictures of work: list, order and captions, remove (M-2 console) |
+| `GET/POST /business/verification` | owner | Verification state; submit numbers (M-8) |
 | `GET /business/insights?month=` | owner | Monthly report |
-| `GET/POST /operator/verifications` | operator | Approval queue |
+| `GET /operator/marketplace/verifications`, `GET .../{organizationId}`, `POST .../{organizationId}/decision` | operator | Approval queue (M-8) |
+| `GET /operator/marketplace/review-reports`, `POST /operator/marketplace/reviews/{id}/decision` | operator | Moderation queue (M-8) |
+
+The public business page (M-2) serves a published page only: rule R-1's stored `listed`, checked again at read time
+(organization active, business `approved`, subscription `trialing`, `active`, `past_due` or `grace`). An unknown slug
+and an unpublished page answer the same 404 `business.not_found`. It returns the slug, display name, about text, years
+in business, `verified`, trades, cities, price lines and signed picture URLs with captions; never the organization id,
+a person, a phone number, verification numbers or the subscription.
 
 Public routes follow the protections of Tempo D24: rate limits per IP at the edge and in the API, a dedicated read
 model read as the platform role (no new database role), and a test that asserts the JSON keys so no person data leaks.

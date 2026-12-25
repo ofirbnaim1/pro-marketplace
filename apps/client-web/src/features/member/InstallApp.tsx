@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button, Card, Dialog, Icon, IconButton } from "../../shared/design-system";
-import { dismissInstall, installDismissed, useInstall } from "../../app/install";
+import { Button, Dialog, Icon } from "../../shared/design-system";
+import { useInstall } from "../../app/install";
 import styles from "./member.module.css";
 
 /** Safari's steps: an iPhone has no install prompt (board #347, P-3). */
@@ -56,71 +56,5 @@ export function InstallAppRow() {
       <hr className="tp-divider" />
       {sheet}
     </>
-  );
-}
-
-/** The home's card, once the member has a class booked; "not now" holds for 30 days. */
-export function InstallAppCard() {
-  const { way, start, sheet } = useStartInstall();
-  const [dismissed, setDismissed] = useState(() => installDismissed());
-  if (!way || dismissed) return sheet || null;
-  return (
-    <Card as="section" small tone="cream" className={styles.installCard} aria-labelledby="install-title">
-      <img src="/icons/icon-192.png" alt="" width={44} height={44} className={styles.installIcon} />
-      <div className={styles.settingText}>
-        <h2 id="install-title" className={styles.installTitle}>
-          ProMarket על המסך הראשי
-        </h2>
-        <span className="tp-caption">השיעורים וכרטיס הכניסה בנגיעה אחת, כמו כל אפליקציה.</span>
-      </div>
-      <Button size="sm" onClick={start}>
-        התקנה
-      </Button>
-      <IconButton
-        icon="close"
-        size="sm"
-        label="לא עכשיו"
-        onClick={() => {
-          dismissInstall();
-          setDismissed(true);
-        }}
-      />
-      {sheet}
-    </Card>
-  );
-}
-
-/** After a booking (board ח): the studio's app on the home screen, once; "אחר כך" holds for 30 days like the card. */
-export function InstallOffer({ appName }: { appName: string }) {
-  const { way, start, sheet } = useStartInstall();
-  const [dismissed, setDismissed] = useState(() => installDismissed());
-  if (!way || dismissed) return sheet || null;
-  return (
-    <section className={styles.installOffer} aria-labelledby="install-offer-title">
-      <div className={styles.installCard}>
-        <img src="/icons/icon-192.png" alt="" width={44} height={44} className={styles.installIcon} />
-        <div className={styles.settingText}>
-          <h3 id="install-offer-title" className={styles.installTitle}>
-            <bdi>{appName}</bdi> במסך הבית
-          </h3>
-          <span className="tp-caption">ביטול, מעבר שיעור ותזכורת, בלחיצה</span>
-        </div>
-      </div>
-      <Button block onClick={start}>
-        הוספה למסך הבית
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className={styles.installLater}
-        onClick={() => {
-          dismissInstall();
-          setDismissed(true);
-        }}
-      >
-        אחר כך
-      </Button>
-      {sheet}
-    </section>
   );
 }

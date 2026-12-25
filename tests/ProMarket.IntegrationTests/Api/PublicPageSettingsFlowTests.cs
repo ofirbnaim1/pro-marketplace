@@ -24,8 +24,8 @@ using Xunit;
 namespace ProMarket.IntegrationTests.Api;
 
 /// <summary>
-/// The studio's public page settings and the instructor's public consent (docs/37 sections 4.4 and 5, MK1) through
-/// the real API host and a migrated PostgreSQL 18. Fictional people only.
+/// The studio's public page settings (docs/37 sections 4.4 and 5, MK1) through the real API host and a migrated
+/// PostgreSQL 18. Fictional people only.
 /// </summary>
 public sealed class PublicPageSettingsFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
@@ -37,17 +37,15 @@ public sealed class PublicPageSettingsFlowTests(PostgresFixture postgres) : ICla
     public void Dispose() => rsa.Dispose();
 
     [Fact]
-    public async Task ThePublicPageSettings_AndTheInstructorsPublicConsent_EndToEnd()
+    public async Task ThePublicPageSettings_EndToEnd()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
         var (studioPath, _) = await StudioAsync(client, "סטודיו נשימה");
-        var (otherPath, _) = await StudioAsync(client, "סטודיו אחר");
         await JoinByInvitationAsync(client, studioPath, "noga", "client");
         await JoinByInvitationAsync(client, studioPath, "dana", "staff");
-        var card = await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "שיעור ניסיון", entries = 1, validDays = 30 }, HttpStatusCode.Created);
-        var foreign = await SendAsync(client, HttpMethod.Post, $"{otherPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "כרטיסייה", entries = 1, validDays = 30 }, HttpStatusCode.Created);
+        var product = Guid.CreateVersion7();
 
         // 1. Defaults until the first save (M-7, M-9): off, open join on. Any member reads it.
         var defaults = await SendAsync(client, HttpMethod.Get, $"{studioPath}/public-page", Customer("noga"));
@@ -56,66 +54,49 @@ public sealed class PublicPageSettingsFlowTests(PostgresFixture postgres) : ICla
         defaults.GetProperty("introProductId").ValueKind.Should().Be(JsonValueKind.Null);
         defaults.GetProperty("version").GetString().Should().Be("0");
 
-        // 2. Only owners and admins change it; another studio's product or a bad weekly time is refused.
+        // 2. Only owners and admins change it. Products, listed products and the weekly story time went with the
+        // scheduling module (docs/57 SR-6): a value for one is refused, a null is fine.
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("dana"), new { enabled = true, openJoin = true })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, introProductId = foreign.GetProperty("id").GetGuid() }, "introProductId.invalid");
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, suggestWeeklyAt = "sunday 9" }, "suggestWeeklyAt.invalid");
+        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, introProductId = product }, "introProductId.invalid");
+        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, referralRewardProductId = product }, "referralRewardProductId.invalid");
+        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, suggestWeeklyAt = "sun 09:00" }, "suggestWeeklyAt.invalid");
         await ProblemAsync(client, $"{studioPath}/public-page", new { openJoin = true }, "enabled.required");
 
         var saved = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"),
-            new { enabled = true, openJoin = false, introProductId = card.GetProperty("id").GetGuid(), suggestWeeklyAt = "Sun 09:00" }, ifMatch: "0");
+            new { enabled = true, openJoin = false, introProductId = (Guid?)null, suggestWeeklyAt = (string?)null }, ifMatch: "0");
         saved.GetProperty("enabled").GetBoolean().Should().BeTrue();
         saved.GetProperty("openJoin").GetBoolean().Should().BeFalse();
-        saved.GetProperty("suggestWeeklyAt").GetString().Should().Be("sun 09:00");
+        saved.GetProperty("suggestWeeklyAt").ValueKind.Should().Be(JsonValueKind.Null);
         saved.GetProperty("version").GetString().Should().Be("1");
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = false, openJoin = false }, "0")).StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        // Stage B (docs/37 M-15, M-17): the studio's handle from a link, and a referral reward of its own products only.
+        // Stage B (docs/37 M-15): the studio's handle from a link.
         await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, instagramHandle = "not a handle!" }, "instagramHandle.invalid");
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, referralRewardProductId = foreign.GetProperty("id").GetGuid() }, "referralRewardProductId.invalid");
         var stageB = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new
         {
             enabled = true,
             openJoin = false,
-            introProductId = card.GetProperty("id").GetGuid(),
-            suggestWeeklyAt = "sun 09:00",
-            instagramHandle = "https://www.instagram.com/neshima.example/",
-            referralRewardProductId = card.GetProperty("id").GetGuid()
+            instagramHandle = "https://www.instagram.com/neshima.example/"
         });
         stageB.GetProperty("instagramHandle").GetString().Should().Be("neshima.example");
-        stageB.GetProperty("referralRewardProductId").GetGuid().Should().Be(card.GetProperty("id").GetGuid());
+        stageB.GetProperty("referralRewardProductId").ValueKind.Should().Be(JsonValueKind.Null);
 
-        // A PUT keeps what it doesn't send (#396 review): a form without the stage B fields leaves them alone, and an
-        // explicit null still clears one.
+        // A PUT keeps what it doesn't send (#396 review): a form without the handle leaves it alone, and an explicit
+        // null still clears it.
         var partial = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
         partial.GetProperty("openJoin").GetBoolean().Should().BeTrue();
-        partial.GetProperty("introProductId").GetGuid().Should().Be(card.GetProperty("id").GetGuid());
-        partial.GetProperty("suggestWeeklyAt").GetString().Should().Be("sun 09:00");
         partial.GetProperty("instagramHandle").GetString().Should().Be("neshima.example");
-        partial.GetProperty("referralRewardProductId").GetGuid().Should().Be(card.GetProperty("id").GetGuid());
         var cleared = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true, instagramHandle = (string?)null });
         cleared.GetProperty("instagramHandle").ValueKind.Should().Be(JsonValueKind.Null);
-        cleared.GetProperty("referralRewardProductId").GetGuid().Should().Be(card.GetProperty("id").GetGuid());
 
-        // 3. The instructor's public profile is her own consent (M-14): default off, she turns it on, a manager can't.
-        var dana = (await SendAsync(client, HttpMethod.Put, $"{studioPath}/me/staff-profile", Customer("dana"), new { headline = "פילאטיס" }));
-        dana.GetProperty("publicProfile").GetBoolean().Should().BeFalse();
-        var danaId = dana.GetProperty("membershipId").GetGuid();
-        (await SendAsync(client, HttpMethod.Put, $"{studioPath}/me/staff-profile", Customer("dana"), new { headline = "פילאטיס", publicProfile = true }))
-            .GetProperty("publicProfile").GetBoolean().Should().BeTrue();
-        (await RawAsync(client, HttpMethod.Put, $"{studioPath}/instructors/{danaId}/profile", Customer("owner"), new { headline = "x", publicProfile = false }))
-            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await SendAsync(client, HttpMethod.Put, $"{studioPath}/instructors/{danaId}/profile", Customer("owner"), new { headline = "מורה בכירה" }))
-            .GetProperty("publicProfile").GetBoolean().Should().BeTrue("a manager's edit without the field keeps her consent");
-
-        // 4. The audit has field names only.
+        // 3. The audit has field names only.
         var audit = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/audit-events?limit=100", Customer("owner"))).GetProperty("items").EnumerateArray()
             .Where(e => e.GetProperty("action").GetString() == "public_page.updated")
             .Select(e => e.GetProperty("data").GetProperty("fields").EnumerateArray().Select(f => f.GetString()).ToList())
             .ToList();
         audit.Select(fields => string.Join(',', fields.Order(StringComparer.Ordinal))).Should().BeEquivalentTo(
-            "enabled,introProductId,openJoin,suggestWeeklyAt",
-            "instagramHandle,referralRewardProductId",
+            "enabled,openJoin",
+            "instagramHandle",
             "openJoin",
             "instagramHandle");
     }

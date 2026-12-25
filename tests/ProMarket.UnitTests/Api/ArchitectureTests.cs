@@ -23,24 +23,37 @@ public sealed class ArchitectureTests
         "/openapi/{documentName}.json",
         // A studio's installable app (docs/35 W-6): its manifest and icons carry its name, brand and slug, no person.
         "/api/v1/public/studios/{slug}/manifest.webmanifest",
-        // The public page of docs/37 (MK2): the studio's face and its sessions as buckets, no person (M-10, M-14).
+        // The public page of docs/37 (MK2): the studio's face, no person (M-14).
         "/api/v1/public/studios/{slug}/",
-        "/api/v1/public/studios/{slug}/sessions",
-        "/api/v1/public/studios/{slug}/sessions/{sessionId:guid}",
         "/api/v1/public/studios/{slug}/icons/{size}",
         // The studio's name, accent and logo for its own app (K-WL5, docs/35 W-4); the manifest already shows the first two.
         "/api/v1/public/studios/{slug}/brand",
-        // Share links by intent (SK4): where a link leads and an inviter's first name under SL-8; preview pictures
-        // as redirects to the studio's own pictures. No other person data.
+        // Share links by intent (SK4): where a link leads and an inviter's first name under SL-8; the preview picture
+        // as a redirect to the studio's own picture. No other person data.
         "/api/v1/public/studios/{slug}/links/{code}",
         "/api/v1/public/studios/{slug}/cover",
-        "/api/v1/public/studios/{slug}/sessions/{sessionId:guid}/cover",
-        // The prices and offers of SL-4 and SL-5 (SK2): products the owner listed, their prices shown only, no person.
-        "/api/v1/public/studios/{slug}/products",
-        "/api/v1/public/studios/{slug}/products/{productId:guid}",
         // The marketplace's trades and cities (docs/52 section 5): global reference data, no person.
         "/api/v1/public/trades",
-        "/api/v1/public/cities"
+        "/api/v1/public/cities",
+        // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
+        "/api/v1/public/businesses/{slug}",
+        // Payment provider webhooks (docs/28 section 6.2, M-9): no token, the provider's signature is checked instead.
+        "/api/v1/webhooks/billing/{provider}",
+        // The fake provider's hosted page (D-4, M-9): the token is the page's secret; the plan, its price and the
+        // business's name only. 404 unless the fake provider is enabled.
+        "/api/v1/public/fake-payments/{token}",
+        // The directory (docs/54, M-3): the read model's public fields of listed businesses, no person.
+        "/api/v1/public/directory",
+        "/api/v1/public/directory/counts",
+        // Published reviews (docs/55, M-8): a first name and an initial, never an account or a phone.
+        "/api/v1/public/businesses/{slug}/reviews",
+        // A review link's business and state, from the token in the link (M-8); no person.
+        "/api/v1/public/review-links/preview",
+        // Phone sign-in (docs/56 section 3, M-6): sending and checking a code and renewing the session happen before
+        // there is a token. Limited per address and per phone; the answers never say whether a phone has an account.
+        "/api/v1/auth/phone/start",
+        "/api/v1/auth/phone/verify",
+        "/api/v1/auth/phone/refresh"
     ];
 
     [Fact]
@@ -67,7 +80,7 @@ public sealed class ArchitectureTests
             .Where(e => e.Metadata.GetMetadata<IAllowAnonymous>() is not null)
             .Select(Route);
 
-        anonymous.Should().BeEquivalentTo(PublicRoutes);
+        anonymous.Distinct().Should().BeEquivalentTo(PublicRoutes, "a route may answer more than one method");
     }
 
     [Fact]

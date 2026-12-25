@@ -22,7 +22,7 @@ export function RolesPage() {
       <header>
         <span className="tp-eyebrow">ניהול</span>
         <h1>תפקידים</h1>
-        <p className="tp-muted">בכל סטודיו יש ארבעה תפקידים קבועים. כל חבר מקבל אחד מהם, והוא קובע מה מותר לו.</p>
+        <p className="tp-muted">בכל עסק יש ארבעה תפקידים קבועים. כל חבר מקבל אחד מהם, והוא קובע מה מותר לו.</p>
       </header>
 
       {roles.isError ? (

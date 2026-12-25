@@ -46,7 +46,7 @@ function renderAs(
 }
 
 async function rowOf(name: string) {
-  const table = await screen.findByRole("table", { name: "חברי הסטודיו" });
+  const table = await screen.findByRole("table", { name: "הצוות" });
   // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- test code: `name` is a fixed display name from this file's fixtures, never input.
   return within(table).getByRole("row", { name: new RegExp(name) });
 }
@@ -65,7 +65,7 @@ describe("member actions", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["שינוי תפקיד", "השעיה", "הסרה מהסטודיו"]);
+    ).toEqual(["שינוי תפקיד", "השעיה", "הסרה מהעסק"]);
   });
 
   it("lets an admin act only on staff and clients", async () => {
@@ -78,7 +78,7 @@ describe("member actions", () => {
       within(dialog)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["מתאמן"]);
+    ).toEqual(["לקוח"]);
   });
 
   it("reads the roles from `roles`, not the deprecated `role` field", async () => {
@@ -161,11 +161,11 @@ describe("member actions", () => {
   it("removes a member after confirming", async () => {
     const api = renderAs("owner", { [`DELETE ${base}/${client.id}`]: () => new Response(null, { status: 204 }) });
     await openActions("נגה רוזן");
-    await userEvent.click(screen.getByRole("menuitem", { name: "הסרה מהסטודיו" }));
-    const dialog = screen.getByRole("dialog", { name: "הסרה מהסטודיו" });
-    expect(dialog).toHaveTextContent("אחרי ההסרה לא תהיה לנגה רוזן גישה לסטודיו נשימה");
+    await userEvent.click(screen.getByRole("menuitem", { name: "הסרה מהעסק" }));
+    const dialog = screen.getByRole("dialog", { name: "הסרה מהעסק" });
+    expect(dialog).toHaveTextContent("אחרי ההסרה לא תהיה לנגה רוזן גישה לנשימה מיזוג אוויר");
     await userEvent.click(within(dialog).getByRole("button", { name: "הסרה" }));
-    expect(await screen.findByText("הסרנו את נגה רוזן מהסטודיו")).toBeInTheDocument();
+    expect(await screen.findByText("הסרנו את נגה רוזן מהעסק")).toBeInTheDocument();
     expect(api.requests.some((request) => request.method === "DELETE" && request.url.endsWith(client.id))).toBe(true);
   });
 });

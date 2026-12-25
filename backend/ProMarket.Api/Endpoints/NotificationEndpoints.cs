@@ -11,7 +11,7 @@ using ProMarket.Platform.Modules.Notifications.Infrastructure;
 namespace ProMarket.Api.Endpoints;
 
 /// <summary>
-/// A member's notification preferences and the studio's quiet hours and reminder timing (docs/30 sections 7 and
+/// A member's in-app inbox, their notification preferences and the studio's quiet hours and reminder timing (docs/30 sections 7 and
 /// 9), the member's push devices and the environment's VAPID public key (section 4.3).
 /// </summary>
 public static class NotificationEndpoints
@@ -20,6 +20,9 @@ public static class NotificationEndpoints
     {
         var tenant = endpoints.MapTenantGroup();
 
+        tenant.MapGet("/me/notifications", ListInboxAsync).RequirePermission(Permissions.OrganizationView).WithName("listMyNotifications").Produces<InboxPageResponse>();
+        tenant.MapPost("/me/notifications/read-all", MarkAllReadAsync).RequirePermission(Permissions.OrganizationView).WithName("markAllNotificationsRead").Produces(StatusCodes.Status204NoContent);
+        tenant.MapPost("/me/notifications/{itemId:guid}/read", MarkReadAsync).RequirePermission(Permissions.OrganizationView).WithName("markNotificationRead").Produces(StatusCodes.Status204NoContent);
         tenant.MapGet("/me/notification-preferences", GetMineAsync).RequirePermission(Permissions.OrganizationView).WithName("getMyNotificationPreferences").Produces<NotificationPreferencesResponse>();
         tenant.MapPut("/me/notification-preferences", UpdateMineAsync).RequirePermission(Permissions.OrganizationView).WithName("updateMyNotificationPreferences").Produces<NotificationPreferencesResponse>();
         tenant.MapGet("/notification-settings", GetSettingsAsync).RequirePermission(Permissions.OrganizationView).WithName("getNotificationSettings").Produces<NotificationSettingsResponse>();
@@ -30,12 +33,55 @@ public static class NotificationEndpoints
         tenant.MapGet("/notification-templates", ListTemplatesAsync).RequirePermission(Permissions.OrganizationSettingsManage).WithName("listNotificationTemplates").Produces<NotificationTemplateListResponse>();
         tenant.MapGet("/notification-templates/{kind}", GetTemplateAsync).RequirePermission(Permissions.OrganizationSettingsManage).WithName("getNotificationTemplate").Produces<NotificationTemplateResponse>();
         tenant.MapPut("/notification-templates/{kind}", UpdateTemplateAsync).RequirePermission(Permissions.OrganizationSettingsManage).WithName("updateNotificationTemplate").Produces<NotificationTemplateResponse>();
-        tenant.MapGet("/announcements", GetAnnouncementAllowanceAsync).RequirePermission(Permissions.BookingsManage).WithName("getAnnouncementAllowance").Produces<AnnouncementAllowanceResponse>();
-        tenant.MapPost("/announcements", SendAnnouncementAsync).RequirePermission(Permissions.BookingsManage).WithName("sendAnnouncement").Produces<AnnouncementResponse>(StatusCodes.Status201Created);
+        tenant.MapGet("/announcements", GetAnnouncementAllowanceAsync).RequirePermission(Permissions.MembersView).WithName("getAnnouncementAllowance").Produces<AnnouncementAllowanceResponse>();
+        tenant.MapPost("/announcements", SendAnnouncementAsync).RequirePermission(Permissions.MembersView).WithName("sendAnnouncement").Produces<AnnouncementResponse>(StatusCodes.Status201Created);
         tenant.MapGet("/people/{personId:guid}/deliveries", ListDeliveriesAsync).RequirePermission(Permissions.PeopleView).WithName("listPersonDeliveries").Produces<DeliveryListResponse>();
-        endpoints.MapAccountGroup().MapGet("/push/vapid-public-key", VapidPublicKeyAsync).WithName("getVapidPublicKey").Produces<VapidPublicKeyResponse>();
+        var account = endpoints.MapAccountGroup();
+        account.MapGet("/push/vapid-public-key", VapidPublicKeyAsync).WithName("getVapidPublicKey").Produces<VapidPublicKeyResponse>();
+
+        // A marketplace customer's preferences and devices, for every business at once (no membership needed).
+        account.MapGet("/me/notification-preferences", GetAccountPreferencesAsync).WithName("getMyAccountNotificationPreferences").Produces<AccountNotificationPreferencesResponse>();
+        account.MapPut("/me/notification-preferences", UpdateAccountPreferencesAsync).WithName("updateMyAccountNotificationPreferences").Produces<AccountNotificationPreferencesResponse>();
+        account.MapGet("/me/push-subscriptions", ListAccountDevicesAsync).WithName("listMyAccountPushSubscriptions").Produces<PushSubscriptionListResponse>();
+        account.MapPost("/me/push-subscriptions", CreateAccountDeviceAsync).WithName("createMyAccountPushSubscription").Produces<PushSubscriptionResponse>(StatusCodes.Status201Created);
+        account.MapDelete("/me/push-subscriptions/{subscriptionId:guid}", DeleteAccountDeviceAsync).WithName("deleteMyAccountPushSubscription").Produces(StatusCodes.Status204NoContent);
 
         return endpoints;
+    }
+
+    private static async Task<IResult> ListInboxAsync(HttpContext httpContext, Guid? before, int? limit, IInboxService inbox)
+    {
+        var page = await inbox.ListInboxAsync(TenantRouteFilter.Current(httpContext), before, limit ?? 50, httpContext.RequestAborted);
+        return Results.Ok(ToResponse(page));
+    }
+
+    internal static InboxPageResponse ToResponse(InboxPage page) =>
+        new(
+            [.. page.Items.Select(i => new InboxItemResponse(
+                i.Id,
+                i.Kind,
+                new InboxItemDataResponse(i.SessionId, i.BookingId, i.PassId),
+                i.CreatedAt,
+                i.ReadAt,
+                i.SessionId is { } id && i.SessionStartsAt is { } at && i.SessionLocalDate is { } day
+                    ? new InboxSessionResponse(id, at, i.ClassTypeName ?? "", day, i.SessionStatus ?? "scheduled", i.RoomName, i.InstructorName)
+                    : null,
+                i.Text,
+                i.Title,
+                i.Body))],
+            page.UnreadCount,
+            page.NextBefore);
+
+    private static async Task<IResult> MarkReadAsync(HttpContext httpContext, Guid itemId, IInboxService inbox)
+    {
+        await inbox.MarkReadAsync(TenantRouteFilter.Current(httpContext), itemId, httpContext.RequestAborted);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> MarkAllReadAsync(HttpContext httpContext, IInboxService inbox)
+    {
+        await inbox.MarkAllReadAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> GetMineAsync(HttpContext httpContext, INotificationPreferencesService preferences) =>
@@ -173,6 +219,69 @@ public static class NotificationEndpoints
         await devices.DeleteMineAsync(TenantRouteFilter.Current(httpContext), subscriptionId, httpContext.RequestAborted);
         return Results.NoContent();
     }
+
+    private static async Task<IResult> GetAccountPreferencesAsync(HttpContext httpContext, IAccountDirectory accounts, IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        return caller is null ? problem! : Results.Ok(ToAccountResponse(await service.GetPreferencesAsync(caller, httpContext.RequestAborted)));
+    }
+
+    private static async Task<IResult> UpdateAccountPreferencesAsync(
+        HttpContext httpContext,
+        AccountNotificationPreferencesInput request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        IAccountDirectory accounts,
+        IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        var updated = await service.UpdatePreferencesAsync(
+            caller,
+            request.InquiryRepliesPush ?? throw Required("inquiryRepliesPush"),
+            request.ReviewRequestsPush ?? throw Required("reviewRequestsPush"),
+            OrganizationEndpoints.ParseVersion(ifMatch),
+            httpContext.RequestAborted);
+        return Results.Ok(ToAccountResponse(updated));
+    }
+
+    private static async Task<IResult> ListAccountDevicesAsync(HttpContext httpContext, IAccountDirectory accounts, IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        return caller is null
+            ? problem!
+            : Results.Ok(new PushSubscriptionListResponse([.. (await service.ListDevicesAsync(caller, httpContext.RequestAborted)).Select(ToResponse)]));
+    }
+
+    private static async Task<IResult> CreateAccountDeviceAsync(HttpContext httpContext, CreatePushSubscriptionRequest request, IAccountDirectory accounts, IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        var (subscription, created) = await service.AddDeviceAsync(caller, request.Endpoint, request.Keys?.P256dh, request.Keys?.Auth, request.DeviceLabel, httpContext.RequestAborted);
+        return created ? Results.Created((string?)null, ToResponse(subscription)) : Results.Ok(ToResponse(subscription));
+    }
+
+    private static async Task<IResult> DeleteAccountDeviceAsync(HttpContext httpContext, Guid subscriptionId, IAccountDirectory accounts, IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        await service.RemoveDeviceAsync(caller, subscriptionId, httpContext.RequestAborted);
+        return Results.NoContent();
+    }
+
+    private static AccountNotificationPreferencesResponse ToAccountResponse(AccountNotificationPreferencesView p) =>
+        new(p.InquiryRepliesPush, p.ReviewRequestsPush, p.Version.ToString(CultureInfo.InvariantCulture));
 
     private static async Task<IResult> VapidPublicKeyAsync(HttpContext httpContext, VapidKeySource keys) =>
         await keys.GetAsync(httpContext.RequestAborted) is { } pair

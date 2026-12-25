@@ -43,62 +43,11 @@ public sealed record PublicStudioResponse(
 
 public sealed record PublicIntroOfferResponse(string Name, int? PriceAgorot);
 
-/// <summary>`PublicSession`: availability is a bucket (M-10), never a count of people.</summary>
-public sealed record PublicSessionResponse(
-    Guid Id,
-    DateTimeOffset StartsAt,
-    int Minutes,
-    PublicClassTypeResponse ClassType,
-    string? RoomName,
-    Uri? CoverUrl,
-    PublicInstructorResponse? Instructor,
-    string Availability,
-    int? SpotsLeft,
-    bool WaitlistOpen,
-    PublicEventResponse? Event,
-    bool Past,
-    IReadOnlyList<PublicSessionSummaryResponse> Alternatives);
-
-/// <summary>`PublicSessionSummary` (SL-3): an upcoming class with room, offered instead of a full, cancelled or past one.</summary>
-public sealed record PublicSessionSummaryResponse(Guid Id, DateTimeOffset StartsAt, int Minutes, string ClassName, string? InstructorName, string Availability, int? SpotsLeft);
-
-/// <summary>`PublicProduct` (SL-4, SL-5): shown only; payment is at the studio.</summary>
-public sealed record PublicProductResponse(
-    Guid Id,
-    string Name,
-    string Kind,
-    int? PriceAgorot,
-    int? Entries,
-    int? PricePerClassAgorot,
-    int ValidDays,
-    bool NewcomersOnly,
-    DateOnly? PublicUntil,
-    string? Blurb);
-
-public sealed record PublicProductListResponse(IReadOnlyList<PublicProductResponse> Items);
-
-/// <summary>`PublicProductDetail`: `Ended` with no product when the offer ended or was archived (SL-4).</summary>
-public sealed record PublicProductDetailResponse(bool Ended, PublicProductResponse? Product);
-
-/// <summary>An event's public face: shown in its own layout on the public page (docs/37 section 8.4).</summary>
-public sealed record PublicEventResponse(string Title, string? Description, int? PriceAgorot, bool PassRequired);
-
-public sealed record PublicClassTypeResponse(string Name, string Category, string Color);
-
-public sealed record PublicInstructorResponse(string DisplayName, Uri? PhotoUrl, string? Headline, string? InstagramHandle);
-
-public sealed record PublicSessionListResponse(IReadOnlyList<PublicSessionResponse> Items);
-
 /// <summary>`PublicJoinRequest`: the first-touch source code the members app kept, if any.</summary>
-public sealed record PublicJoinRequest(string? Src, Guid? ProductId = null, Guid? SessionId = null);
+public sealed record PublicJoinRequest(string? Src);
 
-/// <summary>`PublicJoinResponse`: the membership, whether it is new, and the intro pass granted now, if any.</summary>
-public sealed record PublicJoinResponse(Guid OrganizationId, Guid MembershipId, bool Created, PublicIntroPassResponse? IntroPass, PublicJoinBookingResponse? Booking = null, string? Next = null);
-
-/// <summary>The place the offer join took (SK3).</summary>
-public sealed record PublicJoinBookingResponse(Guid BookingId, Guid SessionId, string Status);
-
-public sealed record PublicIntroPassResponse(Guid PassId, string ProductName, bool ToPayAtStudio);
+/// <summary>`PublicJoinResponse`: the membership and whether it is new.</summary>
+public sealed record PublicJoinResponse(Guid OrganizationId, Guid MembershipId, bool Created);
 
 /// <summary>`MarketingLinkInput`: where the link goes, which template made it, and the class it points at.</summary>
 public sealed record CreateMarketingLinkRequest(string? Channel, string? Template, Guid? SessionId, MarketingTargetBody? Target = null);
@@ -130,16 +79,6 @@ public sealed record MyShareLinkResponse(MarketingLinkResponse? Link, PublicLink
 
 /// <summary>`ShareLinkInput`: a member's own link for a card or a referral.</summary>
 public sealed record ShareLinkRequest(string? Channel, Guid? SessionId, bool? ShowName = null);
-
-/// <summary>`MyMilestones` (docs/37 section 8.2).</summary>
-public sealed record MyMilestonesResponse(
-    int Attended,
-    IReadOnlyList<int> Reached,
-    int? Next,
-    double HoursOnTheMat,
-    int LongestWeekStreak,
-    string? UsualTime,
-    string? TopInstructor);
 
 /// <summary>`PublicBrand` (docs/35 W-4, W-10): a studio's name, accent and logo for its own app and sign-in.</summary>
 public sealed record PublicBrandResponse(string Slug, string AppName, string AccentId, Uri? LogoUrl, string? InstagramHandle);

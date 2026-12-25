@@ -49,6 +49,11 @@ export function PeoplePage() {
           <h1>אנשים</h1>
         </div>
         <div className="tp-row" style={{ gap: 8 }}>
+          {studio.can("people.merge") && (
+            <ButtonLink to="../duplicates" relative="path" variant="ghost" icon="users">
+              כפילויות
+            </ButtonLink>
+          )}
           {/* Importing a member list from a file (docs/34, I-1): owners and admins. */}
           {studio.can("people.import") && (
             <ButtonLink to="import" variant="secondary" icon="upload">
@@ -117,7 +122,7 @@ export function PeoplePage() {
             ? "לא נמצא אף אחד."
             : status === "archived"
               ? "אין אנשים בארכיון."
-              : "עוד אין אנשים בסטודיו."}
+              : "עוד אין אנשים בעסק."}
         </p>
       ) : (
         <TableScroll label="אנשים">
@@ -170,7 +175,9 @@ function PersonRow({ person }: { person: Person }) {
       <td data-label="מייל" data-empty={!person.primaryEmail || undefined}>
         {person.primaryEmail ? <bdi className="tp-ltr">{person.primaryEmail}</bdi> : "—"}
       </td>
-      <td data-label="מקור" className="tp-cell-nowrap">{sourceLabel[person.source]}</td>
+      <td data-label="מקור" className="tp-cell-nowrap">
+        {sourceLabel[person.source]}
+      </td>
       <td data-label="תגיות" data-empty={!person.tags?.length || undefined}>
         <TagChips tags={person.tags} />
       </td>
@@ -255,7 +262,7 @@ function NewPersonDialog({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="אדם חדש"
-      description="למשל מי שהגיע לסטודיו בלי האפליקציה. אפשר להזמין לאפליקציה גם מאוחר יותר."
+      description="למשל מי שהגיע לעסק בלי האפליקציה. אפשר להזמין לאפליקציה גם מאוחר יותר."
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>

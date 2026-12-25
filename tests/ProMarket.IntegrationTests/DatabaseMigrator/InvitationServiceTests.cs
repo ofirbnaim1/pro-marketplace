@@ -199,6 +199,7 @@ public sealed class InvitationServiceTests(PostgresFixture postgres) : IClassFix
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var (owner, studioId) = await StudioAsync(db);
+        // Four seats on the trial, with no override: no plan limits the number of users (decision P-9).
         var admin = await MemberAsync(db, studioId, "admin@example.com", MembershipRole.Admin);
         var service = Invitations(db);
         var staffInvite = await service.CreateAsync(admin, "new-staff@example.com", MembershipRole.Staff, CancellationToken.None);

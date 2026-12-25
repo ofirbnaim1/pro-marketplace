@@ -38,7 +38,9 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 // The first screen's chunk downloads alongside the entry's work and `POST /session`, not after them (board #511).
 preloadScreen(routes, window.location.pathname, basename);
-const auth = config.auth ? new AuthClient({ config: config.auth, app: "client-web", basePath: basename }) : null;
+const auth = config.auth
+  ? new AuthClient({ config: config.auth, app: "client-web", basePath: basename, phoneApiUrl: config.apiUrl })
+  : null;
 const queryClient = createQueryClient();
 const api = createApi({ baseUrl: config.apiUrl, auth });
 // `POST /session` and the first screen's reads start now, not after the first render (board #537, O1).

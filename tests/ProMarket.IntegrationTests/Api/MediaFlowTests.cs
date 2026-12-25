@@ -25,10 +25,9 @@ using Xunit;
 namespace ProMarket.IntegrationTests.Api;
 
 /// <summary>
-/// Pictures, instructor profiles and the instructor's note (docs/33 sections 5 to 7) through the real API host,
-/// a migrated PostgreSQL 18 and an in-memory picture store: a class cover replaced and re-encoded, a file that is
-/// not a picture, who may set which picture, an instructor's profile with checked links, avatars on the staff map,
-/// and a note on a class.
+/// Pictures (docs/33 section 6) through the real API host, a migrated PostgreSQL 18 and an in-memory picture store: a
+/// studio cover replaced and re-encoded, a file that is not a picture, who may set which picture, and an avatar set
+/// and removed.
 /// </summary>
 public sealed class MediaFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
@@ -40,97 +39,72 @@ public sealed class MediaFlowTests(PostgresFixture postgres) : IClassFixture<Pos
     public void Dispose() => rsa.Dispose();
 
     [Fact]
-    public async Task Pictures_Profiles_AndNotes_EndToEnd()
+    public async Task Pictures_EndToEnd()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var (studioPath, roomId, sessionPath) = await StudioAsync(client, ["noga"], capacity: 4);
-        var classTypeId = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/class-types", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
+        var (studioPath, dana) = await StudioAsync(client, ["noga"]);
+        var studioId = StudioOf(studioPath);
 
-        // 1. The owner sets a class cover: ticket, upload, finalize. The original is gone; WebP in two sizes stays.
-        var cover = await UploadAsync(client, studioPath, "owner", "class_cover", classTypeId, Png(2400, 1600));
+        // 1. The owner sets the studio's cover: ticket, upload, finalize. The original is gone; WebP in two sizes stays.
+        var cover = await UploadAsync(client, studioPath, "owner", "studio_cover", studioId, Png(2400, 1600));
+        cover.GetProperty("purpose").GetString().Should().Be("studio_cover");
         cover.GetProperty("width").GetInt32().Should().Be(1600);
         cover.GetProperty("height").GetInt32().Should().Be(1067);
         var coverId = cover.GetProperty("id").GetGuid();
-        store.Keys.Should().Contain([MediaKeys.Large(StudioOf(studioPath), coverId), MediaKeys.Small(StudioOf(studioPath), coverId)]).And.NotContain(MediaKeys.Incoming(StudioOf(studioPath), coverId));
-        var small = await store.ReadAsync(MediaKeys.Small(StudioOf(studioPath), coverId), int.MaxValue, CancellationToken.None);
+        store.Keys.Should().Contain([MediaKeys.Large(studioId, coverId), MediaKeys.Small(studioId, coverId)]).And.NotContain(MediaKeys.Incoming(studioId, coverId));
+        var small = await store.ReadAsync(MediaKeys.Small(studioId, coverId), int.MaxValue, CancellationToken.None);
         small![8..12].Should().Equal("WEBP"u8.ToArray());
-        var types = await SendAsync(client, HttpMethod.Get, $"{studioPath}/class-types", Customer("noga"));
-        types.GetProperty("items")[0].GetProperty("coverSmallUrl").GetString().Should().Contain(MediaKeys.Small(StudioOf(studioPath), coverId));
-        (await SendAsync(client, HttpMethod.Get, sessionPath, Customer("noga"))).GetProperty("classType").GetProperty("coverUrl").GetString().Should().Contain(MediaKeys.Large(StudioOf(studioPath), coverId));
 
         // A new cover replaces the old one and deletes its objects.
-        var second = (await UploadAsync(client, studioPath, "owner", "class_cover", classTypeId, Png(800, 800))).GetProperty("id").GetGuid();
-        store.Keys.Should().Contain(MediaKeys.Large(StudioOf(studioPath), second)).And.NotContain(MediaKeys.Large(StudioOf(studioPath), coverId));
+        var second = (await UploadAsync(client, studioPath, "owner", "studio_cover", studioId, Png(800, 800))).GetProperty("id").GetGuid();
+        store.Keys.Should().Contain(MediaKeys.Large(studioId, second)).And.NotContain(MediaKeys.Large(studioId, coverId));
 
-        // 2. A member can't set a class cover; a file that isn't a picture is refused at finalize.
-        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("noga"), new { purpose = "class_cover", ownerId = classTypeId, contentType = "image/png", bytes = 100 }))
+        // 2. A member can't set the studio's cover; a file that isn't a picture is refused at finalize.
+        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("noga"), new { purpose = "studio_cover", ownerId = studioId, contentType = "image/png", bytes = 100 }))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var ticket = await SendAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("owner"), new { purpose = "class_cover", ownerId = classTypeId, contentType = "image/png", bytes = 100 }, HttpStatusCode.Created);
+        var ticket = await SendAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("owner"), new { purpose = "studio_cover", ownerId = studioId, contentType = "image/png", bytes = 100 }, HttpStatusCode.Created);
         var bogus = ticket.GetProperty("mediaId").GetGuid();
 
         // The ticket is a presigned POST whose policy caps the size at S3 (#345); there is no PUT any more.
         ticket.GetProperty("maxBytes").GetInt32().Should().Be(MediaService.MaxUploadBytes);
         var form = ticket.GetProperty("uploadForm");
         form.GetProperty("url").GetString().Should().StartWith("https://media.test/");
-        form.GetProperty("fields").GetProperty("key").GetString().Should().Be(MediaKeys.Incoming(StudioOf(studioPath), bogus));
+        form.GetProperty("fields").GetProperty("key").GetString().Should().Be(MediaKeys.Incoming(studioId, bogus));
         form.GetProperty("fields").GetProperty("Content-Type").GetString().Should().Be("image/png");
         ticket.TryGetProperty("uploadUrl", out _).Should().BeFalse();
-        store.Upload(MediaKeys.Incoming(StudioOf(studioPath), bogus), "<script>alert(1)</script> this is not a png"u8.ToArray());
+        store.Upload(MediaKeys.Incoming(studioId, bogus), "<script>alert(1)</script> this is not a png"u8.ToArray());
         var refused = await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads/{bogus}/finalize", Customer("owner"));
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        store.Keys.Should().NotContain(MediaKeys.Incoming(StudioOf(studioPath), bogus));
+        store.Keys.Should().NotContain(MediaKeys.Incoming(studioId, bogus));
 
-        // 3. Dana writes her profile; a link that is not a music service is refused; she sets her own photo.
-        var dana = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/instructors", Customer("noga"))).GetProperty("items")[0].GetProperty("membershipId").GetGuid();
-        (await RawAsync(client, HttpMethod.Put, $"{studioPath}/me/staff-profile", Customer("dana"), new { playlistUrl = "https://evil.example.com/list" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var profile = await SendAsync(client, HttpMethod.Put, $"{studioPath}/me/staff-profile", Customer("dana"), new
-        {
-            headline = "מורה לפילאטיס מכשירים",
-            bio = "עשר שנים על הרפורמר.",
-            instagramHandle = "https://www.instagram.com/dana.pilates/",
-            playlistUrl = "https://open.spotify.com/playlist/37i9dQZF1DX9uKNf5jGX6m"
-        });
-        profile.GetProperty("instagramHandle").GetString().Should().Be("dana.pilates");
-        (await RawAsync(client, HttpMethod.Put, $"{studioPath}/me/staff-profile", Customer("noga"), new { headline = "x" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        await UploadAsync(client, studioPath, "dana", "instructor_photo", dana, Png(600, 800));
-        var seen = await SendAsync(client, HttpMethod.Get, $"{studioPath}/instructors/{dana}", Customer("noga"));
-        seen.GetProperty("photoSmallUrl").GetString().Should().StartWith("https://media.test/media/");
-        seen.GetProperty("playlistUrl").GetString().Should().StartWith("https://open.spotify.com/");
-        seen.GetProperty("nextSessions").GetArrayLength().Should().Be(1);
+        // An empty file is a 400 the apps put in Hebrew, never a server error: at the ticket and at finalize.
+        var empty = await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("owner"), new { purpose = "studio_cover", ownerId = studioId, contentType = "image/png", bytes = 0 });
+        empty.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await empty.Content.ReadAsStringAsync()).Should().Contain("\"media.empty\"");
+        var hollow = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("owner"), new { purpose = "studio_cover", ownerId = studioId, contentType = "image/png", bytes = 100 }, HttpStatusCode.Created))
+            .GetProperty("mediaId").GetGuid();
+        store.Upload(MediaKeys.Incoming(studioId, hollow), []);
+        var finalized = await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads/{hollow}/finalize", Customer("owner"));
+        finalized.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await finalized.Content.ReadAsStringAsync()).Should().Contain("\"media.empty\"");
 
-        // 4. Noga sets her avatar; staff see it on the room map.
+        // 3. The class cover and the instructor photo went with the scheduling module (docs/57 SR-6).
+        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("dana"), new { purpose = "instructor_photo", ownerId = dana, contentType = "image/png", bytes = 100 }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // 4. Noga sets her avatar and sees it on her profile.
         var nogaId = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/profile", Customer("noga"))).GetProperty("id").GetGuid();
         await UploadAsync(client, studioPath, "noga", "avatar", nogaId, Png(500, 500));
         (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/profile", Customer("noga"))).GetProperty("avatarUrl").GetString().Should().StartWith("https://media.test/");
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/rooms/{roomId}/layout", Customer("owner"), new
-        {
-            spotSelection = true,
-            rows = 1,
-            cols = 2,
-            spots = new object[] { new { label = "1", row = 0, col = 0 }, new { label = "2", row = 0, col = 1 } }
-        });
-        await SendAsync(client, HttpMethod.Post, $"{sessionPath}/bookings", Customer("noga"), new { }, HttpStatusCode.Created);
-        var map = await SendAsync(client, HttpMethod.Get, $"{sessionPath}/spots", Customer("dana"));
-        map.GetProperty("spots")[0].GetProperty("person").GetProperty("avatarUrl").GetString().Should().Contain("/small.webp");
 
-        // 5. Dana's note: members see it on the class; a member can't write one.
-        var noted = await SendAsync(client, HttpMethod.Put, $"{sessionPath}/member-note", Customer("dana"), new { note = "להביא גרביים נגד החלקה" });
-        noted.GetProperty("memberNote").GetString().Should().Be("להביא גרביים נגד החלקה");
-        (await SendAsync(client, HttpMethod.Get, sessionPath, Customer("noga"))).GetProperty("memberNote").GetString().Should().Be("להביא גרביים נגד החלקה");
-        (await RawAsync(client, HttpMethod.Put, $"{sessionPath}/member-note", Customer("noga"), new { note = "x" })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-
-        // The studio's own cover is the owner's to set (organization.settings.manage).
-        var studioId = Guid.Parse(studioPath.Split('/')[^1]);
-        (await UploadAsync(client, studioPath, "owner", "studio_cover", studioId, Png(1200, 800))).GetProperty("purpose").GetString().Should().Be("studio_cover");
-
-        // 6. The avatar can be removed; the audit has the uploads.
+        // 5. The avatar can be removed; the audit has the uploads.
         (await RawAsync(client, HttpMethod.Delete, $"{studioPath}/media?purpose=avatar&ownerId={nogaId}", Customer("noga"))).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/profile", Customer("noga"))).GetProperty("avatarUrl").ValueKind.Should().Be(JsonValueKind.Null);
         var actions = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/audit-events?limit=100", Customer("owner"))).GetProperty("items").EnumerateArray()
             .Select(e => e.GetProperty("action").GetString()).ToList();
-        actions.Should().Contain(["media.uploaded", "media.removed", "staff_profile.updated", "session.note_updated"]);
+        actions.Should().Contain(["media.uploaded", "media.removed"]);
     }
 
     [Fact]
@@ -139,7 +113,7 @@ public sealed class MediaFlowTests(PostgresFixture postgres) : IClassFixture<Pos
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var (studioPath, _, _) = await StudioAsync(client, ["noga"], capacity: 4);
+        var (studioPath, _) = await StudioAsync(client, ["noga"]);
         var nogaId = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/profile", Customer("noga"))).GetProperty("id").GetGuid();
         var ticket = new { purpose = "avatar", ownerId = nogaId, contentType = "image/png", bytes = 100 };
 
@@ -167,7 +141,7 @@ public sealed class MediaFlowTests(PostgresFixture postgres) : IClassFixture<Pos
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var (studioPath, _, _) = await StudioAsync(client, ["noga"], capacity: 4);
+        var (studioPath, _) = await StudioAsync(client, ["noga"]);
         var nogaId = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/profile", Customer("noga"))).GetProperty("id").GetGuid();
         var file = Png(1200, 1200);
         var ticket = await SendAsync(client, HttpMethod.Post, $"{studioPath}/media/uploads", Customer("noga"), new { purpose = "avatar", ownerId = nogaId, contentType = "image/png", bytes = file.Length }, HttpStatusCode.Created);
@@ -217,35 +191,19 @@ public sealed class MediaFlowTests(PostgresFixture postgres) : IClassFixture<Pos
         return data.ToArray();
     }
 
-    /// <summary>A studio with instructor Dana, the members with a 10-entry card each, a room and a class in three days.</summary>
-    private async Task<(string StudioPath, Guid RoomId, string SessionPath)> StudioAsync(HttpClient client, string[] members, int capacity)
+    /// <summary>A studio with Dana on the staff and the given members.</summary>
+    private async Task<(string StudioPath, Guid Dana)> StudioAsync(HttpClient client, string[] members)
     {
-        var israel = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem");
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, israel).DateTime).AddDays(3);
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("owner"));
         var studio = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו נשימה", slug = $"studio-{Guid.NewGuid():N}"[..20] }, HttpStatusCode.Created);
         var studioPath = $"/api/v1/organizations/{studio.GetProperty("id").GetGuid()}";
         var dana = await JoinByInvitationAsync(client, studioPath, "dana", "staff");
-        var card = await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "כרטיסיית 10", entries = 10, validDays = 90 }, HttpStatusCode.Created);
         foreach (var member in members)
         {
             await JoinByInvitationAsync(client, studioPath, member, "client");
-            var person = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/people?query={member}@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
-            await SendAsync(client, HttpMethod.Post, $"{studioPath}/people/{person}/passes", Customer("owner"), new { productId = card.GetProperty("id").GetGuid() }, HttpStatusCode.Created);
         }
 
-        var room = await SendAsync(client, HttpMethod.Post, $"{studioPath}/rooms", Customer("owner"), new { name = "חדר המכשירים", defaultCapacity = capacity }, HttpStatusCode.Created);
-        var reformer = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "פילאטיס מכשירים", category = "pilates", color = "rose", defaultMinutes = 50 }, HttpStatusCode.Created);
-        var session = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-        {
-            classTypeId = reformer.GetProperty("id").GetGuid(),
-            localDate = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "18:00",
-            instructorMembershipId = dana,
-            roomId = room.GetProperty("id").GetGuid(),
-            capacity
-        }, HttpStatusCode.Created);
-        return (studioPath, room.GetProperty("id").GetGuid(), $"{studioPath}/sessions/{session.GetProperty("id").GetGuid()}");
+        return (studioPath, dana);
     }
 
     private async Task<Guid> JoinByInvitationAsync(HttpClient client, string studioPath, string subject, string role)

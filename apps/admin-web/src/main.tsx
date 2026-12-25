@@ -26,7 +26,7 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 // The first page's chunk downloads alongside the entry's work and `POST /session`, not after them (board #511).
 preloadScreen(routes, window.location.pathname);
-const auth = config.auth ? new AuthClient({ config: config.auth, app: "admin-web" }) : null;
+const auth = config.auth ? new AuthClient({ config: config.auth, app: "admin-web", phoneApiUrl: config.apiUrl }) : null;
 
 createRoot(root).render(
   <StrictMode>

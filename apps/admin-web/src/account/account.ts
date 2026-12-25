@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap, type Schemas } from "@promarket/api-client";
+import { israeliMobileE164 } from "@promarket/api-client/auth";
 import { useApi } from "../api/ApiProvider";
 import { useAuth } from "../auth/AuthProvider";
 
@@ -57,12 +58,26 @@ export function activeMemberships(me: Me): MyMembership[] {
   );
 }
 
-/** The name to show: the display name, else the part of the email before `@`. */
+/** The name to show: the display name, else the part of the email before `@`, else the phone. */
 export function nameOf(me: Me): string {
-  return me.displayName?.trim() || me.email.split("@")[0] || me.email;
+  return me.displayName?.trim() || me.email?.split("@")[0] || contactOf(me) || "ללא שם";
 }
 
-const roleNames: Record<Schemas["Role"], string> = { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "מתאמן" };
+/** How the account signs in, as the person reads it: the email, else the phone as `050-1234567` (M-6). */
+export function contactOf(me: Me): string {
+  if (me.email) return me.email;
+  const phone = me.phone ?? "";
+  return phone.startsWith("+972") && phone.length === 13 ? `0${phone.slice(4, 6)}-${phone.slice(6)}` : phone;
+}
+
+/** The deletion confirmation: the account's email as typed, or, without an email, its phone in any spelling. */
+export function confirmsAccount(typed: string, me: Me): boolean {
+  const value = typed.trim();
+  if (me.email) return value.toLowerCase() === me.email.trim().toLowerCase();
+  return me.phone != null && israeliMobileE164(value) === me.phone;
+}
+
+const roleNames: Record<Schemas["Role"], string> = { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "לקוח" };
 
 /** The system roles' Hebrew names, as migration 0005 stores them. */
 export function roleName(role: Schemas["Role"]): string {
@@ -82,7 +97,7 @@ export function systemRoleOf(roles: readonly RoleSummary[] | undefined): Schemas
   return systemRoles.find((key) => (roles ?? []).some((role) => role.isSystem && role.key === key)) ?? null;
 }
 
-/** The names of a membership's roles, as the studio sees them: "מנהל", or "מנהל · מדריך". */
+/** The names of a membership's roles, as the studio sees them: "מנהל", or "מנהל · צוות". */
 export function rolesLabel(roles: readonly RoleSummary[] | undefined): string {
   return (roles ?? []).map((role) => role.displayName).join(" · ") || "ללא תפקיד";
 }

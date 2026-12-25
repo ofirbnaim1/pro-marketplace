@@ -133,11 +133,11 @@ describe("Card", () => {
     render(
       <MemoryRouter>
         <Card small to="/classes/1">
-          פילאטיס
+          מיזוג אוויר
         </Card>
       </MemoryRouter>,
     );
-    const link = screen.getByRole("link", { name: "פילאטיס" });
+    const link = screen.getByRole("link", { name: "מיזוג אוויר" });
     expect(link).toHaveAttribute("href", "/classes/1");
     expect(link).toHaveClass("tp-card", "tp-card--sm");
   });
@@ -146,13 +146,13 @@ describe("Card", () => {
 describe("Field", () => {
   it("wires the label, the hint and the required flag to the control", () => {
     render(
-      <Field label="שם מלא" help="כפי שיופיע בסטודיו" required>
+      <Field label="שם מלא" help="כפי שיופיע בעסק" required>
         <Input />
       </Field>,
     );
     const input = screen.getByLabelText(/שם מלא/);
     expect(input).toBeRequired();
-    expect(input).toHaveAccessibleDescription("כפי שיופיע בסטודיו");
+    expect(input).toHaveAccessibleDescription("כפי שיופיע בעסק");
     expect(input).not.toHaveAttribute("aria-invalid");
   });
 
@@ -179,8 +179,8 @@ describe("Field", () => {
 
 describe("Toggle", () => {
   it("is a switch named by its label, even when the label is visually hidden", async () => {
-    render(<Toggle label="תזכורת לפני שיעור" hideLabel />);
-    const toggle = screen.getByRole("switch", { name: "תזכורת לפני שיעור" });
+    render(<Toggle label="תזכורת לפני ביקור" hideLabel />);
+    const toggle = screen.getByRole("switch", { name: "תזכורת לפני ביקור" });
     expect(toggle).not.toBeChecked();
     await userEvent.click(toggle);
     expect(toggle).toBeChecked();
@@ -299,12 +299,12 @@ describe("Display", () => {
       <>
         <Banner tone="danger">הקישור לא תקין</Banner>
         <Banner tone="info" icon="info">
-          השיעור מתחיל בעוד שעה
+          בעל המקצוע מגיע בעוד שעה
         </Banner>
       </>,
     );
     expect(screen.getByRole("alert")).toHaveClass("tp-banner", "tp-banner--danger");
-    expect(screen.getByRole("status")).toHaveTextContent("השיעור מתחיל בעוד שעה");
+    expect(screen.getByRole("status")).toHaveTextContent("בעל המקצוע מגיע בעוד שעה");
   });
 
   it("shows initials and names the avatar after the person", () => {
@@ -315,11 +315,11 @@ describe("Display", () => {
   it("maps chip tones and names a count badge by what it counts", () => {
     render(
       <>
-        <Chip tone="cat-rose">יוגה</Chip>
+        <Chip tone="cat-rose">אינסטלציה</Chip>
         <CountBadge count={3} label="3 הודעות חדשות" />
       </>,
     );
-    expect(screen.getByText("יוגה")).toHaveClass("tp-chip", "tp-chip--cat-rose");
+    expect(screen.getByText("אינסטלציה")).toHaveClass("tp-chip", "tp-chip--cat-rose");
     expect(screen.getByRole("img", { name: "3 הודעות חדשות" })).toHaveTextContent("3");
   });
 

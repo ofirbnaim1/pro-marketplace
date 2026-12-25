@@ -25,11 +25,19 @@ public static class PersonLinks
         CancellationToken cancellationToken,
         Guid? invitedPersonId = null)
     {
+        // The account's sign-in contact: its email, or its phone for an account made by phone sign-in (M-6).
+        string contactType;
         string email;
         string displayName;
         bool emailVerified;
         await using (var account = unitOfWork.Command(
-            "SELECT lower(email), coalesce(nullif(btrim(display_name), ''), split_part(email, '@', 1)), email_verified FROM identity.user_accounts WHERE id = $1",
+            """
+            SELECT CASE WHEN email IS NULL THEN 'phone' ELSE 'email' END,
+                   coalesce(lower(email), phone_e164),
+                   coalesce(nullif(btrim(display_name), ''), split_part(email, '@', 1), '0' || substr(phone_e164, 5)),
+                   CASE WHEN email IS NULL THEN phone_verified_at IS NOT NULL ELSE email_verified END
+            FROM identity.user_accounts WHERE id = $1
+            """,
             userAccountId))
         await using (var reader = await account.ExecuteReaderAsync(cancellationToken))
         {
@@ -38,9 +46,10 @@ public static class PersonLinks
                 throw new InvalidOperationException("The account behind a new membership is not visible to its own transaction.");
             }
 
-            email = reader.GetString(0);
-            displayName = reader.GetString(1);
-            emailVerified = reader.GetBoolean(2);
+            contactType = reader.GetString(0);
+            email = reader.GetString(1);
+            displayName = reader.GetString(2);
+            emailVerified = reader.GetBoolean(3);
         }
 
         var existing = await FindAsync(
@@ -60,21 +69,22 @@ public static class PersonLinks
                 cancellationToken)
             : null;
 
-        // Only a verified email may claim a walk-in's record, or anyone could sign up with someone else's address.
+        // Only a verified email (or phone) may claim a walk-in's record, or anyone could sign up with someone else's address.
         existing ??= emailVerified
             ? await FindAsync(
                 unitOfWork,
                 """
                 SELECT p.id
                 FROM people.people p
-                JOIN people.contact_points c ON c.organization_id = p.organization_id AND c.person_id = p.id AND c.type = 'email' AND c.value = $2
+                JOIN people.contact_points c ON c.organization_id = p.organization_id AND c.person_id = p.id AND c.type = $3 AND c.value = $2
                 WHERE p.organization_id = $1 AND p.user_account_id IS NULL AND p.status IN ('active', 'archived')
                 ORDER BY p.created_at
                 LIMIT 1
                 """,
                 organizationId,
                 email,
-                cancellationToken)
+                cancellationToken,
+                contactType)
             : null;
 
         if (existing is { } personId)
@@ -94,15 +104,16 @@ public static class PersonLinks
             }
 
             await using (var verify = unitOfWork.Command(
-                "UPDATE people.contact_points SET verified = $4, updated_at = now(), version = version + 1 WHERE organization_id = $1 AND person_id = $2 AND type = 'email' AND value = $3",
+                "UPDATE people.contact_points SET verified = $4, updated_at = now(), version = version + 1 WHERE organization_id = $1 AND person_id = $2 AND type = $5 AND value = $3",
                 organizationId,
                 personId,
                 email,
-                emailVerified))
+                emailVerified,
+                contactType))
             {
                 if (await verify.ExecuteNonQueryAsync(cancellationToken) == 0)
                 {
-                    await PeopleService.InsertContactAsync(unitOfWork, organizationId, personId, "email", email, isPrimary: !await HasPrimaryEmailAsync(unitOfWork, organizationId, personId, cancellationToken), cancellationToken, verified: emailVerified);
+                    await PeopleService.InsertContactAsync(unitOfWork, organizationId, personId, contactType, email, isPrimary: !await HasPrimaryAsync(unitOfWork, organizationId, personId, contactType, cancellationToken), cancellationToken, verified: emailVerified);
                 }
             }
 
@@ -125,7 +136,7 @@ public static class PersonLinks
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await PeopleService.InsertContactAsync(unitOfWork, organizationId, created, "email", email, isPrimary: true, cancellationToken, verified: emailVerified);
+        await PeopleService.InsertContactAsync(unitOfWork, organizationId, created, contactType, email, isPrimary: true, cancellationToken, verified: emailVerified);
         await PeopleService.FlagDuplicatesAsync(unitOfWork, organizationId, created, cancellationToken);
         return created;
     }
@@ -140,18 +151,19 @@ public static class PersonLinks
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static async Task<Guid?> FindAsync(UnitOfWork unitOfWork, string sql, Guid organizationId, object value, CancellationToken cancellationToken)
+    private static async Task<Guid?> FindAsync(UnitOfWork unitOfWork, string sql, Guid organizationId, object value, CancellationToken cancellationToken, params object[] more)
     {
-        await using var command = unitOfWork.Command(sql, organizationId, value);
+        await using var command = unitOfWork.Command(sql, [organizationId, value, .. more]);
         return await command.ExecuteScalarAsync(cancellationToken) is Guid id ? id : null;
     }
 
-    private static async Task<bool> HasPrimaryEmailAsync(UnitOfWork unitOfWork, Guid organizationId, Guid personId, CancellationToken cancellationToken)
+    private static async Task<bool> HasPrimaryAsync(UnitOfWork unitOfWork, Guid organizationId, Guid personId, string type, CancellationToken cancellationToken)
     {
         await using var command = unitOfWork.Command(
-            "SELECT EXISTS (SELECT 1 FROM people.contact_points WHERE organization_id = $1 AND person_id = $2 AND type = 'email' AND is_primary)",
+            "SELECT EXISTS (SELECT 1 FROM people.contact_points WHERE organization_id = $1 AND person_id = $2 AND type = $3 AND is_primary)",
             organizationId,
-            personId);
+            personId,
+            type);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 }

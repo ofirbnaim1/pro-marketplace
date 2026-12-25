@@ -5,8 +5,8 @@
 > sent to professionals or customers. ProMarket's launch plan is in [docs/58](../58_Roadmap_and_Build_Plan.md); its
 > legal drafts are in [docs/legal](../legal/README.md).
 
-> The console's help screen (`apps/admin-web/src/features/help`) still reads this file at build time, so
-> its questions stay until the help content is rewritten for ProMarket.
+> The console's help screen no longer reads this file: since C-4 (2026-12-24) its questions are ProMarket's, in
+> `apps/admin-web/src/features/help/faq.md`. This file is Tempo history only.
 
 השאלות והתשובות שמופיעות במסך "עזרה ויצירת קשר" בקונסולה. כל שאלה היא כותרת, ומתחתיה תשובה של משפט
 אחד עד ארבעה. המסך קורא את הקובץ הזה בזמן הבנייה, אז עורכים רק כאן. שינוי כאן לבדו לא מפעיל פריסה

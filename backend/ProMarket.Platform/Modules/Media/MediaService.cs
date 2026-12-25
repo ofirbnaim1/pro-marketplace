@@ -2,6 +2,7 @@ using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Audit;
+using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.Organizations.Domain;
 using ProMarket.Platform.Modules.Organizations.Infrastructure;
 
@@ -12,8 +13,9 @@ public sealed record UploadTicketView(Guid MediaId, PresignedForm UploadForm, in
 public sealed record MediaView(Guid Id, string Purpose, Guid OwnerId, int Width, int Height);
 
 /// <summary>
-/// Pictures (docs/33 section 6): a class type's cover, the studio's cover, an instructor's photo, a person's avatar,
-/// and the studio's brand logo and icon (docs/35 section 2).
+/// Pictures (docs/33 section 6): the studio's cover, a person's avatar,
+/// the studio's brand logo and icon (docs/35 section 2) and the business page's pictures of work (`business_picture`,
+/// owned by the business, up to 12, each its own picture: a new one is added, never replaces another; task M-2).
 /// The app asks for an upload ticket, POSTs the file to S3 itself, then finalizes; the API re-encodes it and points
 /// the owner at it. Who may set each kind of picture is the same rule that lets them edit its owner.
 /// </summary>
@@ -34,7 +36,10 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
 
     /// <summary>Upload tickets one membership may take in an hour: with the POST's size cap, this bounds what a caller can leave in incoming/.</summary>
     public const int UploadsPerHour = 20;
-    private static readonly string[] Purposes = ["class_cover", "instructor_photo", "studio_cover", "avatar", "studio_logo", "studio_icon"];
+    private static readonly string[] Purposes = ["studio_cover", "avatar", "studio_logo", "studio_icon", BusinessPicture];
+
+    /// <summary>A picture of work on the business page; removed and arranged through the marketplace routes.</summary>
+    public const string BusinessPicture = "business_picture";
     private static readonly string[] ContentTypes = ["image/jpeg", "image/png", "image/webp"];
 
     public async Task<UploadTicketView> StartUploadAsync(TenantContext tenant, string? purpose, Guid? ownerId, string? contentType, int? bytes, CancellationToken cancellationToken)
@@ -50,13 +55,23 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
             throw new DomainRuleViolationException(ViolationKind.Validation, "media.type", "Upload a JPEG, PNG or WebP picture.", "contentType");
         }
 
-        if (bytes is not (> 0 and <= MaxUploadBytes))
+        if (bytes is not > 0)
+        {
+            throw Empty();
+        }
+
+        if (bytes > MaxUploadBytes)
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "media.too_large", "A picture is at most 8 MB.", "bytes");
         }
 
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         await CheckOwnerAsync(unitOfWork, tenant, kind, owner, cancellationToken);
+        if (kind == BusinessPicture)
+        {
+            await MarketplaceService.EnsureRoomForPictureAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        }
+
         await CheckUploadRateAsync(unitOfWork, tenant, cancellationToken);
         var id = Guid.CreateVersion7();
         await using (var insert = unitOfWork.Command(
@@ -131,6 +146,13 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
         var incoming = MediaKeys.Incoming(tenant.OrganizationId, mediaId);
         var original = await store.ReadAsync(incoming, MaxUploadBytes, cancellationToken)
             ?? throw new DomainRuleViolationException(ViolationKind.Conflict, "media.not_uploaded", "The file was not uploaded, or it is over 8 MB.");
+        if (original.Length == 0)
+        {
+            await SetStatusAsync(tenant, mediaId, "rejected", cancellationToken);
+            await store.DeleteAsync([incoming], cancellationToken);
+            throw Empty();
+        }
+
         var image = ImageProcessor.Process(original);
         if (image is null)
         {
@@ -191,6 +213,12 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
                 await MarkDeletedAsync(unitOfWork, tenant.OrganizationId, old, cancellationToken);
             }
 
+            if (kind == BusinessPicture)
+            {
+                // A picture counts for rule R-1 and the first one is the directory's cover.
+                await MarketplaceService.RefreshListingAtAsync(unitOfWork, tenant, clock.GetUtcNow(), cancellationToken);
+            }
+
             await AuditWriter.WriteAsync(
                 unitOfWork,
                 new AuditEvent(tenant.OrganizationId, "user", tenant.UserAccountId, "media.uploaded", "media", mediaId, tenant.CorrelationId, new { purpose = kind, ownerId = owner }),
@@ -209,6 +237,12 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
     public async Task RemoveAsync(TenantContext tenant, string? purpose, Guid? ownerId, CancellationToken cancellationToken)
     {
         var (kind, owner) = ValidPurpose(purpose, ownerId);
+        if (kind == BusinessPicture)
+        {
+            // A page has many: DELETE /business/pictures/{mediaId} names the one.
+            throw new DomainRuleViolationException(ViolationKind.Validation, "media.purpose", "Remove a picture of work from the business page.", "purpose");
+        }
+
         Guid? previous;
         await using (var unitOfWork = await BeginAsync(tenant, cancellationToken))
         {
@@ -274,17 +308,13 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
         bool exists;
         switch (kind)
         {
-            case "class_cover":
-                exists = await ExistsAsync(unitOfWork, "SELECT 1 FROM scheduling.class_types WHERE organization_id = $1 AND id = $2", tenant.OrganizationId, owner, cancellationToken);
-                allowed = tenant.Has(Permissions.ScheduleManage);
-                break;
             case "studio_cover" or "studio_logo" or "studio_icon":
                 exists = owner == tenant.OrganizationId;
                 allowed = tenant.Has(Permissions.OrganizationSettingsManage);
                 break;
-            case "instructor_photo":
-                exists = await ExistsAsync(unitOfWork, "SELECT 1 FROM organizations.memberships WHERE organization_id = $1 AND id = $2 AND status = 'active' AND role <> 'client'", tenant.OrganizationId, owner, cancellationToken);
-                allowed = owner == tenant.MembershipId || tenant.Has(Permissions.ScheduleManage);
+            case BusinessPicture:
+                exists = owner == tenant.OrganizationId;
+                allowed = tenant.Has(Permissions.MarketplacePageEdit);
                 break;
             default:
                 exists = await ExistsAsync(unitOfWork, "SELECT 1 FROM people.people WHERE organization_id = $1 AND id = $2 AND status = 'active'", tenant.OrganizationId, owner, cancellationToken);
@@ -307,6 +337,21 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
     /// <summary>Points the owner at <paramref name="mediaId"/> (null clears it) and returns the picture it replaced.</summary>
     private static async Task<Guid?> PointAsync(UnitOfWork unitOfWork, Guid organizationId, string kind, Guid owner, Guid? mediaId, CancellationToken cancellationToken)
     {
+        if (kind == BusinessPicture && mediaId is { } picture)
+        {
+            // Added last; the room is checked again, as another upload may have finished in the meantime.
+            await MarketplaceService.EnsureRoomForPictureAsync(unitOfWork, organizationId, cancellationToken);
+            await using var add = unitOfWork.Command(
+                """
+                INSERT INTO marketplace.business_pictures (organization_id, media_id, position)
+                SELECT $1, $2, coalesce(max(position) + 1, 0) FROM marketplace.business_pictures WHERE organization_id = $1
+                """,
+                organizationId,
+                picture);
+            await add.ExecuteNonQueryAsync(cancellationToken);
+            return null;
+        }
+
         if (kind is "studio_logo" or "studio_icon")
         {
             return await PointBrandAsync(unitOfWork, organizationId, kind == "studio_logo" ? "logo_media_id" : "icon_media_id", mediaId, cancellationToken);
@@ -314,19 +359,9 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
 
         var (table, column, key) = kind switch
         {
-            "class_cover" => ("scheduling.class_types", "cover_media_id", "id"),
             "studio_cover" => ("organizations.organizations", "cover_media_id", "id"),
-            "instructor_photo" => ("organizations.staff_profiles", "photo_media_id", "membership_id"),
             _ => ("people.people", "avatar_media_id", "id")
         };
-
-        if (kind == "instructor_photo")
-        {
-            await using var ensure = unitOfWork.Command(
-                "INSERT INTO organizations.staff_profiles (organization_id, membership_id, updated_at) VALUES ($1, $2, now()) ON CONFLICT DO NOTHING",
-                organizationId, owner);
-            await ensure.ExecuteNonQueryAsync(cancellationToken);
-        }
 
         var tenantColumn = kind == "studio_cover" ? "id" : "organization_id";
         var ownerFilter = kind == "studio_cover" ? "" : $" AND {key} = $2";
@@ -387,6 +422,10 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
 
         await unitOfWork.CommitAsync(cancellationToken);
     }
+
+    /// <summary>A file of 0 bytes: a 400 the apps word in Hebrew, never a server error (QA, 2026-12-25).</summary>
+    private static DomainRuleViolationException Empty() =>
+        new(ViolationKind.Validation, "media.empty", "The file is empty. Choose a picture.", "file");
 
     private static async Task<bool> ExistsAsync(UnitOfWork unitOfWork, string sql, Guid organizationId, Guid id, CancellationToken cancellationToken, Guid? extra = null)
     {

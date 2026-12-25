@@ -23,7 +23,7 @@ export function SheetSignUp({
   cognito: SheetSignUpApi;
   /** The tokens and the name typed here; the sheet adopts them, saves the name and joins the studio. */
   onSignedIn: (tokens: CognitoTokens, name: string) => Promise<void>;
-  /** "כבר מתאמנים כאן? כניסה": the usual sign-in, back to the sheet afterwards. */
+  /** "כבר יש לכם חשבון? כניסה": the usual sign-in, back to the sheet afterwards. */
   onSignIn: () => void;
 }) {
   const [step, setStep] = useState<{ name: "form" } | { name: "code"; session: string | null }>({ name: "form" });
@@ -95,7 +95,7 @@ export function SheetSignUp({
     <form className={styles.sheetBody} onSubmit={onSubmit} noValidate>
       {step.name === "form" ? (
         <>
-          <p className="tp-muted">שלושה פרטים וקוד למייל, ואתם בפנים. נרשמים כאן, משלמים בסטודיו.</p>
+          <p className="tp-muted">שלושה פרטים וקוד למייל, ואתם בפנים.</p>
           <Field label="שם מלא">
             <Input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
@@ -111,9 +111,9 @@ export function SheetSignUp({
           </Field>
           {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
           <Button type="submit" size="lg" block loading={busy} disabled={!name.trim() || !email.trim() || !password}>
-            שלחו קוד ושריינו
+            שלחו קוד והצטרפו
           </Button>
-          <LinkButton onClick={onSignIn}>כבר מתאמנים כאן? כניסה</LinkButton>
+          <LinkButton onClick={onSignIn}>כבר יש לכם חשבון? כניסה</LinkButton>
         </>
       ) : (
         <>
@@ -123,7 +123,7 @@ export function SheetSignUp({
           <CodeField value={code} onChange={setCode} />
           {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
           <Button type="submit" size="lg" block loading={busy} disabled={code.length !== 6}>
-            אישור ושריון
+            אישור והצטרפות
           </Button>
           <ResendButton
             key={notice?.text ?? "first"}

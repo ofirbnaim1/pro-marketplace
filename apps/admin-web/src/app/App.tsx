@@ -6,6 +6,7 @@ import { ApiProvider } from "../api/ApiProvider";
 import { AuthProvider } from "../auth/AuthProvider";
 import { ToastProvider } from "../shared/design-system";
 import { ScreenSkeleton } from "./lazyScreen";
+import { SiteFooter, SkipLink } from "../shared/SiteChrome";
 
 type Router = ReturnType<typeof createBrowserRouter>;
 
@@ -29,10 +30,12 @@ export function App({ router, auth, apiUrl = "", fetch, queryClient: given }: Ap
       <ApiProvider baseUrl={apiUrl} auth={auth} fetch={fetch}>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
+            <SkipLink />
             {/* The pages outside the console (sign-in, invitation, studio choice) load as chunks too. */}
             <Suspense fallback={<ScreenSkeleton />}>
               <RouterProvider router={router} />
             </Suspense>
+            <SiteFooter />
           </ToastProvider>
         </QueryClientProvider>
       </ApiProvider>

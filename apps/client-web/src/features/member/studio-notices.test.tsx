@@ -30,24 +30,19 @@ const withState = (subscriptionState: string | undefined) => ({
 });
 
 describe("studio states", () => {
-  it("pauses booking while the studio's subscription is restricted, and says so", async () => {
-    renderAt("/book", withState("restricted"));
-    expect(await screen.findByRole("heading", { level: 1, name: "מערכת שיעורים" })).toBeInTheDocument();
-    expect(screen.getByText(/ההרשמה לשיעורים בסטודיו מושהית כרגע/)).toBeInTheDocument();
-    const bookButtons = await screen.findAllByRole("button", { name: /^הרשמה ל/ });
-    expect(bookButtons.length).toBeGreaterThan(0);
-    for (const button of bookButtons) expect(button).toBeDisabled();
+  it("says so while the business's subscription is restricted", async () => {
+    renderAt("/", withState("restricted"));
+    expect(await screen.findByText(/הפעילות של העסק מושהית כרגע/)).toBeInTheDocument();
   });
 
-  it.each([undefined, "active"])("books as usual when the subscription state is %s", async (state) => {
-    renderAt("/book", withState(state));
-    await screen.findByRole("heading", { level: 1, name: "מערכת שיעורים" });
+  it.each([undefined, "active"])("says nothing when the subscription state is %s", async (state) => {
+    renderAt("/", withState(state));
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText(/מושהית/)).not.toBeInTheDocument();
-    expect((await screen.findAllByRole("button", { name: /^הרשמה ל/ }))[0]).toBeEnabled();
   });
 
   it("tells an owner or admin without MFA where to turn it on", async () => {
-    renderAt("/profile", { [profilePath]: problem(403, "auth.mfa_required") });
+    renderAt("/me", { [profilePath]: problem(403, "auth.mfa_required") });
     // The frame says it once under the heading (the consent section shows its own error too).
     await waitFor(
       () => {

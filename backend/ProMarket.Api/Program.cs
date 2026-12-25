@@ -5,6 +5,7 @@ using Serilog.Events;
 using Serilog.Formatting.Compact;
 using ProMarket.Api.DependencyInjection;
 using ProMarket.Api.Endpoints;
+using ProMarket.Api.LocalDevelopment;
 using ProMarket.Platform.Modules.Media;
 using ProMarket.Api.Middleware;
 using Amazon.SQS;
@@ -31,6 +32,8 @@ try
     // Runs as a normal Kestrel app locally; auto-detects the Lambda
     // environment and switches to the HTTP API v2 event source there.
     builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
+    // No `Server: Kestrel` on local and test hosts (SEC-2): the server's name helps nobody but a scanner.
+    builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
     builder.Host.UseSerilog(
         (context, _, configuration) => configuration
@@ -45,11 +48,24 @@ try
         preserveStaticLogger: true);
 
     builder.Services.AddProMarketApi();
-    // Pictures (docs/33 section 6, D17): the environment's bucket when deployed, none locally.
-    builder.Services.AddSingleton<IMediaStore>(builder.Configuration["MEDIA_BUCKET"] is { Length: > 0 } bucket
-        ? new S3MediaStore(new AmazonS3Client(), bucket)
-        : new UnavailableMediaStore());
+    // Phone sign-in's code sender and session issuer (docs/56 section 3, M-6): off unless configured.
+    builder.Services.AddPhoneSignIn(builder.Configuration);
+    // Pictures (docs/33 section 6, D17): the environment's bucket when deployed; locally a folder when
+    // MEDIA_LOCAL_DIRECTORY is set (PROMARKET_ENVIRONMENT=local only), otherwise none.
+    IMediaStore mediaStore = new UnavailableMediaStore();
+    if (builder.Configuration["MEDIA_BUCKET"] is { Length: > 0 } bucket)
+    {
+        mediaStore = new S3MediaStore(new AmazonS3Client(), bucket);
+    }
+    else if (LocalDevelopmentMode.MediaDirectoryOf(builder.Configuration) is { } mediaDirectory)
+    {
+        mediaStore = new LocalFileMediaStore(mediaDirectory, LocalDevelopmentMode.PublicBase(builder.Configuration));
+    }
+
+    builder.Services.AddSingleton(mediaStore);
     builder.Services.AddCognitoAuthentication(builder.Configuration);
+    // Development only: a stand-in for the Cognito Hosted UI (PROMARKET_LOCAL_SIGN_IN, docs/local-run/README.md).
+    builder.Services.AddLocalSignIn(builder.Configuration);
 
     var app = builder.Build();
     var hostBuilt = DateTimeOffset.UtcNow;
@@ -70,10 +86,14 @@ try
     app.Use(ColdStartMiddleware.MarkAfterRouting);
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseMiddleware<NoStoreByDefaultMiddleware>();
+    app.UseMiddleware<SecurityHeadersMiddleware>();
     app.UseMediaLinks();
-    app.UseExceptionHandler();
+    // Outside the exception handler, so the request line has the status the caller got: a domain rule's 4xx was logged
+    // as an error 500 when this sat inside it (SEC-2, docs/security/dast-2026-12.md). Unhandled exceptions are logged
+    // with their stack by GlobalExceptionHandler.
     // Without an explicit logger, request events go to the static startup logger.
     app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
+    app.UseExceptionHandler();
     app.Use(ColdStartMiddleware.MarkBeforeAuthentication);
     app.UseAuthentication();
     app.UseAuthorization();
@@ -83,6 +103,7 @@ try
     app.MapOpenApi().AllowAnonymous();
     app.MapHealthEndpoints();
     app.MapAccountEndpoints();
+    app.MapPhoneSignInEndpoints();
     app.MapOrganizationEndpoints();
     app.MapBrandEndpoints();
     app.MapPublicStudioEndpoints();
@@ -92,30 +113,22 @@ try
     app.MapPeopleEndpoints();
     app.MapPeopleImportEndpoints();
     app.MapSupportEndpoints();
-    app.MapPassImportEndpoints();
     app.MapTagsAndNotesEndpoints();
     app.MapMarketplaceEndpoints();
+    app.MapReviewEndpoints();
+    app.MapInquiryEndpoints();
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();
-    app.MapScheduleEndpoints();
-    app.MapPassEndpoints();
-    app.MapBookingEndpoints();
-    app.MapSpotEndpoints();
-    app.MapBuddyEndpoints();
+    app.MapPrivacyEndpoints();
     app.MapMediaEndpoints();
-    app.MapInstructorEndpoints();
-    app.MapCheckinEndpoints();
-    app.MapInsightEndpoints();
-    app.MapProgressEndpoints();
-    app.MapHomeEndpoints();
-    app.MapReportEndpoints();
-    app.MapHealthDeclarationEndpoints();
-    app.MapClassEndpoints();
     app.MapNotificationEndpoints();
     app.MapBillingEndpoints();
     app.MapInvitationEndpoints();
     app.MapPlatformEndpoints();
     app.MapEndpointModules();
+    // Both map nothing unless the local development switches are on (LocalDevelopmentMode).
+    app.MapLocalSignIn();
+    LocalFileMediaStore.MapLocalMedia(app);
     ColdStart.Current.Record("init.pipeline", hostBuilt, DateTimeOffset.UtcNow);
     ColdStartWarmUp.Start(app);
 

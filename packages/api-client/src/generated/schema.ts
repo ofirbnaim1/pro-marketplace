@@ -42,53 +42,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/studios/{slug}/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        /**
-         * A public studio's sessions for up to 14 days, with occupancy buckets (anyone)
-         * @description MK2. `from` and `to` are local dates (`yyyy-mm-dd`, the studio's time zone); `to` at most 13 days after `from`, default today and the next 6 days. 400 `range.invalid` otherwise. Availability is a bucket (M-10), never a count of people. `Cache-Control: public, max-age=60`.
-         */
-        get: operations["listPublicSessions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/sessions/{sessionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                sessionId: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * One session of a public studio (anyone)
-         * @description MK2. 404 `session.not_found` for a session of another studio or more than 60 days away.
-         */
-        get: operations["getPublicSession"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/public/studios/{slug}/brand": {
         parameters: {
             query?: never;
@@ -104,53 +57,6 @@ export interface paths {
          * @description docs/35 W-4 and W-10 (board #404, [O]'s REQUEST for WL5 part B): what the studio's own app and its branded sign-in wear. The manifest already shows the name and the accent; the logo is the only new field, and the Instagram handle while the public page is on (board #471). 404 `studio.not_found` with the same body for an unknown, suspended or removed slug (S-B). `public, max-age=300`.
          */
         get: operations["getPublicBrand"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        /**
-         * A public studio's listed products, offers first (anyone)
-         * @description SL-5, SK2. Products the owner listed (`listedProducts` on the public page) that are active and not past their last day, offers (`newcomersOnly`) first, then in the owner's order. Prices are shown only; payment is at the studio until Phase 6. `public, max-age=300`.
-         */
-        get: operations["listPublicProducts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/products/{productId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                productId: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * One listed product of a public studio, for the offer page (anyone)
-         * @description SL-4, SK2. 404 `product.not_found` for a product that isn't listed or isn't this studio's. A listed offer past its last day, or archived, answers 200 with `ended: true` and no product, so the page can show the prices with one line saying so. `public, max-age=60`.
-         */
-        get: operations["getPublicProduct"];
         put?: never;
         post?: never;
         delete?: never;
@@ -206,30 +112,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/studios/{slug}/sessions/{sessionId}/cover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                sessionId: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * A session's class cover for link previews (anyone)
-         * @description SL-9, SK4. `302` to a short-lived presigned URL of the class type's cover, else the studio's cover, else its icon. `public, max-age=300`.
-         */
-        get: operations["getPublicSessionCover"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/public/studios/{slug}/join": {
         parameters: {
             query?: never;
@@ -244,7 +126,7 @@ export interface paths {
         put?: never;
         /**
          * Join a public studio as a client, without a code (a signed-in customer)
-         * @description docs/37 section 4.3 (MK3, M-9). Needs a verified email (403 `account.email_not_verified`), the public page on and open join on (else 403 `join.closed`). Creates the `active` client membership and its person, records the first-touch source from `src` (an unknown code is ignored), and grants the intro product once per person and studio, marked `toPayAtStudio` (M-8). Idempotent: joining again returns the same membership. Counts against the join attempts (429 with `Retry-After`), and against the per-address and per-account limits of board #404 S-A (`RateLimits:JoinPerIpPerHour`, `JoinPerUserPerHour`; 429 `rate_limited`). **SK3:** with `productId` (a listed product) and/or `sessionId`, one transaction joins, grants that product once, marked to pay at the studio, and books; on any error nothing is granted or booked. 404 `product.not_found` or `session.not_found`; 409 `offer.ended`, `offer.not_newcomer` (the caller holds or held this newcomers-only product here), `session.full`, `session.not_bookable` (cancelled, started or not open yet). A full class with an open waitlist answers 200 with the booking `waitlisted`. The only partial answer is `next: health_declaration` (see the response). The booking's source is this link (last touch); the membership's stays the first one.
+         * @description docs/37 section 4.3 (MK3, M-9). Needs a verified email (403 `account.email_not_verified`), the public page on and open join on (else 403 `join.closed`). Creates the `active` client membership and its person, records the first-touch source from `src` (an unknown code is ignored). Idempotent: joining again returns the same membership. Counts against the join attempts (429 with `Retry-After`), and against the per-address and per-account limits of board #404 S-A (`RateLimits:JoinPerIpPerHour`, `JoinPerUserPerHour`; 429 `rate_limited`).
          */
         post: operations["joinPublicStudio"];
         delete?: never;
@@ -364,6 +246,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/businesses/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A published business page by its slug, public fields only (anyone)
+         * @description The page behind `/p/<slug>` (docs/52 section 5, task M-2). Published means rule R-1 (docs/51 section 4) as stored, checked again at read time: the organization is active, the business approved and its subscription live. An unknown slug and a page that is not published answer the same 404 `business.not_found`. No person's data, no phone number, no verification numbers. `Cache-Control: public, max-age=300`; picture URLs are signed and live an hour. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        get: operations["getPublicBusiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a sign-in code to an Israeli mobile number (anyone)
+         * @description Phone sign-in (docs/56 section 3, decision D-2): a six-digit code by WhatsApp, valid five minutes. Accepts
+         *     `050-1234567`, `0501234567`, `+972501234567` and `972501234567`; only Israeli mobile numbers (400
+         *     `phone.invalid`). The answer is the same whether or not the phone has an account. A new code replaces the
+         *     previous one. Limits: one code a minute per phone (429 `phone_sign_in.resend_too_soon` with `Retry-After`),
+         *     5 codes per phone and 20 per address an hour (429 `rate_limited`). 503 `phone_sign_in.unavailable` where phone
+         *     sign-in is off; 503 `phone_sign_in.delivery_failed` when WhatsApp refused.
+         */
+        post: operations["startPhoneSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the code and sign in (anyone)
+         * @description A right code signs in: the first right code for a new phone makes the account (`accountCreated`). Then call
+         *     `POST /api/v1/session` with the access token, as after any sign-in. Wrong: 400 `phone_sign_in.code_mismatch`;
+         *     the fifth wrong try ends the code (429 `phone_sign_in.too_many_attempts`). Expired, used or replaced: 400
+         *     `phone_sign_in.code_expired`. Not six digits: 400 `phone_sign_in.code_invalid`. 60 tries per address an hour.
+         */
+        post: operations["verifyPhoneSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A new access token for a phone sign-in's refresh token (anyone)
+         * @description 401 `auth.unauthorized` when the refresh token is not valid any more (sign in again).
+         */
+        post: operations["refreshPhoneSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a code to add a verified phone to the caller's account
+         * @description The same code and limits as `startPhoneSignIn`. Once verified, the phone signs in to this account.
+         */
+        post: operations["startPhoneLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the code and add the phone to the caller's account
+         * @description 409 `phone.in_use` when the phone already signs in to another account. Other errors as `verifyPhoneSignIn`.
+         */
+        post: operations["verifyPhoneLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listed businesses by trade and city, ranked, a page at a time (anyone)
+         * @description The directory (docs/54, task M-3): businesses that are public now (rule R-1, organization active, approved, live subscription), ordered by ranking v1 (docs/54 section 4) with keyset paging. Trade and city are optional (a trade's or a city's landing list); an unknown one is 404 `trade.not_found` or `city.not_found`. `q` matches the name or the start of the about text. Public fields only, never a person or the organization's id. `Cache-Control: public, max-age=60`. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        get: operations["searchDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/directory/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many listed businesses serve each trade in each city (anyone)
+         * @description Every trade and city pair with at least one listed business, in the reference order: the home page's tiles, the landing pages and the sitemap (M-4). `Cache-Control: public, max-age=60`.
+         */
+        get: operations["listDirectoryCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a copy of my data (recent sign-in)
+         * @description Task PRIV-1, privacy policy section 8.1 (Privacy Protection Law amendment 13, right of access). One JSON file
+         *     (`Content-Disposition: attachment`, `Cache-Control: no-store`) with `format` `promarket.customer-export` and
+         *     `formatVersion` 1: the account, notification switches and devices, memberships, the business records the
+         *     account is a person of, every inquiry with its whole chat, the reviews written, the reports filed, the review
+         *     links received, the phone sign-in codes sent (times only) and the names of the businesses mentioned. Never a
+         *     hash, token or another person's contact details. The fields are listed in docs/legal/data-inventory.md. Audit
+         *     `account.exported`.
+         */
+        get: operations["exportMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -377,10 +453,13 @@ export interface paths {
         post?: never;
         /**
          * Delete my login (recent sign-in, typed confirmation)
-         * @description docs/32 section 9 (A-1, A-2). In one transaction every membership ends, the account row is removed and each
-         *     studio's person record is detached from the login and kept: its bookings, passes and attendance are the
-         *     studio's record (the person can ask the studio to erase it). Then the sign-in user is deleted. The audit
-         *     records `account.deleted` without the email. While the caller is the only active owner of a studio the
+         * @description docs/32 section 9 (A-1, A-2) and task PRIV-1 (erasure). In one transaction every membership ends, the account
+         *     row is removed and each business's person record is detached from the login; a person record that only an
+         *     inquiry made is anonymized. In every business the account wrote to, the customer's messages lose their words
+         *     and pictures, the inquiry's free text is replaced and an open inquiry is closed; the business's own messages
+         *     stay until the 24-month retention. Reviews stay as "former customer" without the writer's name. The phone
+         *     sign-in codes sent to the account's phone are deleted. Then the sign-in user is deleted. The audit records
+         *     `account.deleted` (and `customer.erased` with counts) without the email. While the caller is the only active owner of a studio the
          *     answer is 409 `account.sole_owner`, with that studio's id in `organizationIds`: transfer ownership first.
          */
         delete: operations["deleteMe"];
@@ -511,38 +590,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The caller's own referral link, if made, and the studio's bring-a-friend reward (`schedule.view`)
-         * @description Board #530 (K2, U-2): the profile's referral card reads what it shows without minting. Read-only: `link` is the caller's own `referral` link (null until the first `POST`), never another member's or the studio's. `reward` is the pass the studio gives the member when a friend's first class is attended (M-17), the same one `GET /public/studios/{slug}/links/{code}` names: null when the studio picked none, the product isn't active, or the public page is off. Not counted against the link limit (S-A); only a `POST` that makes a link is.
+         * The caller's own referral link, if made (`organization.view`)
+         * @description Board #530 (K2, U-2): the profile's referral card reads what it shows without minting. Read-only: `link` is the caller's own `referral` link (null until the first `POST`), never another member's or the studio's. `reward` is always null: the bring-a-friend reward was a pass and went with the scheduling module (docs/57 SR-6). Not counted against the link limit (S-A); only a `POST` that makes a link is.
          */
         get: operations["readMyShareLink"];
         put?: never;
         /**
-         * The caller's own link for a member card or for bringing a friend (`schedule.view`)
-         * @description docs/37 section 8.5 (MK8). One link per member and channel, made on first use and then reused; `url` points at the studio's public page (`member_card` may name a session). A friend who joins with a `referral` code counts for the bring-a-friend reward (M-17). Counts against the caller's link limit (S-A, 429 `rate_limited`).
+         * The caller's own link for a member card or for bringing a friend (`organization.view`)
+         * @description docs/37 section 8.5 (MK8). One link per member and channel, made on first use and then reused; `url` points at the studio's public page. A `sessionId` answers 404 `session.not_found`: classes went with the scheduling module (docs/57 SR-6). Counts against the caller's link limit (S-A, 429 `rate_limited`).
          */
         post: operations["getMyShareLink"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/milestones": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * The caller's attended-class milestones in this studio, computed live (`schedule.view`)
-         * @description docs/37 section 8.2 (MK8, M-16): the thresholds reached (10, 25, 50, 100, 200), the next one, hours on the mat, the longest run of weeks in a row, the usual class time and the most frequent instructor (a name only when their profile is public). Nothing here is visible to other members.
-         */
-        get: operations["getMyMilestones"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -587,8 +644,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * A new link with its own source code, for one share (`marketing.publish`, or `marketing.publish.own` for one's own session)
-         * @description docs/37 section 6 (MK4), SL-1 (SK4). `url` follows the target: `/s/<slug>/c/<sessionId>`, `/s/<slug>/`, `/s/<slug>/o/<productId>` or `/s/<slug>/prices` on the members app, each with `?src=<code>`. Without `target`, a `sessionId` means a session target and none means the schedule (one release). 403 when an instructor names another instructor's session or no session. 400 `channel.invalid` for `member_card` and `referral`, which are a member's own links (`me/share-link`). Audit `marketing.link.created` (channel, template). Counts against the caller's link limit (S-A, `RateLimits:LinksPerUserPerHour`; 429 `rate_limited` with `Retry-After`).
+         * A new link with its own source code, for one share (`marketing.publish`)
+         * @description docs/37 section 6 (MK4), SL-1 (SK4). `url` follows the target: `/s/<slug>/` or `/s/<slug>/prices` on the members app, each with `?src=<code>`. Without `target` the link leads to the page. A `session` or `offer` target, a target id or a `sessionId` is 400 `target.invalid`: classes and products went with the scheduling module (docs/57 SR-6). 400 `channel.invalid` for `member_card` and `referral`, which are a member's own links (`me/share-link`). Audit `marketing.link.created` (channel, template). Counts against the caller's link limit (S-A, `RateLimits:LinksPerUserPerHour`; 429 `rate_limited` with `Retry-After`).
          */
         post: operations["createMarketingLink"];
         delete?: never;
@@ -1305,6 +1362,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/business/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download a copy of the business's data (`business.export`, owner; recent sign-in)
+         * @description Task PRIV-1. One JSON file (`Content-Disposition: attachment`, `Cache-Control: no-store`) with `format`
+         *     `promarket.business-export` and `formatVersion` 1: the page, trades, cities, price lines and pictures, the
+         *     team, the customers who wrote (name and contact, rule R-6), the inquiries with their chat, reviews and
+         *     replies, the review links sent (label and last four digits) and the reports filed. Registration and licence
+         *     numbers stay encrypted and are only flagged as on file. Allowed while the subscription is restricted. Audit
+         *     `business.exported`.
+         */
+        get: operations["exportBusiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/business/page": {
         parameters: {
             query?: never;
@@ -1370,6 +1454,77 @@ export interface paths {
         put: operations["setBusinessCities"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the page in the directory, or take it out (`marketplace.page.edit`)
+         * @description The owner's own switch (task M-2, console). A page starts published, so an approved and complete business is listed at once (docs/51 journey 2.2); while it is not published, rule R-1's `missing` ends with `published` and the public page answers 404. 400 `published.required`. Audit `business.page.published` or `business.page.unpublished`, and `business.listing.changed` when R-1's result changes.
+         */
+        put: operations["setBusinessPublication"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The page's pictures of work in display order (`marketplace.page.edit`)
+         * @description A picture is added by uploading it with purpose `business_picture` and the business's id as owner (`startMediaUpload`, then `finalizeMediaUpload`); each finished upload is added last, up to `maxPictures` (400 `business.too_many_pictures` on the ticket or the finalize). The first picture is the directory's cover. URLs are signed; null where storage is off.
+         */
+        get: operations["listBusinessPictures"];
+        /**
+         * Set the pictures' order and captions (`marketplace.page.edit`)
+         * @description The list names every picture of the page exactly once, in display order. 400 `business.pictures_mismatch` (a picture missing, unknown or sent twice), `business.too_many_pictures` or `picture.caption_too_long` (over 120 characters; empty clears it). Sending the same order and captions changes nothing. Audit `business.pictures.arranged` with counts only.
+         */
+        put: operations["arrangeBusinessPictures"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/pictures/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a picture of work and its files (`marketplace.page.edit`)
+         * @description 404 `picture.not_found` when the page has no such picture. Rule R-1 is stored again (a page needs a picture to be listed). Audit `business.picture.removed`.
+         */
+        delete: operations["removeBusinessPicture"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1550,216 +1705,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/organizations/{organizationId}/rooms": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** The studio's rooms (`schedule.view`) */
-        get: operations["listRooms"];
-        put?: never;
-        /** Add a room (`schedule.manage`, limit `rooms.max`) */
-        post: operations["createRoom"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/rooms/{roomId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                roomId: components["parameters"]["RoomId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Rename, resize or archive a room (`schedule.manage`) */
-        patch: operations["updateRoom"];
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/rooms/{roomId}/layout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                roomId: components["parameters"]["RoomId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * A room's spots: grid, window, mirror (`schedule.view`)
-         * @description docs/33 section 3. Archived spots are left out.
-         */
-        get: operations["getRoomLayout"];
-        /**
-         * Replace a room's layout (`schedule.manage`)
-         * @description The whole layout in one request (docs/33 section 3.2). A spot with an `id` keeps its bookings; a spot without
-         *     one is new; an existing spot left out is retired. 409 `room.spot_in_use` when a spot leaving service holds a
-         *     place in a future class, 409 `room.spots_below_booked` when a future class has more places booked than the
-         *     active spots. With `spotSelection` on, future places without a spot get one (usual spot first); turning it
-         *     off clears the spots of future places.
-         */
-        put: operations["saveRoomLayout"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/sessions/{sessionId}/spots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * The room map of one class (`schedule.view`)
-         * @description Every active or maintenance spot with its state for the caller: `free`, `taken`, `mine` or `maintenance`
-         *     (docs/33 section 3.4). A member never sees who holds another spot. Staff with `bookings.manage` and the
-         *     class's instructor also get `bookingId`, `person`, `attendance` (the booking status) and `healthStatus`.
-         *     A class whose room has no spot selection answers `spotSelection: false` and no spots.
-         */
-        get: operations["getSessionSpots"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/bookings/{bookingId}/spot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Change the spot of a booked place (self before the class, or `bookings.manage`)
-         * @description 409 `booking.spot_unavailable` when the spot is taken, under maintenance or not in the class's room.
-         */
-        put: operations["changeBookingSpot"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/spot-preferences/{roomId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                roomId: components["parameters"]["RoomId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set or clear the caller's usual spot in a room (self)
-         * @description A booking without a chosen spot takes the usual spot when it is free (docs/33 X-3).
-         */
-        put: operations["setUsualSpot"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/buddy-code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * A new one-time buddy code to share (self)
-         * @description Replaces the caller's previous code. The code is shown once, lives 48 hours and links once (docs/33
-         *     section 4, D18). Whoever enters it becomes the caller's buddy: each then sees the other on room maps.
-         */
-        post: operations["createBuddyCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/buddies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** The caller's buddies (self) */
-        get: operations["listMyBuddies"];
-        put?: never;
-        /**
-         * Become buddies by entering a friend's code (self)
-         * @description 404 `buddy.invalid_code` for a wrong or expired code (counted: five in an hour answer 429
-         *     `buddy.too_many_attempts`), 409 `buddy.self` for one's own code, 409 `buddy.limit` past 20 buddies.
-         */
-        post: operations["linkBuddy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/buddies/{personId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Stop being buddies (either side) */
-        delete: operations["unlinkBuddy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/organizations/{organizationId}/media/uploads": {
         parameters: {
             query?: never;
@@ -1773,9 +1718,8 @@ export interface paths {
         put?: never;
         /**
          * Start uploading a picture (who may depends on the purpose)
-         * @description docs/33 section 6.3. A class cover needs `schedule.manage`, the studio cover `organization.settings.manage`,
-         *     an instructor photo is the instructor's own or `schedule.manage`, an avatar is the person's own or
-         *     `people.manage`. Returns a presigned POST (`uploadForm`) that lives 10 minutes; its signed policy makes S3
+         * @description docs/33 section 6.3. The studio cover, logo and icon need `organization.settings.manage`, an avatar is the
+         *     person's own or `people.manage`. Returns a presigned POST (`uploadForm`) that lives 10 minutes; its signed policy makes S3
          *     refuse an empty file or one over `maxBytes` (8 MB), another content type or another key (#345). 503
          *     `media.unavailable` where no bucket is configured. 429 `rate_limited` after 20 tickets from one membership
          *     within an hour.
@@ -1826,841 +1770,6 @@ export interface paths {
         post?: never;
         /** Remove a picture (the same rule as uploading it) */
         delete: operations["removeMedia"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/instructors": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * The studio's instructors (`schedule.view`)
-         * @description Visible profiles of active staff who teach a weekly class or a future session, or wrote a profile.
-         */
-        get: operations["listInstructors"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/instructors/{membershipId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                membershipId: components["parameters"]["MembershipId"];
-            };
-            cookie?: never;
-        };
-        /** One instructor with their next classes (`schedule.view`) */
-        get: operations["getInstructor"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/instructors/{membershipId}/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                membershipId: components["parameters"]["MembershipId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** Edit an instructor's profile (`schedule.manage`, or the instructor) */
-        put: operations["saveInstructorProfile"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/staff-profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** Edit one's own instructor profile (staff) */
-        put: operations["saveMyStaffProfile"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/sessions/{sessionId}/member-note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** The instructor's note to a class (`schedule.manage`, or the class's instructor) */
-        put: operations["setSessionMemberNote"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/checkin-code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * The caller's check-in code, which changes every 30 seconds (self)
-         * @description docs/33 section 8, D19. Show it as a QR. `openClass` is the booked class whose check-in is open now (from
-         *     30 minutes before the start until the end); `nextClass` the next one today when none is open.
-         */
-        get: operations["getMyCheckinCode"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/checkins": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Scan a member's code at the door (`attendance.mark`, or the class's instructor)
-         * @description Marks the booking of the class whose check-in is open attended; scanning again is harmless
-         *     (`alreadyCheckedIn`). 403 before the code is read when the caller is neither staff with `attendance.mark`
-         *     nor the instructor of a class whose check-in is open (or of `sessionId`). 400 `checkin.invalid_code`; 429
-         *     `checkin.too_many_attempts` after five invalid scans by the caller in a minute, or ten of one person's code
-         *     by anyone in an hour (#345). Valid scans never count. 409 `checkin.too_early` or `checkin.no_booking`.
-         */
-        post: operations["checkIn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/insights/sales": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Pass sales this month and a forecast (`reports.view`)
-         * @description Passes granted at their product's list price, not payments (docs/33 X-9); the forecast is null before the third day.
-         */
-        get: operations["getSales"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/insights/occupancy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** The week's occupancy by day and part of day (`reports.view`) */
-        get: operations["getOccupancy"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/insights/suggestions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Up to three "waiting for you" cards (`reports.view`)
-         * @description Members at risk and passes ending need `people.view` too; a full class with four or more waiting comes with the first free slot that day.
-         */
-        get: operations["listSuggestions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/insights/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** What happened in the last 48 hours (`reports.view` and `people.view`) */
-        get: operations["listActivity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** People and upcoming classes by name (`schedule.view`; people with `people.view`) */
-        get: operations["search"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/class-types": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** The studio's class types (`schedule.view`) */
-        get: operations["listClassTypes"];
-        put?: never;
-        /** Add a class type (`schedule.manage`, limit `class_types.max`) */
-        post: operations["createClassType"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/class-types/{classTypeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                classTypeId: components["parameters"]["ClassTypeId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Edit or archive a class type (`schedule.manage`) */
-        patch: operations["updateClassType"];
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/schedule-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** Weekly classes (`schedule.manage`) */
-        get: operations["listScheduleTemplates"];
-        put?: never;
-        /** Add a weekly class; sessions appear for the next eight weeks (`schedule.manage`) */
-        post: operations["createScheduleTemplate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/schedule-templates/{templateId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                templateId: components["parameters"]["TemplateId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Change or end a weekly class (`schedule.manage`)
-         * @description Applies to future sessions without live bookings. Sessions that have bookings keep their values and are listed in `untouchedSessions`.
-         */
-        patch: operations["updateScheduleTemplate"];
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** Sessions in a date range (`schedule.view`) */
-        get: operations["listSessions"];
-        put?: never;
-        /** Add a one-off session (`schedule.manage`) */
-        post: operations["createSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/sessions/{sessionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        /** One session with the caller's booking state (`schedule.view`) */
-        get: operations["getSession"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Change one session's instructor, room or capacity (`schedule.manage`)
-         * @description Capacity cannot go below the number booked (409 `session.capacity_below_booked`). Raising it promotes from the waitlist.
-         */
-        patch: operations["updateSession"];
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/sessions/{sessionId}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel a session: every booking is cancelled and its entry returned (`schedule.manage`) */
-        post: operations["cancelSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/sessions/{sessionId}/roster": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        /** Booked and waiting people (`bookings.manage`, or the session's instructor) */
-        get: operations["getSessionRoster"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/sessions/{sessionId}/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * A short text to everyone registered on a class (`bookings.manage`, or the session's instructor)
-         * @description Reaches every `booked` and `waitlisted` person as an inbox item of kind `session.message` that carries the
-         *     text (`InboxItem.text`). The audit log records that a message went out and to how many people, never the
-         *     text. At most 5 messages per class per hour (409 `session.message_limit`); a cancelled class, or one that
-         *     ended more than a day ago, answers 409 `booking.closed`. No push, SMS or email in this step (docs/30).
-         */
-        post: operations["sendSessionMessage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/sessions/{sessionId}/bookings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Book a place, or join the waitlist when full (self, or `bookings.manage` with `personId`)
-         * @description Takes one entry from the person's pass (docs/29 section 5.3). A full session puts the booking on the waitlist (`status: waitlisted`) without taking an entry. 409 codes: `booking.duplicate`, `booking.closed`, `booking.not_open`, `booking.no_valid_pass` (with `frozenUntil` when the membership is frozen that day), `session.full` (waitlist off or past its cutoff), `session.cancelled`.
-         */
-        post: operations["createBooking"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/bookings/{bookingId}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel a booking or leave the waitlist (self, or `bookings.manage`)
-         * @description Inside the free-cancellation window the entry returns; later it stays used and `lateCancel` is true. `returnEntry` (staff only) returns it anyway. Allowed in restricted mode.
-         */
-        post: operations["cancelBooking"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/bookings/{bookingId}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Move a booked place to another class (`bookings.manage`)
-         * @description The entry moves with the place: nothing is spent or returned. The old row becomes `cancelled` with
-         *     `cancelReason: moved` (never a late cancel) and the old class promotes its waitlist. A full target answers
-         *     409 `session.full` (a move never joins a waitlist); a pass that does not cover the target answers 409
-         *     `booking.no_valid_pass`; a place that is not `booked` answers 409 `booking.not_cancellable`. Returns the
-         *     **new** booking. The member gets an inbox item of kind `booking.moved`.
-         */
-        post: operations["moveBooking"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/bookings/{bookingId}/promote": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * The desk moves a waiting person into a free place, past the waitlist cutoff too (`bookings.manage`)
-         * @description OwnerLive's "שיבוץ למכשיר N" (LV-1, board #471). Automatic promotion stops at the waitlist cutoff (docs/29
-         *     section 6.3), so a place that frees up later stays empty unless the desk fills it. This takes a `waitlisted`
-         *     booking of a `scheduled` class until the class ends, in one transaction: a place (409 `session.full`), the
-         *     person's pass (409 `booking.no_valid_pass`; she **stays waiting**, a desk call never cancels her), and in a
-         *     room with spots `spotId` when it is free (409 `booking.spot_unavailable`), else her usual or the first free
-         *     spot. She gets the inbox item `booking.promoted`, as from an automatic promotion; the audit records
-         *     `booking.promoted` with `by: staff`. 409 `booking.not_waitlisted` for any other status, `session.cancelled`,
-         *     and `booking.closed` once the class has ended. Without `bookings.manage` (a member, or a role without it):
-         *     403.
-         */
-        post: operations["promoteBooking"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/bookings/{bookingId}/attendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark attended or no-show (`attendance.mark`, or the session's instructor) */
-        post: operations["markAttendance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/bookings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** The caller's bookings in this studio (self) */
-        get: operations["listMyBookings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/bookings/{bookingId}/calendar.ics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Add to calendar: an iCalendar file for the caller's own booked place (self)
-         * @description One `VEVENT` (RFC 5545): `UID` is `{bookingId}@promarket`, times in UTC, `SUMMARY` the class name, `LOCATION`
-         *     the studio and the room, `DESCRIPTION` one Hebrew line. Sent as an attachment named `promarket-{localDate}.ics`.
-         *     Only a `booked` or `attended` place of the caller; anything else answers 404. Cancelling later does not
-         *     update the calendar entry (no `METHOD:CANCEL` without email, docs/30).
-         */
-        get: operations["getBookingCalendar"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/people/{personId}/bookings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        /** One person's bookings (`bookings.manage`) */
-        get: operations["listPersonBookings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/pass-products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** Punch cards and memberships the studio sells (`passes.view`) */
-        get: operations["listPassProducts"];
-        put?: never;
-        /** Add a punch card or membership product (`passes.manage`) */
-        post: operations["createPassProduct"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/pass-products/{productId}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                productId: components["parameters"]["ProductId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stop selling a product; granted passes keep working (`passes.manage`) */
-        post: operations["archivePassProduct"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/people/{personId}/passes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        /** One person's passes, newest first (`passes.view`) */
-        get: operations["listPersonPasses"];
-        put?: never;
-        /** Grant a pass, e.g. paid at the desk (`passes.manage`) */
-        post: operations["grantPass"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/passes/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check or import open pass balances from a file the console has read (`people.import` and `passes.manage`)
-         * @description docs/40 (board #584, PL-2). Run after the people import: each row names a person already in the studio (by
-         *     email or phone), one of the studio's active products (by name), the entries left on a card and the dates. No
-         *     money. The console reads the CSV in the browser; the file never reaches the server. At most 1,000 rows (more
-         *     is 400 `import.too_many_rows`). Every row gets one outcome: `valid` (dry run) or `created`; `exists` (the
-         *     person already has an active imported pass of that product ending that day, so a second run adds nothing);
-         *     `duplicate_in_file` (an earlier row has the same person and product); `invalid` (with `field` and `code`).
-         *     `dryRun: true` writes nothing. `dryRun: false` creates every good row in one transaction with
-         *     `source = import`; an invalid row never blocks the others. Nothing is sent to the member. The route needs
-         *     `people.import`; a caller without `passes.manage` is 403 `permission.denied`.
-         */
-        post: operations["importPasses"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/passes/{passId}/void": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                passId: components["parameters"]["PassId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Void a pass; sessions already booked keep their entry (`passes.manage`) */
-        post: operations["voidPass"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/passes/{passId}/freezes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                passId: components["parameters"]["PassId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Freeze a period membership for a date range (`passes.manage`)
-         * @description Studio dates, inclusive, 1 to 90 days, starting today or later and before the membership ends. `endsOn` of
-         *     the pass moves out by the frozen days; no booking inside them (the member sees 409 `booking.no_valid_pass`);
-         *     bookings already made inside the period stay (C-11). The member gets an inbox item `pass.frozen`.
-         *     400 codes (`errors`): `startsOn.invalid` (missing, or before today), `endsOn.invalid` (missing, before
-         *     `startsOn`, or more than 90 days). 404: `pass.not_found`. 409 codes: `pass.not_freezable` (a punch card,
-         *     C-12), `pass.voided`, `pass.freeze_outside` (starts after the membership ends), `pass.freeze_overlap`.
-         */
-        post: operations["freezePass"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/passes/{passId}/freezes/{freezeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                passId: components["parameters"]["PassId"];
-                freezeId: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a freeze that has not started; validity shrinks back (`passes.manage`)
-         * @description 404 codes: `pass.not_found`, `pass.freeze_not_found`. 409 codes: `pass.freeze_started` (a freeze that already started stays), `pass.freeze_has_bookings` (booked or waiting places fall in the days removing it would take off the end; `bookings` gives their count, never the people; move or cancel them first), `pass.voided`, `pass.not_freezable`.
-         */
-        delete: operations["unfreezePass"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/passes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** The caller's passes in this studio (self) */
-        get: operations["listMyPasses"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/booking-policy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /** Cancellation window, waitlist cutoff, booking horizon (`schedule.view`) */
-        get: operations["getBookingPolicy"];
-        /** Change the booking policy (`schedule.manage`) */
-        put: operations["updateBookingPolicy"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2793,6 +1902,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A marketplace customer's push switches, for every business at once (self)
+         * @description Needs no membership. The in-app inbox (the inquiry chat) is always on; push for replies to the customer's inquiries (`inquiry.reply`) and for review requests (`review.request`) follows these switches. Both are on until the account saves; version "0" means never saved.
+         */
+        get: operations["getMyAccountNotificationPreferences"];
+        /** Save a marketplace customer's push switches (self) */
+        put: operations["updateMyAccountNotificationPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The account's own devices, which receive a customer's push from every business (self) */
+        get: operations["listMyAccountPushSubscriptions"];
+        put?: never;
+        /**
+         * Register this browser's push subscription on the account (self)
+         * @description The same body and rules as the per-studio route: 200 with the existing device for an endpoint already registered, 400 `push.endpoint_invalid` or `push.keys_invalid`, at most 10 devices (the oldest goes).
+         */
+        post: operations["createMyAccountPushSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-subscriptions/{subscriptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscriptionId: components["parameters"]["SubscriptionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop push to one of the account's devices (self) */
+        delete: operations["deleteMyAccountPushSubscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/push/vapid-public-key": {
         parameters: {
             query?: never;
@@ -2895,11 +2065,11 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Who an announcement would reach now and how many are left today (`bookings.manage`) */
+        /** Who an announcement would reach now and how many are left today (`members.view`) */
         get: operations["getAnnouncementAllowance"];
         put?: never;
         /**
-         * Send a studio announcement to every active member (`bookings.manage`)
+         * Send a studio announcement to every active member (`members.view`)
          * @description One `studio.announcement` inbox item per active member, through the members' preferences and quiet hours (docs/30 section 7). At most 3 a day per studio (429 `announcement.daily_limit` with `dailyLimit` and `Retry-After` until the studio's next midnight) and at most 500 recipients (409 `announcement.too_many_recipients` with `recipients` and `maxRecipients`; nothing is sent). The text is Markdown-light without variables; the inbox shows it as written, and push carries only the kind and ids. Audited as `announcement.sent` with the recipient count, never the text.
          */
         post: operations["sendAnnouncement"];
@@ -2924,233 +2094,6 @@ export interface paths {
          * @description Kind, channel, status, reason and times only; never the text or the address (docs/30 D-6).
          */
         get: operations["listPersonDeliveries"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/health-declaration": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * My declaration's status, the current form, and whether the studio requires it (self)
-         * @description No answers and no names (docs/31 section 9); the member's copy of those is in the export.
-         */
-        get: operations["getMyHealthDeclaration"];
-        put?: never;
-        /**
-         * Sign the current form, for myself or as a guardian (self); replaces my current declaration
-         * @description `signedName` is the member's full name (whose declaration it is); `guardianName` is the guardian who signs,
-         *     only for `signerRole: guardian`. 400 `health.answers_incomplete`, `health.confirmation_required`,
-         *     `health.signed_name_invalid`, `health.guardian_name_required`; 409 `health.form_version_stale` (reload the
-         *     form); 503 `health.key_unavailable`.
-         */
-        post: operations["signMyHealthDeclaration"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/people/{personId}/health-declaration": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        /** A person's declaration status and dates, no answers (`people.view`) */
-        get: operations["getPersonHealthDeclaration"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/people/{personId}/health-declaration/answers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * A person's current answers and signer names (`health.view`; every read is audited)
-         * @description Writes `health.declaration.viewed` (no content). Sent with `Cache-Control: no-store`; apps must not cache
-         *     it. 404 `health.declaration_not_found` when the status is `missing`; 503 `health.key_unavailable`.
-         */
-        get: operations["getPersonHealthDeclarationAnswers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/people/{personId}/health-declaration/medical-approval": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record that a doctor's approval was received (`health.view`); `needs_medical_approval` becomes `signed`
-         * @description 409 `health.no_approval_needed` when the status is not `needs_medical_approval`.
-         */
-        post: operations["recordMedicalApproval"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/progress": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * My visits this month, my monthly goal and my streak of weeks in this studio (self)
-         * @description Only attended classes count, by the session's start in the studio's time zone (docs/31 section 12).
-         */
-        get: operations["getMyProgress"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/home": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * What the member home shows, in one read (self)
-         * @description S-2, board #511. The same answers, for the same caller, as `GET /organizations/{organizationId}`, `GET /me/bookings?scope=upcoming&limit=100` (its items), `GET /sessions` for the studio's week (Sunday to Saturday on the studio's clock; its items), `GET /me/progress`, `GET /me/passes` (its items), `GET /me/profile`, `GET /me/notifications?limit=30` and `GET /instructors` (its items), so a client can fill each of those reads' caches from one request. Those endpoints stay. Needs `schedule.view` and `organization.view`.
-         */
-        get: operations["getMyHome"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/progress/goal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** Set my monthly goal (1 to 31), or clear it with null (self) */
-        put: operations["setMyMonthlyGoal"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/reports/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Weekly figures, per class type and members for a period (`reports.view`)
-         * @description docs/32 sections 4 and 5. `from` and `to` are dates in the studio's time zone, both included, at most 92
-         *     days. Without both, the last 4 full Sunday-to-Saturday weeks before today. Only sessions that have started
-         *     count. No names and no health data.
-         */
-        get: operations["getReportSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/reports/passes-ending": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Passes that end within 14 days or have one entry left (`reports.view` and `people.view`)
-         * @description docs/32 section 6. At most 50 rows, the soonest first; `truncated` says more exist.
-         */
-        get: operations["listPassesEnding"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/reports/members-at-risk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Members with a valid pass and no attended class for 30 days (`reports.view` and `people.view`)
-         * @description docs/32 section 6. At most 50 rows, the longest absence first; `truncated` says more exist.
-         */
-        get: operations["listMembersAtRisk"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3238,6 +2181,250 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The plans this business may choose now, and what choosing each does (`billing.view`)
+         * @description docs/53 section 2. `change` is `checkout` (pay on the provider's page first), `upgrade` (now, the prorated difference charged to the saved card), `downgrade` (at the end of the paid month), `scheduled` (already chosen for the end of the month) or `current`. `unavailableReason` is `billing.founders_full`, `billing.founders_needs_area` (no service city yet) or `billing.provider_unavailable` (no online payment).
+         */
+        get: operations["listPlanChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a plan (`billing.manage`; allowed while restricted)
+         * @description `outcome` is `checkout` (send the owner to `checkoutUrl`, the provider's hosted page; the subscription changes only when the provider's webhook confirms the payment, never on the redirect back), `upgraded`, `scheduled` or `unchanged` (choosing the current plan also withdraws a scheduled downgrade or cancellation). 409 `billing.founders_full`, `billing.founders_needs_area`, `billing.payment_failed` (an upgrade's charge was declined); 503 `billing.provider_unavailable` when payments are manual.
+         */
+        post: operations["changePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel at the end of the paid month or trial (`billing.manage`); a restricted subscription ends now */
+        post: operations["cancelSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a scheduled cancellation (`billing.manage`) */
+        post: operations["resumeSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The payment history, newest first, at most 100 (`billing.view`)
+         * @description Charges, failed attempts and credited months. ProMarket issues no tax documents (docs/53 section 5): `documentNumber` and `documentUrl` are the provider's document, when it has one.
+         */
+        get: operations["listInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/billing/checkouts/{checkoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                checkoutId: string;
+            };
+            cookie?: never;
+        };
+        /** One hosted-page payment and its status, for the page the owner returns to (`billing.view`) */
+        get: operations["getCheckout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/billing/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "fake" | "grow" | "payplus";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A payment provider's event (no token: the provider's signature)
+         * @description docs/28 section 6.2. Verified by the provider's adapter (the fake provider: `X-Fake-Signature`, HMAC-SHA256 of the body), stored once per provider event id and applied; a repeated event answers `duplicate` and changes nothing. 404 for a provider that is not enabled; 400 `billing.webhook_invalid` for a bad signature or body.
+         */
+        post: operations["receiveBillingWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/fake-payments/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The fake provider's hosted page: what is being paid (development and tests only)
+         * @description Decision D-4: until Grow or PayPlus is connected, the console's `/pay/fake/{token}` plays the provider's page. 404 when the fake provider is off or the token is unknown. No person's data.
+         */
+        get: operations["getFakeCheckout"];
+        put?: never;
+        /** Pay, decline or leave the fake page; the outcome arrives as the provider's signed webhook */
+        post: operations["completeFakeCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every business's subscription, those that need attention first */
+        get: operations["platformListSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/organizations/{organizationId}/billing/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant a free month, used at the next renewal (the lead guarantee by hand, docs/53 section 4; audited) */
+        post: operations["platformGrantCredit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/organizations/{organizationId}/billing/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fake provider only: make the renewal due now, or send a signed payment event
+         * @description `renewal_due` ends whatever ends next (trial, period, retry or grace) now and runs the daily job for this business; `payment_succeeded` / `payment_failed` send the fake provider's webhook. 404 `billing.simulation_unavailable` with any other provider.
+         */
+        post: operations["platformSimulateBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/daily-job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the daily billing job now (it is idempotent; the worker runs it every morning) */
+        post: operations["platformRunBillingJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/organizations/{organizationId}/billing/plan": {
         parameters: {
             query?: never;
@@ -3248,7 +2435,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Move a studio to a plan version (audited) */
+        /** Move a business to a plan version now, without a charge (audited with the reason) */
         put: operations["platformSetPlan"];
         post?: never;
         delete?: never;
@@ -3268,7 +2455,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record a manual payment (audited) */
+        /** Record a manual payment: the next month is paid (a trial moves to Pro, a canceled business starts again) */
         post: operations["platformRecordPayment"];
         delete?: never;
         options?: never;
@@ -3296,10 +2483,580 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's inquiries across businesses, latest conversation first ("My inquiries")
+         * @description At most 100. `unread` counts the business's messages the customer has not read; `unreadConversations` drives the app's badge.
+         */
+        get: operations["listMyInquiries"];
+        put?: never;
+        /**
+         * Send an inquiry to one business from its public page (signed-in customer)
+         * @description docs/56 section 1, task M-5. The customer chooses one published business (P-2: no routing); the trade and the city must be ones the business offers. The description opens the chat; the business's owner, admins and staff get `inquiry.new` (inbox and push). On the first inquiry the customer becomes a person of the business, so the business sees their name and email (rule R-6). 400 `inquiry.trade_required`, `inquiry.city_required`, `inquiry.description_too_short` (under 10), `inquiry.description_too_long` (over 1500), `inquiry.urgency_invalid`, `inquiry.preferred_time_too_long`, `inquiry.neighbourhood_too_long` (over 80), `inquiry.trade_not_offered`, `inquiry.city_not_served`, `inquiry.own_business`; 404 `business.not_found`; 429 `inquiry.daily_limit` (5 a day), `inquiry.business_limit` (2 a week to one business) or `rate_limited` (20 an hour from one address). Audit `inquiry.created` with the trade, city and urgency only.
+         */
+        post: operations["createInquiry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One of the caller's inquiries with its messages
+         * @description Another customer's inquiry is 404 `inquiry.not_found`, like one that does not exist.
+         */
+        get: operations["getMyInquiry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to the business in the inquiry's chat
+         * @description 400 `message.body_required`, `message.body_too_long` (over 2000); 404 `inquiry.not_found`; 409 `inquiry.closed`; 429 `rate_limited` (120 messages an hour per account). The staff get `inquiry.message` for the first message they have not read yet.
+         */
+        post: operations["sendMyInquiryMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The customer has read the conversation up to now */
+        post: operations["markMyInquiryRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The customer closes the inquiry (no more messages until the business reopens it)
+         * @description Closing a closed inquiry changes nothing. Audit `inquiry.status.changed`.
+         */
+        post: operations["closeMyInquiry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/review-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The review link of the caller's inquiry, when one waits
+         * @description docs/55 section 3.1. The Worker's daily run issues one link per inquiry, bound to the customer's account; this returns a fresh token for it (the one before stops working) for the app to open `/r#<token>`. 404 `inquiry.not_found` or `review_request.not_found` (none waits, it was used or it expired). `Cache-Control: no-store`.
+         */
+        post: operations["openMyInquiryReviewLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The business's inquiries, latest conversation first (`inquiries.manage`)
+         * @description At most 100, optionally of one status. `unreadConversations` and `newCount` count the whole inbox, for the console's badges. 400 `inquiry.status_invalid`.
+         */
+        get: operations["listBusinessInquiries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        /** One inquiry with its messages and the customer's contact (`inquiries.manage`) */
+        get: operations["getBusinessInquiry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the customer (`inquiries.manage`)
+         * @description The first answer moves a `new` inquiry to `contacted` and records the reply time. The customer gets `inquiry.reply` for the first answer they have not read yet. 400 `message.body_required`, `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account).
+         */
+        post: operations["sendBusinessInquiryMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The business has read the conversation up to now (`inquiries.manage`) */
+        post: operations["markBusinessInquiryRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark the inquiry contacted, quoted, won, lost or closed (`inquiries.manage`)
+         * @description `won` records when the job was done (docs/51 journey 2.1 step 7); any status but `closed` reopens a closed inquiry. 400 `inquiry.status_invalid`. Audit `inquiry.status.changed` with the two statuses.
+         */
+        put: operations["setBusinessInquiryStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/businesses/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A published business's rating and published reviews, newest first (anyone)
+         * @description docs/55 section 4, task M-8. The writer is a first name and an initial only, null for a former customer; `invited` marks a review from a review request ("invited by the business"). Held and hidden reviews are not listed and do not count in `rating`. An unknown or unpublished business is 404 `business.not_found`. `Cache-Control: public, max-age=60`. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        get: operations["listPublicBusinessReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/review-links/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a review link opens on, before signing in (anyone)
+         * @description The token is the fragment of `<client app>/r#<token>` (docs/55 section 3). 404 `review_request.not_found`; 410 `review_request.used` or `review_request.expired` (30 days). `needsPhone` is true for a link the business sent to a phone: the customer types that phone when writing. 429 `rate_limited` above 120 requests a minute from one address.
+         */
+        post: operations["previewReviewLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a review from a review link (signed-in customer)
+         * @description Rules R-3 and R-4 (docs/51): only through a review link, which is single use; a phone link only with the phone it was sent to (403 `review_request.phone_mismatch`), an inquiry link only by its customer's account (403 `review_request.wrong_account`). One review per customer per business per 90 days (409 `review.too_soon`). A member of the business's team cannot review it (403 `review.own_business`). The account needs a name (400 `review.name_required`; set it with `PATCH /me`). 400 `review.score_invalid` (each 1 to 5), `review.text_too_long` (over 2000), `phone.invalid`; 404 `review_request.not_found`; 410 `review_request.used` or `review_request.expired`; 429 above 10 reviews and reports an hour. Audit `review.published` without the text.
+         */
+        post: operations["writeReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{slug}/reviews/{reviewId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a published review (signed-in customer)
+         * @description docs/55 section 6. 400 `review.reason_invalid`, `review.note_too_long` (over 500); 404 `review.not_found`; 409 `review.already_reported` while this account's report is open. A report for `personal_data` holds the review (hidden) until an operator decides; any other reason leaves it visible.
+         */
+        post: operations["reportReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The business's reviews in every state, newest first, with its rating (`marketplace.reviews.reply`) */
+        get: operations["listBusinessReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/reviews/{reviewId}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply once, publicly (`marketplace.reviews.reply`)
+         * @description Rule R-5: one reply, never edited; the review itself cannot be changed or deleted. 400 `review.reply_required`, `review.reply_too_long` (over 1000); 404 `review.not_found`; 409 `review.already_replied`. Audit `review.replied` without the text.
+         */
+        post: operations["replyToReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/reviews/{reviewId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a review to the operators (`marketplace.reviews.reply`)
+         * @description docs/55 section 6: operators decide within 3 days; the review stays visible meanwhile unless the reason is `personal_data`. 400 `review.reason_invalid`, `review.note_too_long`; 404 `review.not_found`; 409 `review.already_reported` (one open report from the business) or `review.already_hidden`.
+         */
+        post: operations["reportBusinessReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/review-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The review requests sent, newest first, with the 30-day count (`marketplace.reviews.reply`) */
+        get: operations["listReviewRequests"];
+        put?: never;
+        /**
+         * Make a review link for a past customer's phone (`marketplace.reviews.reply`)
+         * @description docs/55 section 3.2. The link `<client app>/r#<token>` is returned once and lives 30 days; the console shares it by WhatsApp, SMS or copy from the professional's own phone (no message is sent by ProMarket until the WhatsApp channel, M-7). The phone is kept only as a keyed hash and its last four digits. 400 `phone.invalid` (an Israeli number), `review_request.label_too_long` (over 40); 409 `review_request.already_open` or `review_request.recently_reviewed` (90 days); 429 `review_request.limit_reached` (20 in 30 days).
+         */
+        post: operations["createReviewRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The business's verification state; numbers on file are masked (`marketplace.page.edit`) */
+        get: operations["getBusinessVerification"];
+        put?: never;
+        /**
+         * Submit the registration number and, for a licensed trade, the licence number (`marketplace.page.edit`)
+         * @description docs/55 section 5. The numbers are encrypted in the application and sent to the operators' queue; the status goes back to `pending`. 400 `verification.registration_required`, `verification.registration_invalid` (8 or 9 digits), `verification.licence_invalid` (4 to 12 digits), `verification.licence_required`; 409 `verification.already_approved` or `verification.already_suspended`; 503 `verification.key_unavailable`.
+         */
+        post: operations["submitBusinessVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The verification queue, oldest submission first (operator)
+         * @description `status` defaults to `pending`, which lists only businesses that submitted their numbers. No numbers here; open one case to read them. 400 `verification.status_invalid`.
+         */
+        get: operations["platformListVerifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/verifications/{organizationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One business's numbers in full, to check against the registries (operator, audited)
+         * @description Audit `business.verification.viewed_by_operator`. `Cache-Control: no-store`. 503 `verification.key_unavailable`.
+         */
+        get: operations["platformGetVerification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/verifications/{organizationId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve, reject or suspend a business (operator, audited)
+         * @description `approve` needs the numbers its trades require (409 `verification.incomplete`); `reject` and `suspend` need a reason of 5 to 500 characters (400 `reason.length`), which the owner sees. Rule R-1's listing is recomputed at once: a suspended or rejected business leaves the directory. Audit `business.verification.<status>`.
+         */
+        post: operations["platformDecideVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/review-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews with an open report, oldest report first (operator)
+         * @description docs/55 section 6; operators decide within 3 days.
+         */
+        get: operations["platformListReportedReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/marketplace/reviews/{reviewId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep a review published or hide it; closes its open reports (operator, audited)
+         * @description 400 `moderation.decision_invalid`; 404 `review.not_found`. Audit `review.moderated` without the text.
+         */
+        post: operations["platformModerateReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PhoneCodeRequest: {
+            /** @example 050-1234567 */
+            phone: string;
+        };
+        PhoneChallenge: {
+            /** Format: uuid */
+            challengeId: string;
+            /** @example 050-***-4567 */
+            maskedPhone: string;
+            /** @description `whatsapp`; `local` in local development (the code is in the API's log). */
+            channel: string;
+            /** Format: date-time */
+            expiresAt: string;
+            resendAfterSeconds: number;
+            /** @example 6 */
+            codeLength: number;
+        };
+        PhoneVerifyRequest: {
+            /** Format: uuid */
+            challengeId: string;
+            code: string;
+        };
+        PhoneRefreshRequest: {
+            refreshToken: string;
+        };
+        PhoneSession: {
+            accessToken: string;
+            refreshToken: string;
+            /** @description Seconds the access token lives. */
+            expiresIn: number;
+            /** @enum {string} */
+            tokenType: "Bearer";
+            accountCreated: boolean;
+        };
         Problem: {
             type: string;
             title: string;
@@ -3351,15 +3108,33 @@ export interface components {
         Me: {
             /** Format: uuid */
             id: string;
-            /** Format: email */
-            email: string;
+            /**
+             * Format: email
+             * @description Null for an account made by phone sign-in until the person adds an email.
+             */
+            email: string | null;
             emailVerified: boolean;
+            /** @description The verified sign-in phone in E.164 (`+972501234567`), or null. */
+            phone?: string | null;
+            phoneVerified?: boolean;
             displayName?: string | null;
             /** @example he-IL */
             locale: string;
             /** @enum {string} */
             status: "active" | "disabled";
             memberships: components["schemas"]["MyMembership"][];
+        };
+        AccountNotificationPreferences: {
+            /** @description Push when a business answers one of the customer's inquiries. */
+            inquiryRepliesPush: boolean;
+            /** @description Push when a business asks for a review. */
+            reviewRequestsPush: boolean;
+            /** @description The ETag value to send in If-Match; "0" until the first save. */
+            version: string;
+        };
+        AccountNotificationPreferencesInput: {
+            inquiryRepliesPush: boolean;
+            reviewRequestsPush: boolean;
         };
         /** @description One studio the caller belongs to, for the studio switcher. */
         MyMembership: {
@@ -3849,27 +3624,10 @@ export interface components {
             };
             person: components["schemas"]["PersonDetail"];
             consentHistory: components["schemas"]["Consent"][];
-            /** @description Every booking of this person, in class order (docs/29 section 7). */
-            bookings: components["schemas"]["ExportBooking"][];
-            /** @description Every pass granted to this person, in start order. No staff note. */
-            passes: components["schemas"]["ExportPass"][];
-            /** @description Current and replaced declarations, oldest first (docs/31 section 11). */
-            healthDeclarations?: components["schemas"]["ExportHealthDeclaration"][];
-            /** @description The person's buddies (docs/33 section 4), oldest link first. */
-            buddies?: components["schemas"]["Buddy"][];
-            /** @description True when answers and names are null; `healthAnswersWithheldReason` says why. */
-            healthAnswersWithheld?: boolean;
             /** @description The names of the person's tags (docs/34 section 9). */
             tags?: string[];
             /** @description Staff notes on the person, oldest first, the author by role only (docs/34 section 9). */
             notes?: components["schemas"]["ExportNote"][];
-            /**
-             * @description `no_health_view` when the exporting member lacks `health.view`; `health_key_unavailable` when the health
-             *     data key could not be read (docs/32 section 11, A-5): the rest of the export is complete. Null when the
-             *     answers are included.
-             * @enum {string|null}
-             */
-            healthAnswersWithheldReason?: "no_health_view" | "health_key_unavailable" | null;
         };
         /** @description docs/34 section 4. Cells are sent as the file has them, trimmed; the API validates and normalizes. */
         ImportPeopleRequest: {
@@ -3946,68 +3704,6 @@ export interface components {
              */
             kind: "email" | "url" | null;
         };
-        /** @description docs/40 section 3. Cells are sent as the file has them, trimmed; the API validates and normalizes. */
-        ImportPassesRequest: {
-            /** @description True checks every row and writes nothing. */
-            dryRun: boolean;
-            rows: components["schemas"]["ImportPassRow"][];
-        };
-        ImportPassRow: {
-            /** @description The row's line in the file, echoed in the result. */
-            line: number;
-            /** @description Finds the person, with or instead of the phone. */
-            email?: string | null;
-            /** @description Israeli local or with a country code, as `createPerson` reads it. */
-            phone?: string | null;
-            /** @description An active product's name, ignoring case and outer spaces. */
-            product?: string | null;
-            /** @description A card: a whole number from 1 to the product's entries. A membership: empty. */
-            entriesLeft?: string | null;
-            /** @description Empty means the studio's today. `dd/mm/yyyy` (or `d/m/yyyy`), `d.m.yyyy` or `yyyy-mm-dd`. */
-            validFrom?: string | null;
-            /** @description Required, inclusive, not before the studio's today and at most 730 days ahead. Same formats. */
-            validUntil?: string | null;
-        };
-        ImportPassesResult: {
-            dryRun: boolean;
-            /**
-             * Format: uuid
-             * @description Null on a dry run; the id in the `passes.imported` audit entry.
-             */
-            importId?: string | null;
-            totals: components["schemas"]["ImportTotals"];
-            /** @description One outcome per row, in the order sent. */
-            rows: components["schemas"]["ImportPassRowResult"][];
-        };
-        ImportPassRowResult: {
-            line: number;
-            /** @enum {string} */
-            outcome: "valid" | "created" | "exists" | "duplicate_in_file" | "invalid";
-            /**
-             * Format: uuid
-             * @description The person the row names, when found.
-             */
-            personId?: string | null;
-            /**
-             * Format: uuid
-             * @description The created pass (`created`) or the imported one already there (`exists`).
-             */
-            passId?: string | null;
-            /** @description `duplicate_in_file`: the earlier line. */
-            duplicateOfLine?: number | null;
-            /**
-             * @description `invalid`: the field at fault (`contact` when there is neither phone nor email).
-             * @enum {string|null}
-             */
-            field?: "phone" | "email" | "contact" | "person" | "product" | "entries_left" | "valid_from" | "valid_until" | null;
-            /**
-             * @description `invalid`: `required`, `phone.invalid`, `email.invalid`, `contact.required`, `person.not_found`,
-             *     `person.ambiguous`, `person.read_only`, `product.not_found`, `product.ambiguous`, `entries_left.invalid`,
-             *     `entries_left.too_many`, `entries_left.not_allowed`, `date.invalid`, `valid_until.past`,
-             *     `valid_until.too_far` or `valid_from.after_until`.
-             */
-            code?: string | null;
-        };
         Tag: {
             /** Format: uuid */
             id: string;
@@ -4074,39 +3770,6 @@ export interface components {
             /** @description The author by role, never by name (docs/34 section 9). */
             authorRole: string;
         };
-        ExportBooking: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            sessionId: string;
-            /** @example פילאטיס מכשירים */
-            className: string;
-            /** Format: date-time */
-            startsAt: string;
-            status: components["schemas"]["BookingStatus"];
-            lateCancel: boolean;
-            /** @enum {string|null} */
-            cancelReason?: "self" | "staff" | "session_cancelled" | "no_valid_pass" | "moved" | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        ExportPass: {
-            /** Format: uuid */
-            id: string;
-            /** @example כרטיסיית 10 */
-            productName: string;
-            kind: components["schemas"]["PassKind"];
-            /** Format: date */
-            startsOn: string;
-            /** Format: date */
-            endsOn: string;
-            entries?: number | null;
-            entriesUsed: number;
-            /** @enum {string} */
-            status: "active" | "voided";
-            /** Format: date-time */
-            createdAt: string;
-        };
         DuplicateCandidate: {
             /** Format: uuid */
             id: string;
@@ -4135,498 +3798,12 @@ export interface components {
             survivorPersonId?: string;
         };
         /**
-         * @description A class color from the design system.
-         * @enum {string}
-         */
-        ClassColor: "sage" | "rose" | "taupe" | "amber" | "mauve" | "blue";
-        /**
          * @description A wall-clock time in the studio's time zone, `HH:MM`.
          * @example 17:30
          */
         LocalTime: string;
-        Room: {
-            /** Format: uuid */
-            id: string;
-            /** @example חדר המכשירים */
-            name: string;
-            defaultCapacity: number;
-            /** @enum {string} */
-            status: "active" | "archived";
-            version: string;
-        };
-        RoomList: {
-            items: components["schemas"]["Room"][];
-        };
-        CreateRoomRequest: {
-            name: string;
-            defaultCapacity: number;
-        };
-        UpdateRoomRequest: {
-            name?: string;
-            defaultCapacity?: number;
-            /** @enum {string} */
-            status?: "active" | "archived";
-        };
-        ClassType: {
-            /** Format: uuid */
-            id: string;
-            /** @example פילאטיס מכשירים */
-            name: string;
-            /**
-             * @description Groups class types for filters and for passes limited to one category.
-             * @example pilates
-             */
-            category: string;
-            color: components["schemas"]["ClassColor"];
-            defaultMinutes: number;
-            description?: string | null;
-            /** @enum {string} */
-            status: "active" | "archived";
-            version: string;
-            /**
-             * Format: uri
-             * @description A presigned link that works for 6 hours (docs/33 section 6).
-             */
-            coverUrl?: string | null;
-            /**
-             * Format: uri
-             * @description A presigned link that works for 6 hours (docs/33 section 6).
-             */
-            coverSmallUrl?: string | null;
-        };
-        ClassTypeList: {
-            items: components["schemas"]["ClassType"][];
-        };
-        CreateClassTypeRequest: {
-            name: string;
-            category: string;
-            color: components["schemas"]["ClassColor"];
-            defaultMinutes: number;
-            description?: string;
-        };
-        UpdateClassTypeRequest: {
-            name?: string;
-            category?: string;
-            color?: components["schemas"]["ClassColor"];
-            defaultMinutes?: number;
-            description?: string | null;
-            /** @enum {string} */
-            status?: "active" | "archived";
-        };
-        /** @description A weekly class. `weekday` 0 is Sunday; times are in the studio's time zone. */
-        ScheduleTemplate: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            classTypeId: string;
-            weekday: number;
-            localStart: components["schemas"]["LocalTime"];
-            minutes: number;
-            /** Format: uuid */
-            instructorMembershipId?: string | null;
-            /** Format: uuid */
-            roomId?: string | null;
-            capacity: number;
-            /** Format: date */
-            validFrom: string;
-            /** Format: date */
-            validUntil?: string | null;
-            version: string;
-            /** @description The class type as the console shows it in the weekly grid (same shape as `Session.classType`). */
-            classType: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                category: string;
-                color: components["schemas"]["ClassColor"];
-                description?: string | null;
-            };
-            instructor?: components["schemas"]["InstructorRef"] | null;
-            room?: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-            } | null;
-        };
-        ScheduleTemplateList: {
-            items: components["schemas"]["ScheduleTemplate"][];
-        };
-        CreateScheduleTemplateRequest: {
-            /** Format: uuid */
-            classTypeId: string;
-            weekday: number;
-            localStart: components["schemas"]["LocalTime"];
-            /** @description Defaults to the class type's `defaultMinutes`. */
-            minutes?: number;
-            /** Format: uuid */
-            instructorMembershipId?: string;
-            /** Format: uuid */
-            roomId?: string;
-            capacity: number;
-            /**
-             * Format: date
-             * @description Defaults to today.
-             */
-            validFrom?: string;
-            /** Format: date */
-            validUntil?: string;
-        };
-        UpdateScheduleTemplateRequest: {
-            weekday?: number;
-            localStart?: components["schemas"]["LocalTime"];
-            minutes?: number;
-            /** Format: uuid */
-            instructorMembershipId?: string | null;
-            /** Format: uuid */
-            roomId?: string | null;
-            capacity?: number;
-            /**
-             * Format: date
-             * @description Ending a weekly class removes its future sessions that have no live bookings.
-             */
-            validUntil?: string | null;
-        };
-        ScheduleTemplateChange: {
-            template: components["schemas"]["ScheduleTemplate"];
-            /** @description Future sessions that kept their old values because they have bookings; edit them one by one. */
-            untouchedSessions: components["schemas"]["Session"][];
-        };
         /** @enum {string} */
         SessionStatus: "scheduled" | "cancelled";
-        InstructorRef: {
-            /** Format: uuid */
-            membershipId: string;
-            /** @example דנה אלון */
-            displayName: string;
-        };
-        /** @description The caller's own place in a session. */
-        MyBookingState: {
-            /** Format: uuid */
-            bookingId: string;
-            status: components["schemas"]["BookingStatus"];
-            /** @description The caller's place in line (1 = next), counting only people still waiting. */
-            waitlistPosition?: number | null;
-            /** Format: date-time */
-            freeCancelUntil?: string | null;
-        };
-        Session: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            templateId?: string | null;
-            /** Format: date */
-            localDate: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            classType: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                category: string;
-                color: components["schemas"]["ClassColor"];
-                /** @description About the class (AppClass). */
-                description?: string | null;
-                /**
-                 * Format: uri
-                 * @description A presigned link that works for 6 hours (docs/33 section 6).
-                 */
-                coverUrl?: string | null;
-                /**
-                 * Format: uri
-                 * @description A presigned link that works for 6 hours (docs/33 section 6).
-                 */
-                coverSmallUrl?: string | null;
-            };
-            instructor?: components["schemas"]["InstructorRef"] | null;
-            room?: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                /** @description Members pick a spot when they book (docs/33 section 3). */
-                spotSelection?: boolean;
-            } | null;
-            capacity: number;
-            bookedCount: number;
-            waitlistCount: number;
-            status: components["schemas"]["SessionStatus"];
-            /** @description The caller's booking or waitlist place; null when none. */
-            myBooking?: components["schemas"]["MyBookingState"] | null;
-            /** @description The pass a booking by the caller would use now (docs/29 section 5.3); null when none is valid. */
-            passPreview?: components["schemas"]["PassSummary"] | null;
-            /**
-             * Format: date
-             * @description When no pass is valid because the caller's membership is frozen on this class's day (docs/29 section
-             *     16.4): the last frozen day, so the booking sheet can say so before the 409. Null otherwise.
-             */
-            frozenUntil?: string | null;
-            /** @description The instructor's note to the class (docs/33 section 7), e.g. what to bring. */
-            memberNote?: string | null;
-            version: string;
-            /** @description Set on a one-off session that is an event or a workshop (docs/37 section 8.4). */
-            event?: components["schemas"]["SessionEvent"] | null;
-        };
-        SessionList: {
-            items: components["schemas"]["Session"][];
-        };
-        CreateSessionRequest: {
-            /** Format: uuid */
-            classTypeId: string;
-            /** Format: date */
-            localDate: string;
-            localStart: components["schemas"]["LocalTime"];
-            minutes?: number;
-            /** Format: uuid */
-            instructorMembershipId?: string;
-            /** Format: uuid */
-            roomId?: string;
-            capacity: number;
-            /** @description Makes the one-off session an event or a workshop (docs/37 section 8.4): 400 `event.title.invalid` (1 to 60 characters), `event.description.invalid` (up to 600), `event.priceAgorot.invalid` (0 or more). `passRequired` defaults to true; false books without a pass, to pay at the studio. */
-            event?: {
-                title?: string;
-                description?: string | null;
-                priceAgorot?: number | null;
-                /** @default true */
-                passRequired: boolean;
-            } | null;
-        };
-        UpdateSessionRequest: {
-            /** Format: uuid */
-            instructorMembershipId?: string | null;
-            /** Format: uuid */
-            roomId?: string | null;
-            capacity?: number;
-        };
-        /** @enum {string} */
-        BookingStatus: "booked" | "waitlisted" | "cancelled" | "attended" | "no_show" | "removed" | "expired";
-        PersonRef: {
-            /** Format: uuid */
-            id: string;
-            displayName: string;
-            /**
-             * Format: uri
-             * @description A presigned link that works for 6 hours (docs/33 section 6).
-             */
-            avatarUrl?: string | null;
-        };
-        Booking: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            sessionId: string;
-            person: components["schemas"]["PersonRef"];
-            status: components["schemas"]["BookingStatus"];
-            waitlistPosition?: number | null;
-            lateCancel: boolean;
-            /** @enum {string|null} */
-            cancelReason?: "self" | "staff" | "session_cancelled" | "no_valid_pass" | "moved" | null;
-            /**
-             * @description For a cancelled booking, whether it held a place or a waitlist place; null otherwise.
-             * @enum {string|null}
-             */
-            cancelledFrom?: "booked" | "waitlisted" | null;
-            /**
-             * @description The pass this booking used, with its entries left now; still set after a cancellation (the entry may
-             *     have returned). Null while waiting, and for a waitlist place that never got a seat.
-             */
-            pass?: components["schemas"]["PassSummary"] | null;
-            /** Format: date-time */
-            createdAt: string;
-            version: string;
-            /** @description The spot this place holds in a room with spot selection (docs/33 section 3); null otherwise. */
-            spot?: components["schemas"]["SpotRef"] | null;
-            /** @description A place at an event without a pass (docs/37 8.4): paid at the studio, shown on the roster. */
-            toPayAtStudio?: boolean;
-        };
-        CreateBookingRequest: {
-            /**
-             * Format: uuid
-             * @description Book someone else (`bookings.manage`). Omit to book yourself.
-             */
-            personId?: string;
-            /**
-             * Format: uuid
-             * @description The spot to take in a room with spot selection. Omit to get the usual spot when free, else the first
-             *     free one. 400 `booking.spot_not_offered` in a room without spots; 409 `booking.spot_unavailable` when
-             *     it is taken. Ignored when the class is full and the booking joins the waitlist.
-             */
-            spotId?: string;
-            /** @description The last-touch source code the members app kept (docs/37 section 6, M-12). Kept on one's own booking only; a malformed or unknown code is ignored. */
-            src?: string | null;
-        };
-        SpotRef: {
-            /** Format: uuid */
-            id: string;
-            /** @example 6 */
-            label: string;
-        };
-        /** @enum {string} */
-        SpotKind: "reformer" | "mat" | "bike" | "tower" | "chair" | "place";
-        RoomSpot: {
-            /** Format: uuid */
-            id: string;
-            label: string;
-            row: number;
-            col: number;
-            kind: components["schemas"]["SpotKind"];
-            /** @enum {string} */
-            status: "active" | "maintenance";
-        };
-        RoomLayout: {
-            /** Format: uuid */
-            roomId: string;
-            /** @description Members pick a spot when they book. */
-            spotSelection: boolean;
-            rows?: number | null;
-            cols?: number | null;
-            /**
-             * @description The wall with the window, as the room is drawn (start is the right side in Hebrew).
-             * @enum {string|null}
-             */
-            windowSide?: "start" | "end" | "back" | null;
-            /** @description A mirror wall at the front, where the instructor stands. */
-            mirrorFront: boolean;
-            spots: components["schemas"]["RoomSpot"][];
-            version: string;
-        };
-        RoomLayoutRequest: {
-            spotSelection?: boolean;
-            rows?: number | null;
-            cols?: number | null;
-            /** @enum {string|null} */
-            windowSide?: "start" | "end" | "back" | null;
-            mirrorFront?: boolean;
-            spots: {
-                /**
-                 * Format: uuid
-                 * @description Keep this existing spot. Omit for a new spot.
-                 */
-                id?: string;
-                label: string;
-                row: number;
-                col: number;
-                kind?: components["schemas"]["SpotKind"];
-                /**
-                 * @default active
-                 * @enum {string}
-                 */
-                status: "active" | "maintenance";
-            }[];
-        };
-        SessionSpot: {
-            /** Format: uuid */
-            id: string;
-            label: string;
-            row: number;
-            col: number;
-            kind: components["schemas"]["SpotKind"];
-            /**
-             * @description `buddy`: a buddy of the caller holds it (D18); `person` then names them, for members too.
-             * @enum {string}
-             */
-            state: "free" | "taken" | "mine" | "buddy" | "maintenance";
-            /**
-             * Format: uuid
-             * @description The caller's own booking on it, or any booking for staff.
-             */
-            bookingId?: string | null;
-            /** @description Who holds it; staff and the instructor, and a member for a buddy's spot. */
-            person?: components["schemas"]["PersonRef"] | null;
-            /**
-             * @description The holder's booking status; staff and the instructor only.
-             * @enum {string|null}
-             */
-            attendance?: "booked" | "attended" | "no_show" | null;
-            /**
-             * @description The holder's health declaration status, never answers; staff and the instructor only.
-             * @enum {string|null}
-             */
-            healthStatus?: "signed" | "missing" | "expired" | "needs_medical_approval" | null;
-        };
-        SessionSpots: {
-            /** Format: uuid */
-            sessionId: string;
-            /** Format: uuid */
-            roomId?: string | null;
-            spotSelection: boolean;
-            rows?: number | null;
-            cols?: number | null;
-            /** @enum {string|null} */
-            windowSide?: "start" | "end" | "back" | null;
-            mirrorFront: boolean;
-            /** Format: uuid */
-            mySpotId?: string | null;
-            /** Format: uuid */
-            usualSpotId?: string | null;
-            spots: components["schemas"]["SessionSpot"][];
-        };
-        Buddy: {
-            /** Format: uuid */
-            personId: string;
-            displayName: string;
-            /** Format: date-time */
-            since: string;
-        };
-        BuddyList: {
-            items: components["schemas"]["Buddy"][];
-        };
-        BuddyCode: {
-            /** @example K7QM-X3RT */
-            code: string;
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        LinkBuddyRequest: {
-            /** @description The 8 letters and digits; spaces, dashes and case are ignored. */
-            code: string;
-        };
-        Instructor: {
-            /** Format: uuid */
-            membershipId: string;
-            displayName: string;
-            /** @example מורה לפילאטיס מכשירים */
-            headline?: string | null;
-            bio?: string | null;
-            /** @description The handle without @. */
-            instagramHandle?: string | null;
-            /**
-             * Format: uri
-             * @description Spotify, Apple Music or YouTube Music only (docs/33 X-6).
-             */
-            playlistUrl?: string | null;
-            /** Format: uri */
-            photoUrl?: string | null;
-            /** Format: uri */
-            photoSmallUrl?: string | null;
-            /** @description Shown to members. */
-            visible: boolean;
-            /** @description Shown to strangers (docs/37 M-14); the instructor's own consent, default off. */
-            publicProfile?: boolean;
-            /** @description The next five classes; only on `getInstructor`. */
-            nextSessions?: components["schemas"]["Session"][] | null;
-        };
-        InstructorList: {
-            items: components["schemas"]["Instructor"][];
-        };
-        StaffProfileRequest: {
-            headline?: string | null;
-            bio?: string | null;
-            /** @description A handle, @handle or an instagram.com link. */
-            instagramHandle?: string | null;
-            /** @description An https link to Spotify, Apple Music or YouTube Music. */
-            playlistUrl?: string | null;
-            /** @default true */
-            visible: boolean;
-            /** @description Show my name, photo, headline and handle to strangers on the public page and stories (docs/37 M-14). Only the instructor sets their own; null or absent keeps it (403 when a manager sends it for someone else). */
-            publicProfile?: boolean | null;
-        };
-        MemberNoteRequest: {
-            /** @description Null or empty clears it. */
-            note?: string | null;
-            /** @description Also the weekly class's note and its future sessions. */
-            applyToWeekly?: boolean;
-        };
         ShareLinkInput: {
             /** @enum {string} */
             channel: "member_card" | "referral";
@@ -4641,25 +3818,6 @@ export interface components {
         MyShareLink: {
             link: components["schemas"]["MarketingLink"] | null;
             reward: components["schemas"]["PublicLinkReward"] | null;
-        };
-        MyMilestones: {
-            attended: number;
-            reached: (10 | 25 | 50 | 100 | 200)[];
-            next: number | null;
-            hoursOnTheMat: number;
-            longestWeekStreak: number;
-            /** @description Local `HH:mm` of the most frequent start. */
-            usualTime: string | null;
-            /** @description Only when that instructor's profile is public (M-14). */
-            topInstructor: string | null;
-        };
-        /** @description docs/37 section 8.4 (MK8): a one-off session that is an event or a workshop. With `passRequired` false a booking holds no pass entry and is marked `toPayAtStudio`. */
-        SessionEvent: {
-            title: string;
-            description: string | null;
-            /** @description Shown only; nothing charges it. */
-            priceAgorot: number | null;
-            passRequired: boolean;
         };
         PublicPage: {
             /** @description Strangers see the page (M-7). */
@@ -4738,85 +3896,6 @@ export interface components {
             } | null;
             openJoin: boolean;
         };
-        /**
-         * @description M-10: `few` is 3 or fewer places left (then `spotsLeft`); `full` may still have a waitlist.
-         * @enum {string}
-         */
-        PublicSessionAvailability: "open" | "few" | "full" | "cancelled";
-        PublicSession: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            startsAt: string;
-            minutes: number;
-            classType: {
-                name: string;
-                category: string;
-                color: string;
-            };
-            roomName: string | null;
-            /** Format: uri */
-            coverUrl: string | null;
-            /** @description Only when the instructor turned on their public profile (M-14). */
-            instructor: {
-                displayName: string;
-                /** Format: uri */
-                photoUrl: string | null;
-                headline: string | null;
-                instagramHandle: string | null;
-            } | null;
-            availability: components["schemas"]["PublicSessionAvailability"];
-            /** @description Only when `few`. */
-            spotsLeft: number | null;
-            waitlistOpen: boolean;
-            /** @description An event shows in its own layout (docs/37 section 8.4). */
-            event: {
-                title: string;
-                description: string | null;
-                priceAgorot: number | null;
-                passRequired: boolean;
-            } | null;
-            /** @description SL-3: the session has started or ended. Always sent (optional in the schema so older fixtures stay valid). */
-            past?: boolean;
-            /** @description SL-3 (SK2): when the session is full, cancelled or past, up to three upcoming sessions with room within 14 days, the same class type first. Empty otherwise, and always empty in the list. */
-            alternatives?: components["schemas"]["PublicSessionSummary"][];
-        };
-        PublicSessionSummary: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            startsAt: string;
-            minutes: number;
-            className: string;
-            /** @description Only when the instructor's profile is public (M-14). */
-            instructorName: string | null;
-            availability: components["schemas"]["PublicSessionAvailability"];
-            spotsLeft: number | null;
-        };
-        PublicProduct: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            kind: components["schemas"]["PassKind"];
-            priceAgorot: number | null;
-            /** @description Punch cards only. */
-            entries: number | null;
-            /** @description Punch cards with a price: the price over the entries, rounded to the agora. */
-            pricePerClassAgorot: number | null;
-            validDays: number;
-            newcomersOnly: boolean;
-            /** Format: date */
-            publicUntil: string | null;
-            blurb: string | null;
-        };
-        PublicProductList: {
-            items: components["schemas"]["PublicProduct"][];
-        };
-        PublicProductDetail: {
-            /** @description The offer ended or was taken off the list (SL-4); then `product` is null. */
-            ended: boolean;
-            product: components["schemas"]["PublicProduct"] | null;
-        };
         PublicLinkTarget: {
             target: components["schemas"]["MarketingTarget"];
             /** @description SL-8: a member's invite with `showName` on; never a surname. */
@@ -4840,22 +3919,9 @@ export interface components {
             /** @description The studio's handle without @, for the tag on a member's card (M-15, C-1; [O]'s REQUEST on board #471). Only while the studio's public page is on, since the handle is set there; null otherwise. */
             instagramHandle: string | null;
         };
-        PublicSessionList: {
-            items: components["schemas"]["PublicSession"][];
-        };
         PublicJoinRequest: {
             /** @description The first-touch source code the app kept (section 6). */
             src?: string | null;
-            /**
-             * Format: uuid
-             * @description SK3: a listed product to take (SL-4).
-             */
-            productId?: string | null;
-            /**
-             * Format: uuid
-             * @description SK3: the class to book in the same transaction.
-             */
-            sessionId?: string | null;
         };
         PublicJoinResponse: {
             /** Format: uuid */
@@ -4864,27 +3930,6 @@ export interface components {
             membershipId: string;
             /** @description False when the caller was already a member. */
             created: boolean;
-            /** @description The pass granted by this call (the intro product, or `productId` under SK3); null when none was. */
-            introPass: {
-                /** Format: uuid */
-                passId: string;
-                productName: string;
-                toPayAtStudio: boolean;
-            } | null;
-            /**
-             * @description SK3: `health_declaration` when `sessionId` couldn't be booked only because the studio asks for a signed health declaration first. The membership and the pass are kept; the app shows the declaration, then books.
-             * @enum {string|null}
-             */
-            next?: "health_declaration" | null;
-            /** @description SK3: the booking made with `sessionId`; null without one, or when `next` is set. */
-            booking?: {
-                /** Format: uuid */
-                bookingId: string;
-                /** Format: uuid */
-                sessionId: string;
-                /** @enum {string} */
-                status: "booked" | "waitlisted";
-            } | null;
         };
         /** @enum {string} */
         MarketingChannel: "story" | "whatsapp" | "bio" | "poster" | "member_card" | "referral" | "other";
@@ -5008,15 +4053,15 @@ export interface components {
             iconBackground: "paper" | "accent";
         };
         /**
-         * @description `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the brand's icon background.
+         * @description `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`, up to 12; removed and arranged with the business picture routes, not `removeMedia`). `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the brand's icon background.
          * @enum {string}
          */
-        MediaPurpose: "class_cover" | "instructor_photo" | "studio_cover" | "avatar" | "studio_logo" | "studio_icon";
+        MediaPurpose: "studio_cover" | "avatar" | "studio_logo" | "studio_icon" | "business_picture";
         MediaUploadRequest: {
             purpose: components["schemas"]["MediaPurpose"];
             /**
              * Format: uuid
-             * @description The class type, the instructor's membership, the studio (cover, logo, icon) or the person the picture belongs to.
+             * @description The studio (cover, logo, icon) or the person the picture belongs to.
              */
             ownerId: string;
             /** @enum {string} */
@@ -5057,348 +4102,6 @@ export interface components {
             smallUrl: string;
             width: number;
             height: number;
-        };
-        CheckinClass: {
-            /** Format: uuid */
-            sessionId: string;
-            /** Format: uuid */
-            bookingId: string;
-            className: string;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            opensAt: string;
-            spotLabel?: string | null;
-        };
-        CheckinCode: {
-            code: string;
-            validForSeconds: number;
-            openClass?: components["schemas"]["CheckinClass"] | null;
-            nextClass?: components["schemas"]["CheckinClass"] | null;
-        };
-        CheckinRequest: {
-            /** @description The text of the scanned QR. */
-            code: string;
-            /**
-             * Format: uuid
-             * @description Check into this class only.
-             */
-            sessionId?: string;
-        };
-        Checkin: {
-            /** Format: uuid */
-            bookingId: string;
-            /** Format: uuid */
-            sessionId: string;
-            person: components["schemas"]["PersonRef"];
-            spotLabel?: string | null;
-            /** @enum {string} */
-            healthStatus: "signed" | "missing" | "expired" | "needs_medical_approval";
-            alreadyCheckedIn: boolean;
-        };
-        Sales: {
-            month: string;
-            timeZone: string;
-            soFarAgorot: number;
-            /** @description The previous month up to the same day. */
-            previousToDateAgorot: number;
-            forecastAgorot?: number | null;
-            passesSold: number;
-            /** @description Passes of a product without a price (counted as 0). */
-            unpricedCount: number;
-            days: {
-                /** Format: date */
-                day: string;
-                cumulativeAgorot: number;
-            }[];
-        };
-        Occupancy: {
-            /** Format: date */
-            weekStart: string;
-            timeZone: string;
-            places: number;
-            capacity: number;
-            previousPlaces?: number | null;
-            previousCapacity?: number | null;
-            cells: {
-                /** Format: date */
-                day: string;
-                /** @enum {string} */
-                part: "morning" | "noon" | "evening";
-                places: number;
-                capacity: number;
-                fullWithWaitlist: boolean;
-            }[];
-        };
-        Suggestion: {
-            /**
-             * @description `joined_without_pass` (board #584, P3 F4, with `people.view`): members who joined in the last 30 days, invited or by the join link, and hold no active pass with entries left (a used-up card counts as no pass), so they can't book yet (count, the newest three in `people`). The `story_*` cards (docs/37 section 7.4, M-13) come with `marketing.publish` and the public page on: `story_weekly` from the owner's day and time (count = this week's classes), `story_spot_opened` for a place freed after the waitlist closed, 90 minutes or more before the class (count = places, with the session), `story_schedule_changed` for classes of the next 7 days cancelled or given a new instructor in the last 24 hours (count).
-             * @enum {string}
-             */
-            kind: "passes_ending" | "joined_without_pass" | "members_at_risk" | "waitlist_pressure" | "story_weekly" | "story_spot_opened" | "story_schedule_changed";
-            count: number;
-            people: components["schemas"]["PersonRef"][];
-            amountAgorot?: number | null;
-            /** Format: uuid */
-            sessionId?: string | null;
-            className?: string | null;
-            /** Format: date-time */
-            startsAt?: string | null;
-            /** Format: uuid */
-            instructorMembershipId?: string | null;
-            instructorName?: string | null;
-            slot?: {
-                /** Format: date-time */
-                startsAt: string;
-                /** Format: uuid */
-                roomId?: string | null;
-                roomName?: string | null;
-            } | null;
-        };
-        SuggestionList: {
-            items: components["schemas"]["Suggestion"][];
-        };
-        Activity: {
-            /** @enum {string} */
-            kind: "booking.created" | "booking.waitlisted" | "booking.cancelled" | "booking.promoted" | "booking.checked_in" | "pass.granted" | "health.declaration.signed";
-            /** Format: date-time */
-            at: string;
-            person: components["schemas"]["PersonRef"];
-            className?: string | null;
-            /** Format: date-time */
-            classStartsAt?: string | null;
-            spotLabel?: string | null;
-            productName?: string | null;
-            priceAgorot?: number | null;
-        };
-        ActivityList: {
-            items: components["schemas"]["Activity"][];
-        };
-        SearchResults: {
-            people: components["schemas"]["PersonRef"][];
-            sessions: {
-                /** Format: uuid */
-                id: string;
-                className: string;
-                /** Format: date-time */
-                startsAt: string;
-                instructorName?: string | null;
-            }[];
-        };
-        ChangeSpotRequest: {
-            /** Format: uuid */
-            spotId: string;
-        };
-        UsualSpotRequest: {
-            /**
-             * Format: uuid
-             * @description Null clears the usual spot.
-             */
-            spotId: string | null;
-        };
-        MoveBookingRequest: {
-            /**
-             * Format: uuid
-             * @description The class the place moves to.
-             */
-            sessionId: string;
-        };
-        PromoteBookingRequest: {
-            /**
-             * Format: uuid
-             * @description The free spot she takes; null or left out picks her usual or the first free one.
-             */
-            spotId?: string | null;
-        };
-        SendSessionMessageRequest: {
-            /**
-             * @example החדר הוחלף לאולם הגדול
-             * @example להביא מגבת
-             */
-            text: string;
-        };
-        SessionMessage: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            sessionId: string;
-            /** @description How many booked and waiting people got it. */
-            recipients: number;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        CancelBookingRequest: {
-            /** @description Staff only (`bookings.manage`), return the entry on a late cancellation. */
-            returnEntry?: boolean;
-        };
-        AttendanceRequest: {
-            /** @enum {string} */
-            state: "attended" | "no_show";
-        };
-        RosterEntry: {
-            /** Format: uuid */
-            bookingId: string;
-            person: components["schemas"]["PersonRef"];
-            status: components["schemas"]["BookingStatus"];
-            waitlistPosition?: number | null;
-            /** @description A place at an event booked without a pass (docs/37 section 8.4), paid at the studio; the roster marks it. */
-            toPayAtStudio: boolean;
-            /** @example כרטיסיית 10 */
-            passName?: string | null;
-            /** @description Entries left on the punch card this place holds, after it; null for a membership or when no pass is held (a waitlist place). */
-            entriesLeft?: number | null;
-            /** @description The person's declaration status (docs/31 section 5); null when the caller lacks `people.view`. */
-            healthStatus?: components["schemas"]["HealthDeclarationStatus"] | null;
-            /** Format: date-time */
-            bookedAt: string;
-        };
-        Roster: {
-            session: components["schemas"]["Session"];
-            /** @description Booked, attended and no-show places, in booking order. */
-            booked: components["schemas"]["RosterEntry"][];
-            /** @description In line order. */
-            waitlisted: components["schemas"]["RosterEntry"][];
-        };
-        MyBooking: components["schemas"]["Booking"] & {
-            session: components["schemas"]["Session"];
-        };
-        MyBookingPage: {
-            items: components["schemas"]["MyBooking"][];
-            /** Format: uuid */
-            nextBefore?: string | null;
-        };
-        /** @enum {string} */
-        PassKind: "punch_card" | "membership";
-        PassProduct: {
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["PassKind"];
-            /** @example כרטיסיית 10 כניסות */
-            name: string;
-            /** @description Punch cards only. */
-            entries?: number | null;
-            validDays: number;
-            /** @description Memberships only; null means unlimited. */
-            weeklyCap?: number | null;
-            /** @description Only class types of this category; null means all. */
-            classCategory?: string | null;
-            /** @description Shown to staff only; nothing charges it yet. */
-            priceAgorot?: number | null;
-            /** @enum {string} */
-            status: "active" | "archived";
-            version: string;
-        };
-        PassProductList: {
-            items: components["schemas"]["PassProduct"][];
-        };
-        CreatePassProductRequest: {
-            kind: components["schemas"]["PassKind"];
-            name: string;
-            /** @description Required for a punch card. */
-            entries?: number;
-            validDays: number;
-            /** @description Memberships only. */
-            weeklyCap?: number;
-            classCategory?: string;
-            priceAgorot?: number;
-        };
-        PassSummary: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            kind: components["schemas"]["PassKind"];
-            /** Format: date */
-            endsOn: string;
-            /** @description Punch cards only. */
-            entriesLeft?: number | null;
-        };
-        Pass: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            personId: string;
-            product: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                kind: components["schemas"]["PassKind"];
-                weeklyCap?: number | null;
-                classCategory?: string | null;
-            };
-            /** Format: date */
-            startsOn: string;
-            /** Format: date */
-            endsOn: string;
-            entries?: number | null;
-            entriesUsed: number;
-            entriesLeft?: number | null;
-            note?: string | null;
-            /**
-             * @description `expired` is computed from `endsOn`.
-             * @enum {string}
-             */
-            status: "active" | "voided" | "expired";
-            /**
-             * @description `import` when the pass came from `importPasses` (docs/40); `desk` for every other pass. Always sent; optional here so sample data without it still types.
-             * @enum {string}
-             */
-            source?: "desk" | "import";
-            /** Format: date-time */
-            createdAt: string;
-            version: string;
-            /** @description Frozen periods of a membership, in start order (docs/29 section 16.4); empty for a punch card. Always sent; optional here so sample data without it still types. */
-            freezes?: components["schemas"]["PassFreeze"][];
-        };
-        PassFreeze: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date */
-            startsOn: string;
-            /** Format: date */
-            endsOn: string;
-        };
-        FreezePassRequest: {
-            /**
-             * Format: date
-             * @description Studio date, today or later.
-             */
-            startsOn: string;
-            /**
-             * Format: date
-             * @description Inclusive; at most 90 days after startsOn.
-             */
-            endsOn: string;
-        };
-        PassList: {
-            items: components["schemas"]["Pass"][];
-        };
-        GrantPassRequest: {
-            /** Format: uuid */
-            productId: string;
-            /**
-             * Format: date
-             * @description Defaults to today in the studio's time zone.
-             */
-            startsOn?: string;
-            /** @example שולם במזומן */
-            note?: string;
-        };
-        BookingPolicy: {
-            freeCancelHours: number;
-            waitlistCutoffHours: number;
-            bookingHorizonDays: number;
-            waitlistEnabled: boolean;
-            /** @description docs/31 section 10. When true, a member's own booking or waitlist place needs a `signed` declaration, else 409 `health.declaration_required`; staff booking for someone else is allowed and audited. Always sent since H2; optional in the schema only so older app fixtures keep compiling. */
-            requireHealthDeclaration?: boolean;
-            version: string;
-        };
-        BookingPolicyInput: {
-            freeCancelHours: number;
-            waitlistCutoffHours: number;
-            bookingHorizonDays: number;
-            waitlistEnabled: boolean;
-            /** @description docs/31 section 10. Left out keeps the current value; off by default. */
-            requireHealthDeclaration?: boolean;
         };
         InboxItem: {
             /** Format: uuid */
@@ -5673,11 +4376,12 @@ export interface components {
         /** @enum {string} */
         SubscriptionState: "trialing" | "active" | "past_due" | "grace" | "restricted" | "canceled";
         /**
-         * @description Entitlement keys and values from the plan and overrides, e.g. `rooms.max`. Ignore unknown keys.
+         * @description Entitlement keys and values from the plan and overrides, e.g. `review_requests.max`. No plan limits the number of users (decision P-9). Ignore unknown keys.
          * @example {
-         *       "rooms.max": 20,
-         *       "class_types.max": 50,
-         *       "staff.max": 10
+         *       "directory.listed": true,
+         *       "review_requests.max": 100,
+         *       "areas.max": 1,
+         *       "price.locked": false
          *     }
          */
         Entitlements: {
@@ -5686,8 +4390,8 @@ export interface components {
         PlanVersion: {
             /** Format: uuid */
             id: string;
-            /** @example pilot */
-            planKey: string;
+            /** @enum {string} */
+            planKey: "trial" | "founders" | "pro";
             displayName: string;
             /** @description Agorot, VAT included (B-7). */
             priceMinor: number;
@@ -5703,8 +4407,8 @@ export interface components {
         BillingOverview: {
             plan: components["schemas"]["PlanVersion"];
             state: components["schemas"]["SubscriptionState"];
-            /** @example manual */
-            provider: string;
+            /** @enum {string} */
+            provider: "manual" | "fake" | "grow" | "payplus";
             /** Format: date-time */
             trialEndsAt?: string | null;
             /** Format: date-time */
@@ -5718,6 +4422,20 @@ export interface components {
             cardLast4?: string | null;
             entitlements: components["schemas"]["Entitlements"];
             version: string;
+            /** Format: date-time */
+            currentPeriodStart?: string | null;
+            /** @description The subscription ends at currentPeriodEnd (or trialEndsAt). */
+            cancelAtPeriodEnd: boolean;
+            /** @description A downgrade that takes effect at the end of the paid month. */
+            pendingPlan?: components["schemas"]["PlanVersion"] | null;
+            /** Format: date-time */
+            nextChargeAt?: string | null;
+            /** @description 0 when a free month (credit) pays the next renewal. */
+            nextChargeMinor?: number | null;
+            /** @description Free months waiting for the next renewals (lead guarantee or operator). */
+            creditMonths: number;
+            /** @description False when payments are manual (no provider); choosing a plan then answers 503. */
+            onlinePayments: boolean;
         };
         UpdateBillingAccountRequest: {
             /** Format: email */
@@ -5738,182 +4456,136 @@ export interface components {
             reference?: string;
             reason: string;
         };
+        PlanChoice: {
+            plan: components["schemas"]["PlanVersion"];
+            current: boolean;
+            available: boolean;
+            /** @example billing.founders_full */
+            unavailableReason?: string | null;
+            /** @enum {string} */
+            change: "checkout" | "upgrade" | "downgrade" | "scheduled" | "current";
+        };
+        PlanChoiceList: {
+            items: components["schemas"]["PlanChoice"][];
+        };
+        ChangePlanRequest: {
+            /** @enum {string} */
+            planKey: "founders" | "pro";
+        };
+        PlanChange: {
+            /** @enum {string} */
+            outcome: "checkout" | "upgraded" | "scheduled" | "unchanged";
+            /** Format: uuid */
+            checkoutId?: string | null;
+            /** @description The provider's hosted page (the fake provider: a console path). */
+            checkoutUrl?: string | null;
+            billing: components["schemas"]["BillingOverview"];
+        };
+        Invoice: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            /** @enum {string} */
+            kind: "subscription" | "proration" | "credit" | "manual";
+            /** @enum {string} */
+            status: "paid" | "failed" | "credited";
+            amountMinor: number;
+            /** @example ILS */
+            currency: string;
+            planName: string;
+            /** Format: date-time */
+            periodStart?: string | null;
+            /** Format: date-time */
+            periodEnd?: string | null;
+            documentNumber?: string | null;
+            documentUrl?: string | null;
+            /** @example card_declined */
+            failureCode?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InvoiceList: {
+            items: components["schemas"]["Invoice"][];
+        };
+        Checkout: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "succeeded" | "failed" | "canceled" | "expired";
+            planKey: string;
+            planName: string;
+            amountMinor: number;
+            currency: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt?: string | null;
+        };
+        FakeCheckout: {
+            businessName: string;
+            planName: string;
+            amountMinor: number;
+            currency: string;
+            /** @enum {string} */
+            status: "pending" | "succeeded" | "failed" | "canceled" | "expired";
+        };
+        CompleteFakeCheckoutRequest: {
+            /** @enum {string} */
+            outcome: "succeeded" | "failed" | "canceled";
+            /** @description Save a card whose later renewals are declined. */
+            declineRenewals?: boolean;
+        };
+        CompleteFakeCheckout: {
+            /** @description The console path to continue at, e.g. /o/<slug>/billing?checkout=<id>. */
+            returnUrl: string;
+        };
+        WebhookAck: {
+            /** @enum {string} */
+            result: "received" | "duplicate" | "ignored";
+        };
+        OperatorSubscription: {
+            /** Format: uuid */
+            organizationId: string;
+            slug: string;
+            businessName: string;
+            planKey: string;
+            planName: string;
+            priceMinor: number;
+            state: components["schemas"]["SubscriptionState"];
+            /** Format: date-time */
+            trialEndsAt?: string | null;
+            /** Format: date-time */
+            currentPeriodEnd?: string | null;
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            cancelAtPeriodEnd: boolean;
+            pendingPlanKey?: string | null;
+            provider: string;
+            hasPaymentMethod: boolean;
+            creditMonths: number;
+            listed: boolean;
+        };
+        OperatorSubscriptionList: {
+            items: components["schemas"]["OperatorSubscription"][];
+        };
+        SimulateBillingRequest: {
+            /** @enum {string} */
+            event: "renewal_due" | "payment_succeeded" | "payment_failed";
+        };
+        BillingJobSummary: {
+            renewed: number;
+            credited: number;
+            failed: number;
+            restricted: number;
+            canceled: number;
+            guaranteesGranted: number;
+        };
         SetEntitlementOverrideRequest: {
             /** @description A number, boolean or string, as the key defines. */
             value: unknown;
             reason: string;
             /** Format: date-time */
             endsAt?: string | null;
-        };
-        /**
-         * @description docs/31 section 4. `signed` includes a "yes" with a recorded medical approval.
-         * @enum {string}
-         */
-        HealthDeclarationStatus: "missing" | "signed" | "needs_medical_approval" | "expired";
-        HealthFormQuestion: {
-            /** @example q1 */
-            id: string;
-            /** @description The question in Hebrew; the platform's draft wording until the lawyer check (P-2). */
-            text: string;
-        };
-        HealthForm: {
-            version: number;
-            /** @example he-IL */
-            locale: string;
-            questions: components["schemas"]["HealthFormQuestion"][];
-        };
-        /** @description Status and dates only; never the answers or the names. */
-        HealthDeclarationStatusView: {
-            status: components["schemas"]["HealthDeclarationStatus"];
-            /**
-             * Format: uuid
-             * @description Null when the status is `missing`.
-             */
-            declarationId?: string | null;
-            formVersion?: number | null;
-            /** @enum {string|null} */
-            signerRole?: "self" | "guardian" | null;
-            /** Format: date-time */
-            signedAt?: string | null;
-            /**
-             * Format: date-time
-             * @description 12 months after `signedAt`.
-             */
-            expiresAt?: string | null;
-            /** Format: date */
-            medicalApprovalOn?: string | null;
-        };
-        MyHealthDeclaration: {
-            declaration: components["schemas"]["HealthDeclarationStatusView"];
-            /** @description The current form, to sign or renew. */
-            form: components["schemas"]["HealthForm"];
-            /** @description The studio's `requireHealthDeclaration`; when true, booking needs `signed`. */
-            required: boolean;
-        };
-        HealthAnswer: {
-            questionId: string;
-            /** @description true is "yes". */
-            answer: boolean;
-        };
-        SignHealthDeclarationRequest: {
-            formVersion: number;
-            /** @description One answer for every question of that version, no more. */
-            answers: components["schemas"]["HealthAnswer"][];
-            /** @description The member's full name, as typed. */
-            signedName: string;
-            /** @enum {string} */
-            signerRole: "self" | "guardian";
-            /** @description The guardian who signs; required when `signerRole` is `guardian`. */
-            guardianName?: string | null;
-            /**
-             * @description The confirmation checkbox.
-             * @constant
-             */
-            confirmed: true;
-        };
-        HealthDeclarationAnswers: {
-            /** Format: uuid */
-            declarationId: string;
-            status: components["schemas"]["HealthDeclarationStatus"];
-            /** @description The version this declaration answered, which may be older than the current one. */
-            form: components["schemas"]["HealthForm"];
-            answers: components["schemas"]["HealthAnswer"][];
-            signedName: string;
-            /** @enum {string} */
-            signerRole: "self" | "guardian";
-            guardianName?: string | null;
-            /** Format: date-time */
-            signedAt: string;
-            /** Format: date-time */
-            expiresAt: string;
-            /** Format: date */
-            medicalApprovalOn?: string | null;
-        };
-        MedicalApprovalRequest: {
-            /**
-             * Format: date
-             * @description Not in the future and not before the declaration was signed.
-             */
-            approvedOn: string;
-        };
-        /** @description Answers and names only when the exporting member holds `health.view`; each such export is audited. */
-        ExportHealthDeclaration: {
-            /** Format: uuid */
-            declarationId: string;
-            formVersion: number;
-            status: components["schemas"]["HealthDeclarationStatus"];
-            /** @enum {string} */
-            signerRole: "self" | "guardian";
-            /** Format: date-time */
-            signedAt: string;
-            /** Format: date-time */
-            expiresAt: string;
-            /** Format: date-time */
-            supersededAt?: string | null;
-            /** Format: date */
-            medicalApprovalOn?: string | null;
-            answers?: components["schemas"]["HealthAnswer"][] | null;
-            signedName?: string | null;
-            guardianName?: string | null;
-        };
-        /** @description The member home in one read (S-2, board */
-        MyHome: {
-            studio: components["schemas"]["Organization"];
-            /** @description The items of `GET /me/bookings?scope=upcoming&limit=100`. */
-            upcomingBookings: components["schemas"]["MyBooking"][];
-            week: {
-                /**
-                 * Format: date
-                 * @description The studio's Sunday of this week.
-                 */
-                from: string;
-                /**
-                 * Format: date
-                 * @description The Saturday after `from`.
-                 */
-                to: string;
-                /** @description The items of `GET /sessions?from={from}&to={to}`. */
-                sessions: components["schemas"]["Session"][];
-            };
-            progress: components["schemas"]["MyProgress"];
-            /** @description The items of `GET /me/passes`. */
-            passes: components["schemas"]["Pass"][];
-            profile: components["schemas"]["PersonDetail"];
-            /** @description `GET /me/notifications?limit=30`. */
-            notifications: components["schemas"]["InboxPage"];
-            /** @description The items of `GET /instructors`. */
-            instructors: components["schemas"]["Instructor"][];
-        };
-        MyProgress: {
-            /**
-             * @description This month in the studio's time zone.
-             * @example 2026-10
-             */
-            month: string;
-            /** @example Asia/Jerusalem */
-            timeZone: string;
-            /** @description Attended classes that start this month. */
-            visitsThisMonth: number;
-            /** @description Null until the member sets one; the app hides the goal ring. */
-            monthlyGoal: number | null;
-            /** @description Consecutive Sunday-to-Saturday weeks with an attended class; the current week counts once it has one. */
-            streakWeeks: number;
-            /** @description The last 12 weeks, oldest first (docs/33 section 10). */
-            weeks?: components["schemas"]["ProgressWeek"][];
-        };
-        ProgressWeek: {
-            /**
-             * Format: date
-             * @description The Sunday.
-             */
-            weekStart: string;
-            attended: number;
-            /** @description Places still booked ahead; the current week only. */
-            booked: number;
-        };
-        MonthlyGoalRequest: {
-            /** @description Null clears the goal. */
-            monthlyGoal: number | null;
         };
         DeleteMeRequest: {
             /** @description The account's email, typed by the person. Compared without case. */
@@ -5922,124 +4594,6 @@ export interface components {
         DeleteOrganizationRequest: {
             /** @description The studio's name, typed by the operator. Compared exactly, after trimming. */
             confirmName: string;
-        };
-        ReportFigures: {
-            /** @description Sessions not cancelled that have started. */
-            sessionsHeld: number;
-            /** @description The places those sessions offered. */
-            capacity: number;
-            /** @description Bookings on them that held a place: booked, attended or no_show. */
-            placesBooked: number;
-            attended: number;
-            noShow: number;
-            /** @description Cancelled by the member after the free-cancel window. */
-            lateCancellations: number;
-            /** @description attended / capacity, rounded to 3 places; null when no session was held. */
-            fillRate: number | null;
-        };
-        ReportTotals: components["schemas"]["ReportFigures"] & {
-            /** @description People with at least one attended class in the period. */
-            activeMembers: number;
-            /** @description People whose record was created in the period. */
-            newMembers: number;
-        };
-        ReportWeek: components["schemas"]["ReportFigures"] & {
-            /**
-             * Format: date
-             * @description The Sunday that starts the week.
-             */
-            weekStart: string;
-            /**
-             * Format: date
-             * @description The first day of this week inside the period.
-             */
-            from: string;
-            /**
-             * Format: date
-             * @description The last day of this week inside the period.
-             */
-            to: string;
-        };
-        ReportClassType: components["schemas"]["ReportFigures"] & {
-            /** Format: uuid */
-            classTypeId: string;
-            name: string;
-            /** @enum {string} */
-            color: "sage" | "rose" | "taupe" | "amber" | "mauve" | "blue";
-        };
-        ReportSummary: {
-            /** Format: date */
-            from: string;
-            /** Format: date */
-            to: string;
-            /** @example Asia/Jerusalem */
-            timeZone: string;
-            totals: components["schemas"]["ReportTotals"];
-            /** @description The same figures for the period of the same length that ends the day before `from`, for the change on each tile. */
-            previous: components["schemas"]["ReportTotals"] & {
-                /** Format: date */
-                from: string;
-                /** Format: date */
-                to: string;
-            };
-            /** @description Every Sunday-to-Saturday week that overlaps the period, oldest first, including weeks with nothing held. */
-            weeks: components["schemas"]["ReportWeek"][];
-            /** @description Class types with at least one session held in the period, by attended, most first. */
-            classTypes: components["schemas"]["ReportClassType"][];
-        };
-        PassEndingRow: {
-            /** Format: uuid */
-            personId: string;
-            displayName: string;
-            /** Format: uuid */
-            passId: string;
-            productName: string;
-            /** @enum {string} */
-            kind: "punch_card" | "membership";
-            /** Format: date */
-            endsOn: string;
-            /** @description Null for a membership. */
-            entriesLeft: number | null;
-            /**
-             * @description `ends_soon` when it ends within 14 days (that wins when both apply), otherwise `last_entry`.
-             * @enum {string}
-             */
-            reason: "ends_soon" | "last_entry";
-        };
-        PassesEndingReport: {
-            /**
-             * Format: date
-             * @description Today in the studio's time zone.
-             */
-            today: string;
-            items: components["schemas"]["PassEndingRow"][];
-            /** @description True when more than 50 passes match. */
-            truncated: boolean;
-        };
-        MemberAtRiskRow: {
-            /** Format: uuid */
-            personId: string;
-            displayName: string;
-            /**
-             * Format: date
-             * @description Null when the person never attended.
-             */
-            lastAttendedOn: string | null;
-            /**
-             * Format: date
-             * @description The latest end among the person's valid passes.
-             */
-            passEndsOn: string;
-        };
-        MembersAtRiskReport: {
-            /**
-             * Format: date
-             * @description Today in the studio's time zone.
-             */
-            today: string;
-            items: components["schemas"]["MemberAtRiskRow"][];
-            /** @description True when more than 50 people match. */
-            truncated: boolean;
         };
         Trade: {
             /** Format: uuid */
@@ -6089,7 +4643,7 @@ export interface components {
             /** @description Rule R-1 (docs/51 section 4) now. */
             listed: boolean;
             /** @description What keeps the business out of the directory, in this order; empty when listed. */
-            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture")[];
+            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture" | "published")[];
         };
         BusinessPage: {
             /** @description The organization's slug; the public page is /p/<slug>. */
@@ -6107,6 +4661,43 @@ export interface components {
             pictureCount: number;
             /** @description Send as If-Match on the next PUT. */
             version: string;
+            /** @description The owner's switch (`setBusinessPublication`); a page starts published. */
+            published: boolean;
+        };
+        SetBusinessPublicationRequest: {
+            published: boolean;
+        };
+        BusinessPicture: {
+            /** Format: uuid */
+            mediaId: string;
+            /**
+             * Format: uri
+             * @description 1600 px WebP, signed; null where storage is off.
+             */
+            url: string | null;
+            /**
+             * Format: uri
+             * @description 400 px WebP, signed.
+             */
+            smallUrl: string | null;
+            caption: string | null;
+            width: number | null;
+            height: number | null;
+        };
+        BusinessPictureList: {
+            items: components["schemas"]["BusinessPicture"][];
+            /** @description How many pictures a page may have (12). */
+            maxPictures: number;
+        };
+        BusinessPictureInput: {
+            /** Format: uuid */
+            mediaId: string;
+            /** @description Empty or null clears it. */
+            caption?: string | null;
+        };
+        ArrangeBusinessPicturesRequest: {
+            /** @description Every picture of the page once, in display order. */
+            pictures: components["schemas"]["BusinessPictureInput"][];
         };
         PriceLineInput: {
             label: string;
@@ -6125,6 +4716,399 @@ export interface components {
         };
         SetBusinessCitiesRequest: {
             cityIds: string[];
+        };
+        PublicBusinessPicture: {
+            /**
+             * Format: uri
+             * @description Signed; lives an hour.
+             */
+            url: string;
+            caption: string | null;
+        };
+        /** @description A published business page as anyone sees it (task M-2). Public fields only. */
+        PublicBusiness: {
+            /** @description The page is /p/<slug>. */
+            slug: string;
+            displayName: string;
+            about: string | null;
+            yearsInBusiness: number | null;
+            /** @description The operator approved the business (docs/55). */
+            verified: boolean;
+            trades: components["schemas"]["Trade"][];
+            cities: components["schemas"]["City"][];
+            priceLines: components["schemas"]["PriceLine"][];
+            /** @description Pictures of work, in the owner's order. */
+            pictures: components["schemas"]["PublicBusinessPicture"][];
+            rating: components["schemas"]["Rating"];
+            /** @description Median minutes to the business's first reply, as the directory shows it (docs/54 section 4); null until the business answered an inquiry. */
+            responseMinutes: number | null;
+        };
+        /** @enum {string} */
+        InquiryStatus: "new" | "contacted" | "quoted" | "won" | "lost" | "closed";
+        /** @enum {string} */
+        InquiryUrgency: "today" | "this_week" | "flexible";
+        CreateInquiryRequest: {
+            /** @description The slug of the business page the customer contacts. */
+            businessSlug: string;
+            /** Format: uuid */
+            tradeId: string;
+            /** Format: uuid */
+            cityId: string;
+            description: string;
+            urgency: components["schemas"]["InquiryUrgency"];
+            /** @description When suits the customer, in their words. */
+            preferredTime?: string | null;
+            neighbourhood?: string | null;
+        };
+        InquiryMessageRequest: {
+            body: string;
+        };
+        InquiryStatusRequest: {
+            /** @enum {string} */
+            status: "contacted" | "quoted" | "won" | "lost" | "closed";
+        };
+        InquiryBusiness: {
+            slug: string;
+            displayName: string;
+        };
+        /** @description Who wrote, for the business only (rule R-6). The phone comes with phone sign-in (task M-6). */
+        InquiryCustomer: {
+            displayName: string;
+            email: string | null;
+            phone: string | null;
+        };
+        InquiryMessage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            author: "customer" | "business";
+            body: string | null;
+            /**
+             * Format: uri
+             * @description A signed URL that lives an hour.
+             */
+            photoUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InquirySummary: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["InquiryStatus"];
+            urgency: components["schemas"]["InquiryUrgency"];
+            trade: components["schemas"]["Trade"];
+            city: components["schemas"]["City"];
+            /** @description The last message, cut near 120 characters. */
+            preview: string;
+            /** @enum {string} */
+            lastAuthor: "customer" | "business";
+            /** Format: date-time */
+            lastMessageAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The other side's messages the reader has not read. */
+            unread: number;
+            /** @description The business, in the customer's list; null in the business's. */
+            business: components["schemas"]["InquiryBusiness"] | null;
+            /** @description The customer's name, in the business's list; null in the customer's. */
+            customerName: string | null;
+        };
+        InquiryList: {
+            items: components["schemas"]["InquirySummary"][];
+            unreadConversations: number;
+            /** @description Inquiries still `new` (the business's list; 0 for the customer). */
+            newCount: number;
+        };
+        Inquiry: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["InquiryStatus"];
+            urgency: components["schemas"]["InquiryUrgency"];
+            preferredTime: string | null;
+            neighbourhood: string | null;
+            trade: components["schemas"]["Trade"];
+            city: components["schemas"]["City"];
+            description: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            firstReplyAt: string | null;
+            /**
+             * Format: date-time
+             * @description The read receipt; the other side has read every message of the reader's written up to it.
+             */
+            otherSideReadAt: string | null;
+            /** @description Oldest first; the first is the description. At most 500. */
+            messages: components["schemas"]["InquiryMessage"][];
+            /** @description For the customer; null for the business. */
+            business: components["schemas"]["InquiryBusiness"] | null;
+            /** @description For the business; null for the customer. */
+            customer: components["schemas"]["InquiryCustomer"] | null;
+            /** @description For the customer: a review link for this inquiry waits (docs/55 section 3.1, 7 days after the business marked it won or 14 days after an unmarked inquiry). Open it with `POST /me/inquiries/{inquiryId}/review-link`. Always false for the business. */
+            reviewAvailable: boolean;
+        };
+        InquiryReviewLink: {
+            /** @description The fragment of `<client app>/r#<token>`; a fresh single-use token each call. */
+            token: string;
+        };
+        /** @description One listed business in the directory (task M-3). Public fields only. */
+        DirectoryEntry: {
+            /** @description The page is /p/<slug>. */
+            slug: string;
+            displayName: string;
+            /** @description The start of the about text. */
+            summary: string | null;
+            /**
+             * Format: uri
+             * @description The first picture of work; signed, lives an hour.
+             */
+            coverUrl: string | null;
+            /** @description Null until the business has reviews (M-8). */
+            ratingAverage: number | null;
+            ratingCount: number;
+            yearsInBusiness: number | null;
+            verified: boolean;
+            /** @description The lowest price on the price list, ILS including VAT (R-8). */
+            priceFromIls: number | null;
+            /** @description Median minutes to the first reply; null until inquiries (M-5). */
+            responseMinutes: number | null;
+            trades: components["schemas"]["Trade"][];
+            cities: components["schemas"]["City"][];
+        };
+        DirectoryPage: {
+            /** @description The trade searched, or null for every trade. */
+            trade: components["schemas"]["Trade"] | null;
+            /** @description The city searched, or null for every city. */
+            city: components["schemas"]["City"] | null;
+            items: components["schemas"]["DirectoryEntry"][];
+            /** @description Pass as `cursor` for the next page; null on the last page. */
+            nextCursor: string | null;
+        };
+        DirectoryCount: {
+            /** @description The trade's slug. */
+            trade: string;
+            /** @description The city's slug. */
+            city: string;
+            businesses: number;
+        };
+        DirectoryCountList: {
+            items: components["schemas"]["DirectoryCount"][];
+        };
+        ReviewScores: {
+            quality: number;
+            price: number;
+            time: number;
+            attitude: number;
+            /** @description The mean of the four to two decimals. */
+            overall: number;
+        };
+        /** @description From published reviews only; the scores are null while there are none (docs/55 section 4). */
+        Rating: {
+            count: number;
+            overall: number | null;
+            quality: number | null;
+            price: number | null;
+            time: number | null;
+            attitude: number | null;
+        };
+        ReviewReply: {
+            text: string;
+            /** Format: date-time */
+            repliedAt: string;
+        };
+        PublicReview: {
+            /** Format: uuid */
+            id: string;
+            /** @description First name and initial; null is a former customer. */
+            reviewerName: string | null;
+            /** @description Written from a review request the business sent. */
+            invited: boolean;
+            scores: components["schemas"]["ReviewScores"];
+            text: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            reply: components["schemas"]["ReviewReply"] | null;
+        };
+        PublicReviewPage: {
+            rating: components["schemas"]["Rating"];
+            items: components["schemas"]["PublicReview"][];
+            /** Format: uuid */
+            nextBefore: string | null;
+        };
+        ReviewLinkRequest: {
+            token: string;
+        };
+        ReviewLinkPreview: {
+            businessSlug: string;
+            businessName: string;
+            needsPhone: boolean;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        WriteReviewRequest: {
+            token: string;
+            /** @description The phone the link was sent to; needed when the preview says so. */
+            phone?: string | null;
+            scoreQuality: number;
+            scorePrice: number;
+            scoreTime: number;
+            scoreAttitude: number;
+            text?: string | null;
+        };
+        WrittenReview: {
+            /** Format: uuid */
+            reviewId: string;
+            businessSlug: string;
+            businessName: string;
+        };
+        ReportReviewRequest: {
+            /** @enum {string} */
+            reason: "abuse" | "not_a_customer" | "personal_data" | "other";
+            note?: string | null;
+        };
+        ReplyToReviewRequest: {
+            text: string;
+        };
+        BusinessReview: {
+            /** Format: uuid */
+            id: string;
+            reviewerName: string | null;
+            /** @enum {string} */
+            source: "review_request" | "inquiry";
+            scores: components["schemas"]["ReviewScores"];
+            text: string | null;
+            /** @enum {string} */
+            status: "published" | "held" | "hidden_by_operator";
+            /** Format: date-time */
+            createdAt: string;
+            reply: components["schemas"]["ReviewReply"] | null;
+            openReports: number;
+            /** @description The business's own report is open. */
+            reportedByBusiness: boolean;
+        };
+        BusinessReviewPage: {
+            rating: components["schemas"]["Rating"];
+            items: components["schemas"]["BusinessReview"][];
+            /** Format: uuid */
+            nextBefore: string | null;
+        };
+        ReviewRequest: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            source: "review_request" | "inquiry";
+            /** @description The business's own label for the customer; never public. */
+            customerName: string | null;
+            phoneLast4: string | null;
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            usedAt: string | null;
+        };
+        ReviewRequestPage: {
+            items: components["schemas"]["ReviewRequest"][];
+            /** Format: uuid */
+            nextBefore: string | null;
+            /** @description Requests sent in the last 30 days. */
+            sentInWindow: number;
+            windowLimit: number;
+        };
+        CreateReviewRequestRequest: {
+            /** @description An Israeli phone number in any common spelling. */
+            phone: string;
+            customerName?: string | null;
+        };
+        CreatedReviewRequest: {
+            request: components["schemas"]["ReviewRequest"];
+            /**
+             * Format: uri
+             * @description Shown once: <client app>/r#<token>.
+             */
+            link: string;
+        };
+        BusinessVerification: {
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "suspended";
+            /** @description One of the business's trades is licensed. */
+            licenceRequired: boolean;
+            registrationNumberMasked: string | null;
+            licenceNumberMasked: string | null;
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description The operator's reason when rejected or suspended. */
+            note: string | null;
+        };
+        SubmitVerificationRequest: {
+            registrationNumber: string;
+            licenceNumber?: string | null;
+        };
+        VerificationQueueItem: {
+            /** Format: uuid */
+            organizationId: string;
+            slug: string;
+            displayName: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "suspended";
+            trades: components["schemas"]["Trade"][];
+            licenceRequired: boolean;
+            hasLicence: boolean;
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+        };
+        VerificationQueue: {
+            items: components["schemas"]["VerificationQueueItem"][];
+        };
+        VerificationCase: {
+            business: components["schemas"]["VerificationQueueItem"];
+            registrationNumber: string | null;
+            licenceNumber: string | null;
+            note: string | null;
+        };
+        VerificationDecisionRequest: {
+            /** @enum {string} */
+            decision: "approve" | "reject" | "suspend";
+            reason?: string | null;
+        };
+        ReviewReport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reason: "abuse" | "not_a_customer" | "personal_data" | "other";
+            note: string | null;
+            /** @enum {string} */
+            reportedBy: "business" | "customer";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ModerationItem: {
+            /** Format: uuid */
+            reviewId: string;
+            /** Format: uuid */
+            organizationId: string;
+            businessSlug: string;
+            businessName: string;
+            reviewerName: string | null;
+            scores: components["schemas"]["ReviewScores"];
+            text: string | null;
+            /** @enum {string} */
+            status: "published" | "held" | "hidden_by_operator";
+            /** Format: date-time */
+            createdAt: string;
+            reply: string | null;
+            reports: components["schemas"]["ReviewReport"][];
+        };
+        ModerationQueue: {
+            items: components["schemas"]["ModerationItem"][];
+        };
+        ModerationDecisionRequest: {
+            /** @enum {string} */
+            decision: "publish" | "hide";
         };
     };
     responses: {
@@ -6201,9 +5185,7 @@ export interface components {
          * @description `organization.slug_taken`, `organization.creation_limit`, `concurrency.conflict`,
          *     `ownership.transfer_pending`, `ownership.transfer_stale` (roles changed since the offer; it is cancelled),
          *     `person.has_login`, `person.merge_both_have_login`, `person.read_only` (anonymized or merged),
-         *     `contact_point.verified` (the sign-in email changes only with the account), `relationship.exists`,
-         *     `health.declaration_required`, `health.form_version_stale`, `health.no_approval_needed`,
-         *     `template.has_bookings` (a weekly class with bookings cannot end before its first day).
+         *     `contact_point.verified` (the sign-in email changes only with the account), `relationship.exists`.
          */
         Conflict: {
             headers: {
@@ -6260,13 +5242,7 @@ export interface components {
         /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
         IfMatch: string;
         SubscriptionId: string;
-        RoomId: string;
-        ClassTypeId: string;
-        TemplateId: string;
-        SessionId: string;
-        BookingId: string;
-        ProductId: string;
-        PassId: string;
+        InquiryId: string;
         ItemId: string;
         EntitlementKey: string;
     };
@@ -6323,61 +5299,6 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    listPublicSessions: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicSessionList"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getPublicSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                sessionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicSession"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
     getPublicBrand: {
         parameters: {
             query?: never;
@@ -6397,57 +5318,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicBrand"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    listPublicProducts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicProductList"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getPublicProduct: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                productId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicProductDetail"];
                 };
             };
             404: components["responses"]["NotFound"];
@@ -6487,30 +5357,6 @@ export interface operations {
             path: {
                 /** @description The studio's slug, as in its public links. */
                 slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The picture's presigned URL in `Location`. */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getPublicSessionCover: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                sessionId: string;
             };
             cookie?: never;
         };
@@ -6675,6 +5521,247 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBusiness"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    startPhoneSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description A code was sent. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    verifyPhoneSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    refreshPhoneSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Renewed; `refreshToken` is the same one. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneSession"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startPhoneLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description A code was sent. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    verifyPhoneLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description The account, with its verified phone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    searchDirectory: {
+        parameters: {
+            query?: {
+                trade?: string;
+                city?: string;
+                q?: string;
+                minRating?: number;
+                /** @description The previous page's `nextCursor`, as it was. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listDirectoryCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryCountList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    exportMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["StepUpOrUnauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getMe: {
@@ -7042,31 +6129,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getMyMilestones: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyMilestones"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
         };
     };
     getPublicPage: {
@@ -8448,6 +7510,33 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    exportBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["StepUpOrUnauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getBusinessPage: {
         parameters: {
             query?: never;
@@ -8564,6 +7653,118 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessPublication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessPublicationRequest"];
+            };
+        };
+        responses: {
+            /** @description The business page now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBusinessPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPictureList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    arrangeBusinessPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangeBusinessPicturesRequest"];
+            };
+        };
+        responses: {
+            /** @description The pictures now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPictureList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeBusinessPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];
@@ -8919,352 +8120,6 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
-    listRooms: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoomList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    createRoom: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateRoomRequest"];
-            };
-        };
-        responses: {
-            /** @description Created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Room"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateRoom: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
-                "If-Match"?: components["parameters"]["IfMatch"];
-            };
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                roomId: components["parameters"]["RoomId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateRoomRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Room"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getRoomLayout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                roomId: components["parameters"]["RoomId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoomLayout"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    saveRoomLayout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                roomId: components["parameters"]["RoomId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoomLayoutRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoomLayout"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getSessionSpots: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionSpots"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    changeBookingSpot: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangeSpotRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    setUsualSpot: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                roomId: components["parameters"]["RoomId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UsualSpotRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    createBuddyCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The code. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BuddyCode"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listMyBuddies: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BuddyList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    linkBuddy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LinkBuddyRequest"];
-            };
-        };
-        responses: {
-            /** @description Linked. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Buddy"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    unlinkBuddy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Unlinked. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
     startMediaUpload: {
         parameters: {
             query?: never;
@@ -9352,1340 +8207,6 @@ export interface operations {
             402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-        };
-    };
-    listInstructors: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InstructorList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getInstructor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                membershipId: components["parameters"]["MembershipId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Instructor"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    saveInstructorProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                membershipId: components["parameters"]["MembershipId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StaffProfileRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Instructor"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    saveMyStaffProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StaffProfileRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Instructor"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    setSessionMemberNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberNoteRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Session"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getMyCheckinCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckinCode"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    checkIn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckinRequest"];
-            };
-        };
-        responses: {
-            /** @description Checked in. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Checkin"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getSales: {
-        parameters: {
-            query?: {
-                month?: string;
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Sales"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getOccupancy: {
-        parameters: {
-            query?: {
-                /** @description Any day of the week; defaults to this week. */
-                week?: string;
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Occupancy"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listSuggestions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuggestionList"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listActivity: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityList"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    search: {
-        parameters: {
-            query: {
-                q: string;
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SearchResults"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listClassTypes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClassTypeList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    createClassType: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateClassTypeRequest"];
-            };
-        };
-        responses: {
-            /** @description Created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClassType"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateClassType: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
-                "If-Match"?: components["parameters"]["IfMatch"];
-            };
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                classTypeId: components["parameters"]["ClassTypeId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateClassTypeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClassType"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    listScheduleTemplates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleTemplateList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    createScheduleTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateScheduleTemplateRequest"];
-            };
-        };
-        responses: {
-            /** @description Created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleTemplateChange"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateScheduleTemplate: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
-                "If-Match"?: components["parameters"]["IfMatch"];
-            };
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                templateId: components["parameters"]["TemplateId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateScheduleTemplateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleTemplateChange"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    listSessions: {
-        parameters: {
-            query: {
-                /** @description First local date, in the studio's time zone. */
-                from: string;
-                /** @description Last local date, inclusive. At most 62 days after `from`; members see up to the booking horizon. */
-                to: string;
-                classTypeId?: string;
-                instructorMembershipId?: string;
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionList"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    createSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateSessionRequest"];
-            };
-        };
-        responses: {
-            /** @description Created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Session"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Session"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateSession: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
-                "If-Match"?: components["parameters"]["IfMatch"];
-            };
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateSessionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Session"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    cancelSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Session"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getSessionRoster: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Roster"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    sendSessionMessage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SendSessionMessageRequest"];
-            };
-        };
-        responses: {
-            /** @description Accepted. */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SessionMessage"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    createBooking: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                sessionId: components["parameters"]["SessionId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CreateBookingRequest"];
-            };
-        };
-        responses: {
-            /** @description Created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    cancelBooking: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CancelBookingRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    moveBooking: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MoveBookingRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    promoteBooking: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PromoteBookingRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    markAttendance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AttendanceRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Booking"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    listMyBookings: {
-        parameters: {
-            query?: {
-                scope?: "upcoming" | "past";
-                /** @description The `id` of the last item on the previous page. */
-                before?: components["parameters"]["Before"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyBookingPage"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getBookingCalendar: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                bookingId: components["parameters"]["BookingId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The calendar file. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/calendar": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listPersonBookings: {
-        parameters: {
-            query?: {
-                scope?: "upcoming" | "past";
-                /** @description The `id` of the last item on the previous page. */
-                before?: components["parameters"]["Before"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyBookingPage"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listPassProducts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassProductList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    createPassProduct: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreatePassProductRequest"];
-            };
-        };
-        responses: {
-            /** @description Created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassProduct"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    archivePassProduct: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                productId: components["parameters"]["ProductId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassProduct"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listPersonPasses: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    grantPass: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GrantPassRequest"];
-            };
-        };
-        responses: {
-            /** @description Created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pass"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    importPasses: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImportPassesRequest"];
-            };
-        };
-        responses: {
-            /** @description The outcome of every row and the totals. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportPassesResult"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    voidPass: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                passId: components["parameters"]["PassId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pass"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    freezePass: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                passId: components["parameters"]["PassId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FreezePassRequest"];
-            };
-        };
-        responses: {
-            /** @description Frozen; the pass with its freezes. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pass"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    unfreezePass: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                passId: components["parameters"]["PassId"];
-                freezeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pass"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    listMyPasses: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getBookingPolicy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BookingPolicy"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateBookingPolicy: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
-                "If-Match"?: components["parameters"]["IfMatch"];
-            };
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BookingPolicyInput"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BookingPolicy"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
         };
     };
     listMyNotifications: {
@@ -10893,6 +8414,144 @@ export interface operations {
             header?: never;
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
+                subscriptionId: components["parameters"]["SubscriptionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getMyAccountNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountNotificationPreferences"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateMyAccountNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountNotificationPreferencesInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountNotificationPreferences"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listMyAccountPushSubscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createMyAccountPushSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Already registered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscription"];
+                };
+            };
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteMyAccountPushSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 subscriptionId: components["parameters"]["SubscriptionId"];
             };
             cookie?: never;
@@ -11168,320 +8827,6 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    getMyHealthDeclaration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyHealthDeclaration"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    signMyHealthDeclaration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignHealthDeclarationRequest"];
-            };
-        };
-        responses: {
-            /** @description Signed. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyHealthDeclaration"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
-    getPersonHealthDeclaration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthDeclarationStatusView"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getPersonHealthDeclarationAnswers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    "Cache-Control"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthDeclarationAnswers"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            503: components["responses"]["ServiceUnavailable"];
-        };
-    };
-    recordMedicalApproval: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-                personId: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MedicalApprovalRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthDeclarationStatusView"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getMyProgress: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyProgress"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getMyHome: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyHome"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    setMyMonthlyGoal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MonthlyGoalRequest"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyProgress"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getReportSummary: {
-        parameters: {
-            query?: {
-                /** @description First day, in the studio's time zone. Send with `to`, or neither. */
-                from?: string;
-                /** @description Last day, included. */
-                to?: string;
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportSummary"];
-                };
-            };
-            /** @description `report.period_invalid` (one date without the other, or `to` before `from`), `report.period_too_long` (over 92 days). */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listPassesEnding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassesEndingReport"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listMembersAtRisk: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersAtRiskReport"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
     getBilling: {
         parameters: {
             query?: never;
@@ -11583,6 +8928,352 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    listPlanChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanChoiceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanChange"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    cancelSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    resumeSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                checkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checkout"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    receiveBillingWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "fake" | "grow" | "payplus";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Received. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getFakeCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FakeCheckout"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    completeFakeCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteFakeCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Where the console continues. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompleteFakeCheckout"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformListSubscriptions: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["SubscriptionState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorSubscriptionList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformGrantCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorSubscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformSimulateBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateBillingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorSubscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    platformRunBillingJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingJobSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     platformSetPlan: {
         parameters: {
             query?: never;
@@ -11604,7 +9295,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingOverview"];
+                    "application/json": components["schemas"]["OperatorSubscription"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -11635,7 +9326,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BillingOverview"];
+                    "application/json": components["schemas"]["OperatorSubscription"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -11668,6 +9359,804 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingOverview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyInquiries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInquiryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created; the conversation as the customer sees it. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMyInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendMyInquiryMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    markMyInquiryRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    closeMyInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    openMyInquiryReviewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryReviewLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBusinessInquiries: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["InquiryStatus"];
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getBusinessInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendBusinessInquiryMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    markBusinessInquiryRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessInquiryStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description The conversation now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inquiry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPublicBusinessReviews: {
+        parameters: {
+            query?: {
+                /** @description The `id` of the last item on the previous page. */
+                before?: components["parameters"]["Before"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReviewPage"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    previewReviewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewLinkPreview"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `review_request.used` or `review_request.expired`. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    writeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Published. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrittenReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description `review_request.used` or `review_request.expired`. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    reportReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Reported. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listBusinessReviews: {
+        parameters: {
+            query?: {
+                /** @description The `id` of the last item on the previous page. */
+                before?: components["parameters"]["Before"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessReviewPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    replyToReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyToReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    reportBusinessReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listReviewRequests: {
+        parameters: {
+            query?: {
+                /** @description The `id` of the last item on the previous page. */
+                before?: components["parameters"]["Before"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewRequestPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createReviewRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReviewRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedReviewRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getBusinessVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessVerification"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    submitBusinessVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessVerification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    platformListVerifications: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected" | "suspended";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationQueue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformGetVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationCase"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    platformDecideVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationQueueItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformListReportedReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationQueue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformModerateReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationItem"];
                 };
             };
             400: components["responses"]["BadRequest"];

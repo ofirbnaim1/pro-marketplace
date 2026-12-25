@@ -3,8 +3,18 @@ import { NavLink, Outlet, useParams } from "react-router";
 import { consoleStudios, membershipRoleName, permissionsOf, useAccount } from "../../account/account";
 import { useAuth } from "../../auth/AuthProvider";
 import { ScreenSkeleton } from "../../app/lazyScreen";
-import { Button, ButtonLink, EmptyState, Icon, IconButton, cx, type IconName } from "../../shared/design-system";
+import {
+  Button,
+  ButtonLink,
+  CountBadge,
+  EmptyState,
+  Icon,
+  IconButton,
+  cx,
+  type IconName,
+} from "../../shared/design-system";
 import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
+import { inquiriesPermission, useBusinessInquiries } from "../inquiries/inquiries";
 import { IncomingTransferBanner } from "../ownership/Ownership";
 import { securityPath } from "../security/securityPath";
 import { CommandPalette, CommandPaletteProvider, useCommandPalette } from "./CommandPalette";
@@ -20,22 +30,39 @@ interface Section {
   permission: string | readonly string[];
   /** On the bottom bar of a phone or an upright tablet, under this shorter name. */
   quick?: string;
+  /** Shows the inbox's unread conversations beside the link (task M-5). */
+  counted?: boolean;
 }
 
 const sections: Section[] = [
   // A placeholder until the professional's own screens (docs/51 section 3.2); every console member opens it.
   { to: "today", label: "לוח הבקרה", icon: "home", permission: "members.view", quick: "לוח" },
-  { to: "", label: "חברי הסטודיו", icon: "users", permission: "members.view" },
+  {
+    to: "inquiries",
+    label: "פניות מלקוחות",
+    icon: "mail",
+    permission: "inquiries.manage",
+    quick: "פניות",
+    counted: true,
+  },
+  // The business page (task M-2 console): the owner's.
+  { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit", quick: "דף העסק" },
+  { to: "", label: "הצוות", icon: "users", permission: "members.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
-  { to: "duplicates", label: "כפילויות", icon: "users", permission: "people.merge" },
+  // Reviews and verification (docs/55, task M-8): the owner's.
+  { to: "reviews", label: "ביקורות", icon: "star", permission: "marketplace.reviews.reply", quick: "ביקורות" },
+  { to: "verification", label: "אימות העסק", icon: "shield", permission: "marketplace.page.edit" },
+  // Merging duplicate people opens from the people list (a studio tool a service business rarely needs on its own).
   { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
-  { to: "roles", label: "תפקידים", icon: "shield", permission: "members.view" },
+  // Owners and admins, on every plan: no plan limits the team (decision P-9, 2026-12-25).
+  { to: "roles", label: "תפקידים", icon: "shield", permission: "members.manage" },
   { to: "audit", label: "יומן פעולות", icon: "list", permission: "audit.view" },
+  { to: "billing", label: "המנוי שלי", icon: "credit-card", permission: "billing.view" },
   { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
 ];
 
-/** The bottom bar's order: what the professional opens most from a phone. */
-const quickOrder = ["today", "people", "invitations", "settings"];
+/** The bottom bar's order: what the professional opens most from a phone; the first four the member may open. */
+const quickOrder = ["today", "inquiries", "business", "reviews", "people", "invitations", "settings"];
 
 /** `/o/:slug/*`: the studio from the URL, its navigation, and the page. */
 export function ConsoleLayout() {
@@ -48,16 +75,16 @@ export function ConsoleLayout() {
     return (
       <main className="tp-page">
         <EmptyState
-          title="הסטודיו לא נמצא"
+          title="העסק לא נמצא"
           titleAs="h1"
           icon="info"
           action={
             <ButtonLink to="/select-organization" variant="secondary">
-              לרשימת הסטודיואים
+              לרשימת העסקים
             </ButtonLink>
           }
         >
-          ייתכן שהכתובת שגויה, או שאין לך גישה לניהול הסטודיו הזה.
+          ייתכן שהכתובת שגויה, או שאין לך גישה לניהול העסק הזה.
         </EmptyState>
       </main>
     );
@@ -130,9 +157,16 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
       ? studio.can(section.permission)
       : section.permission.some((permission) => studio.can(permission)),
   );
+  const unread =
+    useBusinessInquiries(studio.organizationId, studio.can(inquiriesPermission)).data?.unreadConversations ?? 0;
+  const count = (section: Section) =>
+    section.counted && unread > 0 ? (
+      <CountBadge count={unread} label={unread === 1 ? "פנייה אחת עם הודעה חדשה" : `${unread} פניות עם הודעות חדשות`} />
+    ) : null;
   const quick = quickOrder
     .map((to) => visible.find((section) => section.to === to))
-    .filter((section): section is Section => section !== undefined);
+    .filter((section): section is Section => section !== undefined)
+    .slice(0, 4);
 
   return (
     <div className={styles.frame}>
@@ -140,7 +174,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         <header className="tp-appbar" inert={open}>
           <IconButton
             icon="menu"
-            label="התפריט של הסטודיו"
+            label="התפריט של העסק"
             aria-expanded={open}
             aria-controls="console-menu"
             onClick={openMenu}
@@ -160,7 +194,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         ref={menu}
         className={cx(styles.side, !wide && "tp-drawer")}
         data-open={open || undefined}
-        aria-label={wide ? undefined : "התפריט של הסטודיו"}
+        aria-label={wide ? undefined : "התפריט של העסק"}
         tabIndex={wide ? undefined : -1}
       >
         <div className={styles.sideHead}>
@@ -182,18 +216,19 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             </kbd>
           </button>
         )}
-        <nav className="tp-nav" aria-label="ניהול הסטודיו">
+        <nav className="tp-nav" aria-label="ניהול העסק">
           {visible.map((section) => (
             <NavLink key={section.to} to={section.to} end className="tp-nav__item" onClick={() => setMenuOpen(false)}>
               <Icon name={section.icon} />
               {section.label}
+              {count(section)}
             </NavLink>
           ))}
         </nav>
         <div className="tp-stack" style={{ gap: 4 }}>
           {switchable && (
             <ButtonLink to="/select-organization" variant="ghost" size="sm" icon="home">
-              החלפת סטודיו
+              החלפת עסק
             </ButtonLink>
           )}
           <ButtonLink to="help" variant="ghost" size="sm" icon="info" onClick={() => setMenuOpen(false)}>
@@ -208,7 +243,8 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         </div>
       </aside>
 
-      <div className={styles.content} inert={open}>
+      {/* The page's main landmark, so a screen reader and the skip link jump past the menu (WCAG 1.3.1, 2.4.1). */}
+      <main className={styles.content} inert={open}>
         <ConsoleNotices />
         <IncomingTransferBanner />
         <CommandPaletteProvider value={openPalette}>
@@ -216,7 +252,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             <Outlet />
           </Suspense>
         </CommandPaletteProvider>
-      </div>
+      </main>
 
       {palette.open && <CommandPalette sections={visible} onClose={() => palette.setOpen(false)} />}
 
@@ -225,7 +261,8 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
           {quick.map((section) => (
             <NavLink key={section.to} to={section.to} end className="tp-tabbar__item">
               <Icon name={section.icon} />
-              {section.quick}
+              <span>{section.quick}</span>
+              {count(section)}
             </NavLink>
           ))}
           <button
@@ -247,7 +284,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
 function StudioLogo({ studio }: { studio: Studio }) {
   return (
     <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-      {studio.displayName.replace(/^סטודיו\s+/, "").charAt(0)}
+      {studio.displayName.charAt(0)}
     </span>
   );
 }

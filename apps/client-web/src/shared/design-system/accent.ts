@@ -5,7 +5,7 @@
  * `brand` is each accent's light brand colour.
  */
 export const ACCENTS = [
-  { id: "sage", label: "מרווה", brand: "#56735b" },
+  { id: "sage", label: "מרווה", brand: "#24185c" },
   { id: "olive", label: "זית", brand: "#6b6e43" },
   { id: "ocean", label: "אוקיינוס", brand: "#4a7088" },
   { id: "plum", label: "שזיף", brand: "#7a607c" },

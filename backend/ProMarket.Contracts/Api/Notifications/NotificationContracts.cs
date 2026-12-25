@@ -99,3 +99,9 @@ public sealed record DeliveryResponse(Guid Id, string Kind, string Channel, stri
 
 /// <summary>`DeliveryList`.</summary>
 public sealed record DeliveryListResponse(IReadOnlyList<DeliveryResponse> Items);
+
+/// <summary>`AccountNotificationPreferences`: a customer's push switches for every business at once (migration 0130).</summary>
+public sealed record AccountNotificationPreferencesResponse(bool InquiryRepliesPush, bool ReviewRequestsPush, string Version);
+
+/// <summary>`AccountNotificationPreferencesInput`.</summary>
+public sealed record AccountNotificationPreferencesInput(bool? InquiryRepliesPush, bool? ReviewRequestsPush);

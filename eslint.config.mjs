@@ -23,6 +23,7 @@ export default tseslint.config(
       "tests/e2e/test-results/**",
       "tests/e2e/playwright-report/**",
       "tests/e2e/blob-report/**",
+      "tests/e2e/.stack/**",
     ],
   },
   js.configs.recommended,

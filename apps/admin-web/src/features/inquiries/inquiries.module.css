@@ -1,0 +1,150 @@
+/* The console's inquiries inbox and conversation (task M-5). Colors and controls come from @promarket/design-system;
+   this file only places them. One column on a phone (360 px); the chat and the customer's card side by side from
+   1024 px (D15). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.row[data-unread] .ellipsis {
+  font-weight: 700;
+}
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.rowTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.chatHead {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .split {
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  }
+}
+.chat,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* The side card comes first on a phone: who wrote and the status, then the chat. */
+@media (max-width: 1023px) {
+  .side {
+    order: -1;
+  }
+}
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.message {
+  align-self: flex-start;
+  max-width: min(85%, 560px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise-sm);
+}
+.message[data-mine] {
+  align-self: flex-end;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+.body {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.photo {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+.time {
+  font-size: 11px;
+  opacity: 0.7;
+  align-self: flex-end;
+}
+.receipt {
+  margin: -4px 0 0;
+  text-align: end;
+}
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+.facts dt {
+  color: var(--ink-muted);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

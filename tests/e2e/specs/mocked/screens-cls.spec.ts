@@ -28,20 +28,8 @@ interface Screen {
 }
 
 const screens: Screen[] = [
-  {
-    app: "client-web",
-    name: "member/home",
-    path: "/",
-    reads: ["/me/home"],
-  },
-  { app: "client-web", name: "member/book", path: "/book", reads: ["/sessions", "/booking-policy", "/me/passes"] },
-  { app: "client-web", name: "member/bookings", path: "/bookings", reads: ["/me/bookings", "/me/notifications"] },
-  {
-    app: "client-web",
-    name: "member/profile",
-    path: "/profile",
-    reads: ["/me/profile", "/me/passes", "/me/progress", "/me/health-declaration", "/me/buddies", "/me/share-link"],
-  },
+  { app: "client-web", name: "member/home", path: "/", reads: ["/me/profile", "/me/notifications"] },
+  { app: "client-web", name: "member/profile", path: "/me", reads: ["/me/profile"] },
   { app: "client-web", name: "member/inbox", path: "/inbox", reads: ["/me/notifications"] },
   { app: "admin-web", name: "console/people", path: `/o/${mockedSlug}/people`, reads: ["/people", "/tags"] },
 ];
@@ -72,6 +60,9 @@ for (const screen of screens)
           if (path.endsWith(".webmanifest"))
             return route.fulfill({ json: { name: "Mock Studio", start_url: "/", display: "standalone", icons: [] } });
           const key = path.replace(/^\/api\/v1(\/organizations\/[^/]+)?/, "") as MockedPath;
+          // Opening the inbox marks what it shows as read: the one write a measured screen makes on its own.
+          if (method === "POST" && /^\/me\/notifications\/[^/]+\/read$/.test(key))
+            return route.fulfill({ status: 204 });
           const answer = method === "GET" && key in data ? data[key]() : undefined;
           if (answer === undefined || answer === null) {
             unknown.add(`${method} ${key}`);

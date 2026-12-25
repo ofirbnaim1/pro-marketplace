@@ -66,7 +66,7 @@ function renderAs(
 }
 
 async function actionsOf(name: string) {
-  const table = await screen.findByRole("table", { name: "חברי הסטודיו" });
+  const table = await screen.findByRole("table", { name: "הצוות" });
   await userEvent.click(
     // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- test code: `name` is a fixed display name from this file's fixtures, never input.
     within(within(table).getByRole("row", { name: new RegExp(name) })).getByRole("button", {
@@ -146,9 +146,9 @@ describe("owner transfer", () => {
       [`POST ${base}/ownership-transfer/accept`]: () =>
         json({ ...studio, role: "owner", roles: [roleSummary("owner")] }),
     });
-    expect(await screen.findByText(/הוצעה לך הבעלות על סטודיו נשימה/)).toBeInTheDocument();
+    expect(await screen.findByText(/הוצעה לך הבעלות על נשימה מיזוג אוויר/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "קבלת הבעלות" }));
-    expect(await screen.findByText("מעכשיו הבעלות על סטודיו נשימה שלך")).toBeInTheDocument();
+    expect(await screen.findByText("מעכשיו הבעלות על נשימה מיזוג אוויר שלך")).toBeInTheDocument();
     expect(api.requests.some((request) => request.url.endsWith("/ownership-transfer/accept"))).toBe(true);
   });
 
@@ -157,6 +157,6 @@ describe("owner transfer", () => {
       [`POST ${base}/ownership-transfer/accept`]: problem(409, "ownership.transfer_stale"),
     });
     await userEvent.click(await screen.findByRole("button", { name: "קבלת הבעלות" }));
-    expect(await screen.findByText("התפקידים בסטודיו השתנו מאז ההצעה, ולכן היא בוטלה.")).toBeInTheDocument();
+    expect(await screen.findByText("התפקידים בעסק השתנו מאז ההצעה, ולכן היא בוטלה.")).toBeInTheDocument();
   });
 });

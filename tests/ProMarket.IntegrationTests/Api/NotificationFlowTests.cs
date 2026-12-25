@@ -46,13 +46,11 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db);
         var client = factory.CreateClient();
-        var israel = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem");
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, israel).DateTime);
 
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("owner"));
         var studio = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו גל", slug = "studio-gal" }, HttpStatusCode.Created);
         var studioPath = $"/api/v1/organizations/{studio.GetProperty("id").GetGuid()}";
-        var dana = await JoinByInvitationAsync(client, studioPath, "dana", "staff");
+        await JoinByInvitationAsync(client, studioPath, "dana", "staff");
         foreach (var member in new[] { "noga", "rina" })
         {
             await JoinByInvitationAsync(client, studioPath, member, "client");
@@ -128,46 +126,30 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
             reminders = new { studioChoice.reminders.classTomorrow, classSoon = new { enabled = true, hoursBefore = 13 }, studioChoice.reminders.passEnding, studioChoice.reminders.entriesLow }
         })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        // 4. A one-place class: Noga books, Rina waits, Noga cancels and Rina is promoted; the instructor messages the class.
-        var room = await SendAsync(client, HttpMethod.Post, $"{studioPath}/rooms", Customer("owner"), new { name = "חדר קטן", defaultCapacity = 1 }, HttpStatusCode.Created);
-        var yoga = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "יוגה", category = "yoga", color = "sage", defaultMinutes = 60 }, HttpStatusCode.Created);
-        var session = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-        {
-            classTypeId = yoga.GetProperty("id").GetGuid(),
-            localDate = today.AddDays(3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "18:00",
-            instructorMembershipId = dana,
-            roomId = room.GetProperty("id").GetGuid(),
-            capacity = 1
-        }, HttpStatusCode.Created);
-        var sessionPath = $"{studioPath}/sessions/{session.GetProperty("id").GetGuid()}";
-        var card = await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "כרטיסייה", entries = 5, validDays = 60 }, HttpStatusCode.Created);
+        // 4. Rina gets a notice.
+        var studioId = studio.GetProperty("id").GetGuid();
         var people = new Dictionary<string, Guid>();
         foreach (var member in new[] { "noga", "rina" })
         {
             people[member] = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/people?query={member}@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
-            await SendAsync(client, HttpMethod.Post, $"{studioPath}/people/{people[member]}/passes", Customer("owner"), new { productId = card.GetProperty("id").GetGuid() }, HttpStatusCode.Created);
         }
 
-        var noga = await SendAsync(client, HttpMethod.Post, $"{sessionPath}/bookings", Customer("noga"), null, HttpStatusCode.Created);
-        var rina = await SendAsync(client, HttpMethod.Post, $"{sessionPath}/bookings", Customer("rina"), null, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{studioPath}/bookings/{noga.GetProperty("id").GetGuid()}/cancel", Customer("noga"));
-        await SendAsync(client, HttpMethod.Post, $"{sessionPath}/messages", Customer("dana"), new { text = "מביאים מגבת" }, HttpStatusCode.Accepted);
+        await NotificationRows.NoticeAsync(db, studioId, people["rina"]);
 
         // 5. The inbox reads as before; each item has its request, keyed by kind, subject, person and the item.
         var inbox = await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notifications", Customer("rina"));
-        inbox.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()).Should().BeEquivalentTo("session.message", "booking.promoted");
+        inbox.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()).Should().BeEquivalentTo("booking.promoted");
         var promotion = inbox.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "booking.promoted").GetProperty("id").GetGuid();
         (await db.AsMasterAsync("SELECT r.dedupe_key FROM notifications.requests r JOIN notifications.inbox_items i ON i.request_id = r.id WHERE i.id = $1", promotion))
-            .Should().Be($"booking.promoted:{rina.GetProperty("id").GetGuid()}:{people["rina"]}:{promotion}");
+            .Should().Be($"booking.promoted:{people["rina"]}:{people["rina"]}:{promotion}");
         (await db.AsMasterAsync("SELECT count(*) FROM notifications.inbox_items WHERE request_id IS NULL")).Should().Be(0L);
-        (await db.AsMasterAsync("SELECT count(*) FROM notifications.deliveries WHERE channel = 'inbox' AND status = 'delivered'")).Should().Be(2L);
+        (await db.AsMasterAsync("SELECT count(*) FROM notifications.deliveries WHERE channel = 'inbox' AND status = 'delivered'")).Should().Be(1L);
 
-        // 6. The deliver job: Rina switched push off for bookings; the class message has no device to go to.
+        // 6. The deliver job: Rina switched push off for bookings.
         var job = new NotificationDeliveryJob(db, TimeProvider.System);
-        (await job.RunAsync(CancellationToken.None)).Should().Be(new DeliveryRun(2, 2, 0, 0, 0, 0));
+        (await job.RunAsync(CancellationToken.None)).Should().Be(new DeliveryRun(1, 1, 0, 0, 0, 0));
         (await db.AsMasterAsync("SELECT string_agg(r.kind || '=' || d.skip_reason, ',' ORDER BY r.kind) FROM notifications.deliveries d JOIN notifications.requests r ON r.id = d.request_id WHERE d.channel = 'push'"))
-            .Should().Be("booking.promoted=preference_off,session.message=no_subscription");
+            .Should().Be("booking.promoted=preference_off");
         (await job.RunAsync(CancellationToken.None)).Should().Be(new DeliveryRun(0, 0, 0, 0, 0, 0), "one push line per request");
 
         // 7. Erasing Rina takes her preferences, requests and deliveries with her; the studio's settings stay.
@@ -194,10 +176,9 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         using var factory = Factory(db, BrowserKey);
         var client = factory.CreateClient();
         (await SendAsync(client, HttpMethod.Get, "/api/v1/push/vapid-public-key", Customer("owner"))).GetProperty("publicKey").GetString().Should().Be(BrowserKey);
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).DateTime);
         var studio = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו ים", slug = "studio-yam" }, HttpStatusCode.Created);
         var studioPath = $"/api/v1/organizations/{studio.GetProperty("id").GetGuid()}";
-        var dana = await JoinByInvitationAsync(client, studioPath, "dana", "staff");
+        await JoinByInvitationAsync(client, studioPath, "dana", "staff");
         foreach (var member in new[] { "noga", "rina" })
         {
             await JoinByInvitationAsync(client, studioPath, member, "client");
@@ -219,29 +200,10 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/push-subscriptions", Customer("rina"))).GetProperty("items").GetArrayLength().Should().Be(2);
         (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/push-subscriptions", Customer("noga"))).GetProperty("items").GetArrayLength().Should().Be(0);
 
-        // 2. Rina is promoted into a one-place class and the instructor messages it.
-        var room = await SendAsync(client, HttpMethod.Post, $"{studioPath}/rooms", Customer("owner"), new { name = "חדר", defaultCapacity = 1 }, HttpStatusCode.Created);
-        var yoga = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "יוגה", category = "yoga", color = "sage", defaultMinutes = 60 }, HttpStatusCode.Created);
-        var session = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-        {
-            classTypeId = yoga.GetProperty("id").GetGuid(),
-            localDate = today.AddDays(3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "12:00",
-            instructorMembershipId = dana,
-            roomId = room.GetProperty("id").GetGuid(),
-            capacity = 1
-        }, HttpStatusCode.Created);
-        var sessionPath = $"{studioPath}/sessions/{session.GetProperty("id").GetGuid()}";
-        var card = await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "כרטיסייה", entries = 5, validDays = 60 }, HttpStatusCode.Created);
-        foreach (var member in new[] { "noga", "rina" })
-        {
-            var person = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/people?query={member}@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
-            await SendAsync(client, HttpMethod.Post, $"{studioPath}/people/{person}/passes", Customer("owner"), new { productId = card.GetProperty("id").GetGuid() }, HttpStatusCode.Created);
-        }
-
-        var noga = await SendAsync(client, HttpMethod.Post, $"{sessionPath}/bookings", Customer("noga"), null, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{sessionPath}/bookings", Customer("rina"), null, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{studioPath}/bookings/{noga.GetProperty("id").GetGuid()}/cancel", Customer("noga"));
+        // 2. Rina gets a notice.
+        var studioId = studio.GetProperty("id").GetGuid();
+        var rina = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/people?query=rina@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
+        await NotificationRows.NoticeAsync(db, studioId, rina);
 
         // 3. The phone takes the promotion, the laptop is gone: the line is accepted and the laptop removed. Run at
         //    noon studio time so quiet hours do not hold it.
@@ -253,19 +215,18 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         var payload = JsonSerializer.Deserialize<JsonElement>(push.Sent[0].Payload);
         push.Sent[1].Payload.Should().Equal(push.Sent[0].Payload, "every device gets the same message");
         payload.GetProperty("kind").GetString().Should().Be("booking.promoted");
-        payload.GetProperty("session").GetProperty("classTypeName").GetString().Should().Be("יוגה");
         payload.GetProperty("inboxItemId").GetGuid().Should().NotBeEmpty();
         push.Sent[0].Urgent.Should().BeTrue("a notice about the member's own booking");
         (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/push-subscriptions", Customer("rina"))).GetProperty("items").EnumerateArray()
             .Should().ContainSingle().Which.GetProperty("lastSuccessAt").ValueKind.Should().Be(JsonValueKind.String);
         (await db.AsMasterAsync("SELECT count(*) FROM audit.audit_events WHERE action = 'notification.sent'")).Should().Be(1L);
 
-        // 4. The class message meets a busy push service: it is retried in a minute, and the text never travels.
-        await SendAsync(client, HttpMethod.Post, $"{sessionPath}/messages", Customer("dana"), new { text = "מביאים מגבת" }, HttpStatusCode.Accepted);
+        // 4. A second notice meets a busy push service: it is retried in a minute.
+        var second = await NotificationRows.NoticeAsync(db, studioId, rina);
         var busy = new ScriptedPush(PushOutcome.Retry);
         (await new NotificationDeliveryJob(db, noon, _ => Task.FromResult<IPushSender?>(busy)).RunAsync(CancellationToken.None)).Should().Be(new DeliveryRun(1, 0, 0, 1, 0, 0));
-        Encoding.UTF8.GetString(busy.Sent.Single().Payload).Should().NotContain("מגבת");
-        (await db.AsMasterAsync("SELECT status || ':' || attempts || ':' || (next_attempt_at - updated_at) FROM notifications.deliveries d JOIN notifications.requests r ON r.id = d.request_id WHERE r.kind = 'session.message' AND d.channel = 'push'"))
+        busy.Sent.Should().ContainSingle();
+        (await db.AsMasterAsync("SELECT status || ':' || attempts || ':' || (next_attempt_at - updated_at) FROM notifications.deliveries d JOIN notifications.requests r ON r.id = d.request_id WHERE r.id = $1 AND d.channel = 'push'", second))
             .Should().Be("retry_scheduled:1:00:01:00");
 
         // 5. Rina removes her phone.
@@ -280,7 +241,6 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         using var factory = Factory(db, BrowserKey);
         var client = factory.CreateClient();
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).DateTime);
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("owner"));
         var studio = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו חוף", slug = "studio-hof" }, HttpStatusCode.Created);
         var studioPath = $"/api/v1/organizations/{studio.GetProperty("id").GetGuid()}";
@@ -292,7 +252,7 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
 
         // 1. Every templated kind is listed on the defaults; a member may not read or change them.
         var list = await SendAsync(client, HttpMethod.Get, templates, Customer("owner"));
-        list.GetProperty("items").GetArrayLength().Should().Be(13);
+        list.GetProperty("items").GetArrayLength().Should().Be(17);
         list.GetProperty("items").EnumerateArray().Should().OnlyContain(i => i.GetProperty("customized").GetArrayLength() == 0);
         (await RawAsync(client, HttpMethod.Get, templates, Customer("rina"))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var promoted = await SendAsync(client, HttpMethod.Get, $"{templates}/booking.promoted", Customer("owner"));
@@ -309,8 +269,8 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         var words = new
         {
             locale = "he",
-            inbox = new { subject = "{{person.firstName}}, נכנסת ל{{session.classTypeName}}", body = "**{{session.startsLocal}}** ב{{session.room}}.\n\nנתראה ב{{studio.name}}" },
-            push = new { subject = "נכנסת!", body = "{{session.classTypeName}} מחכה לך" }
+            inbox = new { subject = "{{person.firstName}}, נכנסת לשיעור", body = "**נתראה** ב{{studio.name}}" },
+            push = new { subject = "נכנסת!", body = "מחכים לך ב{{studio.name}}" }
         };
         var saved = await SendAsync(client, HttpMethod.Put, $"{templates}/booking.promoted", Customer("owner"), words, ifMatch: "0");
         saved.GetProperty("channels").GetProperty("inbox").GetProperty("source").GetString().Should().Be("studio");
@@ -321,47 +281,29 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
             .Single(i => i.GetProperty("kind").GetString() == "booking.promoted").GetProperty("customized").EnumerateArray().Select(c => c.GetString())
             .Should().BeEquivalentTo("inbox", "push");
 
-        // 3. Rina is promoted: the inbox item keeps the studio's words with her values, and so does her push.
+        // 3. Rina gets the notice: the inbox item keeps the studio's words with her values, and so does her push.
         await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/push-subscriptions", Customer("rina"),
             new { endpoint = "https://fcm.googleapis.com/fcm/send/rina-phone", keys = new { p256dh = BrowserKey, auth = BrowserAuth }, deviceLabel = "Chrome, Android" }, HttpStatusCode.Created);
-        var room = await SendAsync(client, HttpMethod.Post, $"{studioPath}/rooms", Customer("owner"), new { name = "האולם", defaultCapacity = 1 }, HttpStatusCode.Created);
-        var yoga = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "יוגה", category = "yoga", color = "sage", defaultMinutes = 60 }, HttpStatusCode.Created);
-        var session = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-        {
-            classTypeId = yoga.GetProperty("id").GetGuid(),
-            localDate = today.AddDays(3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "12:00",
-            roomId = room.GetProperty("id").GetGuid(),
-            capacity = 1
-        }, HttpStatusCode.Created);
-        var sessionPath = $"{studioPath}/sessions/{session.GetProperty("id").GetGuid()}";
-        var card = await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "כרטיסייה", entries = 5, validDays = 60 }, HttpStatusCode.Created);
-        foreach (var member in new[] { "noga", "rina" })
-        {
-            var person = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/people?query={member}@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
-            await SendAsync(client, HttpMethod.Post, $"{studioPath}/people/{person}/passes", Customer("owner"), new { productId = card.GetProperty("id").GetGuid() }, HttpStatusCode.Created);
-        }
-
-        var noga = await SendAsync(client, HttpMethod.Post, $"{sessionPath}/bookings", Customer("noga"), null, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{sessionPath}/bookings", Customer("rina"), null, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{studioPath}/bookings/{noga.GetProperty("id").GetGuid()}/cancel", Customer("noga"));
+        var studioId = studio.GetProperty("id").GetGuid();
+        var rina = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/people?query=rina@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
+        await NotificationRows.NoticeAsync(db, studioId, rina);
 
         var item = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notifications", Customer("rina"))).GetProperty("items").EnumerateArray().Single();
-        item.GetProperty("title").GetString().Should().Be("rina, נכנסת ליוגה");
-        item.GetProperty("body").GetString().Should().StartWith("**יום ").And.Contain("בשעה 12:00** בהאולם.").And.EndWith("נתראה בסטודיו חוף");
+        item.GetProperty("title").GetString().Should().Be("rina, נכנסת לשיעור");
+        item.GetProperty("body").GetString().Should().Be("**נתראה** בסטודיו חוף");
         var noon = new FakeClock(new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddHours(10), DateTimeKind.Utc)));
         var push = new ScriptedPush(PushOutcome.Accepted);
         await new NotificationDeliveryJob(db, noon, _ => Task.FromResult<IPushSender?>(push)).RunAsync(CancellationToken.None);
         var payload = JsonSerializer.Deserialize<JsonElement>(push.Sent.Single().Payload);
         payload.GetProperty("title").GetString().Should().Be("נכנסת!");
-        payload.GetProperty("body").GetString().Should().Be("יוגה מחכה לך");
+        payload.GetProperty("body").GetString().Should().Be("מחכים לך בסטודיו חוף");
 
         // 4. Null for both channels goes back to the defaults; the inbox item keeps the words it was sent with.
         var reset = await SendAsync(client, HttpMethod.Put, $"{templates}/booking.promoted", Customer("owner"), new { locale = "he", inbox = (object?)null, push = (object?)null }, ifMatch: "2");
         reset.GetProperty("channels").GetProperty("inbox").GetProperty("source").GetString().Should().Be("default");
         reset.GetProperty("channels").GetProperty("push").GetProperty("studioVersion").ValueKind.Should().Be(JsonValueKind.Null);
         reset.GetProperty("version").GetString().Should().Be("4");
-        (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notifications", Customer("rina"))).GetProperty("items")[0].GetProperty("title").GetString().Should().Be("rina, נכנסת ליוגה");
+        (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notifications", Customer("rina"))).GetProperty("items")[0].GetProperty("title").GetString().Should().Be("rina, נכנסת לשיעור");
         (await db.AsMasterAsync("SELECT count(*) FROM audit.audit_events WHERE action = 'template.changed'")).Should().Be(4L);
         (await db.AsMasterAsync("SELECT count(*) FROM audit.audit_events WHERE action = 'template.changed' AND data::text LIKE '%נכנסת%'")).Should().Be(0L, "the audit never keeps the words");
     }
@@ -408,7 +350,7 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         var noon = new FakeClock(new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddHours(10), DateTimeKind.Utc)));
         var push = new ScriptedPush(PushOutcome.Accepted);
         await new NotificationDeliveryJob(db, noon, _ => Task.FromResult<IPushSender?>(push)).RunAsync(CancellationToken.None);
-        var payload = System.Text.Encoding.UTF8.GetString(push.Sent.Single().Payload);
+        var payload = Encoding.UTF8.GetString(push.Sent.Single().Payload);
         JsonSerializer.Deserialize<JsonElement>(payload).GetProperty("kind").GetString().Should().Be("studio.announcement");
         payload.Should().NotContain("שיעור פתוח").And.NotContain("בואו", "push carries no announcement text");
 
@@ -464,209 +406,6 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         (await RawAsync(client, HttpMethod.Get, $"/api/v1/organizations/{bigId}/people/{rina}/deliveries", Customer("owner"))).StatusCode.Should().Be(HttpStatusCode.NotFound, "Rina is not in the other studio");
     }
 
-    [Fact]
-    public async Task Reminders_AreDueOnce_ForActiveMembers_WhoKeepThemOn()
-    {
-        await using var db = await MigratedDatabase.CreateAsync(postgres);
-        using var factory = Factory(db);
-        var client = factory.CreateClient();
-        var israel = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem");
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, israel).DateTime);
-        ReminderJob At(DateOnly date, int hour, int minute = 0) =>
-            new(db, new FakeClock(new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(hour, minute)), israel))));
-
-        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("owner"));
-        var studio = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו חוף", slug = "studio-hof" }, HttpStatusCode.Created);
-        var studioPath = $"/api/v1/organizations/{studio.GetProperty("id").GetGuid()}";
-        var dana = await JoinByInvitationAsync(client, studioPath, "dana", "staff");
-        var members = new[] { "noga", "rina", "tal" };
-        foreach (var member in members)
-        {
-            await JoinByInvitationAsync(client, studioPath, member, "client");
-        }
-
-        // Rina does not want the evening-before reminder.
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/me/notification-preferences", Customer("rina"), new
-        {
-            groups = Groups.Select(group => new { group, channels = new { inbox = true, push = true } }),
-            reminders = new { classTomorrow = false, classSoon = true, passEnding = true, entriesLow = true },
-            quietHours = (object?)null
-        }, ifMatch: "0");
-
-        // A class tomorrow at 12:00 and a five-entry card each; all three book.
-        var room = await SendAsync(client, HttpMethod.Post, $"{studioPath}/rooms", Customer("owner"), new { name = "חדר", defaultCapacity = 10 }, HttpStatusCode.Created);
-        var yoga = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "יוגה", category = "yoga", color = "sage", defaultMinutes = 60 }, HttpStatusCode.Created);
-        var session = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-        {
-            classTypeId = yoga.GetProperty("id").GetGuid(),
-            localDate = today.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "12:00",
-            instructorMembershipId = dana,
-            roomId = room.GetProperty("id").GetGuid(),
-            capacity = 10
-        }, HttpStatusCode.Created);
-        var card = await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "כרטיסייה", entries = 5, validDays = 60 }, HttpStatusCode.Created);
-        var people = new Dictionary<string, Guid>();
-        foreach (var member in members)
-        {
-            people[member] = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/people?query={member}@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
-            await SendAsync(client, HttpMethod.Post, $"{studioPath}/people/{people[member]}/passes", Customer("owner"), new { productId = card.GetProperty("id").GetGuid() }, HttpStatusCode.Created);
-            await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions/{session.GetProperty("id").GetGuid()}/bookings", Customer(member), null, HttpStatusCode.Created);
-        }
-
-        // 1. Before the studio's 18:00 nothing is due; after it, the evening-before reminder for Noga and Tal, once.
-        (await At(today, 17, 0).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 0));
-        (await At(today, 18, 5).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(2, 0, 0, 0));
-        (await At(today, 19, 0).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 0), "the dedupe key holds");
-        (await db.AsMasterAsync("SELECT count(*) FROM notifications.inbox_items WHERE kind = 'reminder.class_tomorrow' AND person_id = $1", people["rina"])).Should().Be(0L);
-        (await db.AsMasterAsync("SELECT count(*) FROM notifications.requests WHERE kind = 'reminder.class_tomorrow' AND data ? 'sessionId' AND data ? 'bookingId'")).Should().Be(2L);
-
-        // 2. Two hours before, everyone booked is told the class is soon. Tal is suspended first and is not.
-        await db.AsMasterAsync("UPDATE organizations.memberships m SET status = 'suspended' FROM people.people p WHERE p.organization_id = m.organization_id AND p.membership_id = m.id AND p.id = $1 RETURNING 1", people["tal"]);
-        (await At(today.AddDays(1), 9, 0).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 0), "three hours before is too early");
-        (await At(today.AddDays(1), 10, 0).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 2, 0, 0));
-        (await At(today.AddDays(1), 11, 0).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 0));
-        await db.AsMasterAsync("UPDATE organizations.memberships m SET status = 'active' FROM people.people p WHERE p.organization_id = m.organization_id AND p.membership_id = m.id AND p.id = $1 RETURNING 1", people["tal"]);
-
-        // 3. Noga's card is down to one entry: told once, not again at the next tick.
-        await db.AsMasterAsync("UPDATE scheduling.passes SET entries_used = entries - 1 WHERE person_id = $1 RETURNING 1", people["noga"]);
-        (await At(today.AddDays(1), 13, 0).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 1));
-        (await At(today.AddDays(1), 14, 0).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 0));
-
-        // 4. A week before the cards end: Noga and Tal are told; Rina already holds a later pass.
-        await SendAsync(client, HttpMethod.Post, $"{studioPath}/people/{people["rina"]}/passes", Customer("owner"), new { productId = card.GetProperty("id").GetGuid(), startsOn = today.AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) }, HttpStatusCode.Created);
-        var endsOn = (DateOnly)(await db.AsMasterAsync("SELECT min(ends_on) FROM scheduling.passes WHERE person_id = $1", people["noga"]))!;
-        (await At(endsOn.AddDays(-8), 10).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 0));
-        (await At(endsOn.AddDays(-7), 10).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 2, 0));
-        (await At(endsOn.AddDays(-6), 10).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 0));
-
-        // 5. The studio turns the class-soon reminder off: a new class gets the evening-before one only.
-        var settings = await SendAsync(client, HttpMethod.Get, $"{studioPath}/notification-settings", Customer("owner"));
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/notification-settings", Customer("owner"), new
-        {
-            quietHours = new { startsLocal = "22:00", endsLocal = "08:00" },
-            reminders = new
-            {
-                classTomorrow = new { enabled = true, sendAtLocal = "18:00" },
-                classSoon = new { enabled = false, hoursBefore = 2 },
-                passEnding = new { enabled = true, daysBefore = 7 },
-                entriesLow = new { enabled = true, entriesLeft = 1 }
-            }
-        }, ifMatch: settings.GetProperty("version").GetString());
-        var later = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-        {
-            classTypeId = yoga.GetProperty("id").GetGuid(),
-            localDate = today.AddDays(3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "12:00",
-            instructorMembershipId = dana,
-            roomId = room.GetProperty("id").GetGuid(),
-            capacity = 10
-        }, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions/{later.GetProperty("id").GetGuid()}/bookings", Customer("tal"), null, HttpStatusCode.Created);
-        (await At(today.AddDays(2), 18).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(1, 0, 0, 0));
-        (await At(today.AddDays(3), 10).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, 0));
-
-        // 6. Reminders go through the router like every other notice (no device here, so push is skipped).
-        (await new NotificationDeliveryJob(db, TimeProvider.System).RunAsync(CancellationToken.None)).Routed.Should().Be(8);
-        (await db.AsMasterAsync("SELECT count(*) FROM notifications.deliveries d JOIN notifications.requests r ON r.id = d.request_id WHERE r.kind LIKE 'reminder.%' AND d.channel = 'push' AND d.skip_reason = 'no_subscription'")).Should().Be(8L);
-    }
-
-    [Fact]
-    public async Task Reminders_KeepToTheirStudio_AndToBookedPlaces()
-    {
-        await using var db = await MigratedDatabase.CreateAsync(postgres);
-        using var factory = Factory(db);
-        var client = factory.CreateClient();
-        var israel = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem");
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, israel).DateTime);
-        var tomorrow = today.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ReminderJob At(DateOnly date, int hour) =>
-            new(db, new FakeClock(new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(hour, 0)), israel))));
-
-        // Two studios with the same owner. In Hof: a one-place 07:30 class tomorrow (Noga booked, Rina waiting) and a
-        // 12:00 class Tal booked and cancelled. In Gal: a 07:30 class tomorrow Gil booked.
-        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("owner"));
-        var studios = new Dictionary<string, (string Path, Guid Instructor, Guid Room, Guid ClassType, Guid Card)>();
-        var people = new Dictionary<string, Guid>();
-        foreach (var (slug, instructor, members) in new[] { ("studio-hof", "dana", new[] { "noga", "rina", "tal" }), ("studio-gal", "gal", new[] { "gil" }) })
-        {
-            var studio = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = slug, slug }, HttpStatusCode.Created);
-            var path = $"/api/v1/organizations/{studio.GetProperty("id").GetGuid()}";
-            var staff = await JoinByInvitationAsync(client, path, instructor, "staff");
-            var room = await SendAsync(client, HttpMethod.Post, $"{path}/rooms", Customer("owner"), new { name = "חדר", defaultCapacity = 1 }, HttpStatusCode.Created);
-            var yoga = await SendAsync(client, HttpMethod.Post, $"{path}/class-types", Customer("owner"), new { name = "יוגה", category = "yoga", color = "sage", defaultMinutes = 60 }, HttpStatusCode.Created);
-            var card = await SendAsync(client, HttpMethod.Post, $"{path}/pass-products", Customer("owner"), new { kind = "punch_card", name = "כרטיסייה", entries = 5, validDays = 60 }, HttpStatusCode.Created);
-            studios[slug] = (path, staff, room.GetProperty("id").GetGuid(), yoga.GetProperty("id").GetGuid(), card.GetProperty("id").GetGuid());
-            foreach (var member in members)
-            {
-                await JoinByInvitationAsync(client, path, member, "client");
-                people[member] = (await SendAsync(client, HttpMethod.Get, $"{path}/people?query={member}@example.com", Customer("owner"))).GetProperty("items")[0].GetProperty("id").GetGuid();
-                await SendAsync(client, HttpMethod.Post, $"{path}/people/{people[member]}/passes", Customer("owner"), new { productId = studios[slug].Card }, HttpStatusCode.Created);
-            }
-        }
-
-        async Task<string> SessionAsync(string slug, string localStart, int capacity)
-        {
-            var (path, instructor, room, classType, _) = studios[slug];
-            var session = await SendAsync(client, HttpMethod.Post, $"{path}/sessions", Customer("owner"), new { classTypeId = classType, localDate = tomorrow, localStart, instructorMembershipId = instructor, roomId = room, capacity }, HttpStatusCode.Created);
-            return $"{path}/sessions/{session.GetProperty("id").GetGuid()}";
-        }
-
-        var early = await SessionAsync("studio-hof", "07:30", 1);
-        await SendAsync(client, HttpMethod.Post, $"{early}/bookings", Customer("noga"), null, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{early}/bookings", Customer("rina"), null, HttpStatusCode.Created);
-        var noon = await SessionAsync("studio-hof", "12:00", 10);
-        var tal = await SendAsync(client, HttpMethod.Post, $"{noon}/bookings", Customer("tal"), null, HttpStatusCode.Created);
-        await SendAsync(client, HttpMethod.Post, $"{studios["studio-hof"].Path}/bookings/{tal.GetProperty("id").GetGuid()}/cancel", Customer("tal"));
-        await SendAsync(client, HttpMethod.Post, $"{await SessionAsync("studio-gal", "07:30", 10)}/bookings", Customer("gil"), null, HttpStatusCode.Created);
-
-        // Hof sends the evening-before reminder late (after the last tick) and warns at three entries left.
-        var settings = await SendAsync(client, HttpMethod.Get, $"{studios["studio-hof"].Path}/notification-settings", Customer("owner"));
-        await SendAsync(client, HttpMethod.Put, $"{studios["studio-hof"].Path}/notification-settings", Customer("owner"), new
-        {
-            quietHours = new { startsLocal = "22:00", endsLocal = "08:00" },
-            reminders = new
-            {
-                classTomorrow = new { enabled = true, sendAtLocal = "21:00" },
-                classSoon = new { enabled = true, hoursBefore = 2 },
-                passEnding = new { enabled = true, daysBefore = 7 },
-                entriesLow = new { enabled = true, entriesLeft = 3 }
-            }
-        }, ifMatch: settings.GetProperty("version").GetString());
-        await db.AsMasterAsync("UPDATE notifications.studio_settings SET class_tomorrow_send_at = '22:30' RETURNING 1");
-
-        // 1. Gal's 18:00 comes first; Hof's 22:30 sends at the 21:00 tick. Only booked places: not Rina, not Tal.
-        (await At(today, 20).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(1, 0, 0, 0));
-        (await At(today, 21).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(1, 0, 0, 0));
-
-        // 2. The 07:30 classes are told at the first tick of the day, 07:00, in both studios.
-        (await At(today.AddDays(1), 7).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 2, 0, 0));
-
-        // 3. With a threshold of three, Noga is told once at three left and not again at two or one.
-        foreach (var (used, told) in new[] { (2, 1), (3, 0), (4, 0) })
-        {
-            await db.AsMasterAsync("UPDATE scheduling.passes SET entries_used = $1 WHERE person_id = $2 RETURNING 1", used, people["noga"]);
-            (await At(today.AddDays(1), 13).RunAsync(CancellationToken.None)).Should().Be(new ReminderRun(0, 0, 0, told));
-        }
-
-        // The inbox gives each kind only its own ids: a pass reminder its pass, a class reminder its class and place.
-        var nogaInbox = (await SendAsync(client, HttpMethod.Get, $"{studios["studio-hof"].Path}/me/notifications", Customer("noga"))).GetProperty("items").EnumerateArray().ToList();
-        var low = nogaInbox.Single(i => i.GetProperty("kind").GetString() == "reminder.entries_low").GetProperty("data");
-        low.EnumerateObject().Select(p => p.Name).Should().Equal("passId");
-        low.GetProperty("passId").GetGuid().Should().Be((Guid)(await db.AsMasterAsync("SELECT id FROM scheduling.passes WHERE person_id = $1", people["noga"]))!);
-        nogaInbox.First(i => i.GetProperty("kind").GetString() == "reminder.class_soon").GetProperty("data").EnumerateObject().Select(p => p.Name)
-            .Should().BeEquivalentTo("sessionId", "bookingId");
-
-        // 4. Every reminder stays in its member's studio, and the waiting and the cancelled got none.
-        (await db.AsMasterAsync("SELECT count(*) FROM notifications.requests r JOIN people.people pe ON pe.id = r.person_id WHERE pe.organization_id <> r.organization_id")).Should().Be(0L);
-        (await db.AsMasterAsync("SELECT count(*) FROM notifications.requests WHERE kind LIKE 'reminder.%' AND person_id IN ($1, $2)", people["rina"], people["tal"])).Should().Be(0L);
-        (await db.AsMasterAsync("SELECT count(DISTINCT organization_id) FROM notifications.requests WHERE kind LIKE 'reminder.class%'")).Should().Be(2L);
-    }
-
-    /// <summary>
-    /// Holds <paramref name="otherSave"/> open in a second connection while <paramref name="save"/> runs, then commits
-    /// it: what a second save sent with the same If-Match meets.
-    /// </summary>
     private async Task<HttpStatusCode> RacingSaveAsync(MigratedDatabase db, string otherSave, Func<Task<HttpResponseMessage>> save)
     {
         await using var other = postgres.ConnectAsMaster(db.Name);

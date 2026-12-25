@@ -60,7 +60,7 @@ public sealed class PublicStudioFlowTests(PostgresFixture postgres) : IClassFixt
         manifest.GetProperty("scope").GetString().Should().Be(home);
         manifest.GetProperty("name").GetString().Should().Be("סטודיו נשימה ותנועה");
         manifest.GetProperty("short_name").GetString().Should().Be("סטודיו");
-        manifest.GetProperty("theme_color").GetString().Should().Be("#56735b");
+        manifest.GetProperty("theme_color").GetString().Should().Be("#24185c");
         manifest.GetProperty("display").GetString().Should().Be("standalone");
         manifest.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
             ["id", "name", "short_name", "lang", "dir", "start_url", "scope", "display", "orientation", "background_color", "theme_color", "icons"],
@@ -76,7 +76,7 @@ public sealed class PublicStudioFlowTests(PostgresFixture postgres) : IClassFixt
         using (var bitmap = SKBitmap.Decode(await initials.Content.ReadAsByteArrayAsync()))
         {
             bitmap.Width.Should().Be(192);
-            bitmap.GetPixel(1, 1).Should().Be(SKColor.Parse("#56735b"));
+            bitmap.GetPixel(1, 1).Should().Be(SKColor.Parse("#24185c"));
             Enumerable.Range(40, 112).Any(x => bitmap.GetPixel(x, 96) == SKColors.White).Should().BeTrue("the initials are drawn in white");
         }
 

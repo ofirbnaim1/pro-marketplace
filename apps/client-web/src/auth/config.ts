@@ -7,8 +7,19 @@ import type { AuthConfig } from "@promarket/api-client/auth";
 export interface AppConfig {
   /** API origin; `""` means the same origin (behind CloudFront). */
   apiUrl: string;
-  /** Null when the env variables are missing: the app then shows a setup message instead of a sign-in button. */
+  /**
+   * Null when neither Cognito nor phone sign-in is configured: the app then shows a setup message instead of a
+   * sign-in button. With phone sign-in only (local development), `cognitoDomain` and `clientId` are empty.
+   */
   auth: AuthConfig | null;
+}
+
+/**
+ * Phone sign-in (M-6, docs/56 section 3): a code by WhatsApp, checked by our API. `VITE_PHONE_SIGN_IN=true` makes it
+ * the sign-in screen; off by default until the owner approves the WhatsApp cost for an environment.
+ */
+export function phoneSignInEnabled(env: ImportMetaEnv = import.meta.env): boolean {
+  return env.VITE_PHONE_SIGN_IN === "true";
 }
 
 export function readAppConfig(env: ImportMetaEnv = import.meta.env, origin = window.location.origin): AppConfig {
@@ -19,7 +30,9 @@ export function readAppConfig(env: ImportMetaEnv = import.meta.env, origin = win
     auth:
       cognitoDomain && clientId
         ? { cognitoDomain, clientId, redirectUri: `${origin}/auth/callback`, logoutUri: `${origin}/` }
-        : null,
+        : phoneSignInEnabled(env)
+          ? { cognitoDomain: "", clientId: "", redirectUri: `${origin}/auth/callback`, logoutUri: `${origin}/` }
+          : null,
   };
 }
 

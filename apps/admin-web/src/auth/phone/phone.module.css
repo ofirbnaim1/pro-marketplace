@@ -1,0 +1,61 @@
+/* Phone sign-in (M-6): the card is the design system's; this file only lays out the six code boxes. The boxes read
+   left to right in an RTL page, like the digits in the WhatsApp message. Fits 360 px wide: 6 x 44 px + gaps. */
+.card {
+  width: min(100%, 420px);
+}
+.codeGroup {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.legend {
+  margin-block-end: 8px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(36px, 52px));
+  justify-content: center;
+  gap: clamp(6px, 2vw, 10px);
+}
+.box {
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  padding: 0;
+  text-align: center;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  border: var(--border-mid) solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+}
+.box:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--focus);
+  box-shadow: var(--shadow-focus);
+}
+.codeGroup:disabled .box {
+  opacity: 0.6;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.timer {
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Another way in" under the form: a link a finger can hit (44px tall, WCAG 2.5.8 and the design system's floor). */
+.other a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

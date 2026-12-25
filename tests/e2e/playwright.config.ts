@@ -1,48 +1,78 @@
+import { mkdirSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
-import { adminUrl, clientUrl, sessionStatePath, resolveAppEnv, viteEnv } from "./support/env";
+import {
+  adminPort,
+  adminUrl,
+  apiPort,
+  clientPort,
+  clientUrl,
+  repoRoot,
+  runTag,
+  stackDir,
+  stackLog,
+} from "./support/env";
 
-// The dev API and Cognito settings for the two Vite dev servers (support/env.ts). When they cannot be resolved the
-// servers still start, from apps/<app>/.env.local if there is one, and the sign-in setup skips.
-const appEnv = resolveAppEnv();
+// E2E_CHROME=/usr/bin/google-chrome runs the suite on an installed Chrome where Playwright's own Chromium cannot be
+// downloaded; CI installs Playwright's Chromium and leaves it unset.
+const executablePath = process.env.E2E_CHROME || undefined;
+const journeysOnly = !process.env.E2E_NO_SERVERS;
+
+// The journeys' stack (support/env.ts): dev-all on a fresh database, its whole output in the stack log, where the
+// specs read the phone sign-in codes. E2E_REUSE_STACK=1 uses a stack that already runs (with E2E_STACK_LOG).
+const reuseStack = process.env.E2E_REUSE_STACK === "1";
+if (journeysOnly && !reuseStack) {
+  mkdirSync(stackDir, { recursive: true });
+  // The a11y specs (support/local-stack.ts) then use this stack: its ports and its demo state.
+  process.env.PROMARKET_LOCAL_DIR = stackDir;
+  process.env.PROMARKET_API_PORT = String(apiPort);
+  process.env.PROMARKET_ADMIN_PORT = String(adminPort);
+  process.env.PROMARKET_CLIENT_PORT = String(clientPort);
+}
+const stackEnv: Record<string, string> = {
+  PROMARKET_API_PORT: String(apiPort),
+  PROMARKET_ADMIN_PORT: String(adminPort),
+  PROMARKET_CLIENT_PORT: String(clientPort),
+  // Never Docker's volume of `pnpm dev:all`: a database of its own on the server given (docs/local-run section 5),
+  // dropped and created again by --reset.
+  PROMARKET_DB_HOST: process.env.PROMARKET_DB_HOST ?? "localhost",
+  PROMARKET_DB_NAME: process.env.PROMARKET_DB_NAME ?? "promarket_e2e",
+  PROMARKET_NO_DOCKER: "1",
+  PROMARKET_LOCAL_DIR: stackDir,
+  E2E_RUN_TAG: runTag,
+};
+
+const phone = { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const computer = { viewport: { width: 1280, height: 860 } };
 
 export default defineConfig({
   testDir: "./specs",
-  // The specs share one studio and one user; run them one at a time.
+  // The journeys share one database and run one after another.
   fullyParallel: false,
   workers: 1,
   retries: 0,
   forbidOnly: true,
-  timeout: 60_000,
-  expect: { timeout: 15_000 },
+  timeout: 300_000,
+  // A fresh Vite dev server compiles each screen on its first visit.
+  expect: { timeout: 30_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     locale: "he-IL",
     timezoneId: "Asia/Jerusalem",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    launchOptions: executablePath ? { executablePath, args: ["--no-sandbox"] } : {},
   },
   projects: [
-    // The sign-in spec: one real Hosted UI sign-in per app, saved as storage state for the rest.
-    { name: "sign-in", testMatch: /auth\.setup\.ts/, use: { ...devices["Desktop Chrome"] } },
+    // The journeys verified by hand on 2026-12-25, end to end on the local stack, each at both widths of D15.
     {
-      name: "admin-web",
-      testDir: "./specs/admin",
-      dependencies: ["sign-in"],
-      use: { ...devices["Desktop Chrome"], baseURL: adminUrl, storageState: sessionStatePath },
+      name: "journeys-360",
+      testDir: "./specs/journeys",
+      use: { browserName: "chromium", ...phone },
     },
     {
-      name: "client-web",
-      testDir: "./specs/client",
-      dependencies: ["sign-in"],
-      // The member app is a phone PWA.
-      use: { ...devices["Pixel 7"], baseURL: clientUrl, storageState: sessionStatePath },
-    },
-    {
-      // The SYNC 2 demo flow crosses both apps, so it takes absolute URLs; both at phone width.
-      name: "sync2",
-      testDir: "./specs/sync2",
-      dependencies: ["sign-in"],
-      use: { ...devices["Pixel 7"], storageState: sessionStatePath },
+      name: "journeys-1280",
+      testDir: "./specs/journeys",
+      use: { browserName: "chromium", ...computer },
     },
     {
       // The design system's preview page from disk (no app, no sign-in): axe on the primitives at phone width.
@@ -51,99 +81,44 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
     {
-      // SYNC 3, notifications (day board #176): both apps at phone width, absolute URLs.
-      name: "sync3",
-      testDir: "./specs/sync3",
-      dependencies: ["sign-in"],
-      use: { ...devices["Pixel 7"], storageState: sessionStatePath },
-    },
-    {
-      // SYNC 4, communications (day board #208): templates, an announcement and its delivery lines, at phone width.
-      name: "sync4",
-      testDir: "./specs/sync4",
-      dependencies: ["sign-in"],
-      use: { ...devices["Pixel 7"], storageState: sessionStatePath },
-    },
-    {
-      // SYNC 5, pilot readiness (day board #232, X4): the health declaration, its booking gate and the member's
-      // progress, both apps at phone width.
-      name: "sync5",
-      testDir: "./specs/sync5",
-      dependencies: ["sign-in"],
-      use: { ...devices["Pixel 7"], storageState: sessionStatePath },
-    },
-    {
-      // SYNC 6, owner reports and deleting a login (day board #253, Y3): a fresh e2e owner and member sign in
-      // through the Hosted UI themselves, so no smoke-user session; both apps at phone width.
-      name: "sync6",
-      testDir: "./specs/sync6",
-      use: { ...devices["Pixel 7"] },
-    },
-    {
       // Board #347, O1: both apps install on a phone, by Chrome's own check; no sign-in.
       name: "pwa",
       testDir: "./specs/pwa",
     },
     {
-      // SYNC 7, member import, notes and tags (day board #321, Z3): a fresh e2e owner at 1280px and a staff member at
-      // 360px sign in through the Hosted UI themselves; each sizes its own context (support/screens.ts).
-      name: "sync7",
-      testDir: "./specs/sync7",
-    },
-    {
-      // SYNC 8, E10 buddies, spots and check-in (day board #347, O4): a fresh e2e owner at 1280px and 360px and two
-      // members at 360px sign in through the Hosted UI themselves; each sizes its own context (support/screens.ts).
-      name: "sync8",
-      testDir: "./specs/sync8",
-    },
-    {
-      // SYNC 9, the screens of boards #445 and #471 (day board #481, O1): OwnerLive, the "I'm in" card, the member
-      // home's week and pace, and today's legend, with fresh users like sync8.
-      name: "sync9",
-      testDir: "./specs/sync9",
-    },
-    {
-      // Pilot dry run P3 (board #584, O5): a fresh e2e owner at 1280px and 390px and a member on a Pixel 7 sign in
-      // through the Hosted UI themselves and use the screens only; minutes and clicks are measured.
-      name: "pilot-p3",
-      testDir: "./specs/pilot-p3",
-    },
-    {
-      // Pilot rehearsal (board #667, O2-2 and O2-3): docs/pilot/owner-first-hour.md and the member's first visit, with
-      // a self sign-up through the dev allow list. One screen per run: E2E_REHEARSAL=computer (1280) or phone (390).
-      name: "pilot-n24",
-      testDir: "./specs/pilot-n24",
-    },
-    {
-      // The console build on a made-up origin with every API answer mocked (support/mocked-console.ts): no dev, no
-      // sign-in, no Vite server. E2E_NO_SERVERS=1 skips the two dev servers below when only this project runs.
+      // The console build on a made-up origin with every API answer mocked (support/mocked-console.ts): no stack, no
+      // sign-in. E2E_NO_SERVERS=1 skips the stack below when only this project runs.
       name: "mocked",
       testDir: "./specs/mocked",
     },
     {
-      // D15 (#317): every screen of both apps on phones, tablets and computers. Each test sizes its own contexts
-      // (support/screens.ts). E2E_SCREENSHOTS=1 also keeps a full-page picture of each for review.
-      name: "screens",
-      testDir: "./specs/screens",
-      dependencies: ["sign-in"],
+      // A11Y-1 (IS 5568, WCAG 2.1 AA): every customer, professional and operator screen of the local stack
+      // (`pnpm dev:all`, no AWS) at 360 and 1280 px with axe, keyboard and reflow checks. Run it with
+      // E2E_NO_SERVERS=1 against the running stack: `pnpm e2e --project=a11y`.
+      name: "a11y",
+      testDir: "./specs/a11y",
     },
   ],
-  webServer: process.env.E2E_NO_SERVERS
-    ? []
-    : [
+  webServer: journeysOnly
+    ? [
         {
-          command: "pnpm --filter @promarket/admin-web dev",
+          // Database, migrations, demo seed and activity, API, both apps; ready when the customer app answers (the
+          // apps start last). The shell redirect keeps the output in the stack log on Windows too.
+          command: `node tools/local/dev-all.mjs --reset > "${stackLog}" 2>&1`,
+          cwd: repoRoot,
+          url: clientUrl,
+          reuseExistingServer: reuseStack,
+          // The first run builds the API and the migrator.
+          timeout: 600_000,
+          env: stackEnv,
+        },
+        {
+          // Already up when the customer app is; listed so Playwright also waits for the console.
+          command: 'node -e "setInterval(() => {}, 1 << 30)"',
           url: adminUrl,
           reuseExistingServer: true,
-          timeout: 120_000,
-          env: viteEnv(appEnv, "admin-web"),
+          timeout: 600_000,
         },
-        {
-          command: "pnpm --filter @promarket/client-web dev",
-          url: clientUrl,
-          reuseExistingServer: true,
-          timeout: 120_000,
-          env: viteEnv(appEnv, "client-web"),
-        },
-      ],
+      ]
+    : [],
 });

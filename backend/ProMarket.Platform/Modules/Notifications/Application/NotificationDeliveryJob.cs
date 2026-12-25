@@ -3,7 +3,6 @@ using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Audit;
 using ProMarket.Platform.Modules.Notifications.Domain;
 using ProMarket.Platform.Modules.Notifications.Infrastructure;
-using ProMarket.Platform.Modules.Scheduling.Domain;
 
 namespace ProMarket.Platform.Modules.Notifications.Application;
 
@@ -52,12 +51,16 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
         await using (var command = unitOfWork.Command(
             """
             SELECT r.organization_id, r.id, r.kind, o.time_zone,
-                   coalesce(p.enabled, true),
-                   EXISTS (SELECT 1 FROM notifications.push_subscriptions ps WHERE ps.organization_id = r.organization_id AND ps.person_id = r.person_id),
+                   coalesce(CASE r.kind WHEN 'inquiry.reply' THEN ap.inquiry_replies_push WHEN 'review.request' THEN ap.review_requests_push END, p.enabled, true),
+                   EXISTS (SELECT 1 FROM notifications.push_subscriptions ps WHERE ps.organization_id = r.organization_id AND ps.person_id = r.person_id)
+                   OR (r.kind IN ('inquiry.reply', 'review.request')
+                       AND EXISTS (SELECT 1 FROM notifications.account_push_subscriptions aps WHERE aps.user_account_id = pp.user_account_id)),
                    coalesce(q.starts_local, st.quiet_starts_local, '22:00'), coalesce(q.ends_local, st.quiet_ends_local, '08:00'),
-                   s.starts_at
+                   NULL::timestamptz
             FROM notifications.requests r
             JOIN organizations.organizations o ON o.id = r.organization_id
+            LEFT JOIN people.people pp ON pp.organization_id = r.organization_id AND pp.id = r.person_id
+            LEFT JOIN notifications.account_preferences ap ON ap.user_account_id = pp.user_account_id
             LEFT JOIN notifications.preferences p
               ON p.organization_id = r.organization_id AND p.person_id = r.person_id AND p.channel = 'push'
              AND p."group" = CASE WHEN r.kind LIKE 'reminder.%' THEN 'reminders'
@@ -65,7 +68,6 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
                                   ELSE 'bookings' END
             LEFT JOIN notifications.quiet_hours q ON q.organization_id = r.organization_id AND q.person_id = r.person_id
             LEFT JOIN notifications.studio_settings st ON st.organization_id = r.organization_id
-            LEFT JOIN scheduling.sessions s ON s.organization_id = r.organization_id AND s.id = (r.data ->> 'sessionId')::uuid
             WHERE r.created_at > $1
               AND NOT EXISTS (SELECT 1 FROM notifications.deliveries d
                               WHERE d.organization_id = r.organization_id AND d.request_id = r.id AND d.channel = 'push')
@@ -109,7 +111,7 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
             DateTimeOffset? nextAttempt = null;
             if (decision.Status == "queued")
             {
-                nextAttempt = decision.NotBeforeLocal is { } local ? StudioTime.ToInstant(DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local), zone) : now;
+                nextAttempt = decision.NotBeforeLocal is { } local ? LocalTime.ToInstant(DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local), zone) : now;
             }
 
             skipped += decision.Status == "skipped" ? 1 : 0;
@@ -169,23 +171,38 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
         foreach (var line in claimed)
         {
             var (kind, payload, targets) = await MessageAsync(line, cancellationToken);
-            var outcomes = new List<(Guid Subscription, PushOutcome Outcome, int? Status)>();
-            foreach (var (subscription, target) in targets)
+            var outcomes = new List<(Guid Subscription, bool Account, PushOutcome Outcome, int? Status)>();
+            foreach (var (subscription, isAccount, target) in targets)
             {
                 var (outcome, status) = await sender.SendAsync(target, payload, NotificationGroups.IsClassService(kind), cancellationToken);
-                outcomes.Add((subscription, outcome, status));
+                outcomes.Add((subscription, isAccount, outcome, status));
             }
 
             await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Platform, null, null, cancellationToken);
             foreach (var gone in outcomes.Where(o => o.Outcome == PushOutcome.Gone))
             {
-                await ExecuteAsync(unitOfWork, "DELETE FROM notifications.push_subscriptions WHERE organization_id = $1 AND id = $2", cancellationToken, line.OrganizationId, gone.Subscription);
+                if (gone.Account)
+                {
+                    await ExecuteAsync(unitOfWork, "DELETE FROM notifications.account_push_subscriptions WHERE id = $1", cancellationToken, gone.Subscription);
+                }
+                else
+                {
+                    await ExecuteAsync(unitOfWork, "DELETE FROM notifications.push_subscriptions WHERE organization_id = $1 AND id = $2", cancellationToken, line.OrganizationId, gone.Subscription);
+                }
+
                 removed++;
             }
 
             foreach (var ok in outcomes.Where(o => o.Outcome == PushOutcome.Accepted))
             {
-                await ExecuteAsync(unitOfWork, "UPDATE notifications.push_subscriptions SET last_success_at = $3 WHERE organization_id = $1 AND id = $2", cancellationToken, line.OrganizationId, ok.Subscription, now);
+                if (ok.Account)
+                {
+                    await ExecuteAsync(unitOfWork, "UPDATE notifications.account_push_subscriptions SET last_success_at = $2 WHERE id = $1", cancellationToken, ok.Subscription, now);
+                }
+                else
+                {
+                    await ExecuteAsync(unitOfWork, "UPDATE notifications.push_subscriptions SET last_success_at = $3 WHERE organization_id = $1 AND id = $2", cancellationToken, line.OrganizationId, ok.Subscription, now);
+                }
             }
 
             var lastError = outcomes.LastOrDefault(o => o.Outcome is PushOutcome.Retry or PushOutcome.Failed).Status is { } code ? $"http_{code}" : null;
@@ -232,24 +249,21 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
     }
 
     /// <summary>
-    /// The kind, the payload and the person's devices. The payload carries ids, the class name and start and, for a
-    /// templated kind, the rendered push title and body (docs/30 section 13 step 7; RFC 8291 keeps them from the push
-    /// service). A staff message or announcement text never goes in it.
+    /// The kind, the payload and the person's devices. The payload carries ids and, for a templated kind, the rendered
+    /// push title and body (docs/30 section 13 step 7; RFC 8291 keeps them from the push service). A staff message or
+    /// announcement text never goes in it.
     /// </summary>
-    private async Task<(string Kind, byte[] Payload, List<(Guid Id, PushTarget Target)> Targets)> MessageAsync(Claimed line, CancellationToken cancellationToken)
+    private async Task<(string Kind, byte[] Payload, List<(Guid Id, bool Account, PushTarget Target)> Targets)> MessageAsync(Claimed line, CancellationToken cancellationToken)
     {
         await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Platform, null, null, cancellationToken);
         string kind;
         Guid person;
         Dictionary<string, object?> payload;
-        string data;
         await using (var command = unitOfWork.Command(
             """
-            SELECT r.kind, r.person_id, r.data::text, i.id, ct.name, s.starts_at
+            SELECT r.kind, r.person_id, r.data::text, i.id
             FROM notifications.requests r
             LEFT JOIN notifications.inbox_items i ON i.organization_id = r.organization_id AND i.request_id = r.id
-            LEFT JOIN scheduling.sessions s ON s.organization_id = r.organization_id AND s.id = (r.data ->> 'sessionId')::uuid
-            LEFT JOIN scheduling.class_types ct ON ct.organization_id = s.organization_id AND ct.id = s.class_type_id
             WHERE r.organization_id = $1 AND r.id = $2
             """,
             line.OrganizationId, line.RequestId))
@@ -258,43 +272,45 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
             await reader.ReadAsync(cancellationToken);
             kind = reader.GetString(0);
             person = reader.GetGuid(1);
-            object? session = null;
-            if (!await reader.IsDBNullAsync(5, cancellationToken))
-            {
-                session = new
-                {
-                    classTypeName = await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4),
-                    startsAt = await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken)
-                };
-            }
-
-            data = reader.GetString(2);
+            var data = reader.GetString(2);
             payload = new Dictionary<string, object?>
             {
                 ["kind"] = kind,
                 ["organizationId"] = line.OrganizationId,
                 ["inboxItemId"] = await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3),
-                ["data"] = JsonSerializer.Deserialize<JsonElement>(data),
-                ["session"] = session
+                ["data"] = JsonSerializer.Deserialize<JsonElement>(data)
             };
         }
 
-        var ids = JsonSerializer.Deserialize<Dictionary<string, Guid>>(data) ?? [];
-        if (await NotificationTexts.RenderAsync(unitOfWork, line.OrganizationId, person, kind, ids, TemplateCatalog.Push, cancellationToken) is { } words)
+        if (await NotificationTexts.RenderAsync(unitOfWork, line.OrganizationId, person, kind, TemplateCatalog.Push, cancellationToken) is { } words)
         {
             payload["title"] = words.Subject;
             payload["body"] = words.Body;
         }
 
-        var targets = new List<(Guid, PushTarget)>();
+        // The person's devices in this business and, for what a customer hears about (a reply, a review request), the
+        // devices of the account behind the person (migration 0130). One endpoint gets one message.
+        var targets = new List<(Guid, bool, PushTarget)>();
         await using (var command = unitOfWork.Command(
-            "SELECT id, endpoint, p256dh, auth FROM notifications.push_subscriptions WHERE organization_id = $1 AND person_id = $2 ORDER BY created_at",
-            line.OrganizationId, person))
+            """
+            SELECT id, false, endpoint, p256dh, auth, created_at FROM notifications.push_subscriptions WHERE organization_id = $1 AND person_id = $2
+            UNION ALL
+            SELECT a.id, true, a.endpoint, a.p256dh, a.auth, a.created_at
+            FROM notifications.account_push_subscriptions a
+            JOIN people.people pp ON pp.organization_id = $1 AND pp.id = $2 AND pp.user_account_id = a.user_account_id
+            WHERE $3 IN ('inquiry.reply', 'review.request')
+            ORDER BY 6
+            """,
+            line.OrganizationId, person, kind))
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
+            var endpoints = new HashSet<string>(StringComparer.Ordinal);
             while (await reader.ReadAsync(cancellationToken))
             {
-                targets.Add((reader.GetGuid(0), new PushTarget(reader.GetString(1), reader.GetString(2), reader.GetString(3))));
+                if (endpoints.Add(reader.GetString(2)))
+                {
+                    targets.Add((reader.GetGuid(0), reader.GetBoolean(1), new PushTarget(reader.GetString(2), reader.GetString(3), reader.GetString(4))));
+                }
             }
         }
 

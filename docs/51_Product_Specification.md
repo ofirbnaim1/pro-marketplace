@@ -53,7 +53,7 @@ grants a free month (lead guarantee, docs/53 section 4).
 | Contact form | `/p/<slug>/contact` | Sign-in step only on send |
 | My inquiries | `/me/inquiries` | Status, chat, call button |
 | Inquiry chat | `/me/inquiries/<id>` | Text and pictures |
-| Write a review | `/r/<token>` | From the review request; also from My inquiries |
+| Write a review | `/r#<token>` | From the review request; also from My inquiries. The token is in the fragment (M-8) |
 | Account | `/me` | Name, phone, notification preferences, delete account (Tempo) |
 
 ### 3.2 Professional console (`apps/admin-web`)
@@ -67,7 +67,7 @@ grants a free month (lead guarantee, docs/53 section 4).
 | Review requests | Send links by WhatsApp or SMS; import a CSV of past customers (Tempo docs/34) |
 | Monthly report | Views, inquiries, reply time, rating (adapted from Tempo reports) |
 | Subscription | Plan, next charge, invoices, cancel (Tempo billing page) |
-| Team | Invite staff (team plan, later; Tempo invitations) |
+| Team | Invite staff, admins and co-owners on any plan, with no limit on the number of users (P-9; Tempo invitations) |
 
 ### 3.3 Operator console
 
@@ -93,7 +93,9 @@ Tempo's platform admin, plus: approval queue, review reports, directory overview
 | Trial | ILS 0 for the first month | Everything in Pro |
 | Founders | ILS 49, locked for life | Pro, for the first 50 businesses in an area |
 | Pro | ILS 69 | Business page, directory listing, inquiries, reviews, review requests, monthly report |
-| Team (later) | ILS 129 | Up to 5 staff, several areas |
+
+Every plan lets a business add as many users (owners, admins, staff) as it wants; there is no Team plan (decision
+P-9, 2026-12-25).
 
 Lead guarantee: a month with no relevant inquiry gives the next month free (docs/53 section 4).
 

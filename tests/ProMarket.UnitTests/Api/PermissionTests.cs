@@ -106,17 +106,16 @@ public sealed class PermissionTests : IDisposable
     public void SystemRoles_MatchThePhaseOneMatrix()
     {
         SystemRoles.Owner.Permissions.Should().BeEquivalentTo(Permissions.Catalog.Keys);
-        string[] ownerOnly = [Permissions.RolesManage, Permissions.MembersInviteAdmin, Permissions.PeopleErase, Permissions.OwnershipTransfer, Permissions.MarketplacePageEdit];
+        string[] ownerOnly = [Permissions.RolesManage, Permissions.MembersInviteAdmin, Permissions.PeopleErase, Permissions.OwnershipTransfer, Permissions.MarketplacePageEdit, Permissions.BusinessExport];
         string[] staff =
         [
             Permissions.OrganizationView, Permissions.MembersView, Permissions.PeopleView, Permissions.PeopleManage,
-            Permissions.ScheduleView, Permissions.BookingsManage, Permissions.AttendanceMark, Permissions.PassesView,
-            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.MarketingPublishOwn
+            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.InquiriesManage
         ];
-        SystemRoles.Admin.Permissions.Should().HaveCount(26).And.NotContain(ownerOnly).And.Contain(Permissions.ReportsView).And.Contain(Permissions.PeopleImport)
-            .And.Contain([Permissions.MarketingPublish, Permissions.MarketingPublishOwn]);
+        SystemRoles.Admin.Permissions.Should().HaveCount(20).And.NotContain(ownerOnly).And.Contain(Permissions.ReportsView).And.Contain(Permissions.PeopleImport)
+            .And.Contain([Permissions.MarketingPublish, Permissions.InquiriesManage]);
         SystemRoles.Staff.Permissions.Should().BeEquivalentTo(staff);
-        SystemRoles.Client.Permissions.Should().BeEquivalentTo(Permissions.OrganizationView, Permissions.ScheduleView);
+        SystemRoles.Client.Permissions.Should().ContainSingle().Which.Should().Be(Permissions.OrganizationView);
     }
 
     private static string Probe(string name) => $"/api/v1/organizations/{StudioId}/{name}";

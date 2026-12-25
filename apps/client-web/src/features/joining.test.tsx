@@ -11,7 +11,7 @@ import { memoryStorage, signedInAuth, signedOutAuth } from "../test/auth";
 // Built at runtime so the secret scan never sees a token-shaped literal (.gitleaksignore).
 const token = "tok_" + "a".repeat(40);
 const code = "join_" + "b".repeat(20);
-const studio = { id: "0199e5a1-0000-7000-8000-000000000003", displayName: "סטודיו נשימה" };
+const studio = { id: "0199e5a1-0000-7000-8000-000000000003", displayName: "נשימה מיזוג אוויר" };
 const membership = sampleMe.memberships[0]!;
 
 const invitation = {
@@ -41,8 +41,8 @@ describe("/invite", () => {
 
     // Back from the Hosted UI: /invite without a fragment, now signed in.
     const second = renderAt("/invite", signedInAuth(), { "POST /api/v1/invitations/preview": invitation });
-    expect(await screen.findByRole("heading", { name: "הוזמנת לסטודיו נשימה" })).toBeInTheDocument();
-    expect(screen.getByText(/הזמנה מאת דנה כהן · תפקיד: מתאמן · בתוקף עד 22.10.2026/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנת לנשימה מיזוג אוויר" })).toBeInTheDocument();
+    expect(screen.getByText(/הזמנה מאת דנה כהן · תפקיד: לקוח · בתוקף עד 22.10.2026/)).toBeInTheDocument();
     const preview = second.api.requests.findIndex((request) => request.url.endsWith("/invitations/preview"));
     expect(second.api.bodies[preview]).toEqual({ token });
   });
@@ -55,7 +55,7 @@ describe("/invite", () => {
     await userEvent.click(await screen.findByRole("button", { name: "אישור ההצטרפות" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-    expect(await screen.findByText("הצטרפת לסטודיו נשימה")).toBeInTheDocument();
+    expect(await screen.findByText("הצטרפת לנשימה מיזוג אוויר")).toBeInTheDocument();
     const accept = api.requests.findIndex((request) => request.url.endsWith("/invitations/accept"));
     expect(api.bodies[accept]).toEqual({ token });
     expect(api.requests.filter((request) => request.url.endsWith("/session")).length).toBe(2);
@@ -134,11 +134,11 @@ describe("/join", () => {
       "POST /api/v1/join/preview": { organization: studio },
       "POST /api/v1/join": membership,
     });
-    expect(await screen.findByRole("heading", { name: "הצטרפות לסטודיו נשימה" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הצטרפות לנשימה מיזוג אוויר" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "הצטרפות" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-    expect(await screen.findByText("הצטרפת לסטודיו נשימה")).toBeInTheDocument();
+    expect(await screen.findByText("הצטרפת לנשימה מיזוג אוויר")).toBeInTheDocument();
     const join = api.requests.findIndex((request) => new URL(request.url).pathname === "/api/v1/join");
     expect(api.bodies[join]).toEqual({ code });
     expect(window.localStorage.getItem("promarket.client-web.studio")).toBe(membership.organization.id);
@@ -154,7 +154,7 @@ describe("/join", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "הצטרפות" }));
     expect(screen.getByRole("textbox", { name: /איך קוראים לך/ })).toHaveAccessibleDescription(
-      "כתבו את השם שלכם, כך הסטודיו יידע מי הצטרף.",
+      "כתבו את השם שלכם, כך העסק יידע מי הצטרף.",
     );
     expect(api.requests.some((request) => request.url.endsWith("/api/v1/join"))).toBe(false);
 
@@ -169,7 +169,7 @@ describe("/join", () => {
 
   it("does not ask an account that has a name", async () => {
     renderAt(`/join#${code}`, signedInAuth(), { "POST /api/v1/join/preview": { organization: studio } });
-    await screen.findByRole("heading", { name: "הצטרפות לסטודיו נשימה" });
+    await screen.findByRole("heading", { name: "הצטרפות לנשימה מיזוג אוויר" });
     expect(screen.queryByRole("textbox", { name: /איך קוראים לך/ })).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,9 @@
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Audit;
+using ProMarket.Platform.Modules.Identity.PhoneSignIn;
+using ProMarket.Platform.Modules.Media;
+using ProMarket.Platform.Modules.Privacy.Application;
 
 namespace ProMarket.Platform.Modules.Identity.Application;
 
@@ -21,13 +24,19 @@ public interface IAccountDeletionService
     Task DeleteMineAsync(SignIn signIn, string? confirmEmail, CancellationToken cancellationToken);
 }
 
-public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IAccountDeletionService
+/// <remarks>
+/// The marketplace part (task PRIV-1): in every business the account wrote to, <see cref="CustomerErasure"/> erases the
+/// customer's messages and inquiry text and anonymizes the person the inquiry made; the phone sign-in challenges of the
+/// account's phone go; the foreign keys turn its reviews into "former customer" ones. Pictures of erased messages are
+/// deleted from the store after the commit.
+/// </remarks>
+public sealed class AccountDeletionService(IDataSourceProvider dataSources, IMediaStore? mediaStore = null) : IAccountDeletionService
 {
     public async Task DeleteMineAsync(SignIn signIn, string? confirmEmail, CancellationToken cancellationToken)
     {
         await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Application, null, null, cancellationToken);
-        var (accountId, email) = await FindAsync(unitOfWork, signIn, cancellationToken);
-        if (!string.Equals(confirmEmail?.Trim(), email, StringComparison.OrdinalIgnoreCase))
+        var (accountId, email, phone) = await FindAsync(unitOfWork, signIn, cancellationToken);
+        if (!Confirms(confirmEmail, email, phone))
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "account.confirmation_mismatch", "Type your account's email to confirm.", "confirmEmail");
         }
@@ -67,6 +76,18 @@ public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IA
             }
         }
 
+        // Businesses the customer wrote to whose person record no longer names the login (merged or detached).
+        await using (var command = unitOfWork.Command("SELECT DISTINCT organization_id FROM marketplace.inquiries WHERE customer_account_id = $1", accountId))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                studios.Add(reader.GetGuid(0));
+            }
+        }
+
+        var mediaKeys = new List<string>();
+
         foreach (var organizationId in studios.Order())
         {
             await unitOfWork.SetTenantAsync(accountId, organizationId, cancellationToken);
@@ -102,7 +123,26 @@ public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IA
                 organizationId,
                 accountId);
             await AuditWriter.WriteAsync(unitOfWork, new AuditEvent(organizationId, "user", accountId, "account.deleted", "user_account", accountId, signIn.CorrelationId), cancellationToken);
+
+            var erased = await CustomerErasure.EraseInBusinessAsync(unitOfWork, organizationId, accountId, cancellationToken);
+            mediaKeys.AddRange(erased.MediaKeys);
+            if (erased.Any)
+            {
+                // Counts only: never the words or the name.
+                await AuditWriter.WriteAsync(
+                    unitOfWork,
+                    new AuditEvent(organizationId, "user", accountId, "customer.erased", "user_account", accountId, signIn.CorrelationId, new { inquiries = erased.Inquiries, messages = erased.Messages, people = erased.People }),
+                    cancellationToken);
+            }
         }
+
+        // The codes sent to the account's phone (HMACs and the number), whether or not they were used.
+        await ExecuteAsync(
+            unitOfWork,
+            "DELETE FROM identity.phone_sign_in_challenges WHERE account_id = $1 OR ($2::text IS NOT NULL AND phone_e164 = $2)",
+            cancellationToken,
+            accountId,
+            phone);
 
         // The foreign keys of migration 0022 clear the account from memberships, people and the studios it created,
         // and delete its sign-in links and join attempts.
@@ -111,9 +151,37 @@ public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IA
         await AuditWriter.WriteAsync(unitOfWork, new AuditEvent(null, "user", accountId, "account.deleted", "user_account", accountId, signIn.CorrelationId, new { studios = studios.Count }), cancellationToken);
 
         await unitOfWork.CommitAsync(cancellationToken);
+        if (mediaStore is not null && mediaKeys.Count > 0)
+        {
+            await mediaStore.DeleteAsync(mediaKeys, CancellationToken.None);
+        }
     }
 
-    private static async Task<(Guid Id, string Email)> FindAsync(UnitOfWork unitOfWork, SignIn signIn, CancellationToken cancellationToken)
+    /// <summary>The account's email as typed, or, for an account that signs in by phone (M-6), its phone number in any spelling.</summary>
+    private static bool Confirms(string? typed, string? email, string? phone)
+    {
+        var value = typed?.Trim() ?? string.Empty;
+        if (value.Length == 0)
+        {
+            return false;
+        }
+
+        if (email is not null && string.Equals(value, email, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        try
+        {
+            return phone is not null && IsraeliMobile.Normalize(value) == phone;
+        }
+        catch (DomainRuleViolationException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<(Guid Id, string? Email, string? Phone)> FindAsync(UnitOfWork unitOfWork, SignIn signIn, CancellationToken cancellationToken)
     {
         // Row-level security hides the account until its id is set (migration 0040), so the sign-in names the
         // account through the SECURITY DEFINER lookup, and the row is then locked as that account.
@@ -125,10 +193,14 @@ public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IA
         }
 
         await AsAccountAsync(unitOfWork, accountId, cancellationToken);
-        await using var command = unitOfWork.Command("SELECT email FROM identity.user_accounts WHERE id = $1 FOR UPDATE", accountId);
-        return await command.ExecuteScalarAsync(cancellationToken) is string email
-            ? (accountId, email)
-            : throw NotProvisioned();
+        await using var command = unitOfWork.Command("SELECT email, phone_e164 FROM identity.user_accounts WHERE id = $1 FOR UPDATE", accountId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            throw NotProvisioned();
+        }
+
+        return (accountId, await reader.IsDBNullAsync(0, cancellationToken) ? null : reader.GetString(0), await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1));
     }
 
     private static DomainRuleViolationException NotProvisioned() =>

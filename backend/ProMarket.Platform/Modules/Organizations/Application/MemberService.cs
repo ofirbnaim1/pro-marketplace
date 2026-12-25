@@ -1,7 +1,6 @@
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
-using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Audit;
 using ProMarket.Platform.Modules.People.Application;
 using ProMarket.Platform.Modules.Organizations.Domain;
@@ -116,10 +115,8 @@ public sealed class MemberService(IDataSourceProvider dataSources, IAccountProfi
 
         var newRole = role ?? target.Role;
         var newStatus = status ?? target.Status;
-        if (target.Role == MembershipRole.Client && newRole != MembershipRole.Client)
-        {
-            await BillingService.CheckLimitAsync(unitOfWork, tenant.OrganizationId, "staff.max", BillingService.StaffCountSql, cancellationToken);
-        }
+
+        // No plan limits the number of owners, admins and staff (decision P-9, 2026-12-25).
 
         Row updated;
         await using (var command = unitOfWork.Command(

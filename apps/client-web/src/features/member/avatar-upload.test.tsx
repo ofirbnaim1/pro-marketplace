@@ -44,7 +44,7 @@ function renderProfile() {
   });
   render(
     <App
-      router={createMemoryRouter(routes, { initialEntries: ["/profile"] })}
+      router={createMemoryRouter(routes, { initialEntries: ["/me"] })}
       auth={signedInAuth()}
       apiUrl="https://api.test"
       fetch={api.fetch}

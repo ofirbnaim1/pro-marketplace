@@ -26,9 +26,9 @@ namespace ProMarket.IntegrationTests.Api;
 
 /// <summary>
 /// Share links by intent (board #404 SL-1, SL-8, SL-9, SK4) through the real API host and a migrated PostgreSQL 18: a
-/// studio link leads to a class, an offer, the prices or the week, checked against the studio; the report counts by
-/// target; a member's invite shows her first name only while she leaves it on; the public lookup says where a code
-/// leads and nothing else; preview covers redirect to the studio's own picture or icon. Fictional people only.
+/// studio link leads to the page or the prices (classes and offers went with scheduling, docs/57 SR-6); the report
+/// counts by target; a member's invite shows her first name only while she leaves it on; the public lookup says where a code
+/// leads and nothing else; the preview cover redirects to the studio's own picture or icon. Fictional people only.
 /// </summary>
 public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
@@ -46,89 +46,68 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         using var factory = Factory(db);
         var client = factory.CreateClient();
         var (studioPath, slug, _) = await StudioAsync(client, "owner");
-        var (otherPath, _, _) = await StudioAsync(client, "owner-b");
         var publicPath = $"/api/v1/public/studios/{slug}";
         await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
-        var type = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "פילאטיס", category = "pilates", color = "rose", defaultMinutes = 50 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var session = await SessionAsync(client, studioPath, type, 2, "18:00", 8);
-        var otherType = (await SendAsync(client, HttpMethod.Post, $"{otherPath}/class-types", Customer("owner-b"), new { name = "יוגה", category = "yoga", color = "sage", defaultMinutes = 60 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var foreignSession = (await SendAsync(client, HttpMethod.Post, $"{otherPath}/sessions", Customer("owner-b"), new
-        {
-            classTypeId = otherType,
-            localDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "08:00",
-            capacity = 8
-        }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var offer = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "3 שיעורי ניסיון", entries = 3, validDays = 35 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var unlisted = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "פנימי", entries = 1, validDays = 7 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        await db.AsMasterAsync("UPDATE scheduling.pass_products SET public_listed = true, newcomers_only = true, public_order = 0 WHERE id = $1", offer);
         var links = $"{studioPath}/marketing/links";
+        var gone = Guid.CreateVersion7();
 
-        // 1. Each target has its own address; the id must belong to the studio and fit the kind.
-        var toClass = await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "story", template = "today", target = new { kind = "session", id = session } }, HttpStatusCode.Created);
-        toClass.GetProperty("url").GetString().Should().EndWith($"/s/{slug}/c/{session}?src={toClass.GetProperty("code").GetString()}");
-        var toOffer = await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "story", template = "offer", target = new { kind = "offer", id = offer } }, HttpStatusCode.Created);
-        toOffer.GetProperty("url").GetString().Should().Contain($"/s/{slug}/o/{offer}?src=");
-        toOffer.GetProperty("target").GetProperty("kind").GetString().Should().Be("offer");
-        (await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "bio", target = new { kind = "prices", id = (Guid?)null } }, HttpStatusCode.Created))
-            .GetProperty("url").GetString().Should().Contain($"/s/{slug}/prices?src=");
+        // 1. The page and the prices each have their own address; classes and offers went with scheduling (SR-6).
+        var toPrices = await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "bio", target = new { kind = "prices", id = (Guid?)null } }, HttpStatusCode.Created);
+        toPrices.GetProperty("url").GetString().Should().Contain($"/s/{slug}/prices?src=");
         (await SendAsync(client, HttpMethod.Post, links, Customer("owner"), new { channel = "poster" }, HttpStatusCode.Created))
-            .GetProperty("target").GetProperty("kind").GetString().Should().Be("schedule", "no target is the week (one release)");
-        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "offer", id = unlisted } }, HttpStatusCode.BadRequest, "target.invalid");
-        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "offer", id = (Guid?)null } }, HttpStatusCode.BadRequest, "target.invalid");
-        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "prices", id = session } }, HttpStatusCode.BadRequest, "target.invalid");
+            .GetProperty("target").GetProperty("kind").GetString().Should().Be("schedule", "no target is the page");
+        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "session", id = gone } }, HttpStatusCode.BadRequest, "target.invalid");
+        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "offer", id = gone } }, HttpStatusCode.BadRequest, "target.invalid");
+        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "prices", id = gone } }, HttpStatusCode.BadRequest, "target.invalid");
         await ProblemAsync(client, links, new { channel = "story", target = new { kind = "everything", id = (Guid?)null } }, HttpStatusCode.BadRequest, "target.invalid");
-        await ProblemAsync(client, links, new { channel = "story", target = new { kind = "session", id = foreignSession } }, HttpStatusCode.NotFound, "session.not_found");
 
         // 2. The public lookup says where a code leads, and nothing else; an unknown code is 404.
-        var looked = await SendAsync(client, HttpMethod.Get, $"{publicPath}/links/{toOffer.GetProperty("code").GetString()}", null);
+        var looked = await SendAsync(client, HttpMethod.Get, $"{publicPath}/links/{toPrices.GetProperty("code").GetString()}", null);
         looked.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("target", "inviterFirstName", "reward");
-        looked.GetProperty("target").GetProperty("id").GetGuid().Should().Be(offer);
+        looked.GetProperty("target").GetProperty("kind").GetString().Should().Be("prices");
         looked.GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null, "a studio link has no inviter");
         looked.GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "a studio link earns no one a reward");
         (await client.GetAsync($"{publicPath}/links/zzzzzzz9")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await client.GetAsync($"{publicPath}/links/NOT-A-CODE")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        // 3. A member's invite: her first name while she shows it, nothing once she turns it off.
+        // 3. A member's invite: her first name while she shows it, nothing once she turns it off; no class card.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("noga"));
         var joined = await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("noga"), new { });
         await db.AsMasterAsync("UPDATE people.people SET display_name = 'נגה כהן' WHERE membership_id = $1", joined.GetProperty("membershipId").GetGuid());
-        var invite = await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", sessionId = session });
+        await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", sessionId = gone }, HttpStatusCode.NotFound);
+        var invite = await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card" });
         invite.GetProperty("showName").GetBoolean().Should().BeTrue();
-        invite.GetProperty("target").GetProperty("kind").GetString().Should().Be("session");
+        invite.GetProperty("target").GetProperty("kind").GetString().Should().Be("schedule");
         var inviteCode = invite.GetProperty("code").GetString();
         (await SendAsync(client, HttpMethod.Get, $"{publicPath}/links/{inviteCode}", null)).GetProperty("inviterFirstName").GetString().Should().Be("נגה", "the first name only");
-        var hidden = await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", sessionId = session, showName = false });
+        var hidden = await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", showName = false });
         hidden.GetProperty("code").GetString().Should().Be(inviteCode, "the same link");
         hidden.GetProperty("showName").GetBoolean().Should().BeFalse();
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("maya"));
         await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("maya"), new { });
-        await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("maya"), new { channel = "member_card", sessionId = session, showName = true });
+        await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("maya"), new { channel = "member_card", showName = true });
         var stillHidden = await client.GetAsync($"{publicPath}/links/{inviteCode}");
         stillHidden.Headers.CacheControl!.MaxAge.Should().BeLessThanOrEqualTo(TimeSpan.FromSeconds(60));
         (await stillHidden.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null, "another member's switch reaches only her own link");
 
-        // 4. The report counts by target: maya joined through nothing, a newcomer through the offer link.
+        // 4. The report counts by target: a newcomer through the prices link.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("tal"));
-        await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("tal"), new { src = toOffer.GetProperty("code").GetString() });
+        await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slug}/join", Customer("tal"), new { src = toPrices.GetProperty("code").GetString() });
         var report = await SendAsync(client, HttpMethod.Get, $"{studioPath}/reports/sources?days=7", Customer("owner"));
         var byTarget = report.GetProperty("byTarget").EnumerateArray().ToDictionary(t => t.GetProperty("kind").GetString()!, t => t.GetProperty("members").GetInt32());
-        byTarget["offer"].Should().Be(1);
-        report.GetProperty("byLink").EnumerateArray().Select(l => l.GetProperty("target").GetProperty("kind").GetString()).Should().Contain("offer");
+        byTarget["prices"].Should().Be(1);
+        report.GetProperty("byLink").EnumerateArray().Select(l => l.GetProperty("target").GetProperty("kind").GetString()).Should().Contain("prices");
 
-        // 5. Preview covers: the studio's icon when there is no picture, as a cacheable redirect.
+        // 5. The preview cover: the studio's icon when there is no picture, as a cacheable redirect.
         var noRedirects = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var cover = await noRedirects.GetAsync($"{publicPath}/cover");
         cover.StatusCode.Should().Be(HttpStatusCode.Redirect);
         cover.Headers.Location!.ToString().Should().Be($"/api/v1/public/studios/{slug}/icons/512?v=0");
         cover.Headers.CacheControl!.Public.Should().BeTrue();
-        var classCover = await noRedirects.GetAsync($"{publicPath}/sessions/{session}/cover");
-        classCover.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        (await noRedirects.GetAsync($"{publicPath}/sessions/{foreignSession}/cover")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
-    public async Task AReferralShowsTheStudiosReward_AndANameMadeFromAnEmailIsNeverShown()
+    public async Task AReferralShowsNoReward_AndANameMadeFromAnEmailIsNeverShown()
     {
         PublicRateLimitFilter.Reset();
         await using var db = await MigratedDatabase.CreateAsync(postgres);
@@ -137,9 +116,6 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         var (studioPath, slug, _) = await StudioAsync(client, "owner");
         var publicPath = $"/api/v1/public/studios/{slug}";
         await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
-        var type = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "פילאטיס", category = "pilates", color = "rose", defaultMinutes = 50 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        var session = await SessionAsync(client, studioPath, type, 2, "18:00", 8);
-        var gift = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/pass-products", Customer("owner"), new { kind = "punch_card", name = "שיעור מתנה", entries = 1, validDays = 30 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
 
         // Noga's name is her own; Maya never typed one, so the studio holds the start of her email ("maya").
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("noga"));
@@ -148,35 +124,22 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("maya"));
         await SendAsync(client, HttpMethod.Post, $"{publicPath}/join", Customer("maya"), new { });
         var referral = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "referral" })).GetProperty("code").GetString();
-        var card = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "member_card", sessionId = session })).GetProperty("code").GetString();
-        var mayaCard = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("maya"), new { channel = "member_card", sessionId = session })).GetProperty("code").GetString();
-        var staff = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/marketing/links", Customer("owner"), new { channel = "story" }, HttpStatusCode.Created)).GetProperty("code").GetString();
+        var mayaCard = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("maya"), new { channel = "member_card" })).GetProperty("code").GetString();
         async Task<JsonElement> Look(string? code) => await SendAsync(client, HttpMethod.Get, $"{publicPath}/links/{code}", null);
 
-        // 1. No reward chosen: no reward line on any link.
-        (await Look(referral)).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "the studio picked no reward (M-17)");
+        // 1. The reward was a pass and went with scheduling (SR-6): never a reward line, and none can be picked.
+        var withName = await Look(referral);
+        withName.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("target", "inviterFirstName", "reward");
+        withName.GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null);
+        withName.GetProperty("inviterFirstName").GetString().Should().Be("נגה");
+        await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true, referralRewardProductId = Guid.CreateVersion7() }, HttpStatusCode.BadRequest);
+        (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/share-link?channel=referral", Customer("noga"))).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null);
 
-        // 2. The studio picks one: only the member's referral link shows it, by product name only.
-        await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = true, openJoin = true, referralRewardProductId = gift });
-        var withReward = await Look(referral);
-        withReward.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("target", "inviterFirstName", "reward");
-        withReward.GetProperty("reward").EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["productName"], "nothing about the member (S-B)");
-        withReward.GetProperty("reward").GetProperty("productName").GetString().Should().Be("שיעור מתנה");
-        withReward.GetProperty("inviterFirstName").GetString().Should().Be("נגה");
-        (await Look(card)).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "a class card earns no reward; only a referral does");
-        (await Look(staff)).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "a staff link earns no one a reward (K5-1)");
-
-        // 3. Her name off: the reward stays (it says nothing about her), the name goes.
+        // 2. Her name off: the name goes.
         await SendAsync(client, HttpMethod.Post, $"{studioPath}/me/share-link", Customer("noga"), new { channel = "referral", showName = false });
-        var nameOff = await Look(referral);
-        nameOff.GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null);
-        nameOff.GetProperty("reward").GetProperty("productName").GetString().Should().Be("שיעור מתנה");
+        (await Look(referral)).GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null);
 
-        // 4. A reward product taken off sale is no promise any more.
-        await db.AsMasterAsync("UPDATE scheduling.pass_products SET status = 'archived' WHERE id = $1", gift);
-        (await Look(referral)).GetProperty("reward").ValueKind.Should().Be(JsonValueKind.Null, "an archived product is never granted");
-
-        // 5. A name the studio made from her email is not a first name: strangers never see the start of an address.
+        // 3. A name the studio made from her email is not a first name: strangers never see the start of an address.
         (await Look(mayaCard)).GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null, "'maya' is her email's local part");
         await db.AsMasterAsync("UPDATE people.people SET display_name = 'Maya' WHERE display_name = 'maya'");
         (await Look(mayaCard)).GetProperty("inviterFirstName").ValueKind.Should().Be(JsonValueKind.Null, "the comparison ignores case");
@@ -201,19 +164,6 @@ public sealed class LinkTargetsFlowTests(PostgresFixture postgres) : IClassFixtu
         var created = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer(owner), new { displayName = "סטודיו נשימה", slug }, HttpStatusCode.Created);
         var id = created.GetProperty("id").GetGuid();
         return ($"/api/v1/organizations/{id}", slug, id);
-    }
-
-    private async Task<Guid> SessionAsync(HttpClient client, string studioPath, Guid classType, int days, string start, int capacity)
-    {
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).DateTime).AddDays(days);
-        var session = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
-        {
-            classTypeId = classType,
-            localDate = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = start,
-            capacity
-        }, HttpStatusCode.Created);
-        return session.GetProperty("id").GetGuid();
     }
 
     private WebApplicationFactory<Program> Factory(MigratedDatabase db)

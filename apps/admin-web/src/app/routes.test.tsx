@@ -27,15 +27,16 @@ describe("admin-web routes", () => {
 
   it("sends a signed-out visitor to /login", async () => {
     const router = renderAt("/", signedOutAuth());
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("ניהול הסטודיו ב־ProMarket");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("ניהול העסק ב־ProMarket");
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("opens the only studio straight away, at its dashboard placeholder", async () => {
+  it("opens the only studio straight away, at its dashboard", async () => {
     const router = renderAt("/");
     await waitFor(() => expect(router.state.location.pathname).toBe("/o/neshima/today"));
     expect(await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" })).toBeInTheDocument();
-    expect(screen.getByText("לוח הבקרה של בעל המקצוע — בקרוב")).toBeInTheDocument();
+    // sampleMe cannot edit the business page, so the dashboard greets instead of guiding the setup.
+    expect(screen.getByText("ברוכים הבאים")).toBeInTheDocument();
   });
 
   it("has no studio screens: the timetable, passes, publishing and reports are gone (docs/57 SR-2)", async () => {
@@ -48,7 +49,7 @@ describe("admin-web routes", () => {
 
   it("asks a signed-out visitor to sign in for a staff invitation, then drops the fragment", async () => {
     const router = renderAt(`/invite#${token}`, signedOutAuth());
-    expect(await screen.findByRole("heading", { name: "הוזמנת לצוות הסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנת לצוות העסק" })).toBeInTheDocument();
     expect(router.state.location.hash).toBe("");
   });
 

@@ -39,8 +39,8 @@ describe("the member app's manifest", () => {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      background_color: "#fbfaf8",
-      theme_color: "#fbfaf8",
+      background_color: "#f4f2fb",
+      theme_color: "#f4f2fb",
     });
     expect(manifest.description).toMatch(/[א-ת]/);
   });
@@ -59,11 +59,8 @@ describe("the member app's manifest", () => {
     for (const shot of manifest.screenshots) expect(pngSize(shot.src), shot.src).toEqual(declared(shot));
   });
 
-  it("offers my classes and my check-in code as shortcuts, inside the app's scope", () => {
-    expect(manifest.shortcuts.map((shortcut) => [shortcut.name, shortcut.url])).toEqual([
-      ["השיעורים שלי", "/bookings"],
-      ["כרטיס הכניסה", "/?open=checkin"],
-    ]);
+  it("offers the inbox as a shortcut, inside the app's scope", () => {
+    expect(manifest.shortcuts.map((shortcut) => [shortcut.name, shortcut.url])).toEqual([["התראות", "/inbox"]]);
     for (const shortcut of manifest.shortcuts)
       for (const icon of shortcut.icons ?? []) expect(pngSize(icon.src), icon.src).toEqual(declared(icon));
   });
@@ -74,7 +71,7 @@ describe("index.html icons", () => {
     expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />');
     expect(html).toContain('<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />');
     expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />');
-    expect(html).toContain('<meta name="theme-color" content="#fbfaf8" />');
+    expect(html).toContain('<meta name="theme-color" content="#f4f2fb" />');
     expect(pngSize("/favicon-32.png")).toEqual([32, 32]);
     expect(pngSize("/apple-touch-icon.png")).toEqual([180, 180]);
     expect(existsSync(new URL("favicon.svg", publicDir))).toBe(true);

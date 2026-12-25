@@ -1,10 +1,15 @@
 import { cognitoRegion, safeReturnTo } from "@promarket/api-client/auth";
+import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
+import { useMe } from "../account/account";
+import { needsName } from "../shared/NameField";
 import { useStudioPath } from "../app/studioPath";
 import { useStudioBrand } from "../app/studioLook";
 import { useAuth } from "./AuthProvider";
 import { BrandedLoginPage } from "./BrandedLoginPage";
-import { brandedLoginEnabled } from "./config";
+import { brandedLoginEnabled, phoneSignInEnabled, readAppConfig } from "./config";
+import { FirstNameStep } from "./phone/FirstNameStep";
+import { PhoneLoginPage } from "./phone/PhoneLoginPage";
 import { SignInButtons } from "./SignInButtons";
 
 /**
@@ -17,8 +22,24 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const returnTo = safeReturnTo(params.get("returnTo") ?? "/");
   const studioBrand = useStudioBrand(useStudioPath());
+  // Set while this page shows the sign-in, so only a sign-in made here is asked for a name afterwards.
+  const [signingIn] = useState(() => !isSignedIn);
 
-  if (isSignedIn) return <Navigate to={returnTo} replace />;
+  if (isSignedIn) {
+    return signingIn && client?.isPhoneSession ? (
+      <AfterPhoneSignIn returnTo={returnTo} />
+    ) : (
+      <Navigate to={returnTo} replace />
+    );
+  }
+
+  // Phone sign-in first (M-6, decision D-2); email and password stay one tap away where Cognito is configured.
+  if (phoneSignInEnabled() && client && params.get("method") !== "email") {
+    const emailLink = client.config.cognitoDomain ? (
+      <a href={`?${new URLSearchParams({ returnTo, method: "email" }).toString()}`}>כניסה עם אימייל וסיסמה</a>
+    ) : null;
+    return <PhoneLoginPage client={client} apiUrl={readAppConfig().apiUrl} other={emailLink} />;
+  }
 
   if (brandedLoginEnabled() && client && cognitoRegion(client.config.cognitoDomain)) {
     // Not ProMarket's look first and the studio's a moment later: wait for the brand, which is cached after the first read.
@@ -38,12 +59,21 @@ export function LoginPage() {
     <main className="tp-page tp-page--center">
       <div className="tp-card tp-stack">
         <span className="tp-rail__logo" aria-hidden="true">
-          T
+          P
         </span>
         <h1>ברוכים הבאים ל־ProMarket</h1>
-        <p className="tp-muted">התחברו כדי לראות את השיעורים וההזמנות שלכם.</p>
-        <SignInButtons returnTo={returnTo} />
+        <p className="tp-muted">התחברו כדי לראות את הפניות שלכם לבעלי מקצוע ואת ההודעות מהם.</p>
+        <SignInButtons returnTo={returnTo} email={params.get("method") === "email"} />
       </div>
     </main>
   );
+}
+
+/** After a phone sign-in: the first name when the account has none (a new sign-up), then on to `returnTo`. */
+function AfterPhoneSignIn({ returnTo }: { returnTo: string }) {
+  const me = useMe();
+  const [done, setDone] = useState(false);
+  if (me.isPending) return null;
+  if (!done && me.data && needsName(me.data.displayName)) return <FirstNameStep onDone={() => setDone(true)} />;
+  return <Navigate to={returnTo} replace />;
 }

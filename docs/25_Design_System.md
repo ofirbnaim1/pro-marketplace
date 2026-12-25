@@ -6,6 +6,12 @@
 > removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
 > [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
 
+> **ProMarket brand (C-3, 2026-12-24):** the colours, type and logo below are superseded by the ProMarket brand in
+> [docs/design/brand/README.md](design/brand/README.md) (navy, sunny yellow, pink and green; Rubik; pill buttons;
+> preview in `docs/design/brand/preview.html`). Token names, materials, themes, RTL, accessibility, the component
+> inventory and the responsive rules in this document still apply; read "sage" as the brand colour, "rose" as the
+> yellow accent and "taupe" as pink, and "Frank Ruhl Libre" and "IBM Plex Sans Hebrew" as Rubik.
+
 > **Status:** v1.0 "Warm Glass" direction approved (D16, 2026-10-17); the package moves from v0.3 to v1.0 in step E7 of docs/33  
 > **Audience:** Product, Engineering, Design, AI coding agents  
 > **Scope rule:** The design system is industry-neutral. Vertical-specific visuals (a studio's class categories, a clinic's treatment colors) map onto the generic category and status tokens; they never add tokens of their own.  
@@ -102,10 +108,19 @@ icons and focus rings).
 ## 5. Accessibility floor
 
 - Text ≥ 4.5:1, marks ≥ 3:1, in both themes (enforced by the token check).
-- Focus ring on every interactive element, 2px solid `--focus`, offset 2px.
+- Focus ring on every interactive element, 2px solid `--focus`, offset 2px: a real `outline` (with the glow as a
+  shadow around it), never a shadow alone, so it shows in Windows high-contrast mode (`forced-colors`). A component may
+  move the ring (a hidden input rings its visible track) but never remove it.
+- A skip link (`.tp-skip-link`, "דלג לתוכן הראשי") is the first Tab stop and every screen has one `<main>`.
+- Every page ends with the site footer (`.tp-site-footer`) linking the accessibility statement `/accessibility`
+  (IS 5568, task A11Y-1).
+- A field's error is announced when it appears (`role="alert"`), and a form that fails its check focuses the first
+  invalid control.
 - Touch targets ≥ 44px.
 - Status never by hue alone: word + color, success and danger differ in lightness.
-- `prefers-reduced-motion` collapses all transitions.
+- `prefers-reduced-motion` collapses all transitions, animations and smooth scrolling.
+- The standard is IS 5568 (WCAG 2.1 AA). `pnpm e2e --project=a11y` checks every screen of the local stack at 360 and
+  1280 px with axe, by keyboard, at 320 px reflow and with reduced motion (tests/e2e/specs/a11y).
 
 ## 6. White label
 

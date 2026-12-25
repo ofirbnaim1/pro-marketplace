@@ -188,6 +188,74 @@ public sealed class MarketplaceFlowTests(PostgresFixture postgres) : IClassFixtu
         (await across.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("42501", "row-level security refuses another tenant's row");
     }
 
+    [Fact]
+    public async Task ThePublicBusinessPage_ShowsOnlyAPublishedPage_WithPublicFieldsOnly_AndNothingOfAnother()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (businessA, businessAId) = await BusinessAsync(client, "owner-a", "מיזוג אלון");
+        var (businessB, businessBId) = await BusinessAsync(client, "owner-b", "אינסטלציה ברק");
+        await SendAsync(client, HttpMethod.Put, $"{businessA}/business/page", Customer("owner-a"), Page("מתקינים מזגנים בשרון"));
+        await SendAsync(client, HttpMethod.Put, $"{businessA}/business/trades", Customer("owner-a"), new { tradeIds = new[] { AirConditioning } });
+        await SendAsync(client, HttpMethod.Put, $"{businessB}/business/page", Customer("owner-b"), new { about = "העסק של B", priceLines = new[] { new { label = "פתיחת סתימה", priceFromIls = 350 } } });
+        await SendAsync(client, HttpMethod.Put, $"{businessB}/business/trades", Customer("owner-b"), new { tradeIds = new[] { Plumbing } });
+        await SendAsync(client, HttpMethod.Put, $"{businessB}/business/cities", Customer("owner-b"), new { cityIds = new[] { Herzliya } });
+        var slugA = (await SendAsync(client, HttpMethod.Get, $"{businessA}/business/page", Customer("owner-a"))).GetProperty("slug").GetString()!;
+        var slugB = (await SendAsync(client, HttpMethod.Get, $"{businessB}/business/page", Customer("owner-b"))).GetProperty("slug").GetString()!;
+
+        // 1. Not published yet (rule R-1 not met): the same 404 as a slug that does not exist, for anyone.
+        (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slugA}", token: null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slugA}", Customer("owner-a"))).StatusCode.Should().Be(HttpStatusCode.NotFound, "the owner sees the public page only once it is published");
+        var unknown = await RawAsync(client, HttpMethod.Get, "/api/v1/public/businesses/no-such-business", token: null);
+        unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        JsonSerializer.Deserialize<JsonElement>(await unknown.Content.ReadAsStringAsync()).GetProperty("code").GetString().Should().Be("business.not_found");
+
+        // 2. A is approved, has a picture and a city: the next change lists it, and its page is public.
+        await db.AsMasterAsync("UPDATE marketplace.businesses SET verification_status = 'approved' WHERE organization_id = $1", businessAId);
+        var picture = Guid.CreateVersion7();
+        await db.AsMasterAsync(
+            "INSERT INTO media.media_objects (organization_id, id, purpose, owner_id, status, content_type, declared_bytes, created_by, created_at, updated_at) VALUES ($1, $2, 'studio_cover', $1, 'ready', 'image/webp', 100, $1, now(), now())",
+            businessAId,
+            picture);
+        await db.AsMasterAsync("INSERT INTO marketplace.business_pictures (organization_id, media_id, position) VALUES ($1, $2, 0)", businessAId, picture);
+        (await SendAsync(client, HttpMethod.Put, $"{businessA}/business/cities", Customer("owner-a"), new { cityIds = new[] { Raanana } }))
+            .GetProperty("listing").GetProperty("listed").GetBoolean().Should().BeTrue();
+
+        var response = await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slugA}", token: null);
+        var text = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, text);
+        response.Headers.CacheControl!.ToString().Should().Be("public, max-age=300");
+        var page = JsonSerializer.Deserialize<JsonElement>(text);
+        page.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(PublicBusinessKeys);
+        page.GetProperty("slug").GetString().Should().Be(slugA);
+        page.GetProperty("displayName").GetString().Should().Be("מיזוג אלון");
+        page.GetProperty("about").GetString().Should().Be("מתקינים מזגנים בשרון");
+        page.GetProperty("yearsInBusiness").GetInt32().Should().Be(12);
+        page.GetProperty("verified").GetBoolean().Should().BeTrue();
+        page.GetProperty("trades").EnumerateArray().Select(t => t.GetProperty("slug").GetString()).Should().Equal("mizug-avir");
+        page.GetProperty("cities").EnumerateArray().Select(c => c.GetProperty("slug").GetString()).Should().Equal("raanana");
+        page.GetProperty("priceLines").EnumerateArray().Select(l => l.GetProperty("label").GetString()).Should().Equal("ביקור טכנאי", "התקנת מזגן");
+        page.GetProperty("pictures").GetArrayLength().Should().Be(0, "this host has no picture store, so no URL can be signed; MarketplaceEndpointTests covers the URLs");
+
+        // 3. Nothing of another business, and nothing about people: no ids, emails, B's text, lines, trades or cities.
+        text.Should().NotContain(businessAId.ToString()).And.NotContain(businessBId.ToString())
+            .And.NotContain("@example.com").And.NotContain("owner-a")
+            .And.NotContain("העסק של B").And.NotContain("פתיחת סתימה").And.NotContain("instalator").And.NotContain("herzliya")
+            .And.NotContain("verificationStatus").And.NotContain("listing").And.NotContain("version");
+        (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slugB}", token: null)).StatusCode.Should().Be(HttpStatusCode.NotFound, "B is not published");
+
+        // 4. Published is checked at read time too: a suspended business or one whose approval was withdrawn is gone at once.
+        await db.AsMasterAsync("UPDATE marketplace.businesses SET verification_status = 'suspended' WHERE organization_id = $1", businessAId);
+        (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slugA}", token: null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await db.AsMasterAsync("UPDATE marketplace.businesses SET verification_status = 'approved' WHERE organization_id = $1", businessAId);
+        await db.AsMasterAsync("UPDATE organizations.organizations SET status = 'suspended' WHERE id = $1", businessAId);
+        (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slugA}", token: null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    private static readonly string[] PublicBusinessKeys =
+        ["slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating", "responseMinutes"];
+
     private static object Page(string about) => new
     {
         about,

@@ -1,0 +1,263 @@
+import type { Schemas } from "@promarket/api-client";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import { App } from "../../app/App";
+import { routes } from "../../app/routes";
+import { apiStub, json, problem, sampleMe, signedInRoutes } from "../../test/api";
+import { signedInAuth, signedOutAuth } from "../../test/auth";
+import { screenWidth } from "../../test/screens";
+
+const id = "0199e5a1-0000-7000-8000-00000000a001";
+const trade = { id: "00000000-0000-7000-8000-00000000c001", slug: "mizug-avir", name: "מיזוג אוויר", licensed: false };
+const raanana = { id: "00000000-0000-7000-8000-00000000d001", slug: "raanana", name: "רעננה", area: "sharon" };
+const herzliya = { id: "00000000-0000-7000-8000-00000000d004", slug: "herzliya", name: "הרצליה", area: "sharon" };
+
+const business: Schemas["PublicBusiness"] = {
+  slug: "mizug-hasharon",
+  displayName: "מיזוג השרון",
+  about: null,
+  yearsInBusiness: null,
+  verified: true,
+  trades: [trade],
+  cities: [raanana, herzliya],
+  priceLines: [],
+  pictures: [],
+  rating: { count: 0, overall: null, quality: null, price: null, time: null, attitude: null },
+  responseMinutes: null,
+};
+
+const inquiry: Schemas["Inquiry"] = {
+  id,
+  status: "contacted",
+  urgency: "today",
+  preferredTime: null,
+  neighbourhood: null,
+  trade,
+  city: raanana,
+  description: "המזגן בסלון מטפטף מים",
+  createdAt: "2026-12-24T08:00:00Z",
+  firstReplyAt: "2026-12-24T08:10:00Z",
+  otherSideReadAt: "2026-12-24T08:09:00Z",
+  messages: [
+    { id: "m1", author: "customer", body: "המזגן בסלון מטפטף מים", photoUrl: null, createdAt: "2026-12-24T08:00:00Z" },
+    { id: "m2", author: "business", body: "אפשר מחר בבוקר", photoUrl: null, createdAt: "2026-12-24T08:10:00Z" },
+  ],
+  business: { slug: "mizug-hasharon", displayName: "מיזוג השרון" },
+  customer: null,
+  reviewAvailable: false,
+};
+
+const list: Schemas["InquiryList"] = {
+  items: [
+    {
+      id,
+      status: "contacted",
+      urgency: "today",
+      trade,
+      city: raanana,
+      preview: "אפשר מחר בבוקר",
+      lastAuthor: "business",
+      lastMessageAt: "2026-12-24T08:10:00Z",
+      createdAt: "2026-12-24T08:00:00Z",
+      unread: 1,
+      business: { slug: "mizug-hasharon", displayName: "מיזוג השרון" },
+      customerName: null,
+    },
+  ],
+  unreadConversations: 1,
+  newCount: 0,
+};
+
+let restore: (() => void) | null = null;
+afterEach(() => {
+  restore?.();
+  restore = null;
+  sessionStorage.clear();
+});
+
+function renderAt(url: string, api: Record<string, unknown>, signedIn = true, width = 360) {
+  restore = screenWidth(width);
+  const stub = apiStub({ ...signedInRoutes, ...api });
+  const router = createMemoryRouter(routes, { initialEntries: [url] });
+  render(
+    <div dir="rtl">
+      <App
+        router={router}
+        auth={signedIn ? signedInAuth() : signedOutAuth()}
+        apiUrl="https://api.test"
+        fetch={stub.fetch}
+      />
+    </div>,
+  );
+  return { stub, router };
+}
+
+describe("contacting a business (M-5)", () => {
+  it("links the business page to its contact form", async () => {
+    renderAt("/p/mizug-hasharon", { "GET /api/v1/public/businesses/mizug-hasharon": business }, false);
+    expect(await screen.findByRole("link", { name: "שליחת פנייה לעסק" })).toHaveAttribute(
+      "href",
+      "/p/mizug-hasharon/contact",
+    );
+  });
+
+  it("keeps what a visitor typed and asks them to sign in only on send", async () => {
+    const { router } = renderAt(
+      "/p/mizug-hasharon/contact",
+      { "GET /api/v1/public/businesses/mizug-hasharon": business },
+      false,
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "המשך לשליחה" }));
+    expect(screen.getByText("בחרו עיר.")).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText(/עיר/), raanana.id);
+    await userEvent.type(screen.getByLabelText(/מה צריך לעשות/), "המזגן בסלון מטפטף מים");
+    await userEvent.click(screen.getByRole("button", { name: "המשך לשליחה" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(router.state.location.search).toContain(encodeURIComponent("/p/mizug-hasharon/contact"));
+    expect(sessionStorage.getItem("promarket.inquiry-draft.mizug-hasharon")).toContain("מטפטף");
+  });
+
+  it.each([360, 1280])("sends a signed-in customer's inquiry and opens its chat, at %i px", async (width) => {
+    sessionStorage.setItem(
+      "promarket.inquiry-draft.mizug-hasharon",
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים", urgency: "today" }),
+    );
+    const { stub, router } = renderAt(
+      "/p/mizug-hasharon/contact",
+      {
+        "GET /api/v1/public/businesses/mizug-hasharon": business,
+        "POST /api/v1/me/inquiries": json(inquiry, 201),
+        [`GET /api/v1/me/inquiries/${id}`]: inquiry,
+        [`POST /api/v1/me/inquiries/${id}/read`]: new Response(null, { status: 204 }),
+        "GET /api/v1/me/inquiries": list,
+      },
+      true,
+      width,
+    );
+    expect(await screen.findByLabelText(/מה צריך לעשות/)).toHaveValue("המזגן בסלון מטפטף מים");
+    await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/me/inquiries/${id}`));
+    expect(stub.bodies).toContainEqual(
+      expect.objectContaining({
+        businessSlug: "mizug-hasharon",
+        cityId: raanana.id,
+        tradeId: trade.id,
+        urgency: "today",
+      }),
+    );
+    expect(sessionStorage.getItem("promarket.inquiry-draft.mizug-hasharon")).toBeNull();
+  });
+
+  it("asks an account without a name for one before sending, and saves it first", async () => {
+    sessionStorage.setItem(
+      "promarket.inquiry-draft.mizug-hasharon",
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים" }),
+    );
+    const nameless = { ...sampleMe, displayName: null, email: null, phone: "+972501234567", memberships: [] };
+    const { stub, router } = renderAt("/p/mizug-hasharon/contact", {
+      "POST /api/v1/session": nameless,
+      "PATCH /api/v1/me": { ...nameless, displayName: "יעל" },
+      "GET /api/v1/public/businesses/mizug-hasharon": business,
+      "POST /api/v1/me/inquiries": json(inquiry, 201),
+      [`GET /api/v1/me/inquiries/${id}`]: inquiry,
+      [`POST /api/v1/me/inquiries/${id}/read`]: new Response(null, { status: 204 }),
+      "GET /api/v1/me/inquiries": list,
+    });
+    const field = await screen.findByLabelText(/איך קוראים לך/);
+    await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
+    expect(screen.getByText("כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה.")).toBeInTheDocument();
+    expect(stub.requests.some((request) => request.url.endsWith("/me/inquiries") && request.method === "POST")).toBe(
+      false,
+    );
+
+    await userEvent.type(field, "יעל");
+    await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/me/inquiries/${id}`));
+    const patch = stub.requests.findIndex((request) => request.method === "PATCH");
+    const post = stub.requests.findIndex(
+      (request) => request.method === "POST" && request.url.endsWith("/me/inquiries"),
+    );
+    expect(stub.bodies[patch]).toEqual({ displayName: "יעל" });
+    expect(patch).toBeLessThan(post);
+  });
+
+  it("says when the weekly limit to one business is reached", async () => {
+    sessionStorage.setItem(
+      "promarket.inquiry-draft.mizug-hasharon",
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים" }),
+    );
+    renderAt("/p/mizug-hasharon/contact", {
+      "GET /api/v1/public/businesses/mizug-hasharon": business,
+      "POST /api/v1/me/inquiries": problem(429, "inquiry.business_limit", { "Retry-After": "86400" }),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "שליחת הפנייה" }));
+    expect(await screen.findByText(/כבר פנית לעסק הזה השבוע/)).toBeInTheDocument();
+  });
+});
+
+describe("My inquiries and the chat (M-5)", () => {
+  it.each([360, 1280])("lists the conversations with unread counts and a badge on the tab, at %i px", async (width) => {
+    renderAt("/me/inquiries", { "GET /api/v1/me/inquiries": list }, true, width);
+    expect(await screen.findByRole("heading", { level: 1, name: "הפניות שלי" })).toBeInTheDocument();
+    const rows = await screen.findByRole("list", { name: "הפניות שלי" });
+    const row = within(rows).getByRole("link");
+    expect(row).toHaveAttribute("href", `/me/inquiries/${id}`);
+    expect(row).toHaveTextContent("מיזוג השרון");
+    expect(row).toHaveTextContent("בשיחה");
+    expect(within(row).getByRole("img", { name: "הודעה חדשה אחת" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "שיחה אחת עם תשובה חדשה" })).toBeInTheDocument();
+  });
+
+  it("shows an empty list with a way to find a professional", async () => {
+    renderAt("/me/inquiries", { "GET /api/v1/me/inquiries": { items: [], unreadConversations: 0, newCount: 0 } });
+    expect(await screen.findByText("עוד לא שלחת פניות")).toBeInTheDocument();
+  });
+
+  it.each([360, 1280])("opens the chat, reads it and sends a message, at %i px", async (width) => {
+    const sent = {
+      id: "m3",
+      author: "customer",
+      body: "מעולה, תודה",
+      photoUrl: null,
+      createdAt: "2026-12-24T09:00:00Z",
+    };
+    const { stub } = renderAt(
+      `/me/inquiries/${id}`,
+      {
+        [`GET /api/v1/me/inquiries/${id}`]: inquiry,
+        [`POST /api/v1/me/inquiries/${id}/read`]: new Response(null, { status: 204 }),
+        [`POST /api/v1/me/inquiries/${id}/messages`]: json(sent, 201),
+        "GET /api/v1/me/inquiries": list,
+      },
+      true,
+      width,
+    );
+    const messages = await screen.findByRole("list", { name: "ההודעות בפנייה" });
+    expect(within(messages).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "מיזוג השרון" })).toHaveAttribute("href", "/p/mizug-hasharon");
+    await waitFor(() => expect(stub.requests.some((r) => r.method === "POST" && r.url.endsWith("/read"))).toBe(true));
+
+    await userEvent.type(screen.getByLabelText("הודעה לעסק"), "מעולה, תודה");
+    await userEvent.click(screen.getByRole("button", { name: "שליחה" }));
+    expect(await within(messages).findByText("מעולה, תודה")).toBeInTheDocument();
+    expect(stub.bodies).toContainEqual({ body: "מעולה, תודה" });
+  });
+
+  it("shows a closed inquiry without the message box", async () => {
+    renderAt(`/me/inquiries/${id}`, {
+      [`GET /api/v1/me/inquiries/${id}`]: { ...inquiry, status: "closed" },
+      [`POST /api/v1/me/inquiries/${id}/read`]: new Response(null, { status: 204 }),
+    });
+    expect(await screen.findByText(/הפנייה סגורה/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("הודעה לעסק")).not.toBeInTheDocument();
+  });
+
+  it("says when the inquiry is not the customer's", async () => {
+    renderAt(`/me/inquiries/${id}`, { [`GET /api/v1/me/inquiries/${id}`]: problem(404, "inquiry.not_found") });
+    expect(await screen.findByRole("heading", { name: "הפנייה לא נמצאה" })).toBeInTheDocument();
+  });
+});

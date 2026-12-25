@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using ProMarket.Api.Middleware;
 using ProMarket.Api.Tenancy;
 using ProMarket.Contracts.Api.Marketing;
-using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.RateLimits;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Marketing;
@@ -38,16 +36,11 @@ public static class PublicStudioEndpoints
         var studio = endpoints.MapPublicStudioGroup();
 
         studio.MapGet(string.Empty, StudioAsync).AllowAnonymous().WithName("getPublicStudio");
-        studio.MapGet("/sessions", SessionsAsync).AllowAnonymous().WithName("listPublicSessions");
-        studio.MapGet("/sessions/{sessionId:guid}", SessionAsync).AllowAnonymous().WithName("getPublicSession");
         studio.MapGet("/manifest.webmanifest", ManifestAsync).AllowAnonymous().WithName("getStudioManifest");
         studio.MapGet("/icons/{size}", IconAsync).AllowAnonymous().WithName("getStudioIcon");
         studio.MapGet("/brand", BrandAsync).AllowAnonymous().WithName("getPublicBrand");
         studio.MapGet("/links/{code}", LinkAsync).AllowAnonymous().WithName("getPublicLink");
         studio.MapGet("/cover", StudioCoverAsync).AllowAnonymous().WithName("getPublicStudioCover");
-        studio.MapGet("/sessions/{sessionId:guid}/cover", SessionCoverAsync).AllowAnonymous().WithName("getPublicSessionCover");
-        studio.MapGet("/products", ProductsAsync).AllowAnonymous().WithName("listPublicProducts");
-        studio.MapGet("/products/{productId:guid}", ProductAsync).AllowAnonymous().WithName("getPublicProduct");
         // Joining needs a customer token and a verified email (docs/37 section 4.3).
         studio.MapPost("/join", JoinAsync).RequireAuthorization().WithName("joinPublicStudio").Produces<PublicJoinResponse>();
 
@@ -72,57 +65,6 @@ public static class PublicStudioEndpoints
             page.OpenJoin));
     }
 
-    private static async Task<IResult> SessionsAsync(HttpContext httpContext, string? from, string? to, IPublicStudioReads reads)
-    {
-        var studio = PublicStudioRouteFilter.Current(httpContext);
-        var sessions = await reads.ListSessionsAsync(studio, Date(from, "from"), Date(to, "to"), httpContext.RequestAborted);
-        httpContext.Response.Headers.CacheControl = "public, max-age=60";
-        return Results.Ok(new PublicSessionListResponse([.. sessions.Select(s => ToResponse(studio.Id, s))]));
-    }
-
-    private static async Task<IResult> SessionAsync(HttpContext httpContext, Guid sessionId, IPublicStudioReads reads)
-    {
-        var studio = PublicStudioRouteFilter.Current(httpContext);
-        var session = await reads.GetSessionAsync(studio, sessionId, httpContext.RequestAborted);
-        httpContext.Response.Headers.CacheControl = "public, max-age=60";
-        return Results.Ok(ToResponse(studio.Id, session));
-    }
-
-    private static PublicSessionResponse ToResponse(Guid studioId, PublicSessionView s) =>
-        new(
-            s.Id,
-            s.StartsAt,
-            s.Minutes,
-            new PublicClassTypeResponse(s.ClassTypeName, s.ClassTypeCategory, s.ClassTypeColor),
-            s.RoomName,
-            MediaLinks.UrlFor(studioId, s.CoverMediaId),
-            s.Instructor is { } i ? new PublicInstructorResponse(i.DisplayName, MediaLinks.UrlFor(studioId, i.PhotoMediaId, small: true), i.Headline, i.InstagramHandle) : null,
-            s.Availability,
-            s.SpotsLeft,
-            s.WaitlistOpen,
-            s.Event is { } e ? new PublicEventResponse(e.Title, e.Description, e.PriceAgorot, e.PassRequired) : null,
-            s.Past,
-            [.. (s.Alternatives ?? []).Select(a => new PublicSessionSummaryResponse(a.Id, a.StartsAt, a.Minutes, a.ClassName, a.InstructorName, a.Availability, a.SpotsLeft))]);
-
-    /// <summary>SL-5: the prices page. Prices change rarely, so five minutes.</summary>
-    private static async Task<IResult> ProductsAsync(HttpContext httpContext, IPublicStudioReads reads)
-    {
-        var products = await reads.ListProductsAsync(PublicStudioRouteFilter.Current(httpContext), httpContext.RequestAborted);
-        httpContext.Response.Headers.CacheControl = "public, max-age=300";
-        return Results.Ok(new PublicProductListResponse([.. products.Select(ProductResponse)]));
-    }
-
-    /// <summary>SL-4: one offer; `ended` instead of 404 once it ended, so the page can show the prices with a line.</summary>
-    private static async Task<IResult> ProductAsync(HttpContext httpContext, Guid productId, IPublicStudioReads reads)
-    {
-        var product = await reads.GetProductAsync(PublicStudioRouteFilter.Current(httpContext), productId, httpContext.RequestAborted);
-        httpContext.Response.Headers.CacheControl = "public, max-age=60";
-        return Results.Ok(new PublicProductDetailResponse(product is null, product is null ? null : ProductResponse(product)));
-    }
-
-    private static PublicProductResponse ProductResponse(PublicProductView p) =>
-        new(p.Id, p.Name, p.Kind, p.PriceAgorot, p.Entries, p.PricePerClassAgorot, p.ValidDays, p.NewcomersOnly, p.PublicUntil, p.Blurb);
-
     /// <summary>SL-1, SL-8, R-1: where a link leads, her first name on a member's own link she shows, the reward on a referral.</summary>
     private static async Task<IResult> LinkAsync(HttpContext httpContext, string code, IPublicStudioReads reads)
     {
@@ -142,21 +84,6 @@ public static class PublicStudioEndpoints
         return Cover(httpContext, studio, MediaLinks.UrlFor(studio.Id, page.CoverMediaId));
     }
 
-    /// <summary>SL-9: the class's cover for a link preview, else the studio's, else its icon.</summary>
-    private static async Task<IResult> SessionCoverAsync(HttpContext httpContext, Guid sessionId, IPublicStudioReads reads)
-    {
-        var studio = PublicStudioRouteFilter.Current(httpContext);
-        var session = await reads.GetSessionAsync(studio, sessionId, httpContext.RequestAborted);
-        var url = MediaLinks.UrlFor(studio.Id, session.CoverMediaId);
-        if (url is null)
-        {
-            var page = await reads.GetStudioAsync(studio, httpContext.RequestAborted);
-            url = MediaLinks.UrlFor(studio.Id, page.CoverMediaId);
-        }
-
-        return Cover(httpContext, studio, url);
-    }
-
     private static IResult Cover(HttpContext httpContext, PublicStudio studio, Uri? picture)
     {
         httpContext.Response.Headers.CacheControl = "public, max-age=300";
@@ -173,18 +100,6 @@ public static class PublicStudioEndpoints
         var handle = await reads.GetInstagramHandleAsync(studio, httpContext.RequestAborted);
         httpContext.Response.Headers.CacheControl = "public, max-age=300";
         return Results.Ok(new PublicBrandResponse(studio.Slug, studio.Brand.AppName, studio.Brand.AccentId, MediaLinks.UrlFor(studio.Id, studio.Brand.LogoMediaId, small: true), handle));
-    }
-
-    private static DateOnly? Date(string? value, string field)
-    {
-        if (value is null)
-        {
-            return null;
-        }
-
-        return DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            ? date
-            : throw new DomainRuleViolationException(ViolationKind.Validation, "range.invalid", "Dates are yyyy-mm-dd.", field);
     }
 
     private static async Task<IResult> JoinAsync(
@@ -212,14 +127,8 @@ public static class PublicStudioEndpoints
 
         var studio = PublicStudioRouteFilter.Current(httpContext);
         var correlationId = httpContext.Items[CorrelationIdMiddleware.ItemKey] as string ?? httpContext.TraceIdentifier;
-        var joined = await joins.JoinAsync(caller, studio, new PublicJoinRequestView(request?.Src, request?.ProductId, request?.SessionId), correlationId, httpContext.RequestAborted);
-        return Results.Ok(new PublicJoinResponse(
-            studio.Id,
-            joined.Membership.MembershipId,
-            joined.Created,
-            joined.IntroPass is { } p ? new PublicIntroPassResponse(p.PassId, p.ProductName, p.ToPayAtStudio) : null,
-            joined.Booking is { } b ? new PublicJoinBookingResponse(b.BookingId, b.SessionId, b.Status) : null,
-            joined.Next));
+        var joined = await joins.JoinAsync(caller, studio, new PublicJoinRequestView(request?.Src), correlationId, httpContext.RequestAborted);
+        return Results.Ok(new PublicJoinResponse(studio.Id, joined.Membership.MembershipId, joined.Created));
     }
 
     private static IResult ManifestAsync(HttpContext httpContext, AppLinks links)

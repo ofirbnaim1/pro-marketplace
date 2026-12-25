@@ -1,0 +1,482 @@
+// @vitest-environment node
+// The SEO pages, sitemaps and robots.txt of the Pages worker (M-4, docs/54 section 5).
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import {
+  buildSeoPage,
+  businessPage,
+  businessType,
+  clip,
+  createHandler,
+  injectPage,
+  jsonLd,
+  listPage,
+  placeUrls,
+  renderRobots,
+  seoRoute,
+  SITEMAP_MAX_PAGES,
+} from "../public/_worker.js";
+
+const API = "https://api.example";
+const ORIGIN = "https://app.example";
+const CHROME =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+// Built by concatenation so no literal script tag sits in the source.
+const HOSTILE = "<" + "/script><" + 'script>alert(1)</script>"&';
+
+const SHELL = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+const trade = { id: "t1", slug: "mizug-avir", name: "מיזוג אוויר", licensed: false };
+const city = { id: "c1", slug: "raanana", name: "רעננה", area: "sharon" };
+const kfarSaba = { id: "c2", slug: "kfar-saba", name: "כפר סבא", area: "sharon" };
+
+const entry = (slug, extra = {}) => ({
+  slug,
+  displayName: `עסק ${slug}`,
+  summary: "התקנה ותיקון מזגנים",
+  coverUrl: null,
+  ratingAverage: 4.8,
+  ratingCount: 12,
+  yearsInBusiness: 7,
+  verified: true,
+  priceFromIls: 250,
+  responseMinutes: null,
+  trades: [trade],
+  cities: [city],
+  ...extra,
+});
+
+const business = {
+  slug: "mizug-hasharon",
+  displayName: "מיזוג השרון",
+  about: "התקנה, תיקון ותחזוקה של מזגנים ברעננה ובסביבה, עם אחריות על כל עבודה.",
+  yearsInBusiness: 12,
+  verified: true,
+  trades: [trade],
+  cities: [city, kfarSaba],
+  priceLines: [
+    { id: "l1", label: "ביקור טכנאי", priceFromIls: 250, priceToIls: null },
+    { id: "l2", label: "התקנת מזגן", priceFromIls: 900, priceToIls: 1500 },
+  ],
+  pictures: [{ url: "https://media.example/p1.jpg?sig=x", caption: null }],
+  rating: { count: 23, overall: 4.76, quality: 4.8, price: 4.6, time: 4.9, attitude: 4.8 },
+};
+
+const counts = {
+  items: [
+    { trade: "mizug-avir", city: "raanana", businesses: 3 },
+    { trade: "mizug-avir", city: "kfar-saba", businesses: 1 },
+    { trade: "chashmal", city: "raanana", businesses: 2 },
+  ],
+};
+const cities = { items: [city, kfarSaba, { id: "c3", slug: "herzliya", name: "הרצליה", area: "sharon" }] };
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+/** A Map-backed stand-in for caches.default. */
+function memoryCache() {
+  const store = new Map();
+  return {
+    store,
+    match: vi.fn(async (req) => store.get(req.url)?.clone()),
+    put: vi.fn(async (req, res) => void store.set(req.url, res)),
+  };
+}
+
+function setup(routes, { cache, apiBase = API } = {}) {
+  const fetchFn = vi.fn(async (url) => {
+    const path = String(url).replace(API, "");
+    const hit = typeof routes === "function" ? routes(path) : routes[path];
+    return hit === undefined ? json({ code: "not_found" }, 404) : hit instanceof Response ? hit : json(hit);
+  });
+  const assets = vi.fn(async (req) => {
+    const path = new URL(req.url).pathname;
+    if (path.includes(".")) return new Response("file", { status: 200, headers: { "x-from": "assets" } });
+    return new Response(SHELL, {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "default-src 'self'",
+        "x-from": "assets",
+      },
+    });
+  });
+  const handler = createHandler({ apiBase, fetchFn, cache: cache ?? undefined });
+  const pending = [];
+  const call = (path, method = "GET", ua = CHROME) =>
+    handler.fetch(
+      new Request(`${ORIGIN}${path}`, { method, headers: { "user-agent": ua } }),
+      { ASSETS: { fetch: assets } },
+      {
+        waitUntil: (p) => pending.push(p),
+      },
+    );
+  return { call, assets, fetchFn, settle: () => Promise.all(pending) };
+}
+
+const listRoutes = {
+  "/api/v1/public/directory?trade=mizug-avir&city=raanana&limit=20": {
+    trade,
+    city,
+    items: [entry("mizug-hasharon"), entry("kor-baith", { ratingAverage: null, ratingCount: 0, priceFromIls: null })],
+    nextCursor: null,
+  },
+  "/api/v1/public/directory?trade=mizug-avir&limit=20": {
+    trade,
+    city: null,
+    items: [entry("mizug-hasharon")],
+    nextCursor: null,
+  },
+  "/api/v1/public/directory/counts": counts,
+  "/api/v1/public/cities": cities,
+  "/api/v1/public/businesses/mizug-hasharon": business,
+};
+
+/** Every JSON-LD block of a page, parsed. */
+const structured = (html) =>
+  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+
+describe("seoRoute", () => {
+  it("parses business pages, trade lists and trade and city lists", () => {
+    expect(seoRoute("/p/mizug-hasharon")).toEqual({ kind: "business", slug: "mizug-hasharon" });
+    expect(seoRoute("/p/mizug-hasharon/")).toEqual({ kind: "business", slug: "mizug-hasharon" });
+    expect(seoRoute("/mizug-avir")).toEqual({ kind: "trade", trade: "mizug-avir" });
+    expect(seoRoute("/mizug-avir/raanana/")).toEqual({ kind: "list", trade: "mizug-avir", city: "raanana" });
+  });
+  it("leaves the app's own screens, files and odd paths alone", () => {
+    for (const p of [
+      "/",
+      "/me",
+      "/me/notifications",
+      "/inbox",
+      "/login",
+      "/search",
+      "/p",
+      "/p/x",
+      "/p/Bad",
+      "/p/mizug-hasharon/contact",
+      "/s/demo",
+      "/assets/index.js",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/Mizug-Avir",
+      "/mizug-avir/raanana/extra",
+      "/mizug-avir//",
+    ]) {
+      expect(seoRoute(p), p).toBeNull();
+    }
+  });
+});
+
+describe("helpers", () => {
+  it("jsonLd cannot close its script element", () => {
+    const out = jsonLd({ name: HOSTILE, line: "a\u2028b" });
+    expect(out).not.toMatch(/[<>]/);
+    expect(out).not.toContain("&");
+    expect(JSON.parse(out).name).toBe(HOSTILE);
+  });
+  it("clip keeps one line and cuts at a word", () => {
+    expect(clip("  a\n b  ")).toBe("a b");
+    const long = "מילה ".repeat(60);
+    const cut = clip(long, 50);
+    expect(cut.length).toBeLessThanOrEqual(50);
+    expect(cut.endsWith("…")).toBe(true);
+  });
+  it("businessType picks schema.org's home trade types", () => {
+    expect(businessType([trade])).toBe("HVACBusiness");
+    expect(businessType([{ slug: "chashmal" }])).toBe("Electrician");
+    expect(businessType([{ slug: "instalator" }])).toBe("Plumber");
+    expect(businessType([{ slug: "tisporet" }])).toBe("LocalBusiness");
+    expect(businessType([])).toBe("LocalBusiness");
+  });
+  it("robots.txt opens the public pages and points at the sitemap", () => {
+    const robots = renderRobots(ORIGIN);
+    expect(robots).toContain("Allow: /\n");
+    expect(robots).toContain("Disallow: /me\n");
+    expect(robots).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
+  });
+  it("placeUrls lists home, each trade once, then its cities", () => {
+    expect(placeUrls(ORIGIN, counts.items)).toEqual([
+      `${ORIGIN}/`,
+      `${ORIGIN}/mizug-avir`,
+      `${ORIGIN}/mizug-avir/raanana`,
+      `${ORIGIN}/mizug-avir/kfar-saba`,
+      `${ORIGIN}/chashmal`,
+      `${ORIGIN}/chashmal/raanana`,
+    ]);
+    expect(
+      placeUrls(ORIGIN, [
+        { trade: "me", city: "x1" },
+        { trade: "a-b", city: "<x>" },
+      ]),
+    ).toEqual([`${ORIGIN}/`]);
+  });
+});
+
+describe("listPage", () => {
+  it("renders a trade and city list with its head, breadcrumbs and item list (snapshot)", () => {
+    const page = listPage({ origin: ORIGIN, trade, city, items: [entry("mizug-hasharon")], count: 3 });
+    expect(page).toMatchSnapshot();
+  });
+  it("marks an empty list noindex and leaves out the item list", () => {
+    const page = listPage({ origin: ORIGIN, trade, city, items: [], count: 0 });
+    expect(page.head.noindex).toBe(true);
+    expect(page.head.structured.map((s) => s["@type"])).toEqual(["BreadcrumbList"]);
+  });
+  it("escapes business-supplied text in the body", () => {
+    const page = listPage({
+      origin: ORIGIN,
+      trade,
+      city,
+      items: [entry("a1", { displayName: HOSTILE, summary: HOSTILE })],
+    });
+    expect(page.body).not.toContain("<" + "script");
+    expect(page.body).toContain("&lt;" + "script&gt;");
+  });
+});
+
+describe("businessPage", () => {
+  it("renders the business with AggregateRating and breadcrumbs (snapshot)", () => {
+    expect(businessPage({ origin: ORIGIN, business })).toMatchSnapshot();
+  });
+  it("has no AggregateRating without published reviews", () => {
+    const page = businessPage({
+      origin: ORIGIN,
+      business: {
+        ...business,
+        rating: { count: 0, overall: null, quality: null, price: null, time: null, attitude: null },
+      },
+    });
+    expect(page.head.structured[0].aggregateRating).toBeUndefined();
+    expect(page.body).not.toContain("דירוג");
+  });
+  it("works with an empty page: no about, pictures, prices, trades or cities", () => {
+    const page = businessPage({
+      origin: ORIGIN,
+      business: { ...business, about: null, pictures: [], priceLines: [], trades: [], cities: [], rating: null },
+    });
+    expect(page.head.description).toContain("מיזוג השרון");
+    expect(page.head.image).toBe(`${ORIGIN}/icons/icon-512.png`);
+    expect(page.head.structured[0]["@type"]).toBe("LocalBusiness");
+    expect(page.head.structured[0].priceRange).toBeUndefined();
+    expect(page.head.structured[1].itemListElement).toHaveLength(2);
+  });
+});
+
+describe("injectPage", () => {
+  it("writes head and body into the app's shell and escapes everything", () => {
+    const page = businessPage({ origin: ORIGIN, business: { ...business, displayName: HOSTILE, about: HOSTILE } });
+    const html = injectPage(SHELL, page);
+    expect(html).not.toBeNull();
+    expect(html).not.toMatch(/<script>alert/);
+    expect(html.match(/<title>/g)).toHaveLength(1);
+    expect(html.match(/<meta name="description"/g)).toHaveLength(1);
+    expect(html).toContain('<html lang="he" dir="rtl"');
+    expect(html).toContain('<script type="module" src="/src/main.tsx"></script>');
+    expect(structured(html)[0].name).toBe(HOSTILE);
+  });
+  it("refuses a shell without an empty #root", () => {
+    const page = listPage({ origin: ORIGIN, trade, city, items: [] });
+    expect(injectPage("<html><head></head><body></body></html>", page)).toBeNull();
+  });
+});
+
+describe("handler: SEO pages", () => {
+  it("serves a trade and city list to every visitor, with the shell's headers", async () => {
+    const { call } = setup(listRoutes);
+    const res = await call("/mizug-avir/raanana");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(res.headers.get("content-security-policy")).toBe("default-src 'self'");
+    const html = await res.text();
+    expect(html).toContain("<title>מיזוג אוויר ברעננה | ProMarket</title>");
+    expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/mizug-avir/raanana">`);
+    expect(html).toContain(`<link rel="alternate" hreflang="he-IL" href="${ORIGIN}/mizug-avir/raanana">`);
+    expect(html).toContain('<meta property="og:locale" content="he_IL">');
+    expect(html).toContain("3 בעלי מקצוע למיזוג אוויר ברעננה");
+    expect(html).toContain('<a href="/p/kor-baith">');
+    const types = structured(html).map((s) => s["@type"]);
+    expect(types).toEqual(["BreadcrumbList", "ItemList"]);
+    expect(structured(html)[1].itemListElement[0].url).toBe(`${ORIGIN}/p/mizug-hasharon`);
+  });
+
+  it("serves a trade's landing list with links to its cities", async () => {
+    const { call } = setup(listRoutes);
+    const html = await (await call("/mizug-avir/")).text();
+    expect(html).toContain("<title>מיזוג אוויר באזור השרון | ProMarket</title>");
+    expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/mizug-avir">`);
+    expect(html).toContain('<a href="/mizug-avir/raanana">מיזוג אוויר ברעננה</a>');
+    expect(html).toContain('<a href="/mizug-avir/kfar-saba">');
+    expect(html).not.toContain("herzliya");
+  });
+
+  it("serves a business page with LocalBusiness JSON-LD and no personal data", async () => {
+    const { call } = setup(listRoutes);
+    const html = await (await call("/p/mizug-hasharon")).text();
+    const [entity, crumbs] = structured(html);
+    expect(entity["@type"]).toBe("HVACBusiness");
+    expect(entity.aggregateRating).toEqual({
+      "@type": "AggregateRating",
+      ratingValue: 4.8,
+      reviewCount: 23,
+      bestRating: 5,
+      worstRating: 1,
+    });
+    expect(entity.priceRange).toBe("₪250–₪1,500");
+    expect(crumbs.itemListElement.map((i) => i.name)).toEqual([
+      "ראשי",
+      "מיזוג אוויר",
+      "מיזוג אוויר ברעננה",
+      "מיזוג השרון",
+    ]);
+    expect(html).toContain('<meta property="og:image" content="https://media.example/p1.jpg?sig=x">');
+    expect(Object.keys(entity).sort()).toEqual(
+      [
+        "@context",
+        "@id",
+        "@type",
+        "aggregateRating",
+        "areaServed",
+        "description",
+        "image",
+        "name",
+        "priceRange",
+        "url",
+      ].sort(),
+    );
+    expect(html.slice(html.indexOf('<div id="root">'))).not.toMatch(/telephone|טלפון|email|@/i);
+  });
+
+  it("answers 404 with noindex for an unknown trade, city or business, and still serves the app", async () => {
+    const { call } = setup(listRoutes);
+    for (const path of ["/p/nobody-here", "/mizug-avir/eilat", "/nagarut"]) {
+      const res = await call(path);
+      expect(res.status, path).toBe(404);
+      const html = await res.text();
+      expect(html).toContain('<meta name="robots" content="noindex">');
+      expect(html).toContain('<div id="root"></div>');
+    }
+  });
+
+  it("gives the plain app when the API fails, is rate limited or throws", async () => {
+    for (const routes of [() => json({}, 500), () => json({}, 429)]) {
+      const { call } = setup(routes);
+      const res = await call("/mizug-avir/raanana");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("x-from")).toBe("assets");
+      expect(await res.text()).toBe(SHELL);
+    }
+    const assets = vi.fn(async () => new Response(SHELL, { headers: { "content-type": "text/html" } }));
+    const boom = createHandler({ apiBase: API, fetchFn: () => Promise.reject(new Error("net")) });
+    const res = await boom.fetch(new Request(`${ORIGIN}/p/mizug-hasharon`), { ASSETS: { fetch: assets } });
+    expect(await res.text()).toBe(SHELL);
+  });
+
+  it("passes other paths, other methods and an unconfigured API straight to the app", async () => {
+    const { call, fetchFn, assets } = setup(listRoutes);
+    for (const [path, method] of [
+      ["/me", "GET"],
+      ["/p/mizug-hasharon/contact", "GET"],
+      ["/mizug-avir/raanana", "POST"],
+    ]) {
+      const res = await call(path, method);
+      expect(res.headers.get("x-from")).toBe("assets");
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(assets).toHaveBeenCalledTimes(3);
+    const bare = setup(listRoutes, { apiBase: "__PROMARKET_API_URL__" });
+    expect(await (await bare.call("/mizug-avir/raanana")).text()).toBe(SHELL);
+    expect(bare.fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("reads the API through the edge cache", async () => {
+    const cache = memoryCache();
+    const { call, fetchFn, settle } = setup(listRoutes, { cache });
+    await call("/p/mizug-hasharon");
+    await settle();
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const stored = cache.store.get(`${API}/api/v1/public/businesses/mizug-hasharon`);
+    expect(stored.headers.get("cache-control")).toBe("public, max-age=300");
+    await call("/p/mizug-hasharon");
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("handler: robots.txt and sitemaps", () => {
+  it("serves robots.txt even without an API", async () => {
+    const { call } = setup({}, { apiBase: "" });
+    const res = await call("/robots.txt");
+    expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect(await res.text()).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
+  });
+
+  it("serves the sitemap index", async () => {
+    const { call } = setup({});
+    const res = await call("/sitemap.xml");
+    expect(res.headers.get("content-type")).toBe("application/xml; charset=utf-8");
+    const xml = await res.text();
+    expect(xml).toContain("<sitemapindex");
+    expect(xml).toContain(`<loc>${ORIGIN}/sitemaps/places.xml</loc>`);
+    expect(xml).toContain(`<loc>${ORIGIN}/sitemaps/businesses.xml</loc>`);
+  });
+
+  it("lists every trade and city pair from the counts", async () => {
+    const { call } = setup(listRoutes);
+    const xml = await (await call("/sitemaps/places.xml")).text();
+    expect(xml).toContain(`<loc>${ORIGIN}/mizug-avir/kfar-saba</loc>`);
+    expect(xml).toContain(`<loc>${ORIGIN}/chashmal</loc>`);
+  });
+
+  it("pages the directory for every business page", async () => {
+    const pages = {
+      "/api/v1/public/directory?limit=50": {
+        trade: null,
+        city: null,
+        items: [entry("aaa1"), entry("bbb2")],
+        nextCursor: "abc",
+      },
+      "/api/v1/public/directory?limit=50&cursor=abc": {
+        trade: null,
+        city: null,
+        items: [entry("ccc3")],
+        nextCursor: null,
+      },
+    };
+    const cache = memoryCache();
+    const { call, fetchFn, settle } = setup(pages, { cache });
+    const xml = await (await call("/sitemaps/businesses.xml")).text();
+    await settle();
+    for (const slug of ["aaa1", "bbb2", "ccc3"]) expect(xml).toContain(`<loc>${ORIGIN}/p/${slug}</loc>`);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    // The second request is the edge's copy.
+    await call("/sitemaps/businesses.xml");
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops paging at the subrequest budget", async () => {
+    const { call, fetchFn } = setup(() => json({ trade: null, city: null, items: [entry("a1")], nextCursor: "more" }));
+    await call("/sitemaps/businesses.xml");
+    expect(fetchFn).toHaveBeenCalledTimes(SITEMAP_MAX_PAGES);
+  });
+
+  it("falls back to the app for an unknown sitemap or an API failure", async () => {
+    const { call } = setup(() => json({}, 500));
+    expect((await call("/sitemaps/places.xml")).headers.get("x-from")).toBe("assets");
+    expect((await call("/sitemaps/other.xml")).headers.get("x-from")).toBe("assets");
+  });
+});
+
+describe("buildSeoPage", () => {
+  it("leaves the count out of a trade list with more than one page", async () => {
+    const read = async (path) =>
+      path.startsWith("/api/v1/public/directory?")
+        ? { status: 200, body: { trade, city: null, items: [entry("a1")], nextCursor: "x" } }
+        : { status: 200, body: path.endsWith("counts") ? counts : cities };
+    const built = await buildSeoPage({ kind: "trade", trade: "mizug-avir" }, ORIGIN, read);
+    expect(built.page.head.description.startsWith("1 ")).toBe(false);
+    expect(built.page.head.description).toContain("בעלי מקצוע למיזוג אוויר באזור השרון");
+  });
+});

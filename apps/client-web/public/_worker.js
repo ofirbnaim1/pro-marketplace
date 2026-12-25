@@ -1,4 +1,10 @@
-// Cloudflare Pages advanced-mode worker (SL-9, board SO6). Link previews for shared studio links.
+// Cloudflare Pages advanced-mode worker. Two jobs:
+//
+// 1. SEO pages (M-4, docs/54 section 5): `/<trade>/<city>`, `/<trade>` and `/p/<slug>` get the app's own index.html
+//    with a server-written head (title, description, canonical, hreflang, Open Graph, JSON-LD) and a small pre-rendered
+//    body inside #root, for every visitor; the SPA replaces that body when it starts. Plus `/sitemap.xml`,
+//    `/sitemaps/*.xml` and `/robots.txt`. API reads are cached at the edge (Cache API, free).
+// 2. Link previews for shared studio links (SL-9, board SO6), inherited from Tempo:
 //
 // Crawlers do not run JavaScript, so a link to /s/<slug>/... shows a bare address. A request to /s/* from a known
 // preview crawler gets a small HTML page with Open Graph tags built from the public API. Every other request, and
@@ -6,7 +12,9 @@
 // and the single-page-app fallback are exactly the ones Pages applies today.
 //
 // The API origin is written into API_BASE at build time by the `promarketPreviewWorker` plugin in vite.config.ts, from
-// VITE_API_URL (the variable the app already uses). Without it the worker only passes requests through.
+// VITE_API_URL (the variable the app already uses). Without it the worker serves robots.txt and passes everything else
+// through. `_routes.json` keeps the static files and the signed-in screens away from the worker, so they cost no
+// Functions request.
 
 const API_BASE = "__PROMARKET_API_URL__";
 
@@ -18,24 +26,15 @@ export function isPreviewCrawler(userAgent) {
   return typeof userAgent === "string" && CRAWLER_PATTERN.test(userAgent);
 }
 
-const UUID = "[0-9a-fA-F-]{36}";
-
 /**
- * Parses /s/<slug>/..., the four shared-link targets. Returns null for anything else.
- * @returns {{ slug: string, kind: "schedule" | "session" | "offer" | "prices", id: string | null } | null}
+ * Parses /s/<slug>/, the business's public page, the one shared-link target. Returns null for anything else.
+ * @returns {{ slug: string, kind: "page" } | null}
  */
 export function previewRoute(pathname) {
   const match = /^\/s\/([a-z0-9][a-z0-9-]{0,62})(\/.*)?$/.exec(pathname);
   if (!match) return null;
-  const slug = match[1];
   const rest = (match[2] ?? "").replace(/\/+$/, "");
-  if (rest === "") return { slug, kind: "schedule", id: null };
-  if (rest === "/prices") return { slug, kind: "prices", id: null };
-  const session = new RegExp(`^/c/(${UUID})$`).exec(rest);
-  if (session) return { slug, kind: "session", id: session[1] };
-  const offer = new RegExp(`^/o/(${UUID})$`).exec(rest);
-  if (offer) return { slug, kind: "offer", id: offer[1] };
-  return null;
+  return rest === "" ? { slug: match[1], kind: "page" } : null;
 }
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -81,31 +80,11 @@ ${metas}
 const PREVIEW_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "public, max-age=300",
-  "content-security-policy": "default-src 'none'; img-src https:",
+  "content-security-policy": "default-src 'none'; img-src https:; frame-ancestors 'none'; base-uri 'none'",
   "x-content-type-options": "nosniff",
   "strict-transport-security": "max-age=31536000",
   "referrer-policy": "strict-origin-when-cross-origin",
 };
-
-function formatWhen(startsAt, timeZone) {
-  try {
-    return new Intl.DateTimeFormat("he-IL", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone,
-    }).format(new Date(startsAt));
-  } catch {
-    return "";
-  }
-}
-
-function shekels(agorot) {
-  const value = agorot / 100;
-  return `${Number.isInteger(value) ? value : value.toFixed(2)} ₪`;
-}
 
 async function getJson(fetchFn, url) {
   const response = await fetchFn(url, { headers: { accept: "application/json" } });
@@ -127,58 +106,615 @@ async function buildPreview(route, url, apiBase, fetchFn) {
 
   const inviter = typeof link?.inviterFirstName === "string" && link.inviterFirstName ? link.inviterFirstName : null;
   const headline = (name) => (inviter ? `${inviter} מזמינה אותך · ${name}` : name);
-  const origin = `${url.origin}/s/${route.slug}`;
-  let title = headline(studio.name);
-  let description = `לוח השיעורים והרשמה ב${studio.name}`;
-  let pageUrl = `${origin}/`;
   // C-2: always an image. Without a cover the API's /cover redirects to the studio's 512 px icon (its logo, or its
   // initials on its accent), so every preview has a picture at no cost of its own.
-  let image = `${studioPath}/cover`;
-  let largeImage = Boolean(studio.coverUrl);
+  return {
+    title: headline(studio.name),
+    description: `הצטרפות ל${studio.name}`,
+    image: `${studioPath}/cover`,
+    largeImage: Boolean(studio.coverUrl),
+    url: `${url.origin}/s/${route.slug}/`,
+    siteName: studio.appName || studio.name,
+  };
+}
 
-  if (route.kind === "session") {
-    const session = await getJson(fetchFn, `${studioPath}/sessions/${route.id}`);
-    if (!session?.classType?.name) return null;
-    title = headline(`${session.classType.name} · ${studio.name}`);
-    const when = formatWhen(session.startsAt, studio.timeZone);
-    description = [when, session.event?.description].filter(Boolean).join(" · ") || description;
-    pageUrl = `${origin}/c/${route.id}`;
-    if (session.coverUrl) {
-      image = `${studioPath}/sessions/${route.id}/cover`;
-      largeImage = true;
-    }
-  } else if (route.kind === "offer") {
-    const detail = await getJson(fetchFn, `${studioPath}/products/${route.id}`);
-    const product = detail?.product;
-    if (!product?.name) return null;
-    title = headline(`${product.name} · ${studio.name}`);
-    description =
-      [product.priceAgorot == null ? null : shekels(product.priceAgorot), product.blurb].filter(Boolean).join(" · ") ||
-      description;
-    pageUrl = `${origin}/o/${route.id}`;
-  } else if (route.kind === "prices") {
-    title = headline(`מחירון · ${studio.name}`);
-    description = `כרטיסיות ומנויים ב${studio.name}`;
-    pageUrl = `${origin}/prices`;
+// ---------------------------------------------------------------------------------------------------------------------
+// SEO pages and sitemap (M-4, docs/54 section 5)
+// ---------------------------------------------------------------------------------------------------------------------
+
+const SITE_NAME = "ProMarket";
+const AREA_NAME = "השרון";
+const HOME_NAME = "ראשי";
+
+/** A business's slug, as the API's path parameter allows it. */
+const BUSINESS_SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
+/** A trade's or a city's slug, as the app reads it (`isPlaceSlug` in src/features/directory/directory.ts). */
+const PLACE_SLUG = /^[a-z][a-z0-9-]{0,38}[a-z0-9]$/;
+/** First path segments that are the app's own screens or files, never a trade (kept in step with directory.ts). */
+const RESERVED_SEGMENTS = new Set([
+  "assets",
+  "auth",
+  "icons",
+  "inbox",
+  "invite",
+  "join",
+  "login",
+  "me",
+  "p",
+  "profile",
+  "r",
+  "s",
+  "screenshots",
+  "search",
+  "sitemaps",
+]);
+
+const isPlace = (slug) => PLACE_SLUG.test(slug) && !RESERVED_SEGMENTS.has(slug);
+
+/**
+ * Parses an SEO path. `/p/<slug>` is a business page, `/<trade>` a trade's landing list, `/<trade>/<city>` the trade
+ * and city list; one trailing slash is allowed. Returns null for anything else.
+ * @returns {{ kind: "business", slug: string } | { kind: "trade", trade: string } | { kind: "list", trade: string, city: string } | null}
+ */
+export function seoRoute(pathname) {
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  const parts = path.split("/").slice(1);
+  if (parts.length === 2 && parts[0] === "p")
+    return BUSINESS_SLUG.test(parts[1]) ? { kind: "business", slug: parts[1] } : null;
+  if (parts.length === 1 && isPlace(parts[0])) return { kind: "trade", trade: parts[0] };
+  if (parts.length === 2 && isPlace(parts[0]) && PLACE_SLUG.test(parts[1])) {
+    return { kind: "list", trade: parts[0], city: parts[1] };
   }
-  return { title, description, image, largeImage, url: pageUrl, siteName: studio.appName || studio.name };
+  return null;
+}
+
+/** JSON for an inline `<script type="application/ld+json">`: no `<`, `>` or `&` can close the element. */
+export function jsonLd(value) {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
+/** One line of at most `max` characters, cut at a word with an ellipsis. */
+export function clip(text, max = 155) {
+  const line = String(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/** The list's title, as the app's `resultsTitle` writes it. */
+export function placeTitle(trade, city) {
+  const what = trade ? trade.name : "בעלי מקצוע";
+  return city ? `${what} ב${city.name}` : `${what} באזור ${AREA_NAME}`;
+}
+
+const ils = (n) => `₪${Number(n).toLocaleString("en-US")}`;
+
+function ratingLine(average, count) {
+  if (average === null || average === undefined || !(count > 0)) return null;
+  const reviews = count === 1 ? "ביקורת אחת" : `${count} ביקורות`;
+  return `דירוג ${Number(average).toFixed(1)} מתוך 5 (${reviews})`;
+}
+
+/** schema.org's most specific type for a business's first trade; every launch trade is a home trade. */
+const TRADE_TYPES = { "mizug-avir": "HVACBusiness", instalator: "Plumber", chashmal: "Electrician" };
+
+export function businessType(trades) {
+  return TRADE_TYPES[trades?.[0]?.slug] ?? "LocalBusiness";
+}
+
+function breadcrumbs(items) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
 }
 
 /**
- * The Pages worker. `apiBase` is the API origin; `fetchFn` is injectable for tests.
- * Anything that is not a preview crawler asking for a /s/ link, or any failure, is the static app, untouched.
+ * The head and body of a trade and city list, or a trade's landing list. Public directory fields only.
+ * @param {{ origin: string, trade: object, city: object | null, items: object[], count?: number | null, cityLinks?: { slug: string, name: string, businesses: number }[] }} data
  */
-export function createHandler({ apiBase, fetchFn = (...args) => fetch(...args) }) {
+export function listPage({ origin, trade, city, items, count = null, cityLinks = [] }) {
+  const title = placeTitle(trade, city);
+  const path = city ? `/${trade.slug}/${city.slug}` : `/${trade.slug}`;
+  const total = count ?? 0;
+  const where = city ? `ב${city.name}` : `באזור ${AREA_NAME}`;
+  const description =
+    total > 0 && items.length > 0
+      ? `${total === 1 ? "בעל מקצוע אחד" : `${total} בעלי מקצוע`} ל${trade.name} ${where}, עם דירוגים של לקוחות מאומתים. משווים, קוראים ביקורות ופונים ישירות, בלי עמלה.`
+      : `בעלי מקצוע ל${trade.name} ${where}, עם דירוגים של לקוחות מאומתים.`;
+  const crumbs = [
+    { name: HOME_NAME, url: `${origin}/` },
+    { name: trade.name, url: `${origin}/${trade.slug}` },
+  ];
+  if (city) crumbs.push({ name: title, url: `${origin}${path}` });
+  const structured = [breadcrumbs(crumbs)];
+  if (items.length > 0) {
+    structured.push({
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: title,
+      numberOfItems: items.length,
+      itemListElement: items.map((entry, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        url: `${origin}/p/${entry.slug}`,
+        name: entry.displayName,
+      })),
+    });
+  }
+
+  const cards = items
+    .map((entry) => {
+      const facts = [
+        ratingLine(entry.ratingAverage, entry.ratingCount),
+        entry.verified ? "עסק מאומת" : null,
+        entry.priceFromIls !== null && entry.priceFromIls !== undefined ? `החל מ־${ils(entry.priceFromIls)}` : null,
+      ].filter(Boolean);
+      return `<li><h2><a href="/p/${escapeHtml(entry.slug)}">${escapeHtml(entry.displayName)}</a></h2>${
+        entry.summary ? `<p>${escapeHtml(clip(entry.summary, 160))}</p>` : ""
+      }${facts.length ? `<p>${escapeHtml(facts.join(" · "))}</p>` : ""}</li>`;
+    })
+    .join("");
+  const cities = cityLinks.length
+    ? `<nav aria-label="ערים"><h2>${escapeHtml(trade.name)} לפי עיר</h2><ul>${cityLinks
+        .map(
+          (c) =>
+            `<li><a href="/${escapeHtml(trade.slug)}/${escapeHtml(c.slug)}">${escapeHtml(placeTitle(trade, c))}</a></li>`,
+        )
+        .join("")}</ul></nav>`
+    : "";
+  const crumbLinks = crumbs
+    .slice(0, -1)
+    .map((c) => `<a href="${escapeHtml(new URL(c.url).pathname)}">${escapeHtml(c.name)}</a> › `)
+    .join("");
+  const body = `<main><nav aria-label="פירורי לחם">${crumbLinks}${escapeHtml(crumbs.at(-1).name)}</nav><h1>${escapeHtml(
+    title,
+  )}</h1><p>${escapeHtml(description)}</p>${items.length ? `<ol>${cards}</ol>` : ""}${cities}</main>`;
+
   return {
-    async fetch(request, env) {
+    head: {
+      title: `${title} | ${SITE_NAME}`,
+      description,
+      canonical: `${origin}${path}`,
+      image: `${origin}/icons/icon-512.png`,
+      largeImage: false,
+      noindex: items.length === 0,
+      structured,
+    },
+    body,
+  };
+}
+
+/**
+ * The head and body of a business's public page (`GET /api/v1/public/businesses/{slug}`, M-2, rating M-8). Public
+ * fields only: no phone, no person, no review text or reviewer.
+ */
+export function businessPage({ origin, business }) {
+  const trades = business.trades ?? [];
+  const cities = business.cities ?? [];
+  const url = `${origin}/p/${business.slug}`;
+  const tradeNames = trades.map((t) => t.name).join(", ");
+  const cityNames = cities.map((c) => c.name).join(", ");
+  const what = [tradeNames, cityNames ? `ב${cityNames}` : ""].filter(Boolean).join(" ");
+  const rating = business.rating ?? null;
+  const hasRating = Boolean(rating && rating.count > 0 && rating.overall !== null && rating.overall !== undefined);
+  const description = business.about
+    ? clip(business.about)
+    : clip(
+        `${business.displayName}${what ? `: ${what}` : ""}. פרטים, מחירון וביקורות של לקוחות מאומתים ב־${SITE_NAME}.`,
+      );
+  const pictures = (business.pictures ?? []).filter((p) => typeof p?.url === "string");
+  const prices = (business.priceLines ?? [])
+    .flatMap((line) => [line.priceFromIls, line.priceToIls])
+    .filter((n) => typeof n === "number");
+
+  const entity = {
+    "@context": "https://schema.org",
+    "@type": businessType(trades),
+    "@id": `${url}#business`,
+    name: business.displayName,
+    url,
+    description,
+  };
+  if (pictures.length) entity.image = pictures.slice(0, 3).map((p) => p.url);
+  if (cities.length) entity.areaServed = cities.map((c) => ({ "@type": "City", name: c.name }));
+  if (prices.length) {
+    const low = Math.min(...prices);
+    const high = Math.max(...prices);
+    entity.priceRange = low === high ? ils(low) : `${ils(low)}–${ils(high)}`;
+  }
+  if (hasRating) {
+    entity.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: Math.round(rating.overall * 10) / 10,
+      reviewCount: rating.count,
+      bestRating: 5,
+      worstRating: 1,
+    };
+  }
+  const crumbs = [{ name: HOME_NAME, url: `${origin}/` }];
+  if (trades[0]) crumbs.push({ name: trades[0].name, url: `${origin}/${trades[0].slug}` });
+  if (trades[0] && cities[0]) {
+    crumbs.push({ name: placeTitle(trades[0], cities[0]), url: `${origin}/${trades[0].slug}/${cities[0].slug}` });
+  }
+  crumbs.push({ name: business.displayName, url });
+
+  const facts = [
+    hasRating ? ratingLine(rating.overall, rating.count) : null,
+    business.verified ? "עסק מאומת" : null,
+    typeof business.yearsInBusiness === "number" && business.yearsInBusiness > 0
+      ? `${business.yearsInBusiness} שנות ניסיון`
+      : null,
+  ].filter(Boolean);
+  const priceList = (business.priceLines ?? [])
+    .map((line) => {
+      const from = typeof line.priceFromIls === "number" ? line.priceFromIls : null;
+      const to = typeof line.priceToIls === "number" ? line.priceToIls : null;
+      const price =
+        from !== null && to !== null ? `${ils(from)}–${ils(to)}` : from !== null ? `החל מ־${ils(from)}` : "";
+      return `<li>${escapeHtml(line.label)}${price ? ` · ${escapeHtml(price)}` : ""}</li>`;
+    })
+    .join("");
+  const crumbLinks = crumbs
+    .slice(0, -1)
+    .map((c) => `<a href="${escapeHtml(new URL(c.url).pathname)}">${escapeHtml(c.name)}</a> › `)
+    .join("");
+  const body = `<main><nav aria-label="פירורי לחם">${crumbLinks}${escapeHtml(business.displayName)}</nav><h1>${escapeHtml(
+    business.displayName,
+  )}</h1>${what ? `<p>${escapeHtml(what)}</p>` : ""}${facts.length ? `<p>${escapeHtml(facts.join(" · "))}</p>` : ""}${
+    business.about ? `<p>${escapeHtml(business.about)}</p>` : ""
+  }${priceList ? `<h2>מחירון</h2><ul>${priceList}</ul>` : ""}<p><a href="/p/${escapeHtml(
+    business.slug,
+  )}/contact">פנייה לעסק</a></p></main>`;
+
+  return {
+    head: {
+      title: `${business.displayName}${what ? ` · ${what}` : ""} | ${SITE_NAME}`,
+      description,
+      canonical: url,
+      image: pictures[0]?.url ?? `${origin}/icons/icon-512.png`,
+      largeImage: pictures.length > 0,
+      noindex: false,
+      structured: [entity, breadcrumbs(crumbs)],
+    },
+    body,
+  };
+}
+
+/** The server-written head tags. Every value is escaped; JSON-LD goes through `jsonLd`. */
+export function renderHead(head) {
+  const property = (k, v) => `<meta property="${k}" content="${escapeHtml(v)}">`;
+  const name = (k, v) => `<meta name="${k}" content="${escapeHtml(v)}">`;
+  const lines = [
+    `<link rel="canonical" href="${escapeHtml(head.canonical)}">`,
+    `<link rel="alternate" hreflang="he-IL" href="${escapeHtml(head.canonical)}">`,
+    `<link rel="alternate" hreflang="x-default" href="${escapeHtml(head.canonical)}">`,
+    property("og:type", "website"),
+    property("og:locale", "he_IL"),
+    property("og:site_name", SITE_NAME),
+    property("og:title", head.title),
+    property("og:description", head.description),
+    property("og:url", head.canonical),
+    property("og:image", head.image),
+    name("twitter:card", head.largeImage ? "summary_large_image" : "summary"),
+    name("twitter:title", head.title),
+    name("twitter:description", head.description),
+    name("twitter:image", head.image),
+  ];
+  if (head.noindex) lines.push(name("robots", "noindex, follow"));
+  for (const item of head.structured ?? []) lines.push(`<script type="application/ld+json">${jsonLd(item)}</script>`);
+  return lines.join("\n    ");
+}
+
+/**
+ * Writes the page into the app's index.html: the title and description replaced, the head tags added, and the body
+ * inside the empty #root, which React replaces when the app starts. Returns null when the shell is not the app's.
+ */
+export function injectPage(indexHtml, page) {
+  if (!/<div id="root"><\/div>/.test(indexHtml) || !/<\/head>/i.test(indexHtml)) return null;
+  const head = page.head;
+  let html = indexHtml
+    .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(head.title)}</title>`)
+    .replace(
+      /<meta\s+name="description"[^>]*>/i,
+      () => `<meta name="description" content="${escapeHtml(head.description)}">`,
+    );
+  if (!/<title>/i.test(html)) html = html.replace(/<\/head>/i, () => `<title>${escapeHtml(head.title)}</title></head>`);
+  return html
+    .replace(/<\/head>/i, () => `  ${renderHead(head)}\n  </head>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${page.body}</div>`);
+}
+
+/** A page that does not exist: the app's shell with noindex, so the SPA still shows its own "not found". */
+export function injectNotFound(indexHtml) {
+  if (!/<\/head>/i.test(indexHtml)) return null;
+  return indexHtml.replace(/<\/head>/i, () => `  <meta name="robots" content="noindex">\n  </head>`);
+}
+
+// Edge-cache lifetimes, in seconds. Picture and cover URLs in the API's JSON are signed for an hour, so nothing that
+// carries one is kept longer than ten minutes. index.html itself is never cached here: its asset names change with
+// every deploy.
+export const TTL = {
+  directory: 120,
+  counts: 600,
+  reference: 3600,
+  business: 300,
+  sitemap: 3600,
+  robots: 86400,
+};
+
+/** A small JSON reader over the public API with the Cache API in front. Answers { status, body }. */
+function apiReader({ apiBase, fetchFn, cache, waitUntil }) {
+  return async function read(path, ttl) {
+    const url = `${apiBase}${path}`;
+    const key = new Request(url);
+    if (cache) {
+      const hit = await cache.match(key).catch(() => undefined);
+      if (hit) return { status: 200, body: await hit.json() };
+    }
+    const response = await fetchFn(url, { headers: { accept: "application/json" } });
+    if (response.status !== 200) return { status: response.status, body: null };
+    const body = await response.json();
+    if (cache) {
+      const copy = new Response(JSON.stringify(body), {
+        headers: { "content-type": "application/json", "cache-control": `public, max-age=${ttl}` },
+      });
+      waitUntil(cache.put(key, copy).catch(() => undefined));
+    }
+    return { status: 200, body };
+  };
+}
+
+/**
+ * Builds the page for an SEO route from the API. Answers { page } on success, { notFound: true } on the API's 404,
+ * or null when the API failed (the visitor then gets the plain app).
+ */
+export async function buildSeoPage(route, origin, read) {
+  const q = (params) => new URLSearchParams(params).toString();
+  if (route.kind === "business") {
+    const res = await read(`/api/v1/public/businesses/${encodeURIComponent(route.slug)}`, TTL.business);
+    if (res.status === 404) return { notFound: true };
+    if (res.status !== 200 || typeof res.body?.displayName !== "string") return null;
+    return { page: businessPage({ origin, business: res.body }) };
+  }
+  const params =
+    route.kind === "list" ? { trade: route.trade, city: route.city, limit: "20" } : { trade: route.trade, limit: "20" };
+  const [list, counts, cities] = await Promise.all([
+    read(`/api/v1/public/directory?${q(params)}`, TTL.directory),
+    read("/api/v1/public/directory/counts", TTL.counts).catch(() => ({ status: 0, body: null })),
+    route.kind === "trade"
+      ? read("/api/v1/public/cities", TTL.reference).catch(() => ({ status: 0, body: null }))
+      : Promise.resolve({ status: 0, body: null }),
+  ]);
+  if (list.status === 404) return { notFound: true };
+  if (list.status !== 200 || !list.body?.trade || !Array.isArray(list.body.items)) return null;
+  const { trade, city } = list.body;
+  const pairs = Array.isArray(counts.body?.items) ? counts.body.items.filter((c) => c.trade === trade.slug) : null;
+  let count = null;
+  if (pairs) {
+    count = city
+      ? (pairs.find((c) => c.city === city.slug)?.businesses ?? 0)
+      : list.body.nextCursor
+        ? null
+        : list.body.items.length;
+  }
+  let cityLinks = [];
+  if (!city && pairs && Array.isArray(cities.body?.items)) {
+    const served = new Set(pairs.map((c) => c.city));
+    cityLinks = cities.body.items.filter((c) => served.has(c.slug)).map((c) => ({ slug: c.slug, name: c.name }));
+  }
+  return {
+    page: listPage({
+      origin,
+      trade,
+      city: route.kind === "list" ? city : null,
+      items: list.body.items,
+      count,
+      cityLinks,
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// robots.txt and sitemaps
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Public pages are open; the signed-in screens and link targets are not (docs/54 section 5). */
+export function renderRobots(origin) {
+  return [
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /me",
+    "Disallow: /inbox",
+    "Disallow: /login",
+    "Disallow: /auth/",
+    "Disallow: /invite",
+    "Disallow: /join",
+    "Disallow: /r",
+    "Disallow: /search",
+    "Disallow: /p/*/contact",
+    "",
+    `Sitemap: ${origin}/sitemap.xml`,
+    "",
+  ].join("\n");
+}
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
+const SITEMAP_NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
+
+export function renderSitemapIndex(origin) {
+  const maps = ["places", "businesses"]
+    .map((name) => `<sitemap><loc>${escapeHtml(`${origin}/sitemaps/${name}.xml`)}</loc></sitemap>`)
+    .join("\n");
+  return `${XML_HEAD}<sitemapindex ${SITEMAP_NS}>\n${maps}\n</sitemapindex>\n`;
+}
+
+export function renderUrlSet(urls) {
+  return `${XML_HEAD}<urlset ${SITEMAP_NS}>\n${urls.map((u) => `<url><loc>${escapeHtml(u)}</loc></url>`).join("\n")}\n</urlset>\n`;
+}
+
+/** The home page, every trade with a listed business, and every trade and city pair with one (`/directory/counts`). */
+export function placeUrls(origin, counts) {
+  const urls = [`${origin}/`];
+  const trades = [];
+  for (const c of counts) {
+    if (!isPlace(c.trade) || !PLACE_SLUG.test(c.city)) continue;
+    if (!trades.includes(c.trade)) trades.push(c.trade);
+  }
+  for (const trade of trades) {
+    urls.push(`${origin}/${trade}`);
+    for (const c of counts) if (c.trade === trade && PLACE_SLUG.test(c.city)) urls.push(`${origin}/${trade}/${c.city}`);
+  }
+  return urls;
+}
+
+/** At most this many directory pages of 50 for the business sitemap, inside the free plan's 50 subrequests. */
+export const SITEMAP_MAX_PAGES = 40;
+
+/** Every listed business's page, paging the directory with its cursor. Null when the API failed. */
+export async function businessUrls(origin, read) {
+  const urls = [];
+  let cursor = null;
+  for (let page = 0; page < SITEMAP_MAX_PAGES; page++) {
+    const params = new URLSearchParams({ limit: "50" });
+    if (cursor) params.set("cursor", cursor);
+    const res = await read(`/api/v1/public/directory?${params}`);
+    if (res.status !== 200 || !Array.isArray(res.body?.items)) return null;
+    for (const entry of res.body.items) if (BUSINESS_SLUG.test(entry.slug)) urls.push(`${origin}/p/${entry.slug}`);
+    cursor = res.body.nextCursor;
+    if (!cursor) break;
+  }
+  return urls;
+}
+
+/** Builds the body of /sitemap.xml or /sitemaps/<name>.xml, or null (unknown file, or the API failed). */
+export async function buildSitemap(pathname, origin, read, readFresh) {
+  if (pathname === "/sitemap.xml") return renderSitemapIndex(origin);
+  if (pathname === "/sitemaps/places.xml") {
+    const res = await read("/api/v1/public/directory/counts", TTL.counts);
+    if (res.status !== 200 || !Array.isArray(res.body?.items)) return null;
+    return renderUrlSet(placeUrls(origin, res.body.items));
+  }
+  if (pathname === "/sitemaps/businesses.xml") {
+    const urls = await businessUrls(origin, readFresh);
+    return urls ? renderUrlSet(urls) : null;
+  }
+  return null;
+}
+
+/** Headers for the worker's own text responses; Pages applies `_headers` to static files only (#541 SR-36). */
+function textHeaders(contentType, maxAge) {
+  return {
+    "content-type": contentType,
+    "cache-control": `public, max-age=${maxAge}`,
+    "x-content-type-options": "nosniff",
+    "strict-transport-security": "max-age=31536000",
+  };
+}
+
+/** The app's shell response with new HTML: the asset's own headers (`_headers`, CSP included) kept. */
+function htmlFrom(asset, html, status) {
+  const headers = new Headers(asset.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.set("content-type", "text/html; charset=utf-8");
+  return new Response(html, { status, headers });
+}
+
+/** Serves an SEO page, or falls back to the static app untouched. */
+async function serveSeo(request, env, route, origin, read) {
+  const asset = await env.ASSETS.fetch(request);
+  if (asset.status !== 200 || !(asset.headers.get("content-type") ?? "").includes("text/html")) return asset;
+  const shell = await asset.clone().text();
+  let built;
+  try {
+    built = await buildSeoPage(route, origin, read);
+  } catch {
+    return asset;
+  }
+  if (!built) return asset;
+  const html = built.notFound ? injectNotFound(shell) : injectPage(shell, built.page);
+  if (!html) return asset;
+  return htmlFrom(asset, html, built.notFound ? 404 : 200);
+}
+
+/** Serves a sitemap from the edge cache, building it on a miss. */
+async function serveSitemap(request, url, read, readFresh, cache, waitUntil) {
+  const key = new Request(url.origin + url.pathname);
+  if (cache) {
+    const hit = await cache.match(key).catch(() => undefined);
+    if (hit) return hit;
+  }
+  const xml = await buildSitemap(url.pathname, url.origin, read, readFresh);
+  if (xml === null) return null;
+  const response = new Response(xml, {
+    status: 200,
+    headers: textHeaders("application/xml; charset=utf-8", TTL.sitemap),
+  });
+  if (cache) waitUntil(cache.put(key, response.clone()).catch(() => undefined));
+  return response;
+}
+
+/** The Workers runtime's default edge cache; absent in Node and on hosts without the Cache API. */
+const defaultCache = () => globalThis.caches?.default;
+
+/**
+ * The Pages worker. `apiBase` is the API origin; `fetchFn` and `cache` are injectable for tests.
+ * SEO routes, the sitemaps and robots.txt are served here; a preview crawler on a /s/ link gets the studio preview;
+ * anything else, and any failure, is the static app untouched.
+ */
+export function createHandler({ apiBase, fetchFn = (...args) => fetch(...args), cache = defaultCache }) {
+  const configured = Boolean(apiBase) && !apiBase.startsWith("__");
+  const base = configured ? apiBase.replace(/\/+$/, "") : "";
+  return {
+    async fetch(request, env, ctx) {
       const passthrough = () => env.ASSETS.fetch(request);
-      if (!apiBase || apiBase.startsWith("__") || request.method !== "GET") return passthrough();
-      if (!isPreviewCrawler(request.headers.get("user-agent"))) return passthrough();
+      if (request.method !== "GET") return passthrough();
       const url = new URL(request.url);
+
+      if (url.pathname === "/robots.txt") {
+        return new Response(renderRobots(url.origin), {
+          status: 200,
+          headers: textHeaders("text/plain; charset=utf-8", TTL.robots),
+        });
+      }
+      if (!configured) return passthrough();
+
+      const edge = typeof cache === "function" ? cache() : cache;
+      const waitUntil = (promise) => (ctx && typeof ctx.waitUntil === "function" ? ctx.waitUntil(promise) : promise);
+      const read = apiReader({ apiBase: base, fetchFn, cache: edge, waitUntil });
+      const readFresh = apiReader({ apiBase: base, fetchFn, cache: undefined, waitUntil });
+
+      if (url.pathname === "/sitemap.xml" || url.pathname.startsWith("/sitemaps/")) {
+        try {
+          return (await serveSitemap(request, url, read, readFresh, edge, waitUntil)) ?? passthrough();
+        } catch {
+          return passthrough();
+        }
+      }
+
+      const seo = seoRoute(url.pathname);
+      if (seo) return serveSeo(request, env, seo, url.origin, read);
+
+      if (!isPreviewCrawler(request.headers.get("user-agent"))) return passthrough();
       const route = previewRoute(url.pathname);
       if (!route) return passthrough();
       try {
-        const data = await buildPreview(route, url, apiBase.replace(/\/+$/, ""), fetchFn);
+        const data = await buildPreview(route, url, base, fetchFn);
         if (!data) return passthrough();
         return new Response(renderPreview(data), { status: 200, headers: PREVIEW_HEADERS });
       } catch {

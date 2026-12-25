@@ -27,14 +27,14 @@ namespace ProMarket.IntegrationTests.Api;
 /// <summary>
 /// The threats of board #404 S-3 (K6) that the flow tests don't already cover, through the real API host and a
 /// migrated PostgreSQL 18: an unknown and a suspended studio look the same on every public route (S-B), and another
-/// studio's session id or source code reaches nothing here. Fictional people only.
+/// studio's source code reaches nothing here. Fictional people only.
 /// </summary>
 public sealed class PublicThreatTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
     private const string CustomerIssuer = "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_Customers";
 
     private static readonly string[] PublicRoutes =
-        [string.Empty, "/sessions", $"/sessions/{Guid.NewGuid()}", "/manifest.webmanifest", "/icons/192"];
+        [string.Empty, "/manifest.webmanifest", "/icons/192"];
 
     private readonly RSA rsa = RSA.Create(2048);
 
@@ -60,7 +60,7 @@ public sealed class PublicThreatTests(PostgresFixture postgres) : IClassFixture<
     }
 
     [Fact]
-    public async Task AnotherStudiosSessionOrSourceCode_ReachesNothingHere()
+    public async Task AnotherStudiosSourceCode_ReachesNothingHere()
     {
         PublicRateLimitFilter.Reset();
         await using var db = await MigratedDatabase.CreateAsync(postgres);
@@ -70,27 +70,15 @@ public sealed class PublicThreatTests(PostgresFixture postgres) : IClassFixture<
         var (pathB, slugB, studioB) = await StudioAsync(client, "owner-b");
         await SendAsync(client, HttpMethod.Put, $"{pathA}/public-page", Customer("owner"), new { enabled = true, openJoin = true });
         await SendAsync(client, HttpMethod.Put, $"{pathB}/public-page", Customer("owner-b"), new { enabled = true, openJoin = true });
-        var sessionA = await SessionAsync(client, pathA, "owner");
-        var sessionB = await SessionAsync(client, pathB, "owner-b");
         var linkA = await SendAsync(client, HttpMethod.Post, $"{pathA}/marketing/links", Customer("owner"), new { channel = "story", template = "week" }, HttpStatusCode.Created);
         var codeA = linkA.GetProperty("code").GetString();
 
-        // Studio A's session is not a session of studio B's public page.
-        var crossed = await client.GetAsync($"/api/v1/public/studios/{slugB}/sessions/{sessionA}");
-        crossed.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await crossed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("session.not_found");
-
-        // Studio A's code, sent while joining and booking at studio B, counts for nobody.
+        // Studio A's code, sent while joining studio B, counts for nobody.
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("maya"));
         var joined = await SendAsync(client, HttpMethod.Post, $"/api/v1/public/studios/{slugB}/join", Customer("maya"), new { src = codeA });
         joined.GetProperty("organizationId").GetGuid().Should().Be(studioB);
         (await db.AsMasterAsync("SELECT source_link_id IS NULL FROM organizations.memberships WHERE id = $1", joined.GetProperty("membershipId").GetGuid()))
             .Should().Be(true, "a code is looked up inside the studio it is sent to");
-        var card = await SendAsync(client, HttpMethod.Post, $"{pathB}/pass-products", Customer("owner-b"), new { kind = "punch_card", name = "כרטיסייה", entries = 5, validDays = 30 }, HttpStatusCode.Created);
-        var maya = (await SendAsync(client, HttpMethod.Get, $"{pathB}/people?query=maya@example.com", Customer("owner-b"))).GetProperty("items")[0].GetProperty("id").GetGuid();
-        await SendAsync(client, HttpMethod.Post, $"{pathB}/people/{maya}/passes", Customer("owner-b"), new { productId = card.GetProperty("id").GetGuid() }, HttpStatusCode.Created);
-        var booking = await SendAsync(client, HttpMethod.Post, $"{pathB}/sessions/{sessionB}/bookings", Customer("maya"), new { src = codeA }, HttpStatusCode.Created);
-        (await db.AsMasterAsync("SELECT source_link_id IS NULL FROM scheduling.bookings WHERE id = $1", booking.GetProperty("id").GetGuid())).Should().Be(true);
 
         // And studio A's report counts nothing from studio B.
         var report = await SendAsync(client, HttpMethod.Get, $"{pathA}/reports/sources?days=7", Customer("owner"));
@@ -147,20 +135,6 @@ public sealed class PublicThreatTests(PostgresFixture postgres) : IClassFixture<
         var created = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer(owner), new { displayName = "סטודיו נשימה", slug }, HttpStatusCode.Created);
         var id = created.GetProperty("id").GetGuid();
         return ($"/api/v1/organizations/{id}", slug, id);
-    }
-
-    private async Task<Guid> SessionAsync(HttpClient client, string studioPath, string owner)
-    {
-        var type = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer(owner), new { name = "פילאטיס", category = "pilates", color = "rose", defaultMinutes = 50 }, HttpStatusCode.Created);
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).DateTime).AddDays(2);
-        var session = await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer(owner), new
-        {
-            classTypeId = type.GetProperty("id").GetGuid(),
-            localDate = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            localStart = "18:00",
-            capacity = 8
-        }, HttpStatusCode.Created);
-        return session.GetProperty("id").GetGuid();
     }
 
     private WebApplicationFactory<Program> Factory(MigratedDatabase db)

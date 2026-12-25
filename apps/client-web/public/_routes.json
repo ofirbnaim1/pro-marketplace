@@ -1,5 +1,26 @@
 {
   "version": 1,
-  "include": ["/s/*"],
-  "exclude": []
+  "include": ["/*"],
+  "exclude": [
+    "/assets/*",
+    "/icons/*",
+    "/screenshots/*",
+    "/sw.js",
+    "/manifest.webmanifest",
+    "/favicon.svg",
+    "/favicon-32.png",
+    "/apple-touch-icon.png",
+    "/",
+    "/me",
+    "/me/*",
+    "/inbox",
+    "/login",
+    "/auth/*",
+    "/invite",
+    "/join",
+    "/r",
+    "/search",
+    "/profile",
+    "/profile/*"
+  ]
 }

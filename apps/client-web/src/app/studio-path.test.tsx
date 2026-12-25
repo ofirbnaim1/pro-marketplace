@@ -24,7 +24,7 @@ const gal = {
   organization: {
     id: "0199e5a1-0000-7000-8000-000000000013",
     slug: "gal",
-    displayName: "סטודיו גל",
+    displayName: "גל אינסטלציה",
     status: "active" as const,
   },
 };
@@ -41,8 +41,8 @@ const brand = (slug: string, body: Record<string, unknown>) => ({
 const studioRoutes = () => ({
   ...createStudio().routes,
   "POST /api/v1/session": twoStudios,
-  ...manifest("neshima", { name: "סטודיו נשימה", short_name: "נשימה", theme_color: "#4A7088" }),
-  ...manifest("gal", { name: "סטודיו גל", short_name: "גל", theme_color: "#7a607c" }),
+  ...manifest("neshima", { name: "נשימה מיזוג אוויר", short_name: "נשימה", theme_color: "#4A7088" }),
+  ...manifest("gal", { name: "גל אינסטלציה", short_name: "גל", theme_color: "#7a607c" }),
   ...brand("neshima", {
     slug: "neshima",
     appName: "נשימה",
@@ -82,7 +82,7 @@ afterEach(() => {
 
 describe("a studio's path", () => {
   it.each([
-    ["/s/neshima/bookings", "neshima"],
+    ["/s/neshima/inbox", "neshima"],
     ["/s/neshima", "neshima"],
     ["/s/neshima-tlv-2/", "neshima-tlv-2"],
     ["/s/Neshima/", null],
@@ -118,19 +118,19 @@ describe("a studio's path", () => {
 describe("a studio's own app (/s/<slug>/)", () => {
   it("shows that studio only, with its name and accent, and keeps the links under its path", async () => {
     renderAt("/", { slug: "neshima" });
-    expect(await screen.findByText("סטודיו נשימה · יום שלישי, 13.10")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /החלפת סטודיו/ })).not.toBeInTheDocument();
+    expect(await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /החלפת עסק/ })).not.toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe("נשימה"));
     expect(accent()).toBe("ocean");
     const nav = screen.getByRole("navigation", { name: "ניווט" });
-    expect(within(nav).getByRole("link", { name: "הזמנות" })).toHaveAttribute("href", "/s/neshima/bookings");
+    expect(within(nav).getByRole("link", { name: "פרופיל" })).toHaveAttribute("href", "/s/neshima/me");
   });
 
   it("says a studio the API does not know is not found, in ProMarket's look", async () => {
     dressStudioHead("https://api.test", "gal-yam");
     renderAt("/", { slug: "gal-yam" });
     // A member who has not joined sees the studio's public page (docs/37 section 4.1); this studio has none.
-    expect(await screen.findByRole("heading", { name: "הסטודיו לא נמצא" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "העסק לא נמצא" })).toBeInTheDocument();
     await waitFor(() => expect(link("manifest")!.getAttribute("href")).toBe("/manifest.webmanifest"));
     expect(document.title).toBe("ProMarket");
     expect(link("apple-touch-icon")!.getAttribute("href")).toBe("/apple-touch-icon.png");
@@ -139,21 +139,21 @@ describe("a studio's own app (/s/<slug>/)", () => {
   it("signs a visitor in and brings them back inside the studio's app", async () => {
     const redirect = vi.fn();
     const flowStorage = memoryStorage();
-    const { router } = renderAt("/bookings", {
+    const { router } = renderAt("/inbox", {
       slug: "neshima",
       auth: signedOutAuth({ redirect, flowStorage, basePath: "/s/neshima" }),
     });
     await userEvent.click(await screen.findByRole("button", { name: "התחברות" }));
-    expect(router.state.location.search).toBe("?returnTo=%2Fbookings");
+    expect(router.state.location.search).toBe("?returnTo=%2Finbox");
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
     expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({
-      returnTo: "/s/neshima/bookings",
+      returnTo: "/s/neshima/inbox",
     });
   });
 
   it("signs a visitor in on a screen that wears the studio's name, logo and accent (WL5)", async () => {
     vi.stubEnv("VITE_BRANDED_LOGIN", "true");
-    renderAt("/login?returnTo=%2Fbookings", { slug: "neshima", auth: signedOutAuth({ basePath: "/s/neshima" }) });
+    renderAt("/login?returnTo=%2Finbox", { slug: "neshima", auth: signedOutAuth({ basePath: "/s/neshima" }) });
     expect(await screen.findByText("נשימה", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByLabelText("אימייל")).toBeInTheDocument();
     const stage = screen.getByRole("main");
@@ -172,7 +172,7 @@ describe("a studio's own app (/s/<slug>/)", () => {
     const restore = screenWidth(1280);
     onTestFinished(restore);
     renderAt("/", { slug: "neshima" });
-    await screen.findByText("סטודיו נשימה · יום שלישי, 13.10");
+    await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" });
     const logo = await waitFor(() => {
       const img = document.querySelector<HTMLImageElement>(".tp-sidenav__head img");
       expect(img).not.toBeNull();
@@ -190,24 +190,23 @@ describe("a studio's own app (/s/<slug>/)", () => {
       .mockResolvedValue(
         new Response(JSON.stringify({ access_token: "a", refresh_token: "r", expires_in: 3600 }), { status: 200 }),
       );
-    await signedOutAuth({ redirect, flowStorage, fetch, basePath: "/s/neshima" }).signIn("/bookings");
+    await signedOutAuth({ redirect, flowStorage, fetch, basePath: "/s/neshima" }).signIn("/inbox");
     const state = new URL(redirect.mock.calls[0]![0] as string).searchParams.get("state")!;
 
     renderAt(`/auth/callback?code=c0de&state=${state}`, { auth: signedOutAuth({ flowStorage, fetch }) });
-    await waitFor(() => expect(openStudioApp).toHaveBeenCalledWith("/s/neshima/bookings"));
+    await waitFor(() => expect(openStudioApp).toHaveBeenCalledWith("/s/neshima/inbox"));
   });
 });
 
 describe("the generic app's studio switcher", () => {
   it("switches a member of two studios, remembers the choice and wears the studio's accent", async () => {
     renderAt("/");
-    const switcher = await screen.findByRole("button", { name: /^סטודיו נשימה.*החלפת סטודיו$/ });
-    expect(screen.getByText("יום שלישי, 13.10")).toBeInTheDocument();
+    const switcher = await screen.findByRole("button", { name: /^נשימה מיזוג אוויר.*החלפת עסק$/ });
     await waitFor(() => expect(accent()).toBe("ocean"));
 
     await userEvent.click(switcher);
-    await userEvent.click(screen.getByRole("menuitem", { name: "סטודיו גל" }));
-    expect(await screen.findByRole("button", { name: /^סטודיו גל.*החלפת סטודיו$/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "גל אינסטלציה" }));
+    expect(await screen.findByRole("button", { name: /^גל אינסטלציה.*החלפת עסק$/ })).toBeInTheDocument();
     expect(window.localStorage.getItem("promarket.client-web.studio")).toBe(gal.organization.id);
     await waitFor(() => expect(accent()).toBe("plum"));
   });
@@ -228,7 +227,7 @@ describe("the generic app's studio switcher", () => {
         now={testNow}
       />,
     );
-    expect(await screen.findByText("סטודיו נשימה · יום שלישי, 13.10")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /החלפת סטודיו/ })).not.toBeInTheDocument();
+    expect(await screen.findByText("נשימה מיזוג אוויר", { selector: ".tp-eyebrow" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /החלפת עסק/ })).not.toBeInTheDocument();
   });
 });

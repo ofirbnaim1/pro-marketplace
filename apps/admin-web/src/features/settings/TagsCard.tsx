@@ -45,7 +45,7 @@ export function TagsCard() {
       </div>
       <p className="tp-caption tp-muted">
         תגית מסמנת קבוצה של אנשים, למשל &quot;בוקר&quot; או &quot;ייבוא 17.10&quot;, ואפשר לסנן לפיה את רשימת האנשים. עד
-        100 תגיות בסטודיו ועד 20 לאדם.
+        100 תגיות בעסק ועד 20 לאדם.
       </p>
       {tags.isError ? (
         <Banner tone="danger" icon="info">

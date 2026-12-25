@@ -2,8 +2,11 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { activeMemberships, useAccount } from "../../account/account";
 import {
+  useAccountNotificationPreferences,
   useNotificationPreferences,
+  useSaveAccountNotificationPreferences,
   useSaveNotificationPreferences,
+  type AccountNotificationPreferences,
   type NotificationGroup,
   type NotificationPreferences,
   type QuietHours,
@@ -22,26 +25,22 @@ import {
   Toggle,
   useToast,
 } from "../../shared/design-system";
+import { ACCOUNT_SCOPE } from "../../account/push";
 import { DevicePush } from "./DevicePush";
 import styles from "./member.module.css";
 
 const groupText: Record<NotificationGroup, { label: string; hint: string }> = {
-  bookings: { label: "ההרשמות שלי", hint: "נרשמת, עברת מרשימת ההמתנה, שיעור בוטל או השתנה" },
-  reminders: { label: "תזכורות", hint: "לפני שיעור, ולפני שהכרטיסייה או המנוי נגמרים" },
-  studio: { label: "הודעות מהסטודיו", hint: "הודעות לרשומים לשיעור ועדכונים מהסטודיו" },
-  celebrations: {
-    label: "חגיגות: אבני דרך וחברות שהבאת",
-    hint: "השיעור ה-10, ה-25, ה-50 ואילך, וכשחברה שהזמנת מגיעה לשיעור הראשון שלה",
-  },
+  bookings: { label: "הפניות שלי", hint: "תשובות ועדכונים על פניות ששלחת לבעלי מקצוע" },
+  reminders: { label: "תזכורות", hint: "למשל בקשה לכתוב ביקורת אחרי שהעבודה הסתיימה" },
+  studio: { label: "הודעות מהעסק", hint: "הודעות ועדכונים מבעלי המקצוע" },
+  celebrations: { label: "חגיגות", hint: "" },
 };
 
-const reminderText: Record<keyof ReminderSwitches, string> = {
-  classTomorrow: "ערב לפני שיעור",
-  classSoon: "זמן קצר לפני שיעור",
-  passEnding: "לפני שהמנוי או הכרטיסייה פגים",
-  entriesLow: "כשנשארות מעט כניסות בכרטיסייה",
-};
-const reminderKeys = Object.keys(reminderText) as (keyof ReminderSwitches)[];
+/**
+ * The groups this app offers. `celebrations` (class milestones, referrals) and the studio reminder switches (class,
+ * pass) left with the studio vertical (docs/57, C-4); the API still keeps them, and a save sends them back as stored.
+ */
+const shownGroups: NotificationGroup[] = ["bookings", "reminders", "studio"];
 
 interface Draft {
   push: Record<NotificationGroup, boolean>;
@@ -62,8 +61,10 @@ function draftOf(preferences: NotificationPreferences): Draft {
 }
 
 /**
- * The member's notification preferences in their studio (docs/30 sections 5, 7 and 12): push per group (the inbox
- * is always on), push on this device, the reminders the studio offers, and quiet hours.
+ * The customer's notification preferences. A marketplace customer (no membership) sets them on the account, for every
+ * business at once: push for replies to their inquiries and for review requests; the inbox is always on (migration
+ * 0130). A member of a business keeps that business's preferences (docs/30 sections 5, 7 and 12): push per group,
+ * push on this device, and quiet hours.
  */
 export function NotificationsScreen() {
   const me = useAccount();
@@ -71,7 +72,7 @@ export function NotificationsScreen() {
   const preferences = useNotificationPreferences(studio?.organization.id);
   const navigate = useNavigate();
   const location = useLocation();
-  const back = () => (location.key === "default" ? navigate("/profile") : navigate(-1));
+  const back = () => (location.key === "default" ? navigate("/me") : navigate(-1));
 
   return (
     <main
@@ -83,7 +84,7 @@ export function NotificationsScreen() {
         <h1 className={styles.title}>העדפות התראות</h1>
       </div>
       {!studio ? (
-        <p className="tp-muted">ההגדרות יופיעו אחרי ההצטרפות לסטודיו.</p>
+        <AccountPreferences />
       ) : preferences.isError ? (
         <Banner tone="danger" icon="info">
           {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
@@ -116,7 +117,6 @@ function PreferencesForm({
   const save = useSaveNotificationPreferences(organizationId, preferences.version);
   const toast = useToast();
   const studioWindow = preferences.studioQuietHours;
-  const offered = reminderKeys.filter((key) => preferences.studioReminders[key]);
   const ownWindowValid = draft.quietHours === null || isTimeWindowValid(draft.quietHours);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
@@ -151,7 +151,7 @@ function PreferencesForm({
         </h2>
         <p className="tp-caption tp-muted">כל הודעה מגיעה תמיד גם לתיבת ההודעות באפליקציה.</p>
         <DevicePush organizationId={organizationId} />
-        {(Object.keys(groupText) as NotificationGroup[]).map((group) => (
+        {shownGroups.map((group) => (
           <div key={group}>
             <div className="tp-setting">
               {/* Read once, through the switch: its name is the label, its description the hint. */}
@@ -174,45 +174,17 @@ function PreferencesForm({
         ))}
       </Card>
 
-      {offered.length > 0 && (
-        <Card as="section" tone="cream" className={styles.settings} aria-labelledby="reminders">
-          <h2 id="reminders" className={`tp-label tp-muted ${styles.settingsTitle}`}>
-            תזכורות
-          </h2>
-          {offered.map((key) => (
-            <div key={key}>
-              <div className="tp-setting">
-                <span className={styles.settingText} aria-hidden="true">
-                  <span>{reminderText[key]}</span>
-                </span>
-                <Toggle
-                  label={reminderText[key]}
-                  hideLabel
-                  checked={draft.reminders[key]}
-                  onChange={(event) =>
-                    setDraft({ ...draft, reminders: { ...draft.reminders, [key]: event.target.checked } })
-                  }
-                />
-              </div>
-              <hr className="tp-divider" />
-            </div>
-          ))}
-        </Card>
-      )}
-
       <Card as="section" tone="cream" className={styles.settings} aria-labelledby="quiet-hours">
         <h2 id="quiet-hours" className={`tp-label tp-muted ${styles.settingsTitle}`}>
           שעות שקטות
         </h2>
-        <p className="tp-caption tp-muted">
-          בשעות האלה תזכורות והודעות מהסטודיו מחכות לבוקר. הודעה על שיעור שלך שמתחיל בשעות האלה תגיע מיד.
-        </p>
+        <p className="tp-caption tp-muted">בשעות האלה תזכורות והודעות מהעסק מחכות לבוקר.</p>
         <div role="radiogroup" aria-labelledby="quiet-hours">
           <Radio
             name="quiet-hours"
             label={
               <>
-                כמו בסטודיו{" "}
+                כמו שהעסק קבע{" "}
                 <span className="tp-ltr" dir="ltr">
                   {studioWindow.startsLocal}–{studioWindow.endsLocal}
                 </span>
@@ -236,10 +208,99 @@ function PreferencesForm({
             onChange={(quietHours) => setDraft({ ...draft, quietHours })}
           />
         )}
-        <p className="tp-caption tp-muted">השעות לפי שעון הסטודיו. ההעדפות נשמרות ב{studioName}.</p>
+        <p className="tp-caption tp-muted">השעות לפי שעון העסק. ההעדפות נשמרות ב{studioName}.</p>
       </Card>
 
       <Button block disabled={!dirty || !ownWindowValid} loading={save.isPending} onClick={submit}>
+        שמירה
+      </Button>
+    </>
+  );
+}
+
+const accountSwitches: { field: keyof Omit<AccountNotificationPreferences, "version">; label: string; hint: string }[] =
+  [
+    {
+      field: "inquiryRepliesPush",
+      label: "תשובות לפניות שלי",
+      hint: "כשבעל מקצוע עונה לפנייה ששלחת",
+    },
+    {
+      field: "reviewRequestsPush",
+      label: "בקשות לביקורת",
+      hint: "כשבעל מקצוע מבקש שתכתבו ביקורת אחרי העבודה",
+    },
+  ];
+
+/** The account-level switches of a customer without a business membership. */
+function AccountPreferences() {
+  const preferences = useAccountNotificationPreferences();
+  if (preferences.isError)
+    return (
+      <Banner tone="danger" icon="info">
+        {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
+      </Banner>
+    );
+  if (!preferences.data) return <Skeleton height={240} />;
+  return <AccountPreferencesForm key={preferences.data.version} preferences={preferences.data} />;
+}
+
+function AccountPreferencesForm({ preferences }: { preferences: AccountNotificationPreferences }) {
+  const saved = {
+    inquiryRepliesPush: preferences.inquiryRepliesPush,
+    reviewRequestsPush: preferences.reviewRequestsPush,
+  };
+  const [draft, setDraft] = useState(saved);
+  const save = useSaveAccountNotificationPreferences(preferences.version);
+  const toast = useToast();
+  const dirty =
+    draft.inquiryRepliesPush !== saved.inquiryRepliesPush || draft.reviewRequestsPush !== saved.reviewRequestsPush;
+
+  const submit = () =>
+    save.mutate(draft, {
+      onSuccess: () => toast.show({ tone: "success", icon: "check", message: "ההעדפות נשמרו" }),
+      onError: (error) =>
+        toast.show({
+          tone: "danger",
+          icon: "info",
+          message: hasCode(error, "concurrency.conflict")
+            ? "ההעדפות השתנו במכשיר אחר. טענו את העמוד מחדש ונסו שוב."
+            : errorMessage(error, "לא הצלחנו לשמור את ההעדפות. נסו שוב."),
+        }),
+    });
+
+  return (
+    <>
+      <Card as="section" tone="cream" className={styles.settings} aria-labelledby="account-channels">
+        <h2 id="account-channels" className={`tp-label tp-muted ${styles.settingsTitle}`}>
+          התראות בטלפון
+        </h2>
+        <p className="tp-caption tp-muted">
+          כל תשובה ובקשה מגיעות תמיד גם לאפליקציה, בעמוד הפניות. ההגדרות חלות על כל בעלי המקצוע.
+        </p>
+        <DevicePush organizationId={ACCOUNT_SCOPE} />
+        {accountSwitches.map(({ field, label, hint }) => (
+          <div key={field}>
+            <div className="tp-setting">
+              <span className={styles.settingText} aria-hidden="true">
+                <span>{label}</span>
+                <span id={`account-hint-${field}`} className="tp-caption">
+                  {hint}
+                </span>
+              </span>
+              <Toggle
+                label={`${label}: התראה בטלפון`}
+                hideLabel
+                aria-describedby={`account-hint-${field}`}
+                checked={draft[field]}
+                onChange={(event) => setDraft({ ...draft, [field]: event.target.checked })}
+              />
+            </div>
+            <hr className="tp-divider" />
+          </div>
+        ))}
+      </Card>
+      <Button block disabled={!dirty} loading={save.isPending} onClick={submit}>
         שמירה
       </Button>
     </>

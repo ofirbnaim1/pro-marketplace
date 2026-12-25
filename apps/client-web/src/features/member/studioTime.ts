@@ -1,7 +1,6 @@
-// Times as the studio sees them: the API sends UTC instants, and every time a member reads is in the studio's own
+// Times as the business sees them: the API sends UTC instants, and every time a member reads is in the business's own
 // IANA time zone (docs/29 section 2), not the phone's.
-import { addDays, type IsoDate } from "../../shared/utilities/dates";
-import { relativeDay } from "./format";
+import type { IsoDate } from "../../shared/utilities/dates";
 
 /** The API's fallback when a studio has no zone (TimetableService.StudioZoneAsync). */
 export const defaultTimeZone = "Asia/Jerusalem";
@@ -40,23 +39,4 @@ export function studioDate(instant: string | Date, timeZone: string): IsoDate {
 /** Today in the studio. */
 export function studioToday(timeZone: string, now: Date = new Date()): IsoDate {
   return studioDate(now, timeZone);
-}
-
-/** Whole minutes between two instants. */
-export function minutesBetween(from: string, to: string): number {
-  return Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000);
-}
-
-/** "היום 13:30", "מחר 09:00", "יום חמישי 15.10 18:00": a moment near today, for deadlines. */
-export function momentText(instant: string | Date, timeZone: string, today: IsoDate): string {
-  const date = studioDate(instant, timeZone);
-  const time = clockTime(instant, timeZone);
-  const near = date === today || date === addDays(today, 1);
-  return near
-    ? `${relativeDay(date, today)} ${time}`
-    : `${relativeDay(date, today)} ${date.slice(8, 10)}.${date.slice(5, 7)} ${time}`;
-}
-
-export function hasStarted(startsAt: string, now: Date = new Date()): boolean {
-  return new Date(startsAt).getTime() <= now.getTime();
 }

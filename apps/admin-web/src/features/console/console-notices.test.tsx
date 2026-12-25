@@ -48,30 +48,41 @@ describe("console notices", () => {
     const link = await screen.findByRole("link", { name: "הפעלת אימות דו־שלבי" }, { timeout: 3000 });
     expect(link).toHaveAttribute("href", "/account/security");
     expect(warnings()).toHaveLength(1);
-    expect(warnings()[0]).toHaveTextContent("כדי לנהל את הסטודיו צריך להפעיל בחשבון אימות דו־שלבי.");
+    expect(warnings()[0]).toHaveTextContent("כדי לנהל את העסק צריך להפעיל בחשבון אימות דו־שלבי.");
   });
 
   it("says when the studio's subscription is restricted, and still lists the members", async () => {
     renderAt({}, membershipAs("owner", { subscriptionState: "restricted" }));
-    expect(await screen.findByRole("table", { name: "חברי הסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "הצוות" })).toBeInTheDocument();
     expect(warnings()).toHaveLength(1);
-    expect(warnings()[0]).toHaveTextContent("המנוי של הסטודיו מושהה");
+    expect(warnings()[0]).toHaveTextContent("המנוי של העסק מושהה");
+  });
+
+  it("tells the owner a renewal failed and links to the billing page, while everything keeps working", async () => {
+    renderAt({}, membershipAs("owner", { subscriptionState: "past_due" }));
+    expect(await screen.findByRole("table", { name: "הצוות" })).toBeInTheDocument();
+    expect(warnings()).toHaveLength(1);
+    expect(warnings()[0]).toHaveTextContent("החיוב האחרון של המנוי נכשל");
+    expect(within(warnings()[0]!).getByRole("link", { name: "למנוי ולתשלום" })).toHaveAttribute(
+      "href",
+      "/o/neshima/billing",
+    );
   });
 
   it.each([undefined, null, "active", "trialing"])("shows nothing for subscription state %s", async (state) => {
     renderAt({}, membershipAs("owner", { subscriptionState: state }));
-    expect(await screen.findByRole("table", { name: "חברי הסטודיו" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "הצוות" })).toBeInTheDocument();
     expect(warnings()).toHaveLength(0);
   });
 
   it("explains a write refused with 402 billing.restricted", async () => {
     renderAt({ [`PATCH ${membersPath}/${client.id}`]: problem(402, "billing.restricted") });
-    const table = await screen.findByRole("table", { name: "חברי הסטודיו" });
+    const table = await screen.findByRole("table", { name: "הצוות" });
     const row = within(table).getByRole("row", { name: /נגה רוזן/ });
     await userEvent.click(within(row).getByRole("button", { name: "פעולות עבור נגה רוזן" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "השעיה" }));
     // The frame banner, not only the toast: the mutation key holds the studio id (#131).
     await waitFor(() => expect(warnings()).toHaveLength(1));
-    expect(warnings()[0]).toHaveTextContent("המנוי של הסטודיו מושהה");
+    expect(warnings()[0]).toHaveTextContent("המנוי של העסק מושהה");
   });
 });

@@ -36,6 +36,8 @@ export interface Session {
   refreshToken: string;
   /** Epoch milliseconds. */
   expiresAt: number;
+  /** `phone`: from phone sign-in (docs/56 section 3); refreshed through our API instead of Cognito. */
+  kind?: "phone";
 }
 
 export interface AuthClientOptions {
@@ -52,6 +54,11 @@ export interface AuthClientOptions {
    * `returnTo` under it, because the callback page (`/auth/callback`) lives outside it.
    */
   basePath?: string;
+  /**
+   * The API origin (`""` for the same origin) where a phone sign-in's session is refreshed
+   * (`POST /api/v1/auth/phone/refresh`). Without it a phone session ends when its access token does.
+   */
+  phoneApiUrl?: string;
   now?: () => number;
 }
 
@@ -91,6 +98,7 @@ export class AuthClient {
   private readonly redirect: (url: string) => void;
   private readonly now: () => number;
   private readonly basePath: string;
+  private readonly phoneApiUrl: string | null;
   private readonly listeners = new Set<() => void>();
   private session: Session | null;
   private refreshing: Promise<string | null> | null = null;
@@ -106,6 +114,7 @@ export class AuthClient {
     this.redirect = options.redirect ?? ((url) => window.location.assign(url));
     this.now = options.now ?? Date.now;
     this.basePath = options.basePath ?? "";
+    this.phoneApiUrl = options.phoneApiUrl === undefined ? null : options.phoneApiUrl.replace(/\/+$/, "");
     this.session = this.readSession();
   }
 
@@ -196,6 +205,19 @@ export class AuthClient {
     );
   }
 
+  /** Takes the tokens of phone sign-in (`POST /api/v1/auth/phone/verify`); refresh then goes to our API. */
+  adoptPhone(tokens: { accessToken: string; refreshToken: string; expiresIn: number }): void {
+    this.setSession({
+      ...this.toSession({ access_token: tokens.accessToken, expires_in: tokens.expiresIn }, tokens.refreshToken),
+      kind: "phone",
+    });
+  }
+
+  /** True when the session came from phone sign-in. */
+  get isPhoneSession(): boolean {
+    return this.session?.kind === "phone";
+  }
+
   /** A valid access token, refreshed when it is about to expire; null when signed out. */
   async getAccessToken(): Promise<string | null> {
     const session = this.session;
@@ -221,7 +243,10 @@ export class AuthClient {
    */
   signOut(): void {
     const refreshToken = this.session?.refreshToken;
+    const phone = this.session?.kind === "phone";
     this.setSession(null);
+    // A phone session has no Hosted UI session to end; its tokens die with their lifetime.
+    if (phone || !this.config.cognitoDomain) return this.redirect(this.config.logoutUri);
     if (refreshToken) this.revoke(refreshToken);
     const url = new URL(`${this.config.cognitoDomain}/logout`);
     url.search = new URLSearchParams({ client_id: this.config.clientId, logout_uri: this.config.logoutUri }).toString();
@@ -229,6 +254,7 @@ export class AuthClient {
   }
 
   private async refresh(session: Session): Promise<string | null> {
+    if (session.kind === "phone") return this.refreshPhone(session);
     let response: Response;
     try {
       response = await this.postToken({
@@ -250,6 +276,38 @@ export class AuthClient {
     const tokens = (await response.json()) as TokenResponse;
     // Cognito does not rotate the refresh token unless rotation is turned on; keep the old one if none came back.
     const next = this.toSession(tokens, tokens.refresh_token ?? session.refreshToken);
+    this.setSession(next);
+    return next.accessToken;
+  }
+
+  private async refreshPhone(session: Session): Promise<string | null> {
+    if (this.phoneApiUrl === null) {
+      this.setSession(null);
+      return null;
+    }
+    let response: Response;
+    try {
+      response = await this.fetchFn(`${this.phoneApiUrl}/api/v1/auth/phone/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken: session.refreshToken }),
+      });
+    } catch {
+      return null;
+    }
+    if (response.status === 400 || response.status === 401) {
+      this.setSession(null);
+      return null;
+    }
+    if (!response.ok) return null;
+    const tokens = (await response.json()) as { accessToken: string; refreshToken?: string; expiresIn: number };
+    const next: Session = {
+      ...this.toSession(
+        { access_token: tokens.accessToken, expires_in: tokens.expiresIn },
+        tokens.refreshToken ?? session.refreshToken,
+      ),
+      kind: "phone",
+    };
     this.setSession(next);
     return next.accessToken;
   }

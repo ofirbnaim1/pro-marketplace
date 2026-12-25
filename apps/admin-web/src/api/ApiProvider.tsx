@@ -23,7 +23,14 @@ export function ApiProvider({ baseUrl, auth, fetch, children }: ApiProviderProps
         // Not for a request that went without a token, and not when the API asks for a fresh sign-in for one
         // privileged action (auth.step_up_required, docs/27 section 3.6): that keeps the session.
         const sentToken = request.headers.has("Authorization") || request.headers.has("X-ProMarket-Authorization");
-        if (response.status === 401 && sentToken && (await problemCode(response)) !== "auth.step_up_required")
+        // Nor for the operator's platform routes (task M-8): a console sign-in that is not an operator's keeps working.
+        const platform = new URL(request.url).pathname.startsWith("/api/v1/platform/");
+        if (
+          response.status === 401 &&
+          sentToken &&
+          !platform &&
+          (await problemCode(response)) !== "auth.step_up_required"
+        )
           auth?.forget();
         return response;
       },

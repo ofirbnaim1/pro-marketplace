@@ -1,9 +1,9 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { RequireAuth } from "../auth/RequireAuth";
 import { ConsoleLayout } from "../features/console/ConsoleLayout";
-import { HomeRedirect } from "../features/studios/HomeRedirect";
+import { HomeRedirect } from "../features/businesses/HomeRedirect";
 import { lazyScreen } from "./lazyScreen";
 import { NotFoundPage } from "./NotFoundPage";
 
@@ -14,13 +14,35 @@ export const routes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       {
+        // The operator's marketplace queues (docs/55, task M-8); the platform routes decide who may use them.
+        // Outside RequireAccount: an operator signs in with the operator pool and has no customer account.
+        path: "/operator",
+        ...lazyScreen(() => import("../features/operator/OperatorLayout"), "OperatorLayout"),
+        children: [
+          { index: true, element: <Navigate to="/operator/verifications" replace /> },
+          {
+            path: "verifications",
+            ...lazyScreen(() => import("../features/operator/OperatorVerificationsPage"), "OperatorVerificationsPage"),
+          },
+          {
+            path: "reviews",
+            ...lazyScreen(() => import("../features/operator/OperatorReviewsPage"), "OperatorReviewsPage"),
+          },
+          // Every business's subscription (docs/53, task M-9).
+          {
+            path: "subscriptions",
+            ...lazyScreen(() => import("../features/operator/OperatorSubscriptionsPage"), "OperatorSubscriptionsPage"),
+          },
+        ],
+      },
+      {
         // POST /api/v1/session first: it creates the account on the first sign-in (docs/26 section 2.3).
         element: <RequireAccount />,
         children: [
           { path: "/", element: <HomeRedirect /> },
           {
             path: "/select-organization",
-            ...lazyScreen(() => import("../features/studios/SelectStudioPage"), "SelectStudioPage"),
+            ...lazyScreen(() => import("../features/businesses/SelectBusinessPage"), "SelectBusinessPage"),
           },
           // The account, not a studio: two-step sign-in setup (docs/27 section 3.6).
           {
@@ -33,6 +55,21 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, ...lazyScreen(() => import("../features/members/MembersPage"), "MembersPage") },
               { path: "today", ...lazyScreen(() => import("../features/today/TodayPage"), "TodayPage") },
+              // The business's inquiries and their chat (docs/51 section 3.2, task M-5).
+              {
+                path: "inquiries",
+                ...lazyScreen(() => import("../features/inquiries/InquiriesPage"), "InquiriesPage"),
+              },
+              {
+                path: "inquiries/:inquiryId",
+                ...lazyScreen(() => import("../features/inquiries/InquiryPage"), "InquiryPage"),
+              },
+              // The professional's business page editor and first-run onboarding (docs/51 journey 2.2, M-2 console).
+              {
+                path: "business",
+                ...lazyScreen(() => import("../features/business/BusinessPageEditor"), "BusinessPageEditor"),
+              },
+              { path: "start", ...lazyScreen(() => import("../features/business/OnboardingPage"), "OnboardingPage") },
               {
                 path: "invitations",
                 ...lazyScreen(() => import("../features/invitations/InvitationsPage"), "InvitationsPage"),
@@ -52,6 +89,14 @@ export const routes: RouteObject[] = [
                 ...lazyScreen(() => import("../features/settings/TemplatePage"), "TemplatePage"),
               },
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
+              // The business's subscription (docs/53, task M-9).
+              { path: "billing", ...lazyScreen(() => import("../features/billing/BillingPage"), "BillingPage") },
+              // Reviews, review requests and verification (docs/55, task M-8).
+              { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
+              {
+                path: "verification",
+                ...lazyScreen(() => import("../features/reviews/VerificationPage"), "VerificationPage"),
+              },
             ],
           },
         ],
@@ -59,10 +104,17 @@ export const routes: RouteObject[] = [
     ],
   },
   { path: "/login", ...lazyScreen(() => import("../auth/LoginPage"), "LoginPage") },
+  // The accessibility statement (IS 5568, task A11Y-1): public, linked from the footer of every page.
+  {
+    path: "/accessibility",
+    ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
+  },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.adminWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Staff and admin invitations open here as <app>/invite#<token> (docs/26 section 5.3). Join links are for
   // clients and open the client app. Public: a visitor who is not signed in signs in or up first.
   { path: "/invite", ...lazyScreen(() => import("../features/invitations/InvitePage"), "InvitePage") },
+  // The fake payment provider's hosted page (D-4, task M-9): no sign-in, like a provider's page; the link is the secret.
+  { path: "/pay/fake/:token", ...lazyScreen(() => import("../features/billing/FakeCheckoutPage"), "FakeCheckoutPage") },
   { path: "*", element: <NotFoundPage /> },
 ];

@@ -2,13 +2,22 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Banner, Button } from "../shared/design-system";
 import { useAuth } from "./AuthProvider";
-import { brandedLoginEnabled } from "./config";
+import { brandedLoginEnabled, phoneSignInEnabled } from "./config";
 
 /**
  * Sign-in and sign-up, through the Cognito Hosted UI, or through our own screen on `/login` when `branded_login` is
  * on; back to `returnTo` afterwards.
  */
-export function SignInButtons({ returnTo, beforeLeave }: { returnTo: string; beforeLeave?: () => void }) {
+export function SignInButtons({
+  returnTo,
+  beforeLeave,
+  email = false,
+}: {
+  returnTo: string;
+  beforeLeave?: () => void;
+  /** The "email and password" choice on the sign-in page: the Hosted UI even when phone sign-in is on. */
+  email?: boolean;
+}) {
   const { client } = useAuth();
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState<"login" | "signup" | null>(null);
@@ -18,6 +27,22 @@ export function SignInButtons({ returnTo, beforeLeave }: { returnTo: string; bef
       <Banner tone="warning" icon="info">
         ההתחברות לא מוגדרת בסביבה הזו (VITE_COGNITO_DOMAIN, VITE_COGNITO_CLIENT_ID).
       </Banner>
+    );
+  }
+
+  if (phoneSignInEnabled() && !email) {
+    // One door for both: the first right code makes the account (M-6).
+    const query = new URLSearchParams({ returnTo });
+    return (
+      <Button
+        block
+        onClick={() => {
+          beforeLeave?.();
+          void navigate(`/login?${query.toString()}`);
+        }}
+      >
+        כניסה או הרשמה עם הטלפון
+      </Button>
     );
   }
 

@@ -1,33 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { unwrap, type Schemas } from "@promarket/api-client";
+import { unwrap } from "@promarket/api-client";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { Banner, Card, Chip, Skeleton, type ChipTone } from "../../shared/design-system";
+import { Banner, ButtonLink, Card, Chip, Skeleton } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
+import { priceText, subscriptionStates as states } from "../billing/billingText";
 import { useStudio } from "../console/studio";
 
-type SubscriptionState = Schemas["SubscriptionState"];
-
-/** The subscription states (docs/28 section 4) as the studio reads them. */
-const states: Record<SubscriptionState, { label: string; tone: ChipTone }> = {
-  trialing: { label: "בתקופת ניסיון", tone: "info" },
-  active: { label: "פעיל", tone: "success" },
-  past_due: { label: "ממתין לתשלום", tone: "warning" },
-  grace: { label: "בתקופת חסד", tone: "warning" },
-  restricted: { label: "מוגבל", tone: "danger" },
-  canceled: { label: "בוטל", tone: "neutral" },
-};
-
-/** "₪149 לחודש", or "ללא תשלום" for a free plan such as `pilot`. */
-function priceText(plan: Schemas["PlanVersion"]): string {
-  if (plan.priceMinor === 0) return "ללא תשלום";
-  const amount = new Intl.NumberFormat("he-IL", { style: "currency", currency: plan.currency }).format(
-    plan.priceMinor / 100,
-  );
-  return `${amount} ${plan.interval === "year" ? "לשנה" : "לחודש"}`;
-}
-
-/** The studio's ProMarket plan and subscription state (GET /billing, `billing.view`). */
+/** The business's ProMarket plan and subscription state (GET /billing, `billing.view`), with a link to the billing page. */
 export function PlanCard() {
   const api = useApi();
   const studio = useStudio();
@@ -67,6 +47,11 @@ export function PlanCard() {
               billing.data.currentPeriodEnd &&
               ` · התקופה הנוכחית עד ${formatDate(toIsoDate(new Date(billing.data.currentPeriodEnd)))}`}
           </p>
+          <div>
+            <ButtonLink to={`/o/${studio.slug}/billing`} variant="secondary" size="sm" icon="credit-card">
+              ניהול המנוי
+            </ButtonLink>
+          </div>
         </>
       )}
     </Card>

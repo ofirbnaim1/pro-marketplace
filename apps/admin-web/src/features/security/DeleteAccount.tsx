@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
-import { useAccount, type MyMembership } from "../../account/account";
+import { confirmsAccount, contactOf, useAccount, type MyMembership } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
 import { useAuth } from "../../auth/AuthProvider";
@@ -25,8 +25,8 @@ export function DeleteAccountCard() {
     <Card as="section" aria-labelledby="delete-account" className="tp-stack">
       <h2 id="delete-account">מחיקת החשבון</h2>
       <p className="tp-muted">
-        ההתחברות שלך והגישה לכל הסטודיואים נמחקות. הרשומה שלך בכל סטודיו נשארת אצלו. בעלים יחידים של סטודיו מעבירים קודם
-        את הבעלות.
+        ההתחברות שלך והגישה לכל העסקים נמחקות. הרשומה שלך בכל עסק נשארת אצלו. בעלים יחידים של עסק מעבירים קודם את
+        הבעלות.
       </p>
       <div>
         <Button variant="danger" onClick={() => setOpen(true)}>
@@ -53,7 +53,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       client?.signOut();
     },
   });
-  const matches = typed.trim().toLowerCase() === me.email.trim().toLowerCase();
+  const matches = confirmsAccount(typed, me);
   const stepUp = hasCode(remove.error, "auth.step_up_required");
   const owned = soleOwnerStudios(remove.error, me.memberships);
 
@@ -82,21 +82,27 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
     >
       <form id="delete-account-form" className="tp-stack" onSubmit={submit} noValidate>
         <p>
-          <strong>נמחקים:</strong> ההתחברות, הגישה לכל הסטודיואים וההתראות בטלפון.
+          <strong>נמחקים:</strong> ההתחברות, הגישה לכל העסקים וההתראות בטלפון.
         </p>
         <p>
-          <strong>נשארים בסטודיו:</strong> הרשומה שלך, השיעורים, הנוכחות, הכרטיסיות, המנויים וההודעות שהסטודיו שלח. אלה
-          הרשומות של הסטודיו. אפשר לבקש ממנו למחוק אותן.
+          <strong>נשארים בעסק:</strong> הרשומה שלך, הפניות וההודעות שהעסק שלח. אלה הרשומות של העסק. אפשר לבקש ממנו למחוק
+          אותן.
         </p>
         <Field
-          label="כתובת המייל של החשבון"
+          label={me.email ? "כתובת המייל של החשבון" : "מספר הטלפון של החשבון"}
           required
           help={
             <>
-              כדי לאשר, כתבו <bdi dir="ltr">{me.email}</bdi>
+              כדי לאשר, כתבו <bdi dir="ltr">{contactOf(me)}</bdi>
             </>
           }
-          error={submitted && !matches ? "כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה." : undefined}
+          error={
+            submitted && !matches
+              ? me.email
+                ? "כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה."
+                : "כתבו את מספר הטלפון של החשבון."
+              : undefined
+          }
         >
           <Input
             type="email"
@@ -109,8 +115,8 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         {owned.length > 0 ? (
           <Banner tone="warning" icon="info">
             <span>
-              אין בעלים נוסף מלבדך ב{owned.length === 1 ? "סטודיו הזה" : "סטודיואים האלה"}. לפני המחיקה העבירו את הבעלות
-              לאדם אחר, בתפריט שלו בעמוד חברי הסטודיו:
+              אין בעלים נוסף מלבדך ב{owned.length === 1 ? "עסק הזה" : "עסקים האלה"}. לפני המחיקה העבירו את הבעלות לאדם
+              אחר, בתפריט שלו בעמוד הצוות:
             </span>
             <ul>
               {owned.map((organization) => (

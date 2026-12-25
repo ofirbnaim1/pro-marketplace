@@ -2,9 +2,11 @@ import type { RouteObject } from "react-router";
 import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { RequireAuth } from "../auth/RequireAuth";
+import { DirectoryFrame } from "../features/directory/DirectoryFrame";
 import { MemberLayout } from "../features/member/MemberLayout";
 import { lazyScreen } from "./lazyScreen";
 import { memberScreens } from "./memberScreens";
+import { KeepQueryRedirect } from "./KeepQueryRedirect";
 import { NotFoundPage } from "./NotFoundPage";
 
 // Every screen is its own chunk (board #511, S-3); the frame, the guards and the sign-in callback stay in the entry.
@@ -17,30 +19,23 @@ export const routes: RouteObject[] = [
         element: <RequireAccount />,
         children: [
           {
-            // Every member screen reads the studio API: docs/29 (timetable, bookings, waitlist), docs/30 (inbox,
-            // preferences) and docs/31 (health declaration, progress).
+            // The customer screens: the signed-in home with the search (M-3), the inbox and the account with its
+            // notification preferences (docs/30). A visitor's `/` is the search, from <RequireAuth>.
             element: <MemberLayout />,
             children: [
               { path: "/", ...lazyScreen(memberScreens.home, "HomeScreen") },
-              { path: "/book", ...lazyScreen(memberScreens.book, "BookScreen") },
-              {
-                path: "/classes/:sessionId",
-                ...lazyScreen(() => import("../features/member/ClassScreen"), "ClassScreen"),
-              },
-              { path: "/bookings", ...lazyScreen(memberScreens.bookings, "BookingsScreen") },
               { path: "/inbox", ...lazyScreen(memberScreens.inbox, "InboxScreen") },
+              // docs/51 section 3.1: the account is `/me`.
+              { path: "/me", ...lazyScreen(memberScreens.profile, "ProfileScreen") },
+              // "My inquiries" and the chat with one business (docs/51 section 3.1, task M-5).
+              { path: "/me/inquiries", ...lazyScreen(memberScreens.inquiries, "MyInquiriesScreen") },
               {
-                path: "/milestone/:count",
-                ...lazyScreen(() => import("../features/member/MilestoneScreen"), "MilestoneScreen"),
+                path: "/me/inquiries/:inquiryId",
+                ...lazyScreen(() => import("../features/inquiries/InquiryChatScreen"), "InquiryChatScreen"),
               },
-              { path: "/profile", ...lazyScreen(memberScreens.profile, "ProfileScreen") },
               {
-                path: "/profile/notifications",
+                path: "/me/notifications",
                 ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),
-              },
-              {
-                path: "/profile/health",
-                ...lazyScreen(() => import("../features/member/HealthDeclarationScreen"), "HealthDeclarationScreen"),
               },
             ],
           },
@@ -48,18 +43,39 @@ export const routes: RouteObject[] = [
       },
     ],
   },
-  // A studio's public pages under `/s/<slug>/` (docs/37 section 4.1): open to anyone; a member is sent on to the
-  // member app's own screens. `/` is the public page for a visitor, from <RequireAuth>.
-  { path: "/c/:sessionId", ...lazyScreen(() => import("../features/public/PublicClassPage"), "PublicClassPage") },
-  { path: "/week/:date", ...lazyScreen(() => import("../features/public/PublicStudioPage"), "PublicWeekPage") },
-  { path: "/o/:productId", ...lazyScreen(() => import("../features/public/PublicOfferPage"), "PublicOfferPage") },
-  { path: "/prices", ...lazyScreen(() => import("../features/public/PublicPricesPage"), "PublicPricesPage") },
+  // A business's own app is `/s/<slug>/`: its public page is `/` for a visitor, from <RequireAuth> (docs/37).
+  // Tempo's paths, kept for links already sent (notification texts still carry `/profile/notifications`) (C-4).
+  { path: "/profile", element: <KeepQueryRedirect to="/me" /> },
+  { path: "/profile/notifications", element: <KeepQueryRedirect to="/me/notifications" /> },
   { path: "/login", ...lazyScreen(() => import("../auth/LoginPage"), "LoginPage") },
+  // The accessibility statement (IS 5568, task A11Y-1): public, linked from the footer of every page.
+  {
+    path: "/accessibility",
+    ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
+  },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.clientWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Links are <app>/invite#<token> and <app>/join#<code> (docs/26 section 5.3). Public: a visitor who is not
   // signed in is asked to sign in or sign up first, and the link's secret waits in sessionStorage.
   { path: "/invite", ...lazyScreen(() => import("../features/invitations/InvitePage"), "InvitePage") },
   { path: "/join", ...lazyScreen(() => import("../features/join/JoinPage"), "JoinPage") },
+  {
+    // Under the directory's top bar (home and sign-in).
+    element: <DirectoryFrame />,
+    children: [
+      // A business's public page (docs/51 section 3, task M-2): open to anyone, a published page only.
+      { path: "/p/:slug", ...lazyScreen(() => import("../features/business/BusinessPage"), "BusinessPage") },
+      // Contacting it (task M-5): anyone fills the form; signing in is asked for only on send (docs/51 journey 2.1).
+      { path: "/p/:slug/contact", ...lazyScreen(() => import("../features/inquiries/ContactPage"), "ContactPage") },
+      // A review link, <app>/r#<token> (docs/55 section 3, task M-8): public; writing asks to sign in first, and the token
+      // waits in sessionStorage.
+      { path: "/r", ...lazyScreen(() => import("../features/reviews/ReviewLinkPage"), "ReviewLinkPage") },
+    ],
+  },
+  // The directory (docs/51 section 3.1, task M-3), open to anyone: a search without a trade, a trade's landing list
+  // and the trade and city list. Static paths above (`/login`, `/inbox`, `/p/...`) rank before these.
+  { path: "/search", ...lazyScreen(() => import("../features/directory/ResultsPage"), "ResultsPage") },
+  { path: "/:trade", ...lazyScreen(() => import("../features/directory/ResultsPage"), "ResultsPage") },
+  { path: "/:trade/:city", ...lazyScreen(() => import("../features/directory/ResultsPage"), "ResultsPage") },
   { path: "*", element: <NotFoundPage /> },
 ];

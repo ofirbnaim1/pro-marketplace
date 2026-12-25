@@ -93,20 +93,20 @@ afterEach(() => {
 describe("push on this device", () => {
   it("is hidden while push is not set up in the environment", async () => {
     fakePushBrowser();
-    renderAt("/profile/notifications", { [keyRoute]: problem(404, "push.unavailable") });
-    expect(await screen.findByRole("switch", { name: "ההרשמות שלי: התראה בטלפון" })).toBeInTheDocument();
+    renderAt("/me/notifications", { [keyRoute]: problem(404, "push.unavailable") });
+    expect(await screen.findByRole("switch", { name: "הפניות שלי: התראה בטלפון" })).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "התראות במכשיר הזה" })).not.toBeInTheDocument();
   });
 
   it("says so when the browser cannot take push", async () => {
-    renderAt("/profile/notifications", {});
+    renderAt("/me/notifications", {});
     expect(await screen.findByText("הדפדפן הזה לא תומך בהתראות בטלפון.")).toBeInTheDocument();
   });
 
   it("asks for permission from the switch, subscribes and registers this device", async () => {
     const browser = fakePushBrowser();
     let devices: unknown[] = [];
-    const { api } = renderAt("/profile/notifications", {
+    const { api } = renderAt("/me/notifications", {
       [`GET ${base}/me/push-subscriptions`]: () => json({ items: devices }),
       [`POST ${base}/me/push-subscriptions`]: () => {
         devices = [
@@ -137,7 +137,7 @@ describe("push on this device", () => {
 
   it("explains a blocked permission", async () => {
     fakePushBrowser("denied");
-    renderAt("/profile/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
+    renderAt("/me/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
     const toggle = await screen.findByRole("switch", { name: "התראות במכשיר הזה" });
     await waitFor(() => expect(toggle).toBeEnabled());
     vi.stubGlobal("Notification", { permission: "denied", requestPermission: async () => "denied" });
@@ -152,8 +152,8 @@ describe("push on this device", () => {
 
   it("ties each switch to its own hint, even with two on one page (#217)", async () => {
     fakePushBrowser("denied");
-    renderAt("/profile/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
-    renderAt("/profile/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
+    renderAt("/me/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
+    renderAt("/me/notifications", { [`GET ${base}/me/push-subscriptions`]: { items: [] } });
     await waitFor(() => expect(screen.getAllByRole("switch", { name: "התראות במכשיר הזה" })).toHaveLength(2));
     const hints = screen
       .getAllByRole("switch", { name: "התראות במכשיר הזה" })
@@ -167,7 +167,7 @@ describe("push on this device", () => {
     await browser.subscribe();
     localStorage.setItem("promarket.push.subscriptions", JSON.stringify({ [organizationId]: "sub-1" }));
     rememberPerson();
-    const { api, auth } = renderAt("/profile", {
+    const { api, auth } = renderAt("/me", {
       [`DELETE ${base}/me/push-subscriptions/sub-1`]: () => new Response(null, { status: 204 }),
     });
     const signOut = vi.spyOn(auth, "signOut").mockImplementation(() => Promise.resolve());
@@ -252,49 +252,25 @@ describe("the service worker", () => {
   new Function("self", source)(worker);
   const notice = worker.promarketNotice as (payload: unknown) => Notice;
 
-  it("writes a class notice from ids, linking the class and the inbox item", () => {
-    const shown = notice({
-      kind: "booking.promoted",
-      organizationId: "org-1",
-      inboxItemId: "item-1",
-      data: { sessionId: "session-1", bookingId: "booking-1" },
-      session: { classTypeName: "יוגה", startsAt: "2026-10-19T09:00:00Z" },
-    });
-    expect(shown?.title).toBe("התפנה מקום ונרשמת");
-    expect(shown?.options.body).toMatch(/^יוגה, /);
-    expect(shown?.options.data.url).toBe("/classes/session-1?studio=org-1&notification=item-1");
+  it("writes an announcement from its kind, opening the inbox item", () => {
+    const shown = notice({ kind: "studio.announcement", organizationId: "org-1", inboxItemId: "item-1", data: {} });
+    expect(shown?.title).toBe("הודעה חדשה");
+    expect(shown?.options.body).toBe("הפרטים בתיבת ההודעות באפליקציה.");
+    expect(shown?.options.data.url).toBe("/inbox?studio=org-1&notification=item-1");
   });
 
-  it("opens the inbox for a pass notice, and shows nothing for an unknown kind", () => {
-    const shown = notice({
-      kind: "reminder.entries_low",
-      organizationId: "org-1",
-      inboxItemId: "item-2",
-      data: { passId: "pass-1" },
-    });
-    expect(shown?.options.body).toBe("כדי להמשיך להירשם לשיעורים, פנו לסטודיו לכרטיסייה חדשה.");
-    expect(shown?.options.data.url).toBe("/inbox?studio=org-1&notification=item-2");
-    // Celebrations (docs/37 section 8.2) open the inbox, where the item links her card.
-    expect(notice({ kind: "member.milestone", data: {} })?.title).toBe("הגעת לאבן דרך");
-    expect(notice({ kind: "member.referral_rewarded", data: {} })?.options.body).toBe("קיבלת כרטיסייה מהסטודיו.");
+  it("shows the business's title and body when the payload carries them", () => {
+    const worded = notice({ kind: "studio.announcement", title: "שעות חדשות", body: "פתוחים גם בשישי", data: {} });
+    expect(worded?.title).toBe("שעות חדשות");
+    expect(worded?.options.body).toBe("פתוחים גם בשישי");
+    expect(worded?.options.data.url).toBe("/inbox?");
+  });
+
+  it("shows nothing for a kind it does not know, the studio's class and pass kinds included", () => {
+    for (const kind of ["booking.promoted", "reminder.class_soon", "reminder.entries_low", "member.milestone"])
+      expect(notice({ kind, data: { sessionId: "session-1" } })).toBeNull();
     expect(notice({ kind: "something.new", data: {} })).toBeNull();
     expect(notice(null)).toBeNull();
-  });
-
-  it("shows the studio's title and body when the payload carries them, and a pointer for an announcement", () => {
-    const worded = notice({
-      kind: "reminder.class_soon",
-      title: "עוד מעט ויניאסה",
-      body: "נתראה בעוד שעה",
-      data: { sessionId: "session-1" },
-      session: { classTypeName: "ויניאסה", startsAt: "2026-10-19T09:00:00Z" },
-    });
-    expect(worded?.title).toBe("עוד מעט ויניאסה");
-    expect(worded?.options.body).toBe("נתראה בעוד שעה");
-    const announcement = notice({ kind: "studio.announcement", organizationId: "org-1", data: {} });
-    expect(announcement?.title).toBe("הודעה חדשה מהסטודיו");
-    expect(announcement?.options.body).toBe("הפרטים בתיבת ההודעות באפליקציה.");
-    expect(announcement?.options.data.url).toBe("/inbox?studio=org-1");
   });
 
   it("listens for push and notification clicks", () => {

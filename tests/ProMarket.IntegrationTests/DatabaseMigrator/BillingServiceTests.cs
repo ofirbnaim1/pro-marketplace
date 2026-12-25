@@ -4,7 +4,6 @@ using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Organizations.Application;
 using ProMarket.Platform.Modules.Organizations.Infrastructure;
-using ProMarket.Platform.Modules.Scheduling.Application;
 using Xunit;
 
 namespace ProMarket.IntegrationTests.DatabaseMigrator;
@@ -13,19 +12,22 @@ namespace ProMarket.IntegrationTests.DatabaseMigrator;
 public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     [Fact]
-    public async Task ANewStudio_IsOnTheActiveFreePilotPlan()
+    public async Task ANewBusiness_StartsAThirtyDayTrial_WithEverythingInPro()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var owner = await StudioAsync(db);
 
         var billing = await new BillingService(db).GetAsync(owner, CancellationToken.None);
 
-        billing.State.Should().Be("active", "a trial would restrict the pilot after 30 days");
-        billing.Plan.PlanKey.Should().Be("pilot");
+        billing.State.Should().Be("trialing");
+        billing.Plan.PlanKey.Should().Be("trial");
         billing.Plan.PriceMinor.Should().Be(0);
         billing.Provider.Should().Be("manual");
-        billing.Entitlements["rooms.max"].GetInt32().Should().Be(20);
-        (await db.AsMasterAsync("SELECT cause FROM billing.subscription_events WHERE organization_id = $1", owner.OrganizationId)).Should().Be("studio_created");
+        billing.TrialEndsAt.Should().BeCloseTo(DateTimeOffset.UtcNow.AddDays(30), TimeSpan.FromMinutes(5));
+        billing.Entitlements["directory.listed"].GetBoolean().Should().BeTrue();
+        billing.Entitlements["review_requests.max"].GetInt32().Should().Be(20);
+        billing.NextChargeAt.Should().BeNull("nothing is charged at the end of a trial without a payment on the provider's page");
+        (await db.AsMasterAsync("SELECT cause FROM billing.subscription_events WHERE organization_id = $1", owner.OrganizationId)).Should().Be("business_created");
     }
 
     [Fact]
@@ -46,81 +48,68 @@ public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixtur
     }
 
     [Fact]
-    public async Task ARoomAboveThePlanLimit_IsRefused_AndAnOverrideRaisesIt()
+    public async Task StaffInvitations_AreNeverLimitedByThePlan_AndMeCarriesTheSubscription()
     {
+        // Decision P-9 (2026-12-25): no plan limits the number of users, and migration 0140 removed `staff.max`.
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var owner = await StudioAsync(db);
-        var timetable = new TimetableService(db, TimeProvider.System);
-        await db.AsMasterAsync(
-            "INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES ($1, 'rooms.max', '1', 'test', $2, now())",
-            owner.OrganizationId, Guid.CreateVersion7());
-
-        await timetable.CreateRoomAsync(owner, new NewRoom("Main hall", 20), CancellationToken.None);
-        var second = () => timetable.CreateRoomAsync(owner, new NewRoom("Small room", 6), CancellationToken.None);
-
-        (await second.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("entitlement.limit_reached");
-        await db.AsMasterAsync("UPDATE billing.entitlement_overrides SET value = '2' WHERE organization_id = $1", owner.OrganizationId);
-        (await second()).Name.Should().Be("Small room");
-    }
-
-    [Fact]
-    public async Task ParallelCreations_StopAtTheLimit_AndUnarchivingCountsAsCreating()
-    {
-        await using var db = await MigratedDatabase.CreateAsync(postgres);
-        var owner = await StudioAsync(db);
-        var timetable = new TimetableService(db, TimeProvider.System);
-        await db.AsMasterAsync(
-            "INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES ($1, 'rooms.max', '2', 'test', $2, now())",
-            owner.OrganizationId, Guid.CreateVersion7());
-
-        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => Task.Run(async () =>
-        {
-            try
-            {
-                await timetable.CreateRoomAsync(owner, new NewRoom($"Room {i}", 8), CancellationToken.None);
-                return "created";
-            }
-            catch (DomainRuleViolationException e)
-            {
-                return e.Code;
-            }
-        })));
-
-        results.Count(r => r == "created").Should().Be(2);
-        results.Where(r => r != "created").Should().OnlyContain(r => r == "entitlement.limit_reached");
-        var rooms = await timetable.ListRoomsAsync(owner, CancellationToken.None);
-        await timetable.UpdateRoomAsync(owner, rooms[0].Id, new RoomChanges(null, null, "archived"), null, CancellationToken.None);
-        await timetable.CreateRoomAsync(owner, new NewRoom("Replacement", 8), CancellationToken.None);
-        var reactivate = () => timetable.UpdateRoomAsync(owner, rooms[0].Id, new RoomChanges(null, null, "active"), null, CancellationToken.None);
-        var limit = (await reactivate.Should().ThrowAsync<DomainRuleViolationException>()).Which;
-        limit.Code.Should().Be("entitlement.limit_reached");
-        limit.Extensions!["key"].Should().Be("rooms.max");
-        limit.Extensions["limit"].Should().Be(2L);
-        await timetable.UpdateRoomAsync(owner, rooms[1].Id, new RoomChanges("Renamed", null, "active"), null, CancellationToken.None);
-    }
-
-    [Fact]
-    public async Task StaffInvitations_StopAtStaffMax_AndMeCarriesTheSubscription()
-    {
-        await using var db = await MigratedDatabase.CreateAsync(postgres);
-        var owner = await StudioAsync(db);
-        await db.AsMasterAsync(
-            "INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES ($1, 'staff.max', '2', 'test', $2, now())",
-            owner.OrganizationId, Guid.CreateVersion7());
+        (await db.AsMasterAsync("SELECT count(*) FROM billing.plan_entitlements WHERE key = 'staff.max'")).Should().Be(0L);
         var invitations = new InvitationService(db, new ProMarket.Platform.Modules.Identity.Infrastructure.AccountProfiles(db), new ProMarket.Platform.Modules.Identity.Infrastructure.AttemptLimiter(db));
 
-        await invitations.CreateAsync(owner, "staff@example.com", MembershipRole.Staff, CancellationToken.None);
-        var second = () => invitations.CreateAsync(owner, "admin@example.com", MembershipRole.Admin, CancellationToken.None);
-        (await second.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("entitlement.limit_reached");
-        await invitations.CreateAsync(owner, "client@example.com", MembershipRole.Client, CancellationToken.None);
+        // More owners-side seats than any old plan allowed (the trial had 3, Team 6), staff and admins alike.
+        for (var i = 0; i < 8; i++)
+        {
+            await invitations.CreateAsync(owner, $"staff{i}@example.com", i % 2 == 0 ? MembershipRole.Staff : MembershipRole.Admin, CancellationToken.None);
+        }
 
-        // An expired invitation no longer holds a seat (review on #105).
-        await db.AsMasterAsync("UPDATE organizations.invitations SET expires_at = now() - interval '1 day' WHERE email = 'staff@example.com'");
-        await invitations.CreateAsync(owner, "admin@example.com", MembershipRole.Admin, CancellationToken.None);
+        (await db.AsMasterAsync("SELECT count(*) FROM organizations.invitations WHERE status = 'pending'")).Should().Be(8L);
 
         var mine = (await new MembershipDirectory(db).ListForAccountAsync(owner.UserAccountId, CancellationToken.None)).Single();
-        mine.SubscriptionState.Should().Be("active");
-        mine.EntitlementsJson.Should().Contain("\"staff.max\": 2").And.Contain("\"rooms.max\": 20");
+        mine.SubscriptionState.Should().Be("trialing");
+        mine.EntitlementsJson.Should().Contain("directory.listed").And.NotContain("staff.max");
+    }
+
+    [Fact]
+    public async Task Migration0140_MovesATeamBusinessToPro_AndKeepsTheTeamVersionHiddenForItsHistory()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        var owner = await StudioAsync(db);
+        var subscription = (Guid)(await db.AsMasterAsync("SELECT id FROM billing.subscriptions WHERE organization_id = $1", owner.OrganizationId))!;
+
+        // The state 0140 found: the Team plan of 0109, a paying Team business with an invoice, an open Team checkout
+        // and a seat override.
+        await db.AsMasterAsync("INSERT INTO billing.plans (id, key, display_name, created_at) VALUES ('00000000-0000-7000-8000-0000000000b9', 'team', 'צוות', now())");
+        await db.AsMasterAsync("INSERT INTO billing.plan_versions (id, plan_id, version, price_minor, currency, interval, is_public, created_at) VALUES ('00000000-0000-7000-8000-0000000000ba', '00000000-0000-7000-8000-0000000000b9', 1, 12900, 'ILS', 'month', true, now())");
+        await db.AsMasterAsync("INSERT INTO billing.plan_entitlements (plan_version_id, key, value) VALUES ('00000000-0000-7000-8000-0000000000ba', 'staff.max', '6'), ('00000000-0000-7000-8000-0000000000b8', 'staff.max', '3')");
+        await db.AsMasterAsync("UPDATE billing.subscriptions SET plan_version_id = '00000000-0000-7000-8000-0000000000ba', state = 'active' WHERE id = $1", subscription);
+        await db.AsMasterAsync(
+            "INSERT INTO billing.invoices (organization_id, id, subscription_id, plan_version_id, kind, status, amount_minor, provider, created_at) VALUES ($1, $2, $3, '00000000-0000-7000-8000-0000000000ba', 'subscription', 'paid', 12900, 'fake', now())",
+            owner.OrganizationId, Guid.CreateVersion7(), subscription);
+        await db.AsMasterAsync(
+            "INSERT INTO billing.checkout_sessions (organization_id, id, plan_version_id, provider, provider_session_ref, amount_minor, created_by, created_at, expires_at) VALUES ($1, $2, '00000000-0000-7000-8000-0000000000ba', 'fake', 'tok-0140', 12900, $3, now(), now() + interval '1 hour')",
+            owner.OrganizationId, Guid.CreateVersion7(), owner.UserAccountId);
+        await db.AsMasterAsync(
+            "INSERT INTO billing.entitlement_overrides (organization_id, key, value, reason, created_by_operator, created_at) VALUES ($1, 'staff.max', '10', 'test', $2, now())",
+            owner.OrganizationId, Guid.CreateVersion7());
+
+        await db.AsMasterAsync(Script("0140_no_seat_limits.sql"));
+
+        (await db.AsMasterAsync("SELECT plan_version_id FROM billing.subscriptions WHERE id = $1", subscription)).Should().Be(Guid.Parse("00000000-0000-7000-8000-0000000000b8"));
+        (await db.AsMasterAsync("SELECT count(*) FROM billing.subscription_events WHERE subscription_id = $1 AND cause = 'plan_retired'", subscription)).Should().Be(1L);
+        (await db.AsMasterAsync("SELECT status FROM billing.checkout_sessions WHERE provider_session_ref = 'tok-0140'")).Should().Be("canceled");
+        (await db.AsMasterAsync("SELECT is_public FROM billing.plan_versions WHERE id = '00000000-0000-7000-8000-0000000000ba'")).Should().Be(false, "an invoice still names it");
+        (await db.AsMasterAsync("SELECT count(*) FROM billing.plan_entitlements WHERE key = 'staff.max'")).Should().Be(0L);
+        (await db.AsMasterAsync("SELECT count(*) FROM billing.entitlement_overrides WHERE key = 'staff.max'")).Should().Be(0L);
+        (await new BillingService(db).ListPublicPlansAsync(CancellationToken.None)).Select(p => p.PlanKey).Should().Equal("founders", "pro");
+        (await new BillingService(db).GetAsync(owner, CancellationToken.None)).Plan.PlanKey.Should().Be("pro");
+    }
+
+    private static string Script(string name)
+    {
+        var assembly = typeof(ProMarket.DatabaseMigrator.MigrationRunner).Assembly;
+        var resource = assembly.GetManifestResourceNames().Single(n => n.EndsWith(name, StringComparison.Ordinal));
+        using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!);
+        return reader.ReadToEnd();
     }
 
     [Fact]
@@ -132,7 +121,8 @@ public sealed class BillingServiceTests(PostgresFixture postgres) : IClassFixtur
 
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         (await db.AsMasterAsync("SELECT count(*) FROM authz.role_permissions WHERE permission_key LIKE 'billing.%'")).Should().Be(3L);
-        (await new BillingService(db).ListPublicPlansAsync(CancellationToken.None)).Should().BeEmpty("the pilot plan is not public");
+        (await new BillingService(db).ListPublicPlansAsync(CancellationToken.None)).Select(p => $"{p.PlanKey} {p.PriceMinor}")
+            .Should().Equal(["founders 4900", "pro 6900"], "the trial is not sold and Team is retired (docs/53 section 2, P-9)");
     }
 
     private static async Task<TenantContext> StudioAsync(MigratedDatabase db)

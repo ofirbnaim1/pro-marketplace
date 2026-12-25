@@ -3,7 +3,6 @@ import worker, { createHandler, escapeHtml, isPreviewCrawler, previewRoute, rend
 
 const API = "https://api.example";
 const SESSION = "11111111-2222-3333-4444-555555555555";
-const OFFER = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 // Built by concatenation so no literal script tag sits in the source.
 const HOSTILE = "<" + "script>alert(1)</" + 'script>"';
 
@@ -57,15 +56,13 @@ describe("isPreviewCrawler", () => {
 });
 
 describe("previewRoute", () => {
-  it("parses the four targets", () => {
-    expect(previewRoute("/s/demo")).toEqual({ slug: "demo", kind: "schedule", id: null });
-    expect(previewRoute("/s/demo/")).toEqual({ slug: "demo", kind: "schedule", id: null });
-    expect(previewRoute("/s/demo/prices")).toEqual({ slug: "demo", kind: "prices", id: null });
-    expect(previewRoute(`/s/demo/c/${SESSION}`)).toEqual({ slug: "demo", kind: "session", id: SESSION });
-    expect(previewRoute(`/s/demo/o/${OFFER}`)).toEqual({ slug: "demo", kind: "offer", id: OFFER });
+  it("parses the public page", () => {
+    expect(previewRoute("/s/demo")).toEqual({ slug: "demo", kind: "page" });
+    expect(previewRoute("/s/demo/")).toEqual({ slug: "demo", kind: "page" });
   });
-  it("ignores everything else", () => {
-    for (const p of ["/", "/home", "/s/", "/s/demo/login", "/s/demo/c/not-an-id", "/s/Bad_Slug/", "/sx/demo"]) {
+  it("ignores everything else, the studio's old class, offer and price links included", () => {
+    const old = ["/s/demo/prices", `/s/demo/c/${SESSION}`, "/s/demo/o/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"];
+    for (const p of ["/", "/home", "/s/", "/s/demo/login", "/s/Bad_Slug/", "/sx/demo", ...old]) {
       expect(previewRoute(p)).toBeNull();
     }
   });
@@ -105,12 +102,14 @@ describe("renderPreview", () => {
 describe("handler", () => {
   const base = { "/api/v1/public/studios/demo": studio };
 
-  it("renders the schedule preview for a crawler", async () => {
+  it("renders the public page preview for a crawler", async () => {
     const { call, assets } = setup(base);
     const res = await call("/s/demo/");
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(res.headers.get("cache-control")).toBe("public, max-age=300");
-    expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; img-src https:");
+    expect(res.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; img-src https:; frame-ancestors 'none'; base-uri 'none'",
+    );
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("strict-transport-security")).toBe("max-age=31536000");
     expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
@@ -126,58 +125,28 @@ describe("handler", () => {
     expect(html).not.toContain("<" + "script");
   });
 
-  it("uses the class for a session link and the inviter for ?src=", async () => {
+  it("names the inviter for ?src=", async () => {
     const { call } = setup({
       ...base,
-      [`/api/v1/public/studios/demo/sessions/${SESSION}`]: {
-        startsAt: "2026-11-02T17:00:00Z",
-        classType: { name: "Pilates" },
-        coverUrl: "https://x/s.jpg",
-        event: null,
-      },
-      "/api/v1/public/studios/demo/links/abc123": { target: { kind: "session", id: SESSION }, inviterFirstName: "נגה" },
+      "/api/v1/public/studios/demo/links/abc123": { target: { kind: "studio", id: null }, inviterFirstName: "נגה" },
     });
-    const html = await (await call(`/s/demo/c/${SESSION}?src=abc123`)).text();
-    expect(html).toContain("נגה מזמינה אותך · Pilates · Demo Studio");
-    expect(html).toContain(`/sessions/${SESSION}/cover`);
+    const html = await (await call("/s/demo/?src=abc123")).text();
+    expect(html).toContain("נגה מזמינה אותך · Demo Studio");
   });
 
   it("still sends an image without a cover: the API's /cover falls back to the studio's icon (C-2)", async () => {
-    const { call } = setup({
-      "/api/v1/public/studios/demo": { ...studio, coverUrl: null },
-      [`/api/v1/public/studios/demo/sessions/${SESSION}`]: {
-        startsAt: "2026-11-02T17:00:00Z",
-        classType: { name: "Pilates" },
-        coverUrl: null,
-        event: null,
-      },
-    });
-    for (const path of ["/s/demo/", "/s/demo/prices", `/s/demo/c/${SESSION}`]) {
-      const html = await (await call(path)).text();
-      expect(html).toContain(`og:image" content="${API}/api/v1/public/studios/demo/cover"`);
-      expect(html).toContain(`twitter:image" content="${API}/api/v1/public/studios/demo/cover"`);
-      // The icon is square, so the small card; a real cover keeps the large one.
-      expect(html).toContain('twitter:card" content="summary"');
-    }
-  });
-
-  it("describes an offer with its price", async () => {
-    const { call } = setup({
-      ...base,
-      [`/api/v1/public/studios/demo/products/${OFFER}`]: {
-        ended: false,
-        product: { name: "10 classes", priceAgorot: 90000, blurb: null },
-      },
-    });
-    const html = await (await call(`/s/demo/o/${OFFER}`)).text();
-    expect(html).toContain("10 classes · Demo Studio");
-    expect(html).toContain("900 ₪");
+    const { call } = setup({ "/api/v1/public/studios/demo": { ...studio, coverUrl: null } });
+    const html = await (await call("/s/demo/")).text();
+    expect(html).toContain(`og:image" content="${API}/api/v1/public/studios/demo/cover"`);
+    expect(html).toContain(`twitter:image" content="${API}/api/v1/public/studios/demo/cover"`);
+    // The icon is square, so the small card; a real cover keeps the large one.
+    expect(html).toContain('twitter:card" content="summary"');
   });
 
   it("passes browsers, other paths and other methods to the static app", async () => {
     const cases = [
       ["/s/demo/", CHROME],
-      ["/home", WHATSAPP],
+      ["/favicon.svg", WHATSAPP],
       ["/s/demo/login", WHATSAPP],
       ["/s/demo/", WHATSAPP, "POST"],
     ];
@@ -190,7 +159,7 @@ describe("handler", () => {
     }
   });
 
-  it("passes through on API 404, 500, a missing session and a thrown error", async () => {
+  it("passes through on API 404, 500, an old class link and a thrown error", async () => {
     for (const routes of [{}, { "/api/v1/public/studios/demo": json({}, 500) }]) {
       const { call } = setup(routes);
       expect((await call("/s/demo/")).headers.get("x-from")).toBe("assets");

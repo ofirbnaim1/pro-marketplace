@@ -40,7 +40,7 @@ export function TemplatesCard() {
       <div className="tp-stack">
         <h2 id="templates-title">נוסחי ההודעות</h2>
         <p className="tp-caption tp-muted">
-          המילים שהמתאמנים מקבלים בתיבת ההודעות ובהתראה בטלפון. בלי שינוי, נשלח הנוסח של ProMarket.
+          המילים שהלקוחות מקבלים בתיבת ההודעות ובהתראה בטלפון. בלי שינוי, נשלח הנוסח של ProMarket.
         </p>
         {templates.isError ? (
           <Banner tone="danger" icon="info">
@@ -78,10 +78,10 @@ function TemplateListRow({ row }: { row: TemplateRow }) {
         {!customized
           ? "נוסח ProMarket"
           : row.customized.length === 2
-            ? "נוסח של הסטודיו"
+            ? "נוסח של העסק"
             : row.customized[0] === "inbox"
-              ? "נוסח של הסטודיו בתיבה"
-              : "נוסח של הסטודיו בפוש"}
+              ? "נוסח של העסק בתיבה"
+              : "נוסח של העסק בפוש"}
       </Chip>
     </li>
   );

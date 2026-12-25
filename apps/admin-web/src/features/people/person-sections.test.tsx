@@ -79,7 +79,7 @@ describe("consent on the person card", () => {
 
     await userEvent.click(within(section).getByRole("button", { name: "היסטוריה" }));
     const list = await screen.findByRole("list", { name: "הבחירות, מהחדשה לישנה" });
-    expect(within(list).getAllByRole("listitem")[1]).toHaveTextContent("נרשם על ידי הסטודיו");
+    expect(within(list).getAllByRole("listitem")[1]).toHaveTextContent("נרשם על ידי העסק");
   });
 
   it("records a choice on someone's behalf with the text version", async () => {
@@ -234,7 +234,7 @@ describe("deliveries on the person card", () => {
     expect(rows[1]).toHaveTextContent("תזכורת זמן קצר לפני שיעור");
     expect(rows[1]).toHaveTextContent("התראה בטלפון");
     expect(rows[1]).toHaveTextContent("הגיעה");
-    expect(rows[2]).toHaveTextContent("הודעה לכל הסטודיו");
+    expect(rows[2]).toHaveTextContent("הודעה לכל העסק");
     expect(rows[2]).toHaveTextContent("לא נשלחה בשעות השקט");
     expect(rows[3]).toHaveTextContent("נכשלה סופית http_410 (3 ניסיונות)");
   });

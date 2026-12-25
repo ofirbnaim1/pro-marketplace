@@ -10,7 +10,7 @@ export interface FaqSection {
 }
 
 /**
- * Reads `docs/pilot/faq.md`, the one place the questions are written: `##` is a section, `###` a question, and the
+ * Reads `faq.md` beside this file, the one place the questions are written: `##` is a section, `###` a question, and the
  * paragraphs under it its answer. The title and the note before the first section are for whoever edits the file.
  */
 export function parseFaq(markdown: string): FaqSection[] {

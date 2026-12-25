@@ -1,6 +1,5 @@
 using System.Globalization;
 using ProMarket.Api.Tenancy;
-using ProMarket.Contracts.Api.Health;
 using ProMarket.Contracts.Api.People;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.People.Application;
@@ -11,7 +10,7 @@ namespace ProMarket.Api.Endpoints;
 /// Duplicate candidates and merge, export and erasure (docs/27 sections 4.6,
 /// 4.7 and 6). Export and erase need a sign-in within ten minutes.
 /// </summary>
-public static partial class PersonLifecycleEndpoints
+public static class PersonLifecycleEndpoints
 {
     public static IEndpointRouteBuilder MapPersonLifecycleEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -37,39 +36,17 @@ public static partial class PersonLifecycleEndpoints
         return Results.Ok(ToResponse(resolved));
     }
 
-    private static async Task<IResult> ExportAsync(HttpContext httpContext, Guid personId, IPersonLifecycleService lifecycle, TimeProvider clock, ILoggerFactory loggers)
+    private static async Task<IResult> ExportAsync(HttpContext httpContext, Guid personId, IPersonLifecycleService lifecycle, TimeProvider clock)
     {
         StepUp.Require(httpContext, clock);
         var export = await lifecycle.ExportAsync(TenantRouteFilter.Current(httpContext), personId, httpContext.RequestAborted);
-        if (export.HealthAnswersWithheldReason == PersonExportView.HealthKeyUnavailable)
-        {
-            LogHealthKeyUnavailable(loggers.CreateLogger(typeof(PersonLifecycleEndpoints)));
-        }
-
         return Results.Ok(new PersonExportResponse(
             export.ExportedAt,
             new ExportOrganizationResponse(export.OrganizationId, export.OrganizationName),
             PeopleEndpoints.ToResponse(export.Person),
             [.. export.ConsentHistory.Select(PeopleEndpoints.ToResponse)],
-            [.. export.Bookings.Select(b => new ExportBookingResponse(b.Id, b.SessionId, b.ClassName, b.StartsAt, b.Status, b.LateCancel, b.CancelReason, b.CreatedAt))],
-            [.. export.Passes.Select(p => new ExportPassResponse(p.Id, p.ProductName, p.Kind, p.StartsOn, p.EndsOn, p.Entries, p.EntriesUsed, p.Status, p.CreatedAt))],
-            [.. export.HealthDeclarations.Select(h => new ExportHealthDeclarationResponse(
-                h.DeclarationId,
-                h.FormVersion,
-                h.Status,
-                h.SignerRole,
-                h.SignedAt,
-                h.ExpiresAt,
-                h.SupersededAt,
-                h.MedicalApprovalOn,
-                h.Answers is null ? null : [.. h.Answers.Select(a => new HealthAnswerResponse(a.QuestionId, a.Answer))],
-                h.SignedName,
-                h.GuardianName))],
-            export.HealthAnswersWithheld,
-            export.HealthAnswersWithheldReason,
             export.Tags ?? [],
-            [.. (export.Notes ?? []).Select(n => new ExportNoteResponse(n.Body, n.CreatedAt, n.AuthorRole))],
-            [.. (export.Buddies ?? []).Select(b => new BuddyResponse(b.PersonId, b.DisplayName, b.Since))]));
+            [.. (export.Notes ?? []).Select(n => new ExportNoteResponse(n.Body, n.CreatedAt, n.AuthorRole))]));
     }
 
     private static async Task<IResult> EraseAsync(HttpContext httpContext, Guid personId, ErasePersonRequest request, IPersonLifecycleService lifecycle, TimeProvider clock)
@@ -81,8 +58,4 @@ public static partial class PersonLifecycleEndpoints
 
     private static DuplicateCandidateResponse ToResponse(DuplicateCandidateView d) =>
         new(d.Id, d.Reason, d.Status, PeopleEndpoints.ToResponse(d.PersonA), PeopleEndpoints.ToResponse(d.PersonB), d.CreatedAt, d.Version.ToString(CultureInfo.InvariantCulture));
-
-    // A-5: no person, studio or declaration content, only that the key was not readable.
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Export sent with health answers withheld: the health data key could not be read")]
-    private static partial void LogHealthKeyUnavailable(ILogger logger);
 }

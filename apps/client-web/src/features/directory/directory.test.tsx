@@ -1,0 +1,252 @@
+import type { Schemas } from "@promarket/api-client";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import { App } from "../../app/App";
+import { routes } from "../../app/routes";
+import { apiStub, json, problem } from "../../test/api";
+import { signedOutAuth } from "../../test/auth";
+import { screenWidth } from "../../test/screens";
+import { priceFromText, ratingText, responseText, resultsTitle, searchPath } from "./directory";
+
+const airConditioning = {
+  id: "00000000-0000-7000-8000-00000000c001",
+  slug: "mizug-avir",
+  name: "מיזוג אוויר",
+  licensed: false,
+};
+const plumbing = { id: "00000000-0000-7000-8000-00000000c002", slug: "instalator", name: "אינסטלציה", licensed: false };
+const raanana = { id: "00000000-0000-7000-8000-00000000d001", slug: "raanana", name: "רעננה", area: "sharon" };
+const herzliya = { id: "00000000-0000-7000-8000-00000000d004", slug: "herzliya", name: "הרצליה", area: "sharon" };
+
+const reference = {
+  "GET /api/v1/public/trades": { items: [airConditioning, plumbing] },
+  "GET /api/v1/public/cities": { items: [raanana, herzliya] },
+  "GET /api/v1/public/directory/counts": {
+    items: [
+      { trade: "mizug-avir", city: "raanana", businesses: 2 },
+      { trade: "mizug-avir", city: "herzliya", businesses: 1 },
+    ],
+  },
+};
+
+function entry(
+  slug: string,
+  displayName: string,
+  more: Partial<Schemas["DirectoryEntry"]> = {},
+): Schemas["DirectoryEntry"] {
+  return {
+    slug,
+    displayName,
+    summary: "מתקינים ומתקנים מזגנים בשרון",
+    coverUrl: null,
+    ratingAverage: null,
+    ratingCount: 0,
+    yearsInBusiness: 12,
+    verified: true,
+    priceFromIls: 250,
+    responseMinutes: null,
+    trades: [airConditioning],
+    cities: [raanana, herzliya],
+    ...more,
+  };
+}
+
+function renderAt(url: string, api: Record<string, unknown>) {
+  const stub = apiStub({ ...reference, ...api });
+  const router = createMemoryRouter(routes, { initialEntries: [url] });
+  render(
+    <div dir="rtl">
+      <App router={router} auth={signedOutAuth()} apiUrl="https://api.test" fetch={stub.fetch} />
+    </div>,
+  );
+  return { stub, router };
+}
+
+const directoryCalls = (requests: Request[]) =>
+  requests.filter((r) => new URL(r.url).pathname === "/api/v1/public/directory").map((r) => new URL(r.url).search);
+
+let restoreWidth: (() => void) | null = null;
+afterEach(() => {
+  restoreWidth?.();
+  restoreWidth = null;
+});
+
+describe("the search home / (M-3)", () => {
+  it.each([360, 1280])("lets a visitor who is not signed in search by trade and city, at %i px", async (width) => {
+    restoreWidth = screenWidth(width);
+    const { router, stub } = renderAt("/", {
+      "GET /api/v1/public/directory": {
+        trade: airConditioning,
+        city: raanana,
+        items: [entry("mizug-alon", "מיזוג אלון")],
+        nextCursor: null,
+      },
+    });
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "מוצאים בעל מקצוע מדורג, בלי עמלות" }),
+    ).toBeInTheDocument();
+    // The trades as tiles with their counts, and the cities as links.
+    const trades = await screen.findByRole("region", { name: "תחומים באזור השרון" });
+    expect(await within(trades).findByRole("link", { name: /מיזוג אוויר.*3 בעלי מקצוע/ })).toHaveAttribute(
+      "href",
+      "/mizug-avir",
+    );
+    expect(within(trades).getByRole("link", { name: /אינסטלציה.*בקרוב/ })).toBeInTheDocument();
+    expect(
+      within(await screen.findByRole("region", { name: "ערים" })).getByRole("link", { name: "הרצליה" }),
+    ).toHaveAttribute("href", "/search?city=herzliya");
+    expect(screen.getByRole("link", { name: "כניסה" })).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    const form = screen.getByRole("search", { name: "חיפוש בעל מקצוע" });
+    await user.selectOptions(await within(form).findByRole("combobox", { name: "תחום" }), "mizug-avir");
+    await user.selectOptions(within(form).getByRole("combobox", { name: "עיר" }), "raanana");
+    await user.type(within(form).getByRole("searchbox", { name: "מילת חיפוש (לא חובה)" }), "מזגן");
+    await user.click(within(form).getByRole("button", { name: "חיפוש" }));
+
+    expect(router.state.location.pathname).toBe("/mizug-avir/raanana");
+    expect(router.state.location.search).toBe(`?q=${encodeURIComponent("מזגן")}`);
+    expect(await screen.findByRole("heading", { level: 1, name: "מיזוג אוויר ברעננה" })).toBeInTheDocument();
+    expect(directoryCalls(stub.requests)).toEqual([
+      `?trade=mizug-avir&city=raanana&q=${encodeURIComponent("מזגן")}&limit=20`,
+    ]);
+    // Public reads only, without a token.
+    expect(stub.requests.every((r) => !r.headers.has("Authorization"))).toBe(true);
+  });
+});
+
+describe("the trade and city list /<trade>/<city> (M-3)", () => {
+  it.each([360, 1280])("shows ranked cards that link to the business page, and loads more, at %i px", async (width) => {
+    restoreWidth = screenWidth(width);
+    const { stub } = renderAt("/mizug-avir/raanana", {
+      "GET /api/v1/public/directory": (request: Request) =>
+        new URL(request.url).searchParams.get("cursor") === "c2"
+          ? json({ trade: airConditioning, city: raanana, items: [entry("kor-barak", "קור ברק")], nextCursor: null })
+          : json({
+              trade: airConditioning,
+              city: raanana,
+              items: [
+                entry("mizug-alon", "מיזוג אלון", {
+                  coverUrl: "https://media.test/1.webp?signed",
+                  ratingAverage: 4.8,
+                  ratingCount: 23,
+                }),
+                entry("barak", "ברק שירותים", {
+                  verified: true,
+                  summary: null,
+                  priceFromIls: null,
+                  yearsInBusiness: null,
+                }),
+              ],
+              nextCursor: "c2",
+            }),
+    });
+
+    expect(await screen.findByRole("heading", { level: 1, name: "מיזוג אוויר ברעננה" })).toBeInTheDocument();
+    expect(document.title).toBe("מיזוג אוויר ברעננה | ProMarket");
+    const list = screen.getByRole("list", { name: "בעלי מקצוע" });
+    const cards = within(list).getAllByRole("article");
+    expect(cards).toHaveLength(2);
+
+    const first = within(cards[0]!);
+    expect(first.getByRole("link", { name: "מיזוג אלון" })).toHaveAttribute("href", "/p/mizug-alon");
+    expect(first.getByText("עסק מאומת")).toBeInTheDocument();
+    expect(first.getByText("4.8 (23 ביקורות)")).toBeInTheDocument();
+    expect(first.getByText("12 שנים בתחום")).toBeInTheDocument();
+    expect(first.getByText("רעננה, הרצליה")).toBeInTheDocument();
+    expect(first.getByText(/החל מ־.*250/)).toBeInTheDocument();
+    expect(within(cards[1]!).getByText("עדיין אין ביקורות")).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "הצגת עוד בעלי מקצוע" }));
+    expect(await within(list).findByRole("link", { name: "קור ברק" })).toHaveAttribute("href", "/p/kor-barak");
+    expect(screen.queryByRole("button", { name: "הצגת עוד בעלי מקצוע" })).not.toBeInTheDocument();
+    expect(directoryCalls(stub.requests)).toEqual([
+      "?trade=mizug-avir&city=raanana&limit=20",
+      "?trade=mizug-avir&city=raanana&cursor=c2&limit=20",
+    ]);
+  });
+
+  it("filters by rating at once", async () => {
+    const { router, stub } = renderAt("/mizug-avir", {
+      "GET /api/v1/public/directory": {
+        trade: airConditioning,
+        city: null,
+        items: [entry("mizug-alon", "מיזוג אלון")],
+        nextCursor: null,
+      },
+    });
+
+    expect(await screen.findByRole("heading", { level: 1, name: "מיזוג אוויר באזור השרון" })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("switch", { name: "דירוג 4 ומעלה" }));
+    expect(router.state.location.search).toBe("?minRating=4");
+    await screen.findAllByRole("article");
+    expect(directoryCalls(stub.requests).at(-1)).toBe("?trade=mizug-avir&minRating=4&limit=20");
+  });
+
+  it("says so when nothing matches", async () => {
+    renderAt("/instalator/herzliya", {
+      "GET /api/v1/public/directory": { trade: plumbing, city: herzliya, items: [], nextCursor: null },
+    });
+
+    expect(await screen.findByText("לא מצאנו בעלי מקצוע שמתאימים לחיפוש")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "לחיפוש חדש" })).toHaveAttribute("href", "/");
+  });
+
+  it("shows not found for an unknown trade or city", async () => {
+    renderAt("/no-such-trade/raanana", { "GET /api/v1/public/directory": problem(404, "trade.not_found") });
+    expect(await screen.findByRole("heading", { level: 1, name: "הדף לא נמצא" })).toBeInTheDocument();
+  });
+
+  it("offers a retry when the directory cannot be read", async () => {
+    let calls = 0;
+    renderAt("/mizug-avir/raanana", {
+      "GET /api/v1/public/directory": () => {
+        calls += 1;
+        return calls <= 2
+          ? problem(503, "service.unavailable")
+          : json({
+              trade: airConditioning,
+              city: raanana,
+              items: [entry("mizug-alon", "מיזוג אלון")],
+              nextCursor: null,
+            });
+      },
+    });
+
+    expect(await screen.findByText("לא הצלחנו לטעון את התוצאות", {}, { timeout: 4000 })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "נסו שוב" }));
+    expect(await screen.findByRole("link", { name: "מיזוג אלון" })).toBeInTheDocument();
+  });
+
+  it("shows not found for a malformed slug without calling the API", async () => {
+    const { stub } = renderAt("/Mizug_Avir", {});
+    expect(await screen.findByRole("heading", { level: 1, name: "הדף לא נמצא" })).toBeInTheDocument();
+    expect(directoryCalls(stub.requests)).toEqual([]);
+  });
+});
+
+describe("directory helpers", () => {
+  it("builds shareable addresses", () => {
+    expect(searchPath({ trade: "mizug-avir", city: "raanana", q: " מזגן ", minRating: null })).toBe(
+      `/mizug-avir/raanana?q=${encodeURIComponent("מזגן")}`,
+    );
+    expect(searchPath({ trade: "mizug-avir", city: "", q: "", minRating: 4 })).toBe("/mizug-avir?minRating=4");
+    expect(searchPath({ trade: "", city: "herzliya", q: "", minRating: null })).toBe("/search?city=herzliya");
+    expect(searchPath({ trade: "", city: "", q: "", minRating: null })).toBe("/search");
+  });
+
+  it("writes titles, ratings and prices in Hebrew", () => {
+    expect(resultsTitle(airConditioning, raanana)).toBe("מיזוג אוויר ברעננה");
+    expect(resultsTitle(null, herzliya)).toBe("בעלי מקצוע בהרצליה");
+    expect(resultsTitle(plumbing, null)).toBe("אינסטלציה באזור השרון");
+    expect(ratingText({ ratingAverage: 5, ratingCount: 1 })).toBe("5.0 (ביקורת אחת)");
+    expect(ratingText({ ratingAverage: null, ratingCount: 0 })).toBeNull();
+    expect(responseText(null)).toBeNull();
+    expect(responseText(12)).toBe("עונה בדרך כלל תוך 15 דקות");
+    expect(responseText(130)).toBe("עונה בדרך כלל תוך 2 שעות");
+    expect(priceFromText(null)).toBeNull();
+  });
+});

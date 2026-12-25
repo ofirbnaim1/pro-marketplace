@@ -3,6 +3,7 @@ using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Audit;
 using ProMarket.Platform.Modules.Marketplace.Domain;
+using ProMarket.Platform.Modules.Media;
 
 namespace ProMarket.Platform.Modules.Marketplace.Application;
 
@@ -24,7 +25,11 @@ public sealed record BusinessPageView(
     IReadOnlyList<CityView> Cities,
     IReadOnlyList<PriceLineView> PriceLines,
     int PictureCount,
-    long Version);
+    long Version,
+    bool Published = true);
+
+/// <summary>A picture of work on the owner's page, in display order (task M-2 console).</summary>
+public sealed record BusinessPictureView(Guid MediaId, string? Caption, int? Width, int? Height);
 
 /// <summary>The page fields a `PUT /business/page` replaces.</summary>
 public sealed record BusinessPageChanges(string? About, int? YearsInBusiness, IReadOnlyList<PriceLineInput>? PriceLines);
@@ -44,9 +49,24 @@ public interface IMarketplaceService
     Task<BusinessPageView> SetTradesAsync(TenantContext tenant, IReadOnlyList<Guid>? tradeIds, CancellationToken cancellationToken);
 
     Task<BusinessPageView> SetCitiesAsync(TenantContext tenant, IReadOnlyList<Guid>? cityIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Puts a complete page in the directory or takes it out (the owner's choice, listed last in R-1's missing list).
+    /// A page is published from the start, so an approved, complete business is listed as docs/51 journey 2.2 says.
+    /// </summary>
+    Task<BusinessPageView> SetPublishedAsync(TenantContext tenant, bool published, CancellationToken cancellationToken);
+
+    /// <summary>The page's pictures of work in display order. They are added by the Media module (`business_picture`).</summary>
+    Task<IReadOnlyList<BusinessPictureView>> ListPicturesAsync(TenantContext tenant, CancellationToken cancellationToken);
+
+    /// <summary>Sets the order and the captions: the list names exactly the page's pictures, each once.</summary>
+    Task<IReadOnlyList<BusinessPictureView>> ArrangePicturesAsync(TenantContext tenant, IReadOnlyList<PictureInput?>? pictures, CancellationToken cancellationToken);
+
+    /// <summary>Removes one picture of work and its stored files; 404 `picture.not_found` when the page has no such picture.</summary>
+    Task RemovePictureAsync(TenantContext tenant, Guid mediaId, CancellationToken cancellationToken);
 }
 
-public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarketplaceService
+public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProvider clock, IMediaStore? mediaStore = null) : IMarketplaceService
 {
     private static readonly Selection Trades = new(
         "SELECT count(*) FROM marketplace.trades WHERE active AND id = ANY($1::uuid[])",
@@ -185,14 +205,166 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
         return after;
     }
 
-    /// <summary>Stores rule R-1's result when it differs from the stored flag, with an audit entry naming what is missing.</summary>
-    private static async Task<BusinessPageView> RefreshListingAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken)
+    public async Task<BusinessPageView> SetPublishedAsync(TenantContext tenant, bool published, CancellationToken cancellationToken)
     {
-        var page = await ReadPageAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        RequireEditor(tenant);
+        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
+        await EnsureBusinessAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        var before = await ReadPageAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        if (before.Published == published)
+        {
+            return before;
+        }
+
+        await using (var update = unitOfWork.Command(
+            "UPDATE marketplace.businesses SET published = $2, updated_at = now() WHERE organization_id = $1",
+            tenant.OrganizationId,
+            published))
+        {
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await AuditAsync(unitOfWork, tenant, published ? "business.page.published" : "business.page.unpublished", new { published }, cancellationToken);
+        var after = await RefreshListingAsync(unitOfWork, tenant, cancellationToken);
+        await unitOfWork.CommitAsync(cancellationToken);
+        return after;
+    }
+
+    public async Task<IReadOnlyList<BusinessPictureView>> ListPicturesAsync(TenantContext tenant, CancellationToken cancellationToken)
+    {
+        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
+        return await ReadPicturesAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<BusinessPictureView>> ArrangePicturesAsync(TenantContext tenant, IReadOnlyList<PictureInput?>? pictures, CancellationToken cancellationToken)
+    {
+        RequireEditor(tenant);
+        var wanted = BusinessPageRules.Pictures(pictures);
+        await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
+        await EnsureBusinessAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        var current = await ReadPicturesAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        if (!current.Select(p => p.MediaId).ToHashSet().SetEquals(wanted.Select(p => p.MediaId)))
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "business.pictures_mismatch", "Send each of the page's pictures once. Reload and try again.", "pictures");
+        }
+
+        if (current.Select(p => new CleanPicture(p.MediaId, p.Caption)).SequenceEqual(wanted))
+        {
+            return current;
+        }
+
+        for (var i = 0; i < wanted.Count; i++)
+        {
+            await using var update = unitOfWork.Command(
+                "UPDATE marketplace.business_pictures SET position = $3, caption = $4 WHERE organization_id = $1 AND media_id = $2",
+                tenant.OrganizationId,
+                wanted[i].MediaId,
+                (short)i,
+                wanted[i].Caption);
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var touch = unitOfWork.Command("UPDATE marketplace.businesses SET updated_at = now() WHERE organization_id = $1", tenant.OrganizationId))
+        {
+            await touch.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await AuditAsync(unitOfWork, tenant, "business.pictures.arranged", new { pictures = wanted.Count, captions = wanted.Count(p => p.Caption is not null) }, cancellationToken);
+        // The first picture is the directory's cover.
+        await DirectoryIndex.RefreshAsync(unitOfWork, tenant.OrganizationId, clock.GetUtcNow(), cancellationToken);
+        var after = await ReadPicturesAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+        await unitOfWork.CommitAsync(cancellationToken);
+        return after;
+    }
+
+    public async Task RemovePictureAsync(TenantContext tenant, Guid mediaId, CancellationToken cancellationToken)
+    {
+        RequireEditor(tenant);
+        await using (var unitOfWork = await BeginAsync(tenant, cancellationToken))
+        {
+            await EnsureBusinessAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
+            await using (var delete = unitOfWork.Command(
+                "DELETE FROM marketplace.business_pictures WHERE organization_id = $1 AND media_id = $2",
+                tenant.OrganizationId,
+                mediaId))
+            {
+                if (await delete.ExecuteNonQueryAsync(cancellationToken) == 0)
+                {
+                    throw new DomainRuleViolationException(ViolationKind.NotFound, "picture.not_found", "The page has no such picture.");
+                }
+            }
+
+            await using (var mark = unitOfWork.Command(
+                "UPDATE media.media_objects SET status = 'deleted', updated_at = now() WHERE organization_id = $1 AND id = $2",
+                tenant.OrganizationId,
+                mediaId))
+            {
+                await mark.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await AuditAsync(unitOfWork, tenant, "business.picture.removed", new { mediaId }, cancellationToken);
+            await RefreshListingAsync(unitOfWork, tenant, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+        }
+
+        if (mediaStore is { Available: true } store)
+        {
+            await store.DeleteAsync(MediaKeys.Objects(tenant.OrganizationId, mediaId, "business_picture"), cancellationToken);
+        }
+    }
+
+    /// <summary>The business row exists and is locked, and the page has room for one more picture (for the Media module).</summary>
+    internal static async Task EnsureRoomForPictureAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    {
+        await EnsureBusinessAsync(unitOfWork, organizationId, cancellationToken);
+        await using var count = unitOfWork.Command("SELECT count(*) FROM marketplace.business_pictures WHERE organization_id = $1", organizationId);
+        if ((long)(await count.ExecuteScalarAsync(cancellationToken))! >= BusinessPageRules.MaxPictures)
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "business.too_many_pictures", $"A page has at most {BusinessPageRules.MaxPictures} pictures. Remove one first.", "file");
+        }
+    }
+
+    private static async Task<IReadOnlyList<BusinessPictureView>> ReadPicturesAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken) =>
+        await ListAsync(
+            unitOfWork,
+            """
+            SELECT p.media_id, p.caption, m.width, m.height FROM marketplace.business_pictures p
+            JOIN media.media_objects m ON m.organization_id = p.organization_id AND m.id = p.media_id
+            WHERE p.organization_id = $1 AND m.status = 'ready'
+            ORDER BY p.position, p.media_id
+            """,
+            organizationId,
+            reader => new BusinessPictureView(
+                reader.GetGuid(0),
+                reader.IsDBNull(1) ? null : reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetInt32(2),
+                reader.IsDBNull(3) ? null : reader.GetInt32(3)),
+            cancellationToken);
+
+    /// <summary>
+    /// Stores rule R-1's result when it differs from the stored flag, with an audit entry naming what is missing, and
+    /// brings the business's directory row (docs/54, M-3) in line in the same transaction.
+    /// </summary>
+    private Task<BusinessPageView> RefreshListingAsync(UnitOfWork unitOfWork, TenantContext tenant, CancellationToken cancellationToken) =>
+        RefreshListingAtAsync(unitOfWork, tenant, clock.GetUtcNow(), cancellationToken);
+
+    /// <remarks>Also called by the Media module after it adds a picture of work, inside its own transaction.</remarks>
+    internal static async Task<BusinessPageView> RefreshListingAtAsync(UnitOfWork unitOfWork, TenantContext tenant, DateTimeOffset now, CancellationToken cancellationToken) =>
+        (await StoreListingAsync(unitOfWork, tenant.OrganizationId, "user", tenant.UserAccountId, tenant.CorrelationId, now, cancellationToken)).Page;
+
+    /// <summary>
+    /// Rule R-1 evaluated now and stored on the business, and its directory row refreshed, inside the caller's
+    /// transaction, by either role: the owner's page edits (app role) and subscription changes from billing, webhooks
+    /// and the daily job (platform role, docs/53 section 3). A change of the flag writes `business.listing.changed`.
+    /// </summary>
+    public static async Task<(BusinessPageView Page, bool Changed)> StoreListingAsync(
+        UnitOfWork unitOfWork, Guid organizationId, string actorType, Guid? actorId, string correlationId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var page = await ReadPageAsync(unitOfWork, organizationId, cancellationToken);
         int changed;
         await using (var store = unitOfWork.Command(
             "UPDATE marketplace.businesses SET listed = $2 WHERE organization_id = $1 AND listed <> $2",
-            tenant.OrganizationId,
+            organizationId,
             page.Listed))
         {
             changed = await store.ExecuteNonQueryAsync(cancellationToken);
@@ -200,10 +372,14 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
 
         if (changed > 0)
         {
-            await AuditAsync(unitOfWork, tenant, "business.listing.changed", new { listed = page.Listed, missing = page.ListingMissing }, cancellationToken);
+            await AuditWriter.WriteAsync(
+                unitOfWork,
+                new AuditEvent(organizationId, actorType, actorId, "business.listing.changed", "business", organizationId, correlationId, new { listed = page.Listed, missing = page.ListingMissing }),
+                cancellationToken);
         }
 
-        return page;
+        await DirectoryIndex.RefreshAsync(unitOfWork, organizationId, now, cancellationToken);
+        return (page, changed > 0);
     }
 
     private static async Task ReplacePriceLinesAsync(UnitOfWork unitOfWork, Guid organizationId, IReadOnlyList<CleanPriceLine> lines, CancellationToken cancellationToken)
@@ -244,7 +420,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
         await lockRow.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static async Task<BusinessPageView> ReadPageAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    public static async Task<BusinessPageView> ReadPageAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
     {
         string slug;
         string displayName;
@@ -252,13 +428,15 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
         int? years = null;
         var verification = "pending";
         long version = 0;
+        var published = true;
         string? subscription;
         int pictures;
         await using (var command = unitOfWork.Command(
             """
             SELECT o.slug, o.display_name, b.about, b.years_in_business, b.verification_status, b.version,
                    (SELECT s.state FROM billing.subscriptions s WHERE s.organization_id = o.id AND s.state <> 'canceled'),
-                   (SELECT count(*) FROM marketplace.business_pictures p WHERE p.organization_id = o.id)::int
+                   (SELECT count(*) FROM marketplace.business_pictures p WHERE p.organization_id = o.id)::int,
+                   b.published
             FROM organizations.organizations o
             LEFT JOIN marketplace.businesses b ON b.organization_id = o.id
             WHERE o.id = $1
@@ -279,6 +457,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
                 years = reader.IsDBNull(3) ? null : reader.GetInt16(3);
                 verification = reader.GetString(4);
                 version = reader.GetInt64(5);
+                published = reader.GetBoolean(8);
             }
 
             subscription = reader.IsDBNull(6) ? null : reader.GetString(6);
@@ -304,8 +483,8 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources) : IMarke
             reader => new PriceLineView(reader.GetGuid(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetInt32(2), reader.IsDBNull(3) ? null : reader.GetInt32(3)),
             cancellationToken);
 
-        var listing = ListingRule.Evaluate(new ListingFacts(verification, subscription, displayName, trades.Count, cities.Count, pictures));
-        return new BusinessPageView(slug, displayName, about, years, verification, listing.Listed, listing.Missing, trades, cities, lines, pictures, version);
+        var listing = ListingRule.Evaluate(new ListingFacts(verification, subscription, displayName, trades.Count, cities.Count, pictures, published));
+        return new BusinessPageView(slug, displayName, about, years, verification, listing.Listed, listing.Missing, trades, cities, lines, pictures, version, published);
     }
 
     private static async Task<List<T>> ListAsync<T>(UnitOfWork unitOfWork, string sql, Guid organizationId, Func<Npgsql.NpgsqlDataReader, T> map, CancellationToken cancellationToken)

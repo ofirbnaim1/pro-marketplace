@@ -78,6 +78,32 @@ public sealed class BusinessPageRulesTests
             .Should().Be(("business.too_many_trades", "tradeIds"));
     }
 
+    [Fact]
+    public void Pictures_KeepTheOrder_TrimCaptions_AndEmptyIsNone()
+    {
+        var a = Guid.CreateVersion7();
+        var b = Guid.CreateVersion7();
+
+        BusinessPageRules.Pictures([new PictureInput(b, "  מזגן בסלון "), new PictureInput(a, "  ")])
+            .Should().Equal(new CleanPicture(b, "מזגן בסלון"), new CleanPicture(a, null));
+        BusinessPageRules.Pictures(null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Pictures_TwiceOrWithoutAnId_TooManyOrALongCaption_Are400()
+    {
+        var a = Guid.CreateVersion7();
+
+        Violation(() => BusinessPageRules.Pictures([new PictureInput(a, null), new PictureInput(a, null)]))
+            .Should().Be(("business.pictures_mismatch", "pictures[1].mediaId"));
+        Violation(() => BusinessPageRules.Pictures([new PictureInput(null, null)]))
+            .Should().Be(("business.pictures_mismatch", "pictures[0].mediaId"));
+        Violation(() => BusinessPageRules.Pictures([.. Enumerable.Range(0, 13).Select(_ => new PictureInput(Guid.CreateVersion7(), null))]))
+            .Should().Be(("business.too_many_pictures", "pictures"));
+        Violation(() => BusinessPageRules.Pictures([new PictureInput(a, new string('א', 121))]))
+            .Should().Be(("picture.caption_too_long", "pictures[0].caption"));
+    }
+
     private static (string Code, string? Field) Violation(Func<object?> act)
     {
         var thrown = act.Should().Throw<DomainRuleViolationException>().Which;

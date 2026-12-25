@@ -15,13 +15,93 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - Frontend: `check:generated`, build, test and lint of every workspace except e2e: green.
 - .NET: not built locally (no SDK in the workspace); the first PR's CI job "Backend (.NET)" is the check.
 
+## Studio removal progress
+
+- SR-1 (2026-12-24): the customer app `apps/client-web` has no studio screens left (booking, classes, passes, room
+  map, buddies, health declaration, milestones, check-in QR, referral); home is a placeholder until docs/51's search.
+
 ## In progress
 
-- M-1 (PR #7, 2026-12-24): migration `0045_marketplace.sql` (trades, cities, businesses keyed by `organization_id` with RLS; launch trades and Sharon cities seeded), public trades/cities routes and the owner's business page, trades and cities routes; public page by slug is M-2.
+- QA final pass (2026-12-25, branch `qa/final-pass`): every journey walked in headless Chrome at 360 and 1280 px on the local stack (customer search → contact → phone sign-in → chat; Avi's inbox, editor, reviews and review links; a new professional's phone sign-up, onboarding, fake checkout; operator verification, moderation, subscriptions, failed renewal). Fixed: phone sign-in on in `dev:all`, the email choice with phone sign-in on, a top bar on `/p/...` and `/r`, price-line layout beside the preview, a console-wide `past_due` banner, the customer profile's join-a-business leftovers, demo businesses' missing billing accounts. Open: customer notification preferences need a business membership (`/me/notifications` is empty for customers); phone accounts have no name until a review asks for it.
+- M-1 (PR #7, merged 2026-12-24): migration `0045_marketplace.sql` (trades, cities, businesses keyed by `organization_id` with RLS; launch trades and Sharon cities seeded), public trades/cities routes and the owner's business page, trades and cities routes; public page by slug is M-2.
+- M-8 (2026-12-24, branch `feat/m-8-reviews`): migration `0108_reviews.sql` (review requests with a business-keyed phone HMAC, reviews with four scores and one reply, reports, `marketplace.business_ratings` view, encrypted verification numbers on businesses); public reviews and rating, `/r#<token>` review links, customer write/report, owner reviews/reply/report/requests/verification, operator verification and moderation queues under `/api/v1/platform/marketplace/*`; client-web `/p/<slug>` reviews section and `/r`, console `reviews` and `verification`, `/operator/*` in admin-web. Open: phone match is typed until M-6, automatic WhatsApp sending waits for M-7, operator sign-in in admin-web needs the operator pool (E-1), verification key SSM parameter and IAM in the CDK stack (E-1).
+- M-2 (2026-12-24): `GET /api/v1/public/businesses/{slug}` (anonymous, platform role; published = stored R-1 `listed` rechecked at read time: organization active, approved, live subscription; unknown and unpublished are the same 404 `business.not_found`) and the client-web page `/p/<slug>` in `src/features/business`; console editing of the page, the SEO worker (M-4) and contact (`/p/<slug>/contact`) are still open.
+- M-2 console (2026-12-25, branch `feat/m-2-console-editor`): migration `0102_business_page_editor.sql` (`published` switch, media purpose `business_picture`); routes `PUT /business/publication`, `GET/PUT /business/pictures`, `DELETE /business/pictures/{mediaId}`; admin-web `/o/:slug/business` (details, trades and cities, price lines, pictures, listing status with links to verification and `/o/:slug/plans`, publish switch, 360 px preview) and first-run `/o/:slug/start` (details → trades & cities → prices → pictures → verification → publish), the checklist on Today, new businesses open the onboarding. Open: picture uploads need a media bucket (locally `media.unavailable` until a local store exists); `VITE_CLIENT_URL` enables the public-page link.
+- M-3 (2026-12-24): migration `0103_directory.sql` (directory read model, refreshed in the owner's transaction and rebuilt in the daily retention run), `GET /api/v1/public/directory` (trade, city, `q`, `minRating`, keyset cursor, ranking v1 of docs/54 section 4) and `/directory/counts`; client-web `/` is the public search for visitors (the signed-in home shows the same panel), results at `/<trade>/<city>`, `/<trade>` and `/search?city=`; local demo data `tools/database/seed-local-directory.sql` (20 fictional businesses, guarded by `promarket.allow_demo_seed`).
+- M-4 (2026-12-25, branch `feat/m-4-seo`): client-web `public/_worker.js` writes the SEO head (title, description, canonical, hreflang he-IL, Open Graph, JSON-LD BreadcrumbList/ItemList/LocalBusiness subtype with AggregateRating only with reviews) and a pre-rendered body into the app's own index.html for `/<trade>/<city>`, `/<trade>` and `/p/<slug>` (404 + noindex on API 404, plain app on any other failure), serves `/robots.txt`, `/sitemap.xml` and `/sitemaps/{places,businesses}.xml`, and caches API reads in the free Cache API; `_routes.json` now sends `/*` to the worker except static files and signed-in screens (docs/54 section 5). Not verifiable locally: Vite dev does not run the worker.
+
+- C-4 (2026-12-24, branch `feat/c-4-hebrew-copy-routes` on `integration/local-stack`, not merged: CI is down): Hebrew copy of both apps says עסק/לקוחות/בעלי מקצוע instead of studio words, the organization switcher is "החלפת עסק", the customer account moved to `/me` and `/me/notifications` (`/profile` paths redirect), the console's FAQ is ProMarket's (`apps/admin-web/src/features/help/faq.md`), and the studio reminder switches and audit labels are gone from the UI; notification template kinds and variables (class, pass) stay until SR-7 removes them from the API, and `/s/<slug>` stays until the public API drops `studios`.
+- M-6 (2026-12-24, branch `feat/m-6-phone-sign-in`, migration `0106_phone_sign_in.sql`): phone sign-in by a six-digit code (docs/56 section 3): API routes `/api/v1/auth/phone/{start,verify,refresh}` and `/api/v1/me/phone{,/verify}`, hashed codes, attempt/resend/rate limits, audit; phone and code screens in both apps behind `VITE_PHONE_SIGN_IN=true`. Locally `PROMARKET_LOCAL_PHONE_SIGN_IN=true` logs the code and the API signs the tokens; the WhatsApp sender is written but off (cost D-5), and deployed environments answer 503 until the Cognito phone pool of docs/56 section 3.5 is approved and built.
+
+- M-5 (2026-12-24, branch `feat/m-5-inquiries-chat`): inquiries and chat (migration `0105_inquiries.sql`, permission `inquiries.manage`): `POST/GET /api/v1/me/inquiries...` for the customer, `/api/v1/organizations/{id}/inquiries...` for the business, notifications `inquiry.new`/`inquiry.message`/`inquiry.reply`; client-web `/p/<slug>/contact`, `/me/inquiries`, `/me/inquiries/<id>`; console `/o/<slug>/inquiries`. Chat pictures, R-7's Worker job and R-3 (verified phone, M-6) are still open (docs/56 section 1.1).
+- Integration wiring (2026-12-25, branch `integration/local-stack`, migration `0120_marketplace_wiring.sql`): a won inquiry brings an account-bound review link 7 days later (14 for an unmarked one) from the Worker's daily run, with a `review.request` notice and a "write a review" card in the customer's chat (`POST /me/inquiries/{id}/review-link`); the directory row computes its rating from published reviews and the median first-reply minutes from inquiries, and is refreshed on review publish/hold/moderation, the first reply and operator verification decisions; directory cards show stars and the usual reply time; backend `Brand` accents follow the C-3 tokens; the directory header uses the C-3 mark. Locally the daily run has no trigger (Lambda only): call `InquiryReviewRequests.IssueDueAsync` or backdate `done_at` and run it from a test.
+
+- Local runner (2026-12-25, branch `chore/local-runner` on `integration/local-stack`): `pnpm dev:all` (tools/local/dev-all.mjs) starts PostgreSQL 18 (Docker or PROMARKET_DB_*), migrations, demo data (directory + demo accounts SQL, reviews/verification/review link through the API), the API on 5080 and both apps (5174, 5173) with a local stand-in for the Cognito Hosted UI (`/local-auth`, PROMARKET_LOCAL_SIGN_IN) and a folder picture store (MEDIA_LOCAL_DIRECTORY); both refuse to start unless PROMARKET_ENVIRONMENT=local outside Lambda. The worker is not run locally. Steps and demo users: docs/local-run/README.md.
+- PRIV-1 (2026-12-25, branch `feat/priv-1-amendment-13`, migration 0150, issue #17): privacy for amendment 13. `GET /api/v1/me/export` (customer) and `GET /organizations/{id}/business/export` (owner, permission `business.export`), both step-up and audited; `DELETE /me` now erases the customer's messages and inquiry text in every business and anonymizes the inquiry-made person (business messages kept until retention, reviews as "former customer"); `PrivacyRetentionJob` in the daily `retention.daily` run (chat 24 months after last activity, unused review links 30 days after expiry, used links redacted after 180 days, phone challenges after a day) and a local-only picture sweep. Records of processing: docs/legal/data-inventory.md; Hebrew privacy policy sections 7 and 8 updated. No UI button for the exports yet.
 
 ## Next
 
+- 2026-12-25: the repository is temporarily PUBLIC so GitHub Actions runs free (private-repo minutes ran out). When development is finished, switch it back to private (Settings > Danger Zone > Change visibility) and set an Actions budget. Owner decision.
+- Deployed environments (E-1: AWS, Neon, Cloudflare, Cognito phone pool), real WhatsApp code sending (D-5 cost) and the real payment provider (D-4: Grow or PayPlus) are deferred by the owner to a later phase.
+
+- SR-3 (2026-12-24): the studio API endpoints (booking, check-in, class, instructor, pass and pass import, progress,
+  schedule, spot, buddy, health declaration, insight, member home, studio report) and their OpenAPI paths and schemas
+  are gone; the in-app inbox moved to `NotificationEndpoints`/`InboxService`; PublicStudio keeps the page, brand,
+  manifest, icons, links and cover (no public sessions or products; open join no longer grants a pass or books).
+- SR-4 (2026-12-24): `Modules/Scheduling`, buddies, health declarations (service, forms, cipher, keys), the worker's
+  scheduling consumer and its EventBridge schedule, and Marketing's session reads, milestones and attendance effects
+  are gone; the person export and erase no longer touch bookings, passes, buddies or health. Left for SR-6/SR-7:
+  Notifications (class/pass reminders, inbox session fields), Marketing links (session/offer targets, booking counts,
+  product rewards), Media (class cover, instructor photo) and Retention still read `scheduling.*` or
+  `people.health_declarations` in SQL; permissions like `schedule.view` still exist.
+- SR-5 (2026-12-24): tests of the removed code are gone (unit Scheduling, health, pass import, report; integration
+  flows and scheduling service tests; e2e sync2/3/5/6/8/9, pilot-p3, pilot-n24, pass import, health preview). Flows
+  that still need class, pass or booking rows write them in SQL (`tests/ProMarket.IntegrationTests/Api/StudioRows.cs`).
+- SR-6 (2026-12-24): one migration, `0001_baseline.sql`, replaces Tempo's 0001 to 0045 (platform schemas + M-1
+  marketplace; no scheduling, buddies, check-in, health, session messages, referral rewards, staff profiles, studio
+  permissions). Code no longer reads removed tables (class/pass reminders gone; inbox, link targets, public page product
+  fields, source report bookings and media class/instructor pictures read as empty). Never edit the baseline; new
+  migrations are numbered 0101 and up. Left for SR-7: the contract still carries those empty fields, the notification
+  catalog still has booking/reminder kinds, and studio_settings/reminder_switches still hold reminder settings.
 - SR-2 (2026-12-24): the console's studio screens (timetable, classes, rooms, passes, publishing, reports, health
   declaration, booking policy) are gone from `apps/admin-web`; `/o/:slug/today` is a Hebrew placeholder dashboard.
+- C-3 (2026-12-24, branch feat/c-3-brand-style): ProMarket brand in `packages/design-system` (tokens v5: navy,
+  yellow, pink, green; Rubik self-hosted; pill chips, white fields), original P mark and both apps' icons and
+  manifest colours (`#f4f2fb`); static board `docs/design/brand/preview.html`. Token names are unchanged (the accent
+  id `sage` now holds the navy brand); the backend's studio-manifest colours (`Brand.cs`) still name the old sage.
+- M-9 (2026-12-24, branch feat/m-9-plans-billing, migration 0109): ProMarket plans (trial ₪0/30 days, founders ₪49
+  capped 50 per area, pro ₪69; team ₪129 retired by 0140) replace `pilot`; new businesses start `trialing`. Payment adapter
+  `IPaymentProvider` with `FakePaymentProvider` (console page `/pay/fake/:token`, signed webhooks) and disabled
+  Grow/PayPlus shapes; checkout, upgrade now / downgrade at period end, cancel and resume, invoices, credits, webhook
+  inbox; daily job `billing.daily` (renewals, retries, R-2 grace, restriction, cancel, lead guarantee); console
+  `/o/:slug/billing` and `/operator/subscriptions`. docs/53 section 8 is the as-built record.
+- QA polish (2026-12-25, branch fix/qa-polish, migration 0130): customers' notification switches and push devices on
+  the account (`/api/v1/me/notification-preferences`, `/api/v1/me/push-subscriptions`); first name after phone
+  sign-up, inquiries need a name (`inquiry.name_required`); review links match a verified phone without typing;
+  console menu "הצוות", roles on the Team plan only (undone by 0140), duplicates from the people list; prices "250 ₪" in both apps;
+  reply time on the business page; empty uploads 400 `media.empty`; operator sign-out.
+- No seat limits (2026-12-25, branch chore/no-seat-limits, migration 0140, decision P-9): no `staff.max` on any plan,
+  Team plan retired (Team subscriptions move to Pro); invitations and role changes never checked against the plan;
+  console billing shows founders and pro only, and "תפקידים" shows to owners and admins on every plan.
+- E2E-1 journeys (2026-12-25, branch test/e2e-1-journeys, #18): Playwright on the local stack (dev-all `--reset`, own
+  database `promarket_e2e`, ports 5090/5183/5184, folder `tests/e2e/.stack`), customer, reviews and moderation, new
+  professional with fake checkout, approval and failed renewal, each at 360 and 1280 px; phone codes read from the
+  stack log; CI job "End-to-end journeys" (Postgres service container). The Tempo specs (admin, client, sync4, sync7,
+  screens, Cognito sign-in) are gone. Trap: public directory reads are cached 60 s (business page 5 min) in the browser.
+- SEC-2 (2026-12-25, branch fix/sec-2-dast): ZAP baseline + authenticated active scan and 81 scripted hand checks
+  (IDOR, JWT, rate limits, redirects, uploads, errors) of the local stack found nothing exploitable; the API now sends
+  hardening headers, Pages headers use DENY/COOP/no camera, request logs show the real status. Rerun with
+  `tools/security/dast-checks.mjs` and `tools/security/zap-baseline.mjs`; open: API Gateway's authorizer blocks the
+  anonymous and phone sign-in routes once deployed (docs/security/dast-2026-12.md F-9).
+- Security review SEC-1 (2026-12-25, branch fix/sec-1-security-review, no migration): docs/security/review-2026-12.md.
+  Fixed: the fake payment provider stops startup outside local/dev/tests; a review link refuses a typed phone that another
+  account verified, and writes are limited per link (10/h) and per address (30/h); every API answer is `nosniff`.
+  Open for the owner: R-4 (reviews only from a verified phone) once phone sign-in is deployed.
+- Accessibility A11Y-1 (2026-12-25, branch feat/a11y-is5568, issue #16): IS 5568 / WCAG 2.1 AA pass of both apps.
+  Focus ring is a real 2px `--focus` outline (survives forced colours), skip link and footer with "הצהרת נגישות" on
+  every page, statement at `/accessibility` in both apps (coordinator details are placeholders the owner fills), the
+  console's page is a `<main>`, field errors are `role="alert"` and the contact form focuses the first wrong field.
+  Playwright project `a11y` (tests/e2e/specs/a11y) runs axe, keyboard, reflow and reduced-motion checks against
+  `pnpm dev:all` with a local Chrome (`E2E_CHROME`).
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

@@ -6,6 +6,12 @@ namespace ProMarket.Platform.Modules.Marketplace.Domain;
 /// <summary>A price line as the owner sends it: a label and an optional range in whole ILS including VAT (R-8).</summary>
 public sealed record PriceLineInput(string? Label, int? PriceFromIls, int? PriceToIls);
 
+/// <summary>A picture of work as the owner arranges it: its media id and an optional caption.</summary>
+public sealed record PictureInput(Guid? MediaId, string? Caption);
+
+/// <summary>A picture after <see cref="BusinessPageRules.Pictures"/>.</summary>
+public sealed record CleanPicture(Guid MediaId, string? Caption);
+
 /// <summary>A price line after <see cref="BusinessPageRules.PriceLines"/>.</summary>
 public sealed record CleanPriceLine(string Label, int? PriceFromIls, int? PriceToIls);
 
@@ -22,6 +28,10 @@ public static class BusinessPageRules
     public const int MaxPriceIls = 1_000_000;
     public const int MaxTrades = 5;
     public const int MaxCities = 20;
+
+    /// <summary>Pictures of work on one page (docs/51 journey 2.2 step 2).</summary>
+    public const int MaxPictures = 12;
+    public const int MaxCaptionLength = 120;
 
     /// <summary>The about text trimmed; empty means none.</summary>
     public static string? About(string? about)
@@ -58,6 +68,39 @@ public static class BusinessPageRules
         for (var i = 0; i < lines.Count; i++)
         {
             clean.Add(PriceLine(lines[i], string.Create(CultureInfo.InvariantCulture, $"priceLines[{i}]")));
+        }
+
+        return clean;
+    }
+
+    /// <summary>
+    /// The pictures in display order with trimmed captions (empty means none). Each picture once; at most
+    /// <see cref="MaxPictures"/>. Whether they are exactly the page's pictures is checked against the database.
+    /// </summary>
+    public static IReadOnlyList<CleanPicture> Pictures(IReadOnlyList<PictureInput?>? pictures)
+    {
+        var list = pictures ?? [];
+        if (list.Count > MaxPictures)
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "business.too_many_pictures", $"A page has at most {MaxPictures} pictures.", "pictures");
+        }
+
+        var clean = new List<CleanPicture>(list.Count);
+        for (var i = 0; i < list.Count; i++)
+        {
+            var field = string.Create(CultureInfo.InvariantCulture, $"pictures[{i}]");
+            if (list[i]?.MediaId is not { } id || clean.Any(p => p.MediaId == id))
+            {
+                throw new DomainRuleViolationException(ViolationKind.Validation, "business.pictures_mismatch", "Send each of the page's pictures once.", $"{field}.mediaId");
+            }
+
+            var caption = list[i]!.Caption?.Trim();
+            if (caption?.Length > MaxCaptionLength)
+            {
+                throw new DomainRuleViolationException(ViolationKind.Validation, "picture.caption_too_long", $"A caption is up to {MaxCaptionLength} characters.", $"{field}.caption");
+            }
+
+            clean.Add(new CleanPicture(id, string.IsNullOrEmpty(caption) ? null : caption));
         }
 
         return clean;

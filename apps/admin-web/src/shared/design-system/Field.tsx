@@ -50,7 +50,8 @@ export function Field({ label, help, error, required = false, className, childre
         </label>
         {children}
         {message && (
-          <p id={messageId} className="tp-field__help">
+          // An error is announced when it appears (WCAG 4.1.3); a hint is read with the control (aria-describedby).
+          <p id={messageId} className="tp-field__help" role={invalid ? "alert" : undefined}>
             {message}
           </p>
         )}

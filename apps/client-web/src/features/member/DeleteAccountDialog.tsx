@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
 import { useLocation } from "react-router";
-import { useAccount } from "../../account/account";
+import { confirmsAccount, contactOf, useAccount } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { forgetPersonOnDevice } from "../../account/signOut";
 import { errorMessage, hasCode } from "../../api/errors";
@@ -46,7 +46,11 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       client?.signOut();
     },
   });
-  const mismatch = emailMatches(typed, me.email) ? null : "כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה.";
+  const mismatch = confirmsAccount(typed, me)
+    ? null
+    : me.email
+      ? "כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה."
+      : "כתבו את מספר הטלפון של החשבון.";
   const stepUp = hasCode(remove.error, "auth.step_up_required");
   const owned = soleOwnerStudios(remove.error, me.memberships);
 
@@ -78,23 +82,22 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           <h3 className="tp-label">מה נמחק</h3>
           <ul className="tp-muted">
             <li>ההתחברות שלך: לא תוכלו להיכנס עם החשבון הזה.</li>
-            <li>הגישה לכל הסטודיואים שלך.</li>
+            <li>הגישה לכל העסקים שלך.</li>
             <li>ההתראות בטלפון: המכשירים שלך לא יקבלו עוד התראות.</li>
           </ul>
         </div>
         <div className="tp-stack" style={{ gap: 4 }}>
-          <h3 className="tp-label">מה נשאר בסטודיו</h3>
+          <h3 className="tp-label">מה נשאר בעסק</h3>
           <p className="tp-muted">
-            הרשומה שלך בסטודיו: השם, השיעורים, הנוכחות, הכרטיסיות והמנויים, וגם ההודעות שהסטודיו שלח. אלה הרשומות של
-            הסטודיו. אפשר לבקש מהסטודיו למחוק אותן.
+            הרשומה שלך בעסק: השם, הפניות וההודעות שהעסק שלח. אלה הרשומות של העסק. אפשר לבקש מהעסק למחוק אותן.
           </p>
         </div>
         <Field
-          label="כתובת המייל של החשבון"
+          label={me.email ? "כתובת המייל של החשבון" : "מספר הטלפון של החשבון"}
           required
           help={
             <>
-              כדי לאשר, כתבו <bdi dir="ltr">{me.email}</bdi>
+              כדי לאשר, כתבו <bdi dir="ltr">{contactOf(me)}</bdi>
             </>
           }
           error={submitted ? (mismatch ?? undefined) : undefined}
@@ -111,15 +114,14 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           <Banner tone="warning" icon="info">
             {owned.length === 1 ? (
               <>
-                לסטודיו <bdi>{owned[0]}</bdi> אין בעלים נוסף מלבדך.
+                לעסק <bdi>{owned[0]}</bdi> אין בעלים נוסף מלבדך.
               </>
             ) : (
               <>
-                לסטודיואים <bdi>{owned.join(", ")}</bdi> אין בעלים נוסף מלבדך.
+                לעסקים <bdi>{owned.join(", ")}</bdi> אין בעלים נוסף מלבדך.
               </>
             )}{" "}
-            לפני המחיקה העבירו את הבעלות לאדם אחר: במסוף הניהול, בעמוד חברי הסטודיו, בתפריט של האדם, בחרו "העברת
-            הבעלות".
+            לפני המחיקה העבירו את הבעלות לאדם אחר: במסוף הניהול, בעמוד חברי העסק, בתפריט של האדם, בחרו "העברת הבעלות".
           </Banner>
         ) : (
           remove.isError && (

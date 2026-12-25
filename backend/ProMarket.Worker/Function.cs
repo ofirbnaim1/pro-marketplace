@@ -7,16 +7,19 @@ using Serilog.Formatting.Compact;
 using ProMarket.Worker.Consumers;
 using ProMarket.Worker.Consumers.Outbox;
 using ProMarket.Platform.BuildingBlocks.Persistence;
+using ProMarket.Platform.Modules.Privacy.Application;
+using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.PlatformAdmin;
 using ProMarket.Worker.Consumers.SmokeTest;
 using ProMarket.Platform.Modules.Retention.Application;
-using ProMarket.Platform.Modules.Scheduling.Application;
 using ProMarket.Platform.Modules.Notifications.Application;
 using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using ProMarket.Worker.Consumers.Notifications;
 using ProMarket.Worker.Consumers.Retention;
-using ProMarket.Worker.Consumers.Scheduling;
 using ProMarket.Worker.Consumers.Tripwire;
+using ProMarket.Platform.Modules.Billing;
+using ProMarket.Platform.Modules.Billing.Providers;
+using ProMarket.Worker.Consumers.Billing;
 
 [assembly: LambdaSerializer(typeof(DefaultLambdaJsonSerializer))]
 
@@ -37,7 +40,7 @@ public class Function
         .WriteTo.Console(new RenderedCompactJsonFormatter())
         .CreateLogger();
 
-    // Built on first use: only the tripwire and scheduling messages touch the database.
+    // Built on first use: the tripwire, retention and notification messages touch the database.
     // DATABASE_HOST, DATABASE_NAME and DATABASE_PLATFORM_PASSWORD_PARAMETER
     // come from the stack; ALARM_TOPIC_ARN only where alarms email the owner.
     private static readonly ConfiguredDataSourceProvider DataSources = new(Environment.GetEnvironmentVariable);
@@ -58,17 +61,35 @@ public class Function
                 Logger,
                 new HourlyBackupTripwire(DataSources),
                 Environment.GetEnvironmentVariable("ALARM_TOPIC_ARN") is { Length: > 0 } topic ? new SnsOwnerAlert(topic) : null),
-            [MessageTypes.SchedulingDaily] = new SchedulingDailyMessageHandler(Logger, new SchedulingDailyJob(DataSources, TimeProvider.System)),
-            [MessageTypes.RetentionDaily] = new RetentionMessageHandler(Logger, new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default)),
+            [MessageTypes.RetentionDaily] = new RetentionMessageHandler(
+                Logger,
+                new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default),
+                cancellationToken => DirectoryIndex.RebuildAsync(DataSources, TimeProvider.System, cancellationToken),
+                cancellationToken => InquiryReviewRequests.IssueDueAsync(DataSources, TimeProvider.System, cancellationToken),
+                new PrivacyRetentionJob(DataSources, TimeProvider.System, PrivacyRetentionPolicy.Default),
+                LocalMediaSweep()),
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
+            [MessageTypes.BillingDaily] = new BillingDailyMessageHandler(
+                Logger,
+                new BillingDailyJob(DataSources, PaymentProviders.FromConfiguration(Environment.GetEnvironmentVariable), new SqlLeadActivity(DataSources)),
+                TimeProvider.System),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(
                 Logger,
-                new ReminderJob(DataSources, TimeProvider.System),
                 new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync))
         });
 
     public Task<SQSBatchResponse> FunctionHandler(SQSEvent sqsEvent, ILambdaContext context)
         => _dispatcher.HandleAsync(sqsEvent, context);
+
+    /// <summary>
+    /// The file-system picture store's sweep, only when a local run names `MEDIA_LOCAL_DIRECTORY` outside Lambda (the
+    /// API's local store, docs/local-run section 6); deployed pictures live in S3.
+    /// </summary>
+    private static LocalMediaOrphanSweep? LocalMediaSweep() =>
+        Environment.GetEnvironmentVariable("MEDIA_LOCAL_DIRECTORY") is { Length: > 0 } root
+        && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AWS_LAMBDA_FUNCTION_NAME"))
+            ? new LocalMediaOrphanSweep(DataSources, TimeProvider.System, root)
+            : null;
 
     private static async Task<IPushSender?> PushSenderAsync(CancellationToken cancellationToken) =>
         await VapidKeys.GetAsync(cancellationToken) is { } keys ? new WebPushSender(PushHttp, keys, TimeProvider.System) : null;
