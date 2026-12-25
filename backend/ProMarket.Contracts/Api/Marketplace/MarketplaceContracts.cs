@@ -105,6 +105,9 @@ public sealed record DirectoryCountResponse(string Trade, string City, int Busin
 /// <summary>`DirectoryCountList`.</summary>
 public sealed record DirectoryCountListResponse(IReadOnlyList<DirectoryCountResponse> Items);
 
+/// <summary>`DirectorySlugPage`: listed businesses' slugs in slug order, for the sitemap (PERF-1).</summary>
+public sealed record DirectorySlugPageResponse(IReadOnlyList<string> Items, string? NextCursor);
+
 /// <summary>`CreateInquiryRequest`: what a customer sends from `/p/&lt;slug&gt;/contact` (docs/56 section 1, task M-5).</summary>
 public sealed record CreateInquiryRequest(
     string? BusinessSlug,

@@ -688,19 +688,25 @@ export function placeUrls(origin, counts) {
   return urls;
 }
 
-/** At most this many directory pages of 50 for the business sitemap, inside the free plan's 50 subrequests. */
+/**
+ * At most this many pages of the slug list (1,000 slugs a page, so 40,000 businesses, under the sitemap protocol's
+ * 50,000 URLs a file) inside the free plan's 50 subrequests. PERF-1: the slug list replaced paging the directory's
+ * cards 50 at a time, which cost about 10 ms of the free plan's 10 ms CPU at 1,500 businesses (JSON of 47 KB a page).
+ */
 export const SITEMAP_MAX_PAGES = 40;
+export const SITEMAP_PAGE_SIZE = 1000;
 
-/** Every listed business's page, paging the directory with its cursor. Null when the API failed. */
+/** Every listed business's page, paging the slug list with its cursor. Null when the API failed. */
 export async function businessUrls(origin, read) {
   const urls = [];
   let cursor = null;
   for (let page = 0; page < SITEMAP_MAX_PAGES; page++) {
-    const params = new URLSearchParams({ limit: "50" });
+    const params = new URLSearchParams({ limit: String(SITEMAP_PAGE_SIZE) });
     if (cursor) params.set("cursor", cursor);
-    const res = await read(`/api/v1/public/directory?${params}`);
+    const res = await read(`/api/v1/public/directory/slugs?${params}`);
     if (res.status !== 200 || !Array.isArray(res.body?.items)) return null;
-    for (const entry of res.body.items) if (BUSINESS_SLUG.test(entry.slug)) urls.push(`${origin}/p/${entry.slug}`);
+    for (const slug of res.body.items)
+      if (typeof slug === "string" && BUSINESS_SLUG.test(slug)) urls.push(`${origin}/p/${slug}`);
     cursor = res.body.nextCursor;
     if (!cursor) break;
   }
