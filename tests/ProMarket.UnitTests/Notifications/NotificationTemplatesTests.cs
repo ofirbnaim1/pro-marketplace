@@ -1,3 +1,4 @@
+using ProMarket.Platform.BuildingBlocks.Time;
 using FluentAssertions;
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.Modules.Notifications.Domain;
@@ -110,7 +111,7 @@ public sealed class NotificationTemplatesTests
     [Fact]
     public void Dates_ReadInWords_InTheStudiosTimeZone()
     {
-        var israel = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem");
+        var israel = TimeZones.Find("Asia/Jerusalem");
 
         TemplateDates.StartsLocal(new DateTimeOffset(2026, 10, 21, 15, 30, 0, TimeSpan.Zero), israel).Should().Be("יום רביעי, 21.10, בשעה 18:30");
         TemplateDates.Day(new DateOnly(2026, 11, 1)).Should().Be("יום ראשון, 1.11");

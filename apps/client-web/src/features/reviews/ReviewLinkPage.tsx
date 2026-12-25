@@ -238,6 +238,7 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
 
 function reviewError(error: unknown): string {
   if (hasCode(error, "review.too_soon")) return "כבר כתבת ביקורת על העסק הזה ב־90 הימים האחרונים.";
+  if (hasCode(error, "review.name_required")) return "כתבו את השם שלכם, כדי שהביקורת תפורסם בשמכם.";
   if (hasCode(error, "review.own_business")) return "אי אפשר לכתוב ביקורת על עסק שאתם חלק מהצוות שלו.";
   if (hasCode(error, "review_request.wrong_account"))
     return "הקישור הזה שייך לחשבון אחר. התחברו עם החשבון שממנו פניתם לעסק.";
