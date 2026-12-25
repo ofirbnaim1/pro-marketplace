@@ -7,7 +7,9 @@ namespace ProMarket.Platform.Modules.Notifications.Application;
 /// <summary>
 /// "Tell this person about this subject" (docs/30 section 8). <see cref="Data"/> holds ids only, never names; it
 /// becomes both the inbox item's and the request's `data`. <see cref="Occurrence"/> is the session date for a
-/// reminder; for an event it is left null and the inbox item id is used, so a retried job never doubles a message.
+/// reminder (or the month of a report); for an event it is left null and the inbox item id is used, so a retried job
+/// never doubles a message. <see cref="Values"/> are extra words for the inbox text only (numbers of a report, never
+/// a person's data); the push text of a kind that uses them must not name them, since it is rendered again later.
 /// </summary>
 public sealed record NotificationRequest(
     Guid OrganizationId,
@@ -16,7 +18,8 @@ public sealed record NotificationRequest(
     string SubjectType,
     Guid SubjectId,
     IReadOnlyDictionary<string, Guid> Data,
-    string? Occurrence = null);
+    string? Occurrence = null,
+    IReadOnlyDictionary<string, string>? Values = null);
 
 /// <summary>
 /// Written by the domain code that tells a member something, inside its own transaction: the inbox item (what the
@@ -51,7 +54,7 @@ public static class NotificationRequests
 
         // The words are fixed when the item is written, so a later template change never rewrites what was sent.
         var words = await NotificationTexts.RenderAsync(
-            unitOfWork, request.OrganizationId, request.PersonId, request.Kind, TemplateCatalog.Inbox, cancellationToken);
+            unitOfWork, request.OrganizationId, request.PersonId, request.Kind, TemplateCatalog.Inbox, cancellationToken, request.Values);
         await using (var item = unitOfWork.Command(
             "INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, data, request_id, title, body, created_at) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, now())",
             request.OrganizationId, itemId, request.PersonId, request.Kind, data, requestId, words?.Subject, words?.Body))

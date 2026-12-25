@@ -67,7 +67,8 @@ public class Function
                 cancellationToken => DirectoryIndex.RebuildAsync(DataSources, TimeProvider.System, cancellationToken),
                 cancellationToken => InquiryReviewRequests.IssueDueAsync(DataSources, TimeProvider.System, cancellationToken),
                 new PrivacyRetentionJob(DataSources, TimeProvider.System, PrivacyRetentionPolicy.Default),
-                LocalMediaSweep()),
+                LocalMediaSweep(),
+                cancellationToken => MonthlyReportNotices.SendDueAsync(DataSources, TimeProvider.System, cancellationToken)),
             [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
             [MessageTypes.BillingDaily] = new BillingDailyMessageHandler(
                 Logger,

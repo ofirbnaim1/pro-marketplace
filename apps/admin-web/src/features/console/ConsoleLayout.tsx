@@ -47,6 +47,8 @@ const sections: Section[] = [
   },
   // The business page (task M-2 console): the owner's.
   { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit", quick: "דף העסק" },
+  // The monthly report (GROW-1): the owner's, with the page.
+  { to: "report", label: "דוח חודשי", icon: "bar-chart", permission: "marketplace.page.edit" },
   { to: "", label: "הצוות", icon: "users", permission: "members.view" },
   { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
   // Reviews and verification (docs/55, task M-8): the owner's.

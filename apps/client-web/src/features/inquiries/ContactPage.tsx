@@ -18,6 +18,7 @@ import {
   Textarea,
 } from "../../shared/design-system";
 import { needsName } from "../../shared/NameField";
+import { useBusinessBeacon } from "../business/beacon";
 import { isBusinessNotFound, isBusinessSlug, usePublicBusiness, type PublicBusiness } from "../business/publicBusiness";
 import {
   clearDraft,
@@ -89,6 +90,8 @@ export function ContactPage() {
 }
 
 function ContactForm({ business }: { business: PublicBusiness }) {
+  // The visitor opened the form: a contact start for the owner's report (GROW-1).
+  useBusinessBeacon(business.slug, "contact", true);
   const { isSignedIn } = useAuth();
   const api = useApi();
   const queryClient = useQueryClient();

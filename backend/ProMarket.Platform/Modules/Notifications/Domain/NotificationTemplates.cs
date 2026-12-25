@@ -66,7 +66,12 @@ public static class TemplateCatalog
         // A review request after an inquiry (docs/55 section 3.1): the link opens from the inquiry in "My inquiries".
         new("review.request", NotificationGroups.Bookings, Common,
             new("איך היה עם {{studio.name}}?", "נשמח שתדרגו את העבודה. הדירוג עוזר ללקוחות אחרים לבחור, ואפשר לכתוב אותו מהפנייה ב„הפניות שלי”."),
-            new("איך היה עם {{studio.name}}?", "אפשר לדרג את העבודה מהפנייה ב„הפניות שלי”."))
+            new("איך היה עם {{studio.name}}?", "אפשר לדרג את העבודה מהפנייה ב„הפניות שלי”.")),
+        // The monthly report to the business's owners on the 1st (GROW-1). The inbox words carry the headline numbers;
+        // the push is rendered again at delivery without them, so it names none.
+        new("report.monthly", NotificationGroups.Studio, [.. Common, "report.month", "report.views", "report.inquiries"],
+            new("הדוח החודשי שלך מוכן", "ב{{report.month}}: {{report.views}} צפיות בעמוד העסק ו{{report.inquiries}} פניות. בדוח החודשי יש גם את זמן המענה והביקורות, בהשוואה לחודש שלפניו."),
+            new("הדוח החודשי שלך מוכן", "כך הלך לעסק שלך בחודש שעבר: צפיות, פניות וביקורות."))
     ];
 
     private static readonly Dictionary<string, TemplatedKind> ByKind = All.ToDictionary(k => k.Kind, StringComparer.Ordinal);
@@ -82,7 +87,10 @@ public static class TemplateCatalog
         ["session.room"] = "האולם הגדול",
         ["link.session"] = "/classes/00000000-0000-7000-8000-000000000001",
         ["pass.entriesLeft"] = "2",
-        ["pass.frozenUntil"] = "יום ראשון, 1.11"
+        ["pass.frozenUntil"] = "יום ראשון, 1.11",
+        ["report.month"] = "נובמבר 2026",
+        ["report.views"] = "128",
+        ["report.inquiries"] = "9"
     };
 
     public static IReadOnlyList<TemplatedKind> Kinds => All;

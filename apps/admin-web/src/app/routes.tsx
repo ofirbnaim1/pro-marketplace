@@ -95,6 +95,8 @@ export const routes: RouteObject[] = [
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
               // The business's subscription (docs/53, task M-9).
               { path: "billing", ...lazyScreen(() => import("../features/billing/BillingPage"), "BillingPage") },
+              // The monthly report (GROW-1).
+              { path: "report", ...lazyScreen(() => import("../features/report/ReportPage"), "ReportPage") },
               // Reviews, review requests and verification (docs/55, task M-8).
               { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
               {

@@ -79,6 +79,12 @@ Added with the tasks that need them: `registration_number_enc` and `licence_numb
 ADR-0026) with verification (M-8), and `paused_until` for rule R-7 (M-5). Seeded launch data: trades `mizug-avir`,
 `instalator` and `chashmal` (licensed); cities `raanana`, `kfar-saba`, `hod-hasharon` and `herzliya` in area `sharon`.
 
+`marketplace.business_stats_daily` (migration 0170, GROW-1): `(organization_id, day, page_views, contact_starts)`, one
+row per business per Israel day, counters only. The beacon writes it as the platform role; the owner's console reads it
+through row-level security. The monthly report adds nothing else: inquiries, reviews and `business_ratings` are read as
+they are. On the 1st to the 3rd of a month the Worker's daily run (`MonthlyReportNotices`) writes one `report.monthly`
+inbox notice (and push) to each owner of a business whose plan has `report.monthly`; the dedupe key holds the month.
+
 Inquiry, message and review tables are in docs/55 and docs/56; directory tables in docs/54.
 
 ## 4. Permissions (docs/27 pattern)
@@ -116,7 +122,8 @@ In the table, `/business/...` is short for `/api/v1/organizations/{organizationI
 | `PUT /business/publication` | owner | Publish or hide a complete page (M-2 console) |
 | `GET/PUT /business/pictures`, `DELETE /business/pictures/{mediaId}` | owner | Pictures of work: list, order and captions, remove (M-2 console) |
 | `GET/POST /business/verification` | owner | Verification state; submit numbers (M-8) |
-| `GET /business/insights?month=` | owner | Monthly report |
+| `GET /business/report?month=YYYY-MM` | owner (`marketplace.page.edit`, entitlement `report.monthly`) | Monthly report as built (GROW-1): views, contact starts, inquiries, won, median first reply, new reviews and average, each with the month before; 400 `report.month_invalid`, 403 `entitlement.not_included` |
+| `POST /public/businesses/{slug}/view?event=view\|contact` | anyone | Page-visit beacon (GROW-1, migration 0170): always 204, counts a published business's day counter, keeps nothing about the visitor |
 | `GET /operator/marketplace/verifications`, `GET .../{organizationId}`, `POST .../{organizationId}/decision` | operator | Approval queue (M-8) |
 | `GET /operator/marketplace/review-reports`, `POST /operator/marketplace/reviews/{id}/decision` | operator | Moderation queue (M-8) |
 

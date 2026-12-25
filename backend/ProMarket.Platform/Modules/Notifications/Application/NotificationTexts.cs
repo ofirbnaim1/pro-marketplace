@@ -17,7 +17,8 @@ public static class NotificationTexts
         Guid personId,
         string kind,
         string channel,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? extraValues = null)
     {
         if (TemplateCatalog.Find(kind) is not { } templated)
         {
@@ -27,6 +28,11 @@ public static class NotificationTexts
         var words = await ActiveAsync(unitOfWork, organizationId, kind, TemplateCatalog.DefaultLocale, channel, cancellationToken)
             ?? TemplateCatalog.Default(templated, channel);
         var values = await ValuesAsync(unitOfWork, organizationId, personId, cancellationToken);
+        foreach (var (name, value) in extraValues ?? new Dictionary<string, string>())
+        {
+            values[name] = value;
+        }
+
         return channel == TemplateCatalog.Push ? TemplateText.RenderPush(words, values) : TemplateText.RenderInbox(words, values);
     }
 

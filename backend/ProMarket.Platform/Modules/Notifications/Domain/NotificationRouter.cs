@@ -21,7 +21,7 @@ public static class NotificationGroups
     public static string Of(string kind) => kind switch
     {
         _ when kind.StartsWith("reminder.", StringComparison.Ordinal) => Reminders,
-        "session.message" or "studio.announcement" => Studio,
+        "session.message" or "studio.announcement" or "report.monthly" => Studio,
         "member.milestone" or "member.referral_rewarded" => Celebrations,
         _ => Bookings
     };

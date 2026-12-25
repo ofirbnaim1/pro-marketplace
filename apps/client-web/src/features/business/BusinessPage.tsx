@@ -12,6 +12,7 @@ import {
 import { responseText } from "../directory/directory";
 import styles from "./business.module.css";
 import { RatingLine, ReviewsSection } from "../reviews/ReviewsSection";
+import { useBusinessBeacon } from "./beacon";
 
 /**
  * A business's public page, `/p/<slug>` (docs/51 section 3, docs/52 section 5, task M-2): its name, trades, service
@@ -27,6 +28,8 @@ export function BusinessPage() {
 function Business({ slug }: { slug: string }) {
   const business = usePublicBusiness(slug);
   useTitle(business.data?.displayName);
+  // The page is published (the read answered); count the visit for the owner's report, off the render path.
+  useBusinessBeacon(slug, "view", business.isSuccess);
 
   if (business.isPending) return <BusinessSkeleton />;
   if (business.isError) {
