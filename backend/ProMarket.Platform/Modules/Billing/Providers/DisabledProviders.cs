@@ -84,9 +84,18 @@ public sealed class PaymentProviders
     public static PaymentProviders FromConfiguration(Func<string, string?> configuration)
     {
         var environment = configuration("PROMARKET_ENVIRONMENT");
-        var development = environment is null or "" or "local" or "dev" or "test";
+        var onLambda = configuration("AWS_LAMBDA_FUNCTION_NAME") is { Length: > 0 };
+        var development = environment is "local" or "dev" or "test" || (environment is null or "" && !onLambda);
         var fallback = development ? FakePaymentProvider.ProviderKey : "manual";
         var active = configuration("PROMARKET_PAYMENT_PROVIDER") is { Length: > 0 } configured ? configured : fallback;
+        if (active == FakePaymentProvider.ProviderKey && !development)
+        {
+            // The fake provider's hosted page is anonymous: whoever holds a checkout link marks it paid (SEC-1, F-2).
+            // Staging and production take manual payments until a real provider is enabled (D-4).
+            throw new InvalidOperationException(
+                "PROMARKET_PAYMENT_PROVIDER=fake is for local development, dev and tests only; it must never be set in staging or production.");
+        }
+
         var fake = FakePaymentProvider.FromConfiguration(configuration, enabled: active == FakePaymentProvider.ProviderKey);
         return new PaymentProviders([fake, new GrowPaymentProvider(), new PayPlusPaymentProvider()], active);
     }

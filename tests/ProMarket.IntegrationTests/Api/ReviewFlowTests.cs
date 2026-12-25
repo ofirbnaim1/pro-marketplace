@@ -181,6 +181,40 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
+    public async Task AForwardedLink_DoesNotOpenForAnotherAccount_ThatTypesTheVerifiedPhone_AndGuessesAreLimited()
+    {
+        // SEC-1 F-3: knowing the number is not enough once that number signs in to its own account.
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (business, _, _) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        var token = (await SendAsync(client, HttpMethod.Post, $"{business}/business/review-requests", Customer("owner"), new { phone = Phone }, HttpStatusCode.Created))
+            .GetProperty("link").GetString()!.Split('#')[^1];
+        var review = new { token, phone = Phone, scoreQuality = 1, scorePrice = 1, scoreTime = 1, scoreAttitude = 1, text = (string?)null };
+
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("dana"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("dana"), new { displayName = "דנה כהן" });
+        await db.AsMasterAsync("UPDATE identity.user_accounts SET phone_e164 = '+972501112233', phone_verified_at = now() WHERE email = 'dana@example.com'");
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("tal"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("tal"), new { displayName = "טל לוי" });
+
+        // Tal got the forwarded link and types Dana's number: refused, as for a wrong number.
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("tal"), review, HttpStatusCode.Forbidden, "review_request.phone_mismatch");
+
+        // Guessing the number from many accounts stops at the link's hourly limit, before any rule runs.
+        for (var i = 0; i < 9; i++)
+        {
+            var guesser = $"guess{i}";
+            await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer(guesser));
+            (await RawAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer(guesser), review with { phone = $"05099999{i:D2}" })).StatusCode
+                .Should().NotBe(HttpStatusCode.Created);
+        }
+
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("dana"), review, (HttpStatusCode)429, "rate_limited");
+        (await db.AsMasterAsync("SELECT count(*) FROM marketplace.reviews")).Should().Be(0L);
+    }
+
+    [Fact]
     public async Task OneBusiness_NeverSeesOrAnswersAnothersReviews()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);

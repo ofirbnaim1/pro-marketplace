@@ -87,5 +87,9 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   professional with fake checkout, approval and failed renewal, each at 360 and 1280 px; phone codes read from the
   stack log; CI job "End-to-end journeys" (Postgres service container). The Tempo specs (admin, client, sync4, sync7,
   screens, Cognito sign-in) are gone. Trap: public directory reads are cached 60 s (business page 5 min) in the browser.
+- Security review SEC-1 (2026-12-25, branch fix/sec-1-security-review, no migration): docs/security/review-2026-12.md.
+  Fixed: the fake payment provider stops startup outside local/dev/tests; a review link refuses a typed phone that another
+  account verified, and writes are limited per link (10/h) and per address (30/h); every API answer is `nosniff`.
+  Open for the owner: R-4 (reviews only from a verified phone) once phone sign-in is deployed.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
