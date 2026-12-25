@@ -185,6 +185,7 @@ public static class LocalSignIn
             keep.Append(CultureInfo.InvariantCulture, $"<input type=\"hidden\" name=\"{name}\" value=\"{WebUtility.HtmlEncode(query[name].ToString())}\">");
         }
 
+        var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
         var buttons = new StringBuilder();
         foreach (var user in DemoUsers)
         {
@@ -199,7 +200,7 @@ public static class LocalSignIn
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>התחברות מקומית – ProMarket</title>
-            <style>
+            <style nonce="{{nonce}}">
               body { font-family: system-ui, sans-serif; background: #f4f2fb; color: #1d1b4c; margin: 0; padding: 24px 16px; }
               main { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
               h1 { font-size: 22px; margin: 0; }
@@ -229,6 +230,8 @@ public static class LocalSignIn
             </body>
             </html>
             """;
+        // The page's own style block (by nonce) and nothing else; it is never framed (SEC-2).
+        context.Response.Headers.ContentSecurityPolicy = $"default-src 'none'; style-src 'nonce-{nonce}'; frame-ancestors 'none'; base-uri 'none'";
         return Results.Content(html, "text/html; charset=utf-8");
     }
 

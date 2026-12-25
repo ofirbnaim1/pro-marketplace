@@ -82,7 +82,7 @@ public sealed class RestrictedModeTests : IDisposable
 
         allowed.Should().Equal(
             "acceptOwnershipTransfer", "cancelOwnershipTransfer", "cancelSubscription", "changePlan", "declineOwnershipTransfer",
-            "disableJoinLink", "erasePerson", "exportPerson", "recordMyConsent", "removeMember", "resumeSubscription", "revokeInvitation",
+            "disableJoinLink", "erasePerson", "exportBusiness", "exportPerson", "recordMyConsent", "removeMember", "resumeSubscription", "revokeInvitation",
             "startOwnershipTransfer", "updateBillingAccount");
     }
 

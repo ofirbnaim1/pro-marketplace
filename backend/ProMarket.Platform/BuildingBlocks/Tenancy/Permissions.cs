@@ -52,6 +52,9 @@ public static class Permissions
     // The business's inquiries and their chat (docs/56 section 1), seeded by migration 0105 for owner, admin and staff.
     public const string InquiriesManage = "inquiries.manage";
 
+    // The owner's copy of the business's data (task PRIV-1, privacy), seeded by migration 0150 for the owner role only.
+    public const string BusinessExport = "business.export";
+
     /// <summary>Every key with what it allows, for the role screen (`GET /permissions`).</summary>
     public static readonly IReadOnlyDictionary<string, string> Catalog = new Dictionary<string, string>
     {
@@ -81,7 +84,8 @@ public static class Permissions
         [MarketingPublish] = "Make the studio's share links",
         [MarketplacePageEdit] = "Edit the business page, its trades and service cities",
         [MarketplaceReviewsReply] = "Read the business's reviews, reply, report one and send review requests",
-        [InquiriesManage] = "Read and answer the business's inquiries, and set their status"
+        [InquiriesManage] = "Read and answer the business's inquiries, and set their status",
+        [BusinessExport] = "Download a copy of all the business's data"
     };
 }
 

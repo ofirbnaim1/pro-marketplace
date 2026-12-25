@@ -37,6 +37,7 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - Integration wiring (2026-12-25, branch `integration/local-stack`, migration `0120_marketplace_wiring.sql`): a won inquiry brings an account-bound review link 7 days later (14 for an unmarked one) from the Worker's daily run, with a `review.request` notice and a "write a review" card in the customer's chat (`POST /me/inquiries/{id}/review-link`); the directory row computes its rating from published reviews and the median first-reply minutes from inquiries, and is refreshed on review publish/hold/moderation, the first reply and operator verification decisions; directory cards show stars and the usual reply time; backend `Brand` accents follow the C-3 tokens; the directory header uses the C-3 mark. Locally the daily run has no trigger (Lambda only): call `InquiryReviewRequests.IssueDueAsync` or backdate `done_at` and run it from a test.
 
 - Local runner (2026-12-25, branch `chore/local-runner` on `integration/local-stack`): `pnpm dev:all` (tools/local/dev-all.mjs) starts PostgreSQL 18 (Docker or PROMARKET_DB_*), migrations, demo data (directory + demo accounts SQL, reviews/verification/review link through the API), the API on 5080 and both apps (5174, 5173) with a local stand-in for the Cognito Hosted UI (`/local-auth`, PROMARKET_LOCAL_SIGN_IN) and a folder picture store (MEDIA_LOCAL_DIRECTORY); both refuse to start unless PROMARKET_ENVIRONMENT=local outside Lambda. The worker is not run locally. Steps and demo users: docs/local-run/README.md.
+- PRIV-1 (2026-12-25, branch `feat/priv-1-amendment-13`, migration 0150, issue #17): privacy for amendment 13. `GET /api/v1/me/export` (customer) and `GET /organizations/{id}/business/export` (owner, permission `business.export`), both step-up and audited; `DELETE /me` now erases the customer's messages and inquiry text in every business and anonymizes the inquiry-made person (business messages kept until retention, reviews as "former customer"); `PrivacyRetentionJob` in the daily `retention.daily` run (chat 24 months after last activity, unused review links 30 days after expiry, used links redacted after 180 days, phone challenges after a day) and a local-only picture sweep. Records of processing: docs/legal/data-inventory.md; Hebrew privacy policy sections 7 and 8 updated. No UI button for the exports yet.
 
 ## Next
 
@@ -87,6 +88,11 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   professional with fake checkout, approval and failed renewal, each at 360 and 1280 px; phone codes read from the
   stack log; CI job "End-to-end journeys" (Postgres service container). The Tempo specs (admin, client, sync4, sync7,
   screens, Cognito sign-in) are gone. Trap: public directory reads are cached 60 s (business page 5 min) in the browser.
+- SEC-2 (2026-12-25, branch fix/sec-2-dast): ZAP baseline + authenticated active scan and 81 scripted hand checks
+  (IDOR, JWT, rate limits, redirects, uploads, errors) of the local stack found nothing exploitable; the API now sends
+  hardening headers, Pages headers use DENY/COOP/no camera, request logs show the real status. Rerun with
+  `tools/security/dast-checks.mjs` and `tools/security/zap-baseline.mjs`; open: API Gateway's authorizer blocks the
+  anonymous and phone sign-in routes once deployed (docs/security/dast-2026-12.md F-9).
 - Security review SEC-1 (2026-12-25, branch fix/sec-1-security-review, no migration): docs/security/review-2026-12.md.
   Fixed: the fake payment provider stops startup outside local/dev/tests; a review link refuses a typed phone that another
   account verified, and writes are limited per link (10/h) and per address (30/h); every API answer is `nosniff`.

@@ -38,11 +38,14 @@ export function pagesHeadersFile(config: ProMarketEnvironmentConfig, apiUrl: str
     `Content-Security-Policy: ${appContentSecurityPolicy(config, [apiOrigin])}`,
     "Strict-Transport-Security: max-age=31536000",
     "X-Content-Type-Options: nosniff",
-    "X-Frame-Options: SAMEORIGIN",
+    // DENY matches the CSP's frame-ancestors 'none' for browsers that read only the older header (SEC-2).
+    "X-Frame-Options: DENY",
     "Referrer-Policy: strict-origin-when-cross-origin",
-    // The console's door scan opens the camera (LiveRoom); nothing uses the microphone, location, payments or devices
-    // (#541 SR-35).
-    "Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"
+    // Sign-in and checkout are full-page redirects, never popups, so no other origin needs a window handle (SEC-2).
+    "Cross-Origin-Opener-Policy: same-origin",
+    // ProMarket uses no camera (the door scan left with the studio features, docs/57), microphone, location,
+    // payments or devices (#541 SR-35, SEC-2).
+    "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"
   ];
   // Vite puts a content hash in every file name under /assets, so a browser may keep them for a year without asking
   // again. Pages' default (max-age=0, must-revalidate) cost one round trip per file on every open (perf audit,

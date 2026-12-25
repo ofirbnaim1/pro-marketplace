@@ -53,8 +53,8 @@ create table marketplace.inquiry_messages (
   customer's person for the first answer they have not read. WhatsApp (M-7) and email (D-1) are not routed yet.
 - For reviews (M-8): `IInquiryFacts.HasInquiredAsync` and `LatestInquiryAsync` (organization, customer account).
 - Not built yet: pictures in the chat (the `media_id` column and `photoUrl` field exist; uploads need a customer
-  path in the Media module), rule R-7's Worker job, R-3's verified phone (until M-6 any signed-in account may send),
-  and the 24-month retention and export/erase of messages.
+  path in the Media module), rule R-7's Worker job and R-3's verified phone (until M-6 any signed-in account may
+  send). The 24-month retention and export/erase of messages are built by PRIV-1 (section 4).
 
 ## 2. Notifications
 
@@ -185,6 +185,21 @@ signs in the same way.
 
 ## 4. Privacy
 
-The customer's phone is shown to the business only after an inquiry (rule R-6). Messages and pictures are deleted 24
-months after the inquiry closes (Tempo retention job, new policy). Export and erase (Tempo docs/27) include inquiries,
-messages and reviews; an erased customer's reviews stay as "former customer".
+The customer's phone is shown to the business only after an inquiry (rule R-6).
+
+**As built (task PRIV-1, migration `0150_privacy_amendment_13.sql`, `Modules/Privacy`;** the full record of processing
+is [docs/legal/data-inventory.md](legal/data-inventory.md)):
+
+- **Retention** in the Worker's existing daily `retention.daily` run (`PrivacyRetentionJob`, platform role): 24 months
+  after an inquiry's last activity (`greatest(last_message_at, updated_at)`, so an inquiry left open counts too) its
+  messages are deleted, its description, neighbourhood and preferred time replaced and `purged_at` set; pictures of
+  deleted messages are marked deleted. Unused review links go 30 days after expiry, used ones lose the phone hash, last
+  digits and label after 180 days (`redacted_at`), phone sign-in challenges go after a day. In local runs with
+  `MEDIA_LOCAL_DIRECTORY`, `LocalMediaOrphanSweep` removes picture files nothing points at.
+- **Export:** `GET /api/v1/me/export` (any account) and `GET /organizations/{id}/business/export` (owner,
+  `business.export`), both with a sign-in in the last ten minutes, one JSON file each, audited.
+- **Erasure** (`DELETE /api/v1/me`): in every business the customer wrote to, the customer's messages are erased
+  (`erased_at`, words and picture gone; the database lets a message be erased, never edited), the inquiry's free text
+  is replaced and an open inquiry closed (`erased_at`), and the person the inquiry made is anonymized. The business's
+  own messages stay until the 24 months. Reviews stay as "former customer" (0108 `forget_reviewer`). The account's
+  phone sign-in challenges are deleted.
