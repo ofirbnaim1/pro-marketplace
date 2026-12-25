@@ -15,7 +15,7 @@ public interface ICustomerDataExport
 /// <summary>
 /// Reads what the platform keeps about one account (docs/legal/data-inventory.md section 2): the account, its
 /// notification switches and devices, the businesses it is a person of, its inquiries with the whole chat, the
-/// reviews it wrote, the reports it filed, the review links it was given and the phone sign-in codes sent to it.
+/// reviews it wrote, the reports it filed, the review links it was given or used and the phone sign-in codes sent to it.
 /// Never a hash, token, key or another person's contact details. The account's own rows are read as the account
 /// (row-level security); the rows kept inside businesses that only the platform role may read across businesses
 /// (reviews, reports, review links, business names) as the platform role, by the account's id.
@@ -151,9 +151,12 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 platform,
                 """
                 SELECT coalesce(jsonb_agg(jsonb_build_object(
-                    'organizationId', organization_id, 'source', source, 'inquiryId', inquiry_id,
-                    'sentAt', sent_at, 'expiresAt', expires_at, 'usedAt', used_at) ORDER BY sent_at), '[]')::text
-                FROM marketplace.review_requests WHERE customer_account_id = $1
+                    'organizationId', q.organization_id, 'source', q.source, 'inquiryId', q.inquiry_id,
+                    'sentAt', q.sent_at, 'expiresAt', q.expires_at, 'usedAt', q.used_at) ORDER BY q.sent_at), '[]')::text
+                FROM marketplace.review_requests q
+                WHERE q.customer_account_id = $1
+                   OR EXISTS (SELECT 1 FROM marketplace.reviews r
+                              WHERE r.organization_id = q.organization_id AND r.request_id = q.id AND r.customer_account_id = $1)
                 """,
                 cancellationToken,
                 accountId);
