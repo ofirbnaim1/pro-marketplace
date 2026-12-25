@@ -306,10 +306,14 @@ describe("the operator's queues (M-8)", () => {
     expect(api.bodies[sent]).toEqual({ decision: "hide" });
   }, 20_000);
 
-  it.each([360, 1280])("offers sign-out on the operator's pages, at %i px", async (width) => {
-    renderAt("/operator/reviews", { "GET /api/v1/platform/marketplace/review-reports": { items: [] } }, width);
-    expect(await screen.findByRole("button", { name: "התנתקות" })).toBeInTheDocument();
-  }, 20_000);
+  it.each([360, 1280])(
+    "offers sign-out on the operator's pages, at %i px",
+    async (width) => {
+      renderAt("/operator/reviews", { "GET /api/v1/platform/marketplace/review-reports": { items: [] } }, width);
+      expect(await screen.findByRole("button", { name: "התנתקות" })).toBeInTheDocument();
+    },
+    20_000,
+  );
 
   it("tells a console user who is not an operator, and keeps them signed in", async () => {
     renderAt("/operator/reviews", {
