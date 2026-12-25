@@ -111,6 +111,8 @@ tags:
     description: In-app notifications for the caller in one studio.
   - name: Billing
     description: ProMarket's plan and subscription for the studio (docs/28).
+  - name: Feature ideas
+    description: Ideas for ProMarket from professionals and customers, and the team's answers (migration 0160).
   - name: Platform
     description: The ProMarket team's console. Operator-pool tokens only.
 
@@ -4025,6 +4027,100 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/me/feature-ideas:
+    get:
+      tags: [Feature ideas]
+      operationId: listMyFeatureIdeas
+      summary: The account's own feature ideas, newest first, with status and the team's answer (self)
+      description: Needs no membership. At most 200.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeatureIdeaList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Feature ideas]
+      operationId: createFeatureIdea
+      summary: Send an idea for ProMarket from the customer app or the console (self, audited)
+      description: >-
+        Needs no membership. 400 `feature_idea.app_invalid`, `feature_idea.kind_invalid`, `feature_idea.title_length`
+        (3 to 120 characters after trimming), `feature_idea.details_too_long` (2000). 10 an hour per account (429).
+        Audit `feature_idea.created` without the text.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeatureIdeaInput" }
+      responses:
+        "201":
+          description: Created; the status is `new`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeatureIdea" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/platform/feature-ideas:
+    get:
+      tags: [Platform]
+      operationId: platformListFeatureIdeas
+      summary: Every feature idea, newest first, with its author and the count per status (operator)
+      description: 400 `feature_idea.status_invalid` for an unknown filter. At most 200.
+      security:
+        - operatorToken: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/FeatureIdeaStatus" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorFeatureIdeaList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/platform/feature-ideas/{ideaId}:
+    parameters:
+      - name: ideaId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Platform]
+      operationId: platformUpdateFeatureIdea
+      summary: Set an idea's status and the answer its author sees (operator, audited)
+      description: >-
+        An empty answer removes it. 400 `feature_idea.status_invalid`, `feature_idea.response_too_long` (500);
+        404 `feature_idea.not_found`. Audit `feature_idea.updated` without the text.
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeatureIdeaUpdate" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorFeatureIdea" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   securitySchemes:
     customerToken:
@@ -6772,3 +6868,72 @@ components:
       required: [decision]
       properties:
         decision: { type: string, enum: [publish, hide] }
+
+    FeatureIdeaStatus:
+      type: string
+      enum: [new, reviewing, planned, done, declined]
+
+    FeatureIdeaInput:
+      type: object
+      required: [app, kind, title]
+      properties:
+        app: { type: string, enum: [client, console], description: The app the idea was written in. }
+        kind: { type: string, enum: [new, improvement] }
+        title: { type: string, minLength: 3, maxLength: 120 }
+        details: { type: [string, "null"], maxLength: 2000 }
+
+    FeatureIdea:
+      type: object
+      required: [id, app, kind, title, details, status, response, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        app: { type: string, enum: [client, console] }
+        kind: { type: string, enum: [new, improvement] }
+        title: { type: string }
+        details: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/FeatureIdeaStatus" }
+        response: { type: [string, "null"], description: The team's answer to the author. }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    FeatureIdeaList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/FeatureIdea" }
+
+    OperatorFeatureIdea:
+      type: object
+      required: [idea, authorName, authorContact]
+      properties:
+        idea: { $ref: "#/components/schemas/FeatureIdea" }
+        authorName: { type: [string, "null"] }
+        authorContact: { type: [string, "null"], description: "The account's email; its phone when it has no email." }
+
+    FeatureIdeaCounts:
+      type: object
+      required: [new, reviewing, planned, done, declined]
+      properties:
+        new: { type: integer }
+        reviewing: { type: integer }
+        planned: { type: integer }
+        done: { type: integer }
+        declined: { type: integer }
+
+    OperatorFeatureIdeaList:
+      type: object
+      required: [items, counts]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/OperatorFeatureIdea" }
+        counts: { $ref: "#/components/schemas/FeatureIdeaCounts" }
+
+    FeatureIdeaUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/FeatureIdeaStatus" }
+        response: { type: [string, "null"], maxLength: 500 }

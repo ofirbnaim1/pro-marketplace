@@ -32,6 +32,9 @@ export function OperatorLayout() {
           <NavLink to="/operator/subscriptions" style={navLink}>
             מנויים
           </NavLink>
+          <NavLink to="/operator/ideas" style={navLink}>
+            רעיונות
+          </NavLink>
         </nav>
       </header>
       <Outlet />

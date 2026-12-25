@@ -30,6 +30,10 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **D-2 (2026-12-24):** phone sign-in with a six-digit code sent by WhatsApp, for customers and professionals; email
   and passkey stay (docs/56 section 3). The WhatsApp sender stays off until the owner approves its cost (D-5).
 
+- **Feature ideas (owner, 2026-12-25):** professionals (console `/o/<slug>/ideas`) and customers (`/me/ideas`) write
+  ideas for ProMarket; each sees only their own with a status (התקבל, בבדיקה, בתכנון, יצא לדרך, לא בתוכנית כרגע)
+  and the team's answer; the operator manages them at `/operator/ideas`. No public board and no voting.
+
 ## Open
 
 D-1 name and domain, D-3 launch trades, D-4 which real payment provider (Grow or PayPlus), D-5 WhatsApp cost

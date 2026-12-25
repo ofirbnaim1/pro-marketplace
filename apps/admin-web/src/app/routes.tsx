@@ -33,6 +33,8 @@ export const routes: RouteObject[] = [
             path: "subscriptions",
             ...lazyScreen(() => import("../features/operator/OperatorSubscriptionsPage"), "OperatorSubscriptionsPage"),
           },
+          // Professionals' and customers' feature ideas (migration 0160).
+          { path: "ideas", ...lazyScreen(() => import("../features/operator/OperatorIdeasPage"), "OperatorIdeasPage") },
         ],
       },
       {
@@ -84,6 +86,8 @@ export const routes: RouteObject[] = [
               },
               { path: "settings", ...lazyScreen(() => import("../features/settings/SettingsPage"), "SettingsPage") },
               { path: "help", ...lazyScreen(() => import("../features/help/HelpPage"), "HelpPage") },
+              // Ideas for ProMarket and the team's answers (migration 0160); the account's, not the business's.
+              { path: "ideas", ...lazyScreen(() => import("../features/ideas/IdeasPage"), "IdeasPage") },
               {
                 path: "settings/templates/:kind",
                 ...lazyScreen(() => import("../features/settings/TemplatePage"), "TemplatePage"),

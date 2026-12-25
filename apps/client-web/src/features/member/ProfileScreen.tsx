@@ -120,6 +120,19 @@ export function ProfileScreen() {
           </Link>
         </Card>
 
+        <Card as="section" tone="cream" className={styles.settings} aria-labelledby="ideas">
+          <h2 id="ideas" className={`tp-label tp-muted ${styles.settingsTitle}`}>
+            עזרו לנו להשתפר
+          </h2>
+          <Link to="/me/ideas" className="tp-setting">
+            <span className={styles.settingText}>
+              <span>רעיונות לשיפור</span>
+              <span className="tp-caption">הציעו פיצ'ר חדש ועקבו אחרי הרעיונות ששלחת</span>
+            </span>
+            <Icon name="chevron-left" />
+          </Link>
+        </Card>
+
         <Card as="section" tone="cream" className={styles.settings} aria-labelledby="account">
           <h2 id="account" className={`tp-label tp-muted ${styles.settingsTitle}`}>
             חשבון

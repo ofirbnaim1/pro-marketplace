@@ -1,0 +1,125 @@
+/* Feature ideas (migration 0160). Colors and controls come from @promarket/design-system; this file only places them.
+   One column on a phone (360 px); the same column, centred at a reading width, on a computer (D15). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+  margin-inline: auto;
+  width: 100%;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.formCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.introText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.introText p {
+  margin: 0;
+  line-height: 1.6;
+}
+.tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--taupe-soft);
+  color: var(--taupe-ink);
+}
+.cardTitle,
+.sectionTitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.submit {
+  align-self: stretch;
+}
+@media (min-width: 640px) {
+  .submit {
+    align-self: flex-start;
+  }
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.list > p {
+  margin: 0;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.idea {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.idea p {
+  margin: 0;
+}
+.ideaHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ideaTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ideaHead > :last-child {
+  flex: none;
+}
+.details {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.response {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--taupe-soft);
+  border-inline-start: 3px solid var(--taupe-ink);
+}
+.response p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  line-height: 1.6;
+}

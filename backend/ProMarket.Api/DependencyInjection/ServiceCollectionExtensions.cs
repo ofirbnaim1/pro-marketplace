@@ -66,6 +66,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMarketplaceService, MarketplaceService>();
         services.AddSingleton<IReviewService>(sp => new ReviewService(sp.GetRequiredService<IDataSourceProvider>()));
         services.AddSingleton<IReviewModerationService>(sp => new ReviewModerationService(sp.GetRequiredService<IDataSourceProvider>()));
+        services.AddSingleton<IFeatureIdeaService>(sp => new FeatureIdeaService(sp.GetRequiredService<IDataSourceProvider>()));
         services.AddSingleton<IVerificationDataKeys>(sp => new VerificationDataKeys(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IVerificationService>(sp => new VerificationService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>()));
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();

@@ -234,6 +234,9 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
           <ButtonLink to="help" variant="ghost" size="sm" icon="info" onClick={() => setMenuOpen(false)}>
             עזרה ויצירת קשר
           </ButtonLink>
+          <ButtonLink to="ideas" variant="ghost" size="sm" icon="lightbulb" onClick={() => setMenuOpen(false)}>
+            רעיונות לשיפור
+          </ButtonLink>
           <ButtonLink to={securityPath} variant="ghost" size="sm" icon="shield">
             אבטחת החשבון
           </ButtonLink>

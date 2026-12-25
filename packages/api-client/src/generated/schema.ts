@@ -3019,6 +3019,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/feature-ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's own feature ideas, newest first, with status and the team's answer (self)
+         * @description Needs no membership. At most 200.
+         */
+        get: operations["listMyFeatureIdeas"];
+        put?: never;
+        /**
+         * Send an idea for ProMarket from the customer app or the console (self, audited)
+         * @description Needs no membership. 400 `feature_idea.app_invalid`, `feature_idea.kind_invalid`, `feature_idea.title_length` (3 to 120 characters after trimming), `feature_idea.details_too_long` (2000). 10 an hour per account (429). Audit `feature_idea.created` without the text.
+         */
+        post: operations["createFeatureIdea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/feature-ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every feature idea, newest first, with its author and the count per status (operator)
+         * @description 400 `feature_idea.status_invalid` for an unknown filter. At most 200.
+         */
+        get: operations["platformListFeatureIdeas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/feature-ideas/{ideaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ideaId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set an idea's status and the answer its author sees (operator, audited)
+         * @description An empty answer removes it. 400 `feature_idea.status_invalid`, `feature_idea.response_too_long` (500); 404 `feature_idea.not_found`. Audit `feature_idea.updated` without the text.
+         */
+        post: operations["platformUpdateFeatureIdea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5109,6 +5175,60 @@ export interface components {
         ModerationDecisionRequest: {
             /** @enum {string} */
             decision: "publish" | "hide";
+        };
+        /** @enum {string} */
+        FeatureIdeaStatus: "new" | "reviewing" | "planned" | "done" | "declined";
+        FeatureIdeaInput: {
+            /**
+             * @description The app the idea was written in.
+             * @enum {string}
+             */
+            app: "client" | "console";
+            /** @enum {string} */
+            kind: "new" | "improvement";
+            title: string;
+            details?: string | null;
+        };
+        FeatureIdea: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            app: "client" | "console";
+            /** @enum {string} */
+            kind: "new" | "improvement";
+            title: string;
+            details: string | null;
+            status: components["schemas"]["FeatureIdeaStatus"];
+            /** @description The team's answer to the author. */
+            response: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        FeatureIdeaList: {
+            items: components["schemas"]["FeatureIdea"][];
+        };
+        OperatorFeatureIdea: {
+            idea: components["schemas"]["FeatureIdea"];
+            authorName: string | null;
+            /** @description The account's email; its phone when it has no email. */
+            authorContact: string | null;
+        };
+        FeatureIdeaCounts: {
+            new: number;
+            reviewing: number;
+            planned: number;
+            done: number;
+            declined: number;
+        };
+        OperatorFeatureIdeaList: {
+            items: components["schemas"]["OperatorFeatureIdea"][];
+            counts: components["schemas"]["FeatureIdeaCounts"];
+        };
+        FeatureIdeaUpdate: {
+            status: components["schemas"]["FeatureIdeaStatus"];
+            response?: string | null;
         };
     };
     responses: {
@@ -10157,6 +10277,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModerationItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyFeatureIdeas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureIdeaList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createFeatureIdea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureIdeaInput"];
+            };
+        };
+        responses: {
+            /** @description Created; the status is `new`. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureIdea"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformListFeatureIdeas: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["FeatureIdeaStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorFeatureIdeaList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformUpdateFeatureIdea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ideaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureIdeaUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorFeatureIdea"];
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -37,6 +37,8 @@ export const routes: RouteObject[] = [
                 path: "/me/notifications",
                 ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),
               },
+              // Ideas for ProMarket and the team's answers (migration 0160).
+              { path: "/me/ideas", ...lazyScreen(() => import("../features/ideas/IdeasScreen"), "IdeasScreen") },
             ],
           },
         ],

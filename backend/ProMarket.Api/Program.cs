@@ -116,6 +116,7 @@ try
     app.MapTagsAndNotesEndpoints();
     app.MapMarketplaceEndpoints();
     app.MapReviewEndpoints();
+    app.MapFeatureIdeaEndpoints();
     app.MapInquiryEndpoints();
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();

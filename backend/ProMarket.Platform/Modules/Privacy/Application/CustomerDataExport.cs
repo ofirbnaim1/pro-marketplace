@@ -15,7 +15,8 @@ public interface ICustomerDataExport
 /// <summary>
 /// Reads what the platform keeps about one account (docs/legal/data-inventory.md section 2): the account, its
 /// notification switches and devices, the businesses it is a person of, its inquiries with the whole chat, the
-/// reviews it wrote, the reports it filed, the review links it was given or used and the phone sign-in codes sent to it.
+/// reviews it wrote, the reports it filed, the review links it was given or used, its feature ideas and the phone
+/// sign-in codes sent to it.
 /// Never a hash, token, key or another person's contact details. The account's own rows are read as the account
 /// (row-level security); the rows kept inside businesses that only the platform role may read across businesses
 /// (reviews, reports, review links, business names) as the platform role, by the account's id.
@@ -103,6 +104,17 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 JOIN marketplace.trades t ON t.id = i.trade_id
                 JOIN marketplace.cities c ON c.id = i.city_id
                 WHERE i.customer_account_id = $1
+                """,
+                cancellationToken,
+                accountId);
+
+            export["featureIdeas"] = await JsonAsync(
+                unitOfWork,
+                """
+                SELECT coalesce(jsonb_agg(jsonb_build_object(
+                    'app', app, 'kind', kind, 'title', title, 'details', details, 'status', status, 'response', response,
+                    'createdAt', created_at, 'updatedAt', updated_at) ORDER BY created_at), '[]')::text
+                FROM marketplace.feature_ideas WHERE user_account_id = $1
                 """,
                 cancellationToken,
                 accountId);
