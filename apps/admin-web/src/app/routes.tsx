@@ -33,6 +33,15 @@ export const routes: RouteObject[] = [
             path: "subscriptions",
             ...lazyScreen(() => import("../features/operator/OperatorSubscriptionsPage"), "OperatorSubscriptionsPage"),
           },
+          // The operator's second factor and the access log (SEC-3).
+          {
+            path: "access-log",
+            ...lazyScreen(() => import("../features/operator/OperatorAccessLogPage"), "OperatorAccessLogPage"),
+          },
+          {
+            path: "security",
+            ...lazyScreen(() => import("../features/operator/OperatorSecurityPage"), "OperatorSecurityPage"),
+          },
         ],
       },
       {

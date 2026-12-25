@@ -1294,6 +1294,138 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/platform/mfa:
+    get:
+      tags: [Platform]
+      operationId: platformGetMfa
+      summary: This operator sign-in's second-factor state
+      description: >-
+        Works before the second factor is passed. Every other `/platform` route answers 403 `operator.mfa_enrollment_required`
+        (no authenticator app yet) or `operator.mfa_required` (this sign-in has not passed it), and a change or an export
+        answers 403 `operator.mfa_step_up_required` unless the second factor was checked in the last ten minutes.
+      security:
+        - operatorToken: []
+      responses:
+        "200":
+          description: The state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorMfaStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/platform/mfa/enrollment:
+    post:
+      tags: [Platform]
+      operationId: platformBeginMfaEnrollment
+      summary: Start setting up the authenticator app
+      description: >-
+        Returns a new secret, shown once. An operator who already has the factor needs an active step-up first
+        (403 `operator.mfa_step_up_required`); the old factor keeps working until the new one is confirmed.
+      security:
+        - operatorToken: []
+      responses:
+        "200":
+          description: The secret and the `otpauth://` link.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorMfaEnrollment" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/platform/mfa/enrollment/confirm:
+    post:
+      tags: [Platform]
+      operationId: platformConfirmMfaEnrollment
+      summary: Confirm the first code and get the recovery codes
+      description: 400 `operator.mfa_code_invalid`, 409 `operator.mfa_not_started`, 429 `operator.mfa_locked`. The recovery codes are shown once.
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperatorMfaCodeRequest" }
+      responses:
+        "200":
+          description: Ten single-use recovery codes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorRecoveryCodes" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/platform/mfa/verify:
+    post:
+      tags: [Platform]
+      operationId: platformVerifyMfa
+      summary: Pass the second factor for this sign-in, or refresh the step-up
+      description: >-
+        An authenticator code (six digits) or one recovery code, which is then spent. Five wrong codes lock the factor for
+        fifteen minutes (429 `operator.mfa_locked`). 400 `operator.mfa_code_invalid`, 409 `operator.mfa_not_enrolled`.
+      security:
+        - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OperatorMfaCodeRequest" }
+      responses:
+        "200":
+          description: The new state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorMfaStatus" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/platform/mfa/recovery-codes:
+    post:
+      tags: [Platform]
+      operationId: platformRegenerateRecoveryCodes
+      summary: Replace the recovery codes with ten new ones
+      description: Needs an active step-up (403 `operator.mfa_step_up_required`). The old codes stop working.
+      security:
+        - operatorToken: []
+      responses:
+        "200":
+          description: Ten single-use recovery codes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorRecoveryCodes" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/platform/access-log:
+    get:
+      tags: [Platform]
+      operationId: platformListAccessLog
+      summary: Who used which operator route on which record, newest first
+      description: >-
+        One row per call to an operator route: the operator, the route's name and template, the record's id and the outcome.
+        It never holds a request body, a query string, message text or a phone number. Reading it needs an active step-up.
+      security:
+        - operatorToken: []
+      parameters:
+        - $ref: "#/components/parameters/Before"
+        - { name: targetId, in: query, description: Only calls on this record., schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of entries.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorAccessLogPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/organizations/{organizationId}/me/profile:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -4588,6 +4720,56 @@ components:
           type: integer
           description: Active studios at which the owner is alerted to move to hourly backups (ADR-0021).
           examples: [10]
+
+    OperatorMfaStatus:
+      type: object
+      required: [required, enrolled, verified, stepUpActive, recoveryCodesLeft]
+      properties:
+        required: { type: boolean, description: False only in a local run. }
+        enrolled: { type: boolean }
+        verified: { type: boolean, description: This sign-in passed the second factor. }
+        stepUpActive: { type: boolean, description: It did so in the last ten minutes. }
+        recoveryCodesLeft: { type: integer }
+
+    OperatorMfaEnrollment:
+      type: object
+      required: [secret, provisioningUri]
+      properties:
+        secret: { type: string, description: The secret as base32 text. }
+        provisioningUri: { type: string, description: The `otpauth://` link an authenticator app opens. }
+
+    OperatorMfaCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, maxLength: 32, description: An authenticator code, or a recovery code when verifying. }
+
+    OperatorRecoveryCodes:
+      type: object
+      required: [codes]
+      properties:
+        codes: { type: array, items: { type: string } }
+
+    OperatorAccessLogEntry:
+      type: object
+      required: [id, occurredAt, operatorEmail, action, method, route, outcome]
+      properties:
+        id: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        operatorEmail: { type: string }
+        action: { type: string, description: The route's stable name. }
+        method: { type: string }
+        route: { type: string, description: The route template, without values or query string. }
+        targetType: { type: [string, "null"] }
+        targetId: { type: [string, "null"], format: uuid }
+        outcome: { type: string, enum: [allowed, mfa_required, mfa_enrollment_required, step_up_required] }
+
+    OperatorAccessLogPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/OperatorAccessLogEntry" } }
+        nextBefore: { type: [string, "null"], format: uuid }
 
     PermissionKey:
       type: string

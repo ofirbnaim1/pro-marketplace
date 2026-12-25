@@ -40,3 +40,29 @@ public sealed record ForceOwnerTransferRequest(Guid ToMembershipId, string? Reas
 
 /// <summary>`DeleteOrganizationRequest` (docs/32 section 10): the studio's name, typed by the operator.</summary>
 public sealed record DeleteOrganizationRequest(string? ConfirmName);
+
+/// <summary>`OperatorMfaStatus`: whether this operator sign-in has passed the second factor (SEC-3).</summary>
+public sealed record OperatorMfaStatusResponse(bool Required, bool Enrolled, bool Verified, bool StepUpActive, int RecoveryCodesLeft);
+
+/// <summary>`OperatorMfaEnrollment`: the secret as text and as an `otpauth://` link; shown once.</summary>
+public sealed record OperatorMfaEnrollmentResponse(string Secret, string ProvisioningUri);
+
+/// <summary>`OperatorMfaCodeRequest`: an authenticator code, or a recovery code when verifying.</summary>
+public sealed record OperatorMfaCodeRequest(string? Code);
+
+/// <summary>`OperatorRecoveryCodes`: ten single-use codes, shown once.</summary>
+public sealed record OperatorRecoveryCodesResponse(IReadOnlyList<string> Codes);
+
+/// <summary>`OperatorAccessLogEntry`: one call to an operator route. Ids and route names only.</summary>
+public sealed record OperatorAccessLogEntryResponse(
+    Guid Id,
+    DateTimeOffset OccurredAt,
+    string OperatorEmail,
+    string Action,
+    string Method,
+    string Route,
+    string? TargetType,
+    Guid? TargetId,
+    string Outcome);
+
+public sealed record OperatorAccessLogPageResponse(IReadOnlyList<OperatorAccessLogEntryResponse> Items, Guid? NextBefore);

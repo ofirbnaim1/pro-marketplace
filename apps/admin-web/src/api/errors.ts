@@ -34,6 +34,16 @@ const messages: Record<string, string> = {
   "billing.not_active": "המנוי הסתיים. בחרו מסלול כדי להתחיל מחדש.",
   "checkout.closed": "דף התשלום הזה כבר נסגר.",
   "checkout.not_found": "דף התשלום לא נמצא, או שפג תוקפו.",
+  // The operator's second factor (SEC-3).
+  "operator.mfa_code_invalid": "הקוד לא נכון. בדקו את הקוד באפליקציה ונסו שוב, או הקלידו קוד שחזור.",
+  "operator.mfa_locked": "יותר מדי קודים שגויים. נסו שוב בעוד כמה דקות.",
+  "operator.mfa_not_enrolled": "עוד לא חוברה אפליקציית אימות.",
+  "operator.mfa_not_started": "התחילו קודם את ההפעלה.",
+  "operator.mfa_session_unknown": "התחברו מחדש ונסו שוב.",
+  "operator.mfa_unavailable": "אי אפשר לבדוק את האימות כרגע. נסו שוב בעוד רגע.",
+  "operator.mfa_step_up_required": 'לפעולה הזו צריך קוד טרי מהאפליקציה: לחצו על "אימות מחדש", ואחר כך נסו שוב.',
+  "operator.mfa_required": "הזינו קוד מאפליקציית האימות כדי להמשיך.",
+  "operator.mfa_enrollment_required": "מסך הצוות נפתח אחרי הפעלת אימות דו־שלבי.",
   "auth.mfa_required": "כדי לנהל את העסק צריך להפעיל בחשבון אימות דו־שלבי.",
   "billing.restricted":
     "המנוי של העסק מושהה, ולכן אי אפשר להוסיף או לשנות דבר. אפשר עדיין לצפות, לייצא, לבטל הזמנות ולהסיר חברים.",

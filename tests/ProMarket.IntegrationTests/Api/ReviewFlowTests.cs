@@ -355,6 +355,9 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
             builder.UseSetting("DATABASE_PLATFORM_CONNECTION_STRING", db.ConnectionString(DatabaseRole.Platform));
             builder.UseSetting("COGNITO_CLIENT_IDS", "customer-client");
             builder.UseSetting("COGNITO_OPERATOR_CLIENT_IDS", "operator-client");
+            // These flows use an operator token with no authenticator app: the second factor is off in a local run only (SEC-3).
+            builder.UseSetting("PROMARKET_ENVIRONMENT", "local");
+            builder.UseSetting("PROMARKET_OPERATOR_MFA", "off");
             builder.UseSetting("VERIFICATION_DATA_KEY_V1", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
             builder.ConfigureTestServices(services =>
             {

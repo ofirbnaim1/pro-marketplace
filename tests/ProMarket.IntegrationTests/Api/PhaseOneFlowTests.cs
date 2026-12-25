@@ -138,6 +138,9 @@ public sealed class PhaseOneFlowTests(PostgresFixture postgres) : IClassFixture<
             builder.UseSetting("DATABASE_PLATFORM_CONNECTION_STRING", platform);
             builder.UseSetting("COGNITO_CLIENT_IDS", "customer-client");
             builder.UseSetting("COGNITO_OPERATOR_CLIENT_IDS", "operator-client");
+            // These flows use an operator token with no authenticator app: the second factor is off in a local run only (SEC-3).
+            builder.UseSetting("PROMARKET_ENVIRONMENT", "local");
+            builder.UseSetting("PROMARKET_OPERATOR_MFA", "off");
             builder.ConfigureTestServices(services =>
             {
                 foreach (var (scheme, issuer) in new[] { (CognitoAuthentication.CustomerScheme, CustomerIssuer), (CognitoAuthentication.OperatorScheme, OperatorIssuer) })

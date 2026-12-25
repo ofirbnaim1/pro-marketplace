@@ -82,5 +82,9 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - No seat limits (2026-12-25, branch chore/no-seat-limits, migration 0140, decision P-9): no `staff.max` on any plan,
   Team plan retired (Team subscriptions move to Pro); invitations and role changes never checked against the plan;
   console billing shows founders and pro only, and "תפקידים" shows to owners and admins on every plan.
+- Operator hardening (SEC-3, 2026-12-25, migration 0160): operator console behind a TOTP second factor with recovery codes
+  and step-up, operator access log (`/operator/access-log`), security procedures, incident and backup runbooks, account
+  checklist, local restore drill (`tools/ops/restore-drill-local.sh`). Owner items: Neon restore rehearsal, account checklist,
+  lawyer review of the procedures and notices, GitHub plan for branch protection.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
