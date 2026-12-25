@@ -40,21 +40,17 @@ export function appBuild(app: MockedApp): string {
     return given;
   }
   const outDir = join(tmpdir(), `promarket-e2e-mocked-${app}`);
-  execFileSync(
-    "pnpm",
-    ["--filter", `@promarket/${app}`, "exec", "vite", "build", "--outDir", outDir, "--emptyOutDir"],
-    {
-      cwd: repoRoot,
-      stdio: "inherit",
-      shell: process.platform === "win32",
-      env: {
-        ...process.env,
-        VITE_API_URL: "",
-        VITE_COGNITO_DOMAIN: "https://auth.promarket.test",
-        VITE_COGNITO_CLIENT_ID: "e2e-mocked",
-      },
+  execFileSync("pnpm", ["--filter", `@promarket/${app}`, "exec", "vite", "build", "--outDir", outDir, "--emptyOutDir"], {
+    cwd: repoRoot,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env: {
+      ...process.env,
+      VITE_API_URL: "",
+      VITE_COGNITO_DOMAIN: "https://auth.promarket.test",
+      VITE_COGNITO_CLIENT_ID: "e2e-mocked",
     },
-  );
+  });
   built.set(app, outDir);
   return outDir;
 }
@@ -157,12 +153,7 @@ export async function layoutShift(page: Page): Promise<number> {
 
 /** The signed-in owner of one studio, with every permission the console checks. */
 export function ownerAccount(timeZone = "Asia/Jerusalem") {
-  return account("owner", timeZone, [
-    "members.view",
-    "organization.settings.manage",
-    "people.view",
-    "members.invite.staff",
-  ]);
+  return account("owner", timeZone, ["members.view", "organization.settings.manage", "people.view", "members.invite.staff"]);
 }
 
 /** A member (client) of one studio. */
