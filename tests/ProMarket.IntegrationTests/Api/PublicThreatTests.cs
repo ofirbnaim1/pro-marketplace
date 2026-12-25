@@ -82,7 +82,7 @@ public sealed class PublicThreatTests(PostgresFixture postgres) : IClassFixture<
 
         // And studio A's report counts nothing from studio B.
         var report = await SendAsync(client, HttpMethod.Get, $"{pathA}/reports/sources?days=7", Customer("owner"));
-        report.GetProperty("byLink").EnumerateArray().Sum(l => l.GetProperty("members").GetInt32() + l.GetProperty("bookings").GetInt32()).Should().Be(0);
+        report.GetProperty("byLink").EnumerateArray().Sum(l => l.GetProperty("members").GetInt32()).Should().Be(0);
         (await db.AsMasterAsync("SELECT count(*) FROM organizations.memberships WHERE organization_id = $1 AND user_account_id = (SELECT user_account_id FROM organizations.memberships WHERE id = $2)", studioA, joined.GetProperty("membershipId").GetGuid()))
             .Should().Be(0L, "joining B made no membership in A");
     }

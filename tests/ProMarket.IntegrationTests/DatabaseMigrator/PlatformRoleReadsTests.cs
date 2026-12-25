@@ -80,7 +80,7 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
     [InlineData("SELECT count(*) FROM people.contact_points")]
     [InlineData("SELECT count(*) FROM people.consents")]
     [InlineData("SELECT count(*) FROM people.person_notes")]
-    [InlineData("SELECT count(*) FROM notifications.reminder_switches")]
+    [InlineData("SELECT count(*) FROM notifications.preference_versions")]
     [InlineData("SELECT given_name FROM people.people")]
     public async Task Platform_IsRefusedWhatItsCodeDoesNotRead(string sql)
     {

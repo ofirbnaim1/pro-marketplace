@@ -62,8 +62,15 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   marketplace; no scheduling, buddies, check-in, health, session messages, referral rewards, staff profiles, studio
   permissions). Code no longer reads removed tables (class/pass reminders gone; inbox, link targets, public page product
   fields, source report bookings and media class/instructor pictures read as empty). Never edit the baseline; new
-  migrations are numbered 0101 and up. Left for SR-7: the contract still carries those empty fields, the notification
-  catalog still has booking/reminder kinds, and studio_settings/reminder_switches still hold reminder settings.
+  migrations are numbered 0101 and up. (The contract fields, reminder kinds and reminder storage left in SR-7.)
+- SR-7 (2026-12-25, branch `chore/sr-7-studio-leftovers` on `integration/local-stack`, not merged): the contract, the
+  generated client and both apps lose the empty studio fields (inbox session and data, link session/offer targets,
+  booking counts, public page products and rewards, reminder switches and timing); the notification catalog is the
+  inquiry and review kinds and the groups are `bookings` and `studio`; migration 0131 drops
+  `notifications.reminder_switches` and the reminder columns of `studio_settings`. Kept: the public `studios` paths and
+  `/s/<slug>` (the customer app uses them for a business's own app, join, links, brand and manifest), the worker's
+  `notifications.reminders_hourly` tick (infrastructure schedule), consent purpose `reminders`. Still to do: studio
+  wording in docs 01 to 28 and the README.
 - SR-2 (2026-12-24): the console's studio screens (timetable, classes, rooms, passes, publishing, reports, health
   declaration, booking policy) are gone from `apps/admin-web`; `/o/:slug/today` is a Hebrew placeholder dashboard.
 - C-3 (2026-12-24, branch feat/c-3-brand-style): ProMarket brand in `packages/design-system` (tokens v5: navy,

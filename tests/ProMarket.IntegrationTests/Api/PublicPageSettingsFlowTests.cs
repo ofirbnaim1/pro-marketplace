@@ -45,28 +45,23 @@ public sealed class PublicPageSettingsFlowTests(PostgresFixture postgres) : ICla
         var (studioPath, _) = await StudioAsync(client, "סטודיו נשימה");
         await JoinByInvitationAsync(client, studioPath, "noga", "client");
         await JoinByInvitationAsync(client, studioPath, "dana", "staff");
-        var product = Guid.CreateVersion7();
 
         // 1. Defaults until the first save (M-7, M-9): off, open join on. Any member reads it.
         var defaults = await SendAsync(client, HttpMethod.Get, $"{studioPath}/public-page", Customer("noga"));
         defaults.GetProperty("enabled").GetBoolean().Should().BeFalse();
         defaults.GetProperty("openJoin").GetBoolean().Should().BeTrue();
-        defaults.GetProperty("introProductId").ValueKind.Should().Be(JsonValueKind.Null);
         defaults.GetProperty("version").GetString().Should().Be("0");
 
         // 2. Only owners and admins change it. Products, listed products and the weekly story time went with the
-        // scheduling module (docs/57 SR-6): a value for one is refused, a null is fine.
+        // scheduling module (docs/57 SR-6, SR-7): they are not part of the page any more.
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("dana"), new { enabled = true, openJoin = true })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, introProductId = product }, "introProductId.invalid");
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, referralRewardProductId = product }, "referralRewardProductId.invalid");
-        await ProblemAsync(client, $"{studioPath}/public-page", new { enabled = true, openJoin = true, suggestWeeklyAt = "sun 09:00" }, "suggestWeeklyAt.invalid");
         await ProblemAsync(client, $"{studioPath}/public-page", new { openJoin = true }, "enabled.required");
 
         var saved = await SendAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"),
-            new { enabled = true, openJoin = false, introProductId = (Guid?)null, suggestWeeklyAt = (string?)null }, ifMatch: "0");
+            new { enabled = true, openJoin = false }, ifMatch: "0");
         saved.GetProperty("enabled").GetBoolean().Should().BeTrue();
         saved.GetProperty("openJoin").GetBoolean().Should().BeFalse();
-        saved.GetProperty("suggestWeeklyAt").ValueKind.Should().Be(JsonValueKind.Null);
+        saved.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("enabled", "openJoin", "version", "instagramHandle");
         saved.GetProperty("version").GetString().Should().Be("1");
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/public-page", Customer("owner"), new { enabled = false, openJoin = false }, "0")).StatusCode.Should().Be(HttpStatusCode.Conflict);
 
@@ -79,7 +74,6 @@ public sealed class PublicPageSettingsFlowTests(PostgresFixture postgres) : ICla
             instagramHandle = "https://www.instagram.com/neshima.example/"
         });
         stageB.GetProperty("instagramHandle").GetString().Should().Be("neshima.example");
-        stageB.GetProperty("referralRewardProductId").ValueKind.Should().Be(JsonValueKind.Null);
 
         // A PUT keeps what it doesn't send (#396 review): a form without the handle leaves it alone, and an explicit
         // null still clears it.

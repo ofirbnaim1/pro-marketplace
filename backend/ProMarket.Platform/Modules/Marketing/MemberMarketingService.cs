@@ -5,11 +5,8 @@ using ProMarket.Platform.BuildingBlocks.Tenancy;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-/// <summary>
-/// The member's own referral link (null until made). The bring-a-friend reward was a pass product and went with the
-/// scheduling module (docs/57 SR-6), so <paramref name="RewardProductName"/> is always null until the contract drops it.
-/// </summary>
-public sealed record MyShareLinkView(MarketingLinkView? Link, string? RewardProductName);
+/// <summary>The person's own referral link (null until made).</summary>
+public sealed record MyShareLinkView(MarketingLinkView? Link);
 
 /// <summary>
 /// The member's own side of stage B (docs/37 section 8.5): their own share links (one per channel, reused). Nothing
@@ -18,31 +15,25 @@ public sealed record MyShareLinkView(MarketingLinkView? Link, string? RewardProd
 public interface IMemberMarketingService
 {
     /// <summary>
-    /// The member's own link per channel (and class, for a card), made on first use. <paramref name="showName"/> switches
+    /// The member's own link per channel, made on first use. <paramref name="showName"/> switches
     /// whether the invite shows their first name (SL-8, default on); left out, it stays as it was.
     /// </summary>
-    Task<MarketingLinkView> ShareLinkAsync(TenantContext tenant, string? channel, Guid? sessionId, CancellationToken cancellationToken, bool? showName = null);
+    Task<MarketingLinkView> ShareLinkAsync(TenantContext tenant, string? channel, CancellationToken cancellationToken, bool? showName = null);
 
     /// <summary>
     /// What the referral card shows, without making anything (board #530, K2): the member's own referral link if they
-    /// made one, and the reward the public link lookup names for it.
+    /// made one.
     /// </summary>
     Task<MyShareLinkView> ReadShareLinkAsync(TenantContext tenant, string? channel, CancellationToken cancellationToken);
 }
 
 public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IMemberMarketingService
 {
-    public async Task<MarketingLinkView> ShareLinkAsync(TenantContext tenant, string? channel, Guid? sessionId, CancellationToken cancellationToken, bool? showName = null)
+    public async Task<MarketingLinkView> ShareLinkAsync(TenantContext tenant, string? channel, CancellationToken cancellationToken, bool? showName = null)
     {
         if (channel is not ("member_card" or "referral"))
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "channel.invalid", "A member shares a card or a referral.", "channel");
-        }
-
-        // A card for a class went with the scheduling module (docs/57 SR-6): no class can be found any more.
-        if (channel == "member_card" && sessionId is not null)
-        {
-            throw new DomainRuleViolationException(ViolationKind.NotFound, "session.not_found", "Class not found.");
         }
 
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
@@ -64,7 +55,7 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
             await using var reader = await find.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
-                var existing = new MarketingLinkView(reader.GetGuid(0), reader.GetString(1), channel, null, null, slug, reader.GetFieldValue<DateTimeOffset>(2), ShowName: reader.GetBoolean(3));
+                var existing = new MarketingLinkView(reader.GetGuid(0), reader.GetString(1), channel, null, slug, reader.GetFieldValue<DateTimeOffset>(2), ShowName: reader.GetBoolean(3));
                 await reader.DisposeAsync();
                 if (showName is not { } wanted || wanted == existing.ShowName)
                 {
@@ -101,7 +92,7 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
                 }
 
                 await unitOfWork.CommitAsync(cancellationToken);
-                return new MarketingLinkView(linkId, code, channel, null, null, slug, createdAt, ShowName: showName ?? true);
+                return new MarketingLinkView(linkId, code, channel, null, slug, createdAt, ShowName: showName ?? true);
             }
             catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation && attempt < Attempts - 1)
             {
@@ -137,8 +128,8 @@ public sealed class MemberMarketingService(IDataSourceProvider dataSources) : IM
         await reader.ReadAsync(cancellationToken);
         var link = reader.IsDBNull(1)
             ? null
-            : new MarketingLinkView(reader.GetGuid(1), reader.GetString(2), "referral", null, null, reader.GetString(0), reader.GetFieldValue<DateTimeOffset>(3), ShowName: reader.GetBoolean(4));
-        return new MyShareLinkView(link, null);
+            : new MarketingLinkView(reader.GetGuid(1), reader.GetString(2), "referral", null, reader.GetString(0), reader.GetFieldValue<DateTimeOffset>(3), ShowName: reader.GetBoolean(4));
+        return new MyShareLinkView(link);
     }
 
     private Task<UnitOfWork> BeginAsync(TenantContext tenant, CancellationToken cancellationToken) =>

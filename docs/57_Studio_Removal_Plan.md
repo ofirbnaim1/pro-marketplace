@@ -23,6 +23,13 @@ removes one slice and its tests, and leaves the build green.
 | SR-6 | Database: a new baseline migration `0001_baseline.sql` generated from the platform schemas only (identity, organizations, people without health, billing, notifications, media, marketing links, audit, platform_admin, retention), replacing Tempo's 0001 to 0045 (with M-1's marketplace schema). Safe because no ProMarket database exists yet | The migrator and its tests |
 | SR-7 | Docs: remove studio wording from docs 01 to 28 where it misleads; README; OpenAPI clean-up | ADRs stay as history |
 
+SR-7 as built (2026-12-25): the OpenAPI contract, `ProMarket.Contracts`, the generated client and both apps no longer
+carry the inbox session fields, link session/offer targets, booking counts, public page product fields or rewards;
+the notification catalog is the inquiry and review kinds; migration 0131 drops `notifications.reminder_switches` and
+the reminder columns of `notifications.studio_settings`. Kept on purpose: the public `studios` paths and `/s/<slug>`
+(the customer app's own-business shell and join/link/brand/manifest calls use them), the `marketing.links.target_kind`
+column and the `bookings` preference group id. Docs 01 to 28 wording is still to do.
+
 ## Done when
 
 No reference to scheduling, sessions, classes, passes, bookings, waitlists, check-in, spots, buddies or health

@@ -4,24 +4,11 @@ using ProMarket.Platform.Modules.Organizations.Application;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-/// <summary>
-/// A public studio's page (docs/37 section 4.2): its face and whether anyone may join. The intro offer was a pass product
-/// and went with the scheduling module (docs/57 SR-6): its fields are always empty until the contract drops them.
-/// </summary>
-public sealed record PublicStudioView(
-    PublicStudio Studio,
-    Guid? CoverMediaId,
-    string TimeZone,
-    string? IntroProductName,
-    int? IntroPriceAgorot,
-    bool HasIntroOffer,
-    bool OpenJoin);
+/// <summary>A public business's page (docs/37 section 4.2): its face and whether anyone may join.</summary>
+public sealed record PublicStudioView(PublicStudio Studio, Guid? CoverMediaId, string TimeZone, bool OpenJoin);
 
-/// <summary>
-/// Where a public link leads (SL-1), the inviter's first name for a member's own link while she shows it (SL-8), and the
-/// studio's bring-a-friend reward on a member's referral link (R-1, M-17).
-/// </summary>
-public sealed record PublicLinkView(string TargetKind, Guid? TargetId, string? InviterFirstName, string? RewardProductName = null);
+/// <summary>Where a public link leads (SL-1) and the inviter's first name for a member's own link while she shows it (SL-8).</summary>
+public sealed record PublicLinkView(string TargetKind, string? InviterFirstName);
 
 /// <summary>
 /// The public read model of docs/37 section 4.2 (MK2). It selects only the studio's face and where its links lead:
@@ -35,7 +22,7 @@ public interface IPublicStudioReads
     /// <summary>The handle for a member's card (M-15), only while the public page, where it is set, is on; else null.</summary>
     Task<string?> GetInstagramHandleAsync(PublicStudio studio, CancellationToken cancellationToken);
 
-    /// <summary>SL-1, SL-8: one of the studio's links by its code; 404 `link.not_found` otherwise.</summary>
+    /// <summary>SL-1, SL-8: one of the business's links by its code; 404 `link.not_found` otherwise.</summary>
     Task<PublicLinkView> GetLinkAsync(PublicStudio studio, string code, CancellationToken cancellationToken);
 }
 
@@ -59,7 +46,7 @@ public sealed class PublicStudioReads(IDataSourceProvider dataSources) : IPublic
         }
 
         Guid? cover = reader.IsDBNull(2) ? null : reader.GetGuid(2);
-        return new PublicStudioView(studio, cover, reader.GetString(3), null, null, false, reader.GetBoolean(1));
+        return new PublicStudioView(studio, cover, reader.GetString(3), reader.GetBoolean(1));
     }
 
     public async Task<string?> GetInstagramHandleAsync(PublicStudio studio, CancellationToken cancellationToken)
@@ -89,7 +76,6 @@ public sealed class PublicStudioReads(IDataSourceProvider dataSources) : IPublic
         // The inviter's first name only: the first word of the name the studio holds for her, never a surname, and only
         // on a member's own link while "להציג את השם שלי" is on (SL-8). A name the studio made from her email (she never
         // typed one) is the start of her address, not a name, so it is never shown (#445, [O]'s O1 request).
-        // The bring-a-friend reward (R-1) was a pass product and went with the scheduling module (docs/57 SR-6).
         await using var read = unitOfWork.Command(
             """
             SELECT l.target_kind,
@@ -111,7 +97,7 @@ public sealed class PublicStudioReads(IDataSourceProvider dataSources) : IPublic
         }
 
         string? inviter = reader.IsDBNull(1) ? null : reader.GetString(1);
-        return new PublicLinkView(reader.GetString(0), null, inviter);
+        return new PublicLinkView(reader.GetString(0), inviter);
     }
 
     private static async Task<(bool Enabled, string TimeZone)> PageAsync(UnitOfWork unitOfWork, PublicStudio studio, CancellationToken cancellationToken)
