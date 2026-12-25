@@ -164,7 +164,10 @@ for (const width of [360, 1280]) {
       returnByValue: true,
     });
     // D15: nothing may widen the page past the screen (a phone would scroll sideways).
-    const wide = await send("Runtime.evaluate", { expression: "document.documentElement.scrollWidth", returnByValue: true });
+    const wide = await send("Runtime.evaluate", {
+      expression: "document.documentElement.scrollWidth",
+      returnByValue: true,
+    });
     const overflow = wide.result.value > width ? `  !! ${wide.result.value} px wide at ${width} px` : "";
     console.log(`${name}-${width}: ${text.result.value}${overflow}`);
   }
