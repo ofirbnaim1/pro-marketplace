@@ -83,6 +83,11 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - No seat limits (2026-12-25, branch chore/no-seat-limits, migration 0140, decision P-9): no `staff.max` on any plan,
   Team plan retired (Team subscriptions move to Pro); invitations and role changes never checked against the plan;
   console billing shows founders and pro only, and "תפקידים" shows to owners and admins on every plan.
+- SEC-2 (2026-12-25, branch fix/sec-2-dast): ZAP baseline + authenticated active scan and 81 scripted hand checks
+  (IDOR, JWT, rate limits, redirects, uploads, errors) of the local stack found nothing exploitable; the API now sends
+  hardening headers, Pages headers use DENY/COOP/no camera, request logs show the real status. Rerun with
+  `tools/security/dast-checks.mjs` and `tools/security/zap-baseline.mjs`; open: API Gateway's authorizer blocks the
+  anonymous and phone sign-in routes once deployed (docs/security/dast-2026-12.md F-9).
 - Security review SEC-1 (2026-12-25, branch fix/sec-1-security-review, no migration): docs/security/review-2026-12.md.
   Fixed: the fake payment provider stops startup outside local/dev/tests; a review link refuses a typed phone that another
   account verified, and writes are limited per link (10/h) and per address (30/h); every API answer is `nosniff`.

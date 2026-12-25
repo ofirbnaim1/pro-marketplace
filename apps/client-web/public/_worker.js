@@ -80,7 +80,7 @@ ${metas}
 const PREVIEW_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "public, max-age=300",
-  "content-security-policy": "default-src 'none'; img-src https:",
+  "content-security-policy": "default-src 'none'; img-src https:; frame-ancestors 'none'; base-uri 'none'",
   "x-content-type-options": "nosniff",
   "strict-transport-security": "max-age=31536000",
   "referrer-policy": "strict-origin-when-cross-origin",
