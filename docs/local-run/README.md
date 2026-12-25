@@ -45,7 +45,7 @@ people. Ctrl+C stops everything.
 |---|---|
 | Customer app (client-web) / אפליקציית הלקוחות | http://localhost:5174 |
 | Console (admin-web) / קונסולת בעלי המקצוע | http://localhost:5173 |
-| Operator queues / תורי המפעיל | http://localhost:5173/operator |
+| Operator queues / תורי המפעיל | http://localhost:5173/operator/login (the team's own sign-in / כניסת צוות) |
 | API health / OpenAPI | http://localhost:5080/api/v1/health · http://localhost:5080/openapi/v1.json |
 | Local sign-in page / דף ההתחברות המקומי | opens from the "התחברות" button in either app |
 
@@ -62,7 +62,7 @@ All fictional, no password. Press "התחברות" and pick one; or type any ema
 | דנה – לקוחה | dana.demo@example.com | Customer: search, business page, review link, (inquiries once M-5 lands) |
 | אבי – בעל מקצוע | avi.demo@example.com | Owner of "קור השרון מיזוג אוויר" in the console: reviews, review requests, verification |
 | רונית – בעלת עסק בהמתנה | ronit.demo@example.com | Owner of "קשר חשמל", waiting for verification |
-| צוות ProMarket – מפעיל | operator.demo@example.com | Console `/operator`: verification queue, review reports |
+| צוות ProMarket – מפעיל | operator.demo@example.com | Sign in at `/operator/login` (the operator pool's stand-in, docs/26 section 9.1): verification queue, review reports, subscriptions. Not offered by the apps' "התחברות" |
 | יוסי – לקוח נוסף | yossi.demo@example.com | A second customer |
 
 Demo data: 20 fictional businesses in the Sharon (tools/database/seed-local-directory.sql), the accounts above
