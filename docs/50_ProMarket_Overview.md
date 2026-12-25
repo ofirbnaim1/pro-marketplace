@@ -110,3 +110,4 @@ and `deploy-development.yml` runs only by hand. Filling them is task E-1 in docs
 | 56 | Inquiries, messages, WhatsApp and phone sign-in |
 | 57 | Studio removal plan (the code that leaves the copy) |
 | 58 | Roadmap and build plan |
+| [security/README.md](security/README.md) | Security in one place: threat model, every control, reviews (SEC-1, SEC-2) and their status, how to re-run the checks, open items |
