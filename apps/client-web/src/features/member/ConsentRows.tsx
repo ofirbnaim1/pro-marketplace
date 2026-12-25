@@ -45,9 +45,9 @@ export function ConsentRows({
   if (!profile.data) {
     // The same rows with a placeholder where each switch goes, so nothing below moves when the choices arrive.
     return (
-      <div aria-busy="true">
+      <div aria-busy="true" style={{ display: "contents" }}>
         {choices.map((choice) => (
-          <div key={`${choice.purpose}-${choice.channel}`}>
+          <div key={`${choice.purpose}-${choice.channel}`} style={{ display: "contents" }}>
             <div className="tp-setting">
               <span className={styles.settingText} aria-hidden="true">
                 <span>{choice.label}</span>
