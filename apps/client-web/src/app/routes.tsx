@@ -48,6 +48,11 @@ export const routes: RouteObject[] = [
   { path: "/profile", element: <KeepQueryRedirect to="/me" /> },
   { path: "/profile/notifications", element: <KeepQueryRedirect to="/me/notifications" /> },
   { path: "/login", ...lazyScreen(() => import("../auth/LoginPage"), "LoginPage") },
+  // The accessibility statement (IS 5568, task A11Y-1): public, linked from the footer of every page.
+  {
+    path: "/accessibility",
+    ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
+  },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.clientWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Links are <app>/invite#<token> and <app>/join#<code> (docs/26 section 5.3). Public: a visitor who is not

@@ -104,6 +104,11 @@ export const routes: RouteObject[] = [
     ],
   },
   { path: "/login", ...lazyScreen(() => import("../auth/LoginPage"), "LoginPage") },
+  // The accessibility statement (IS 5568, task A11Y-1): public, linked from the footer of every page.
+  {
+    path: "/accessibility",
+    ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
+  },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.adminWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Staff and admin invitations open here as <app>/invite#<token> (docs/26 section 5.3). Join links are for
