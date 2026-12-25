@@ -10,11 +10,13 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  IconButtonLink,
   cx,
   type IconName,
 } from "../../shared/design-system";
 import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
 import { inquiriesPermission, useBusinessInquiries } from "../inquiries/inquiries";
+import { useNotices } from "../notices/notices";
 import { IncomingTransferBanner } from "../ownership/Ownership";
 import { securityPath } from "../security/securityPath";
 import { CommandPalette, CommandPaletteProvider, useCommandPalette } from "./CommandPalette";
@@ -30,8 +32,8 @@ interface Section {
   permission: string | readonly string[];
   /** On the bottom bar of a phone or an upright tablet, under this shorter name. */
   quick?: string;
-  /** Shows the inbox's unread conversations beside the link (task M-5). */
-  counted?: boolean;
+  /** Shows an unread count beside the link: the inbox's conversations (task M-5) or the business's notices (docs/60). */
+  counted?: "inquiries" | "notices";
 }
 
 const sections: Section[] = [
@@ -43,8 +45,10 @@ const sections: Section[] = [
     icon: "mail",
     permission: "inquiries.manage",
     quick: "פניות",
-    counted: true,
+    counted: "inquiries",
   },
+  // What the platform tells the business by itself: monthly report, reminders, referral credits (docs/60).
+  { to: "notices", label: "עדכונים", icon: "bell", permission: "members.view", counted: "notices" },
   // The business page (task M-2 console): the owner's.
   { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit", quick: "דף העסק" },
   // The monthly report (GROW-1): the owner's, with the page.
@@ -165,9 +169,15 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
   );
   const unread =
     useBusinessInquiries(studio.organizationId, studio.can(inquiriesPermission)).data?.unreadConversations ?? 0;
+  const unreadNotices = useNotices(studio.organizationId).data?.unreadCount ?? 0;
   const count = (section: Section) =>
-    section.counted && unread > 0 ? (
+    section.counted === "inquiries" && unread > 0 ? (
       <CountBadge count={unread} label={unread === 1 ? "פנייה אחת עם הודעה חדשה" : `${unread} פניות עם הודעות חדשות`} />
+    ) : section.counted === "notices" && unreadNotices > 0 ? (
+      <CountBadge
+        count={unreadNotices}
+        label={unreadNotices === 1 ? "עדכון אחד שלא נקרא" : `${unreadNotices} עדכונים שלא נקראו`}
+      />
     ) : null;
   const quick = quickOrder
     .map((to) => visible.find((section) => section.to === to))
@@ -189,6 +199,12 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             <StudioLogo studio={studio} />
             <span>{studio.displayName}</span>
           </span>
+          <IconButtonLink
+            to="notices"
+            icon="bell"
+            label={unreadNotices > 0 ? `עדכונים, ${unreadNotices} שלא נקראו` : "עדכונים"}
+            count={unreadNotices}
+          />
           <IconButton icon="search" label="חיפוש" onClick={() => palette.setOpen(true)} />
         </header>
       )}

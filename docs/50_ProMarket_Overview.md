@@ -111,3 +111,5 @@ SSM parameter and the cost table are in [docs/59](59_Environment_Bring_Up_Runboo
 | 56 | Inquiries, messages, WhatsApp and phone sign-in |
 | 57 | Studio removal plan (the code that leaves the copy) |
 | 58 | Roadmap and build plan |
+| 59 | Environment bring-up runbook (E-1) |
+| 60 | Operations and growth without staff: the owner's plan and checklist |
