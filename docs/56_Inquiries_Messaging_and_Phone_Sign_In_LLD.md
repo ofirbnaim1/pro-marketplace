@@ -120,7 +120,10 @@ customer export (`GET /me/export`) includes the consent events.
    With the channel off, push behaves exactly as before M-7.
 5. **Limits** (`WhatsApp:<name>`, a line over a cap is `skipped` `rate_limited` and push goes instead): 5 an hour and 20
    a day per recipient (`PerRecipientPerHour`, `PerRecipientPerDay`), 300 a day for the whole platform
-   (`PlatformPerDay`, a hard ceiling on the bill: about $1.60 a day).
+   (`PlatformPerDay`, a hard ceiling on the bill: about $1.60 a day). `WhatsApp:SendsDisabled=true` is the manual kill
+   switch, as OPS-1's `PhoneSignIn:SendsDisabled` for sign-in codes: no WhatsApp line is made and push goes as before.
+   These caps count from `whatsapp_messages` (exact per recipient); they are separate from OPS-1's daily send budget
+   for sign-in codes, which bounds anonymous sends.
 6. Audit: `notification.sent` / `notification.failed` with kind, channel, template, ids and Meta's error code; never
    the number or the words.
 

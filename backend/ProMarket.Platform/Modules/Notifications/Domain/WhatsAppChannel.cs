@@ -156,9 +156,11 @@ public static class WhatsAppRouter
 /// <summary>
 /// The caps on WhatsApp messages (configuration `WhatsApp:&lt;name&gt;`), so a burst of inquiries or a bug can never run up
 /// Meta's bill: per recipient an hour and a day, and for the whole platform a day. A line over a cap is skipped as
-/// `rate_limited` and the person still gets the in-app notice and push.
+/// `rate_limited` and the person still gets the in-app notice and push. <see cref="SendsDisabled"/>
+/// (`WhatsApp:SendsDisabled=true`) is the manual kill switch, as OPS-1's `PhoneSignIn:SendsDisabled` for codes: no
+/// WhatsApp line is made and every notice goes to the app and push as before M-7.
 /// </summary>
-public sealed record WhatsAppLimits(int PerRecipientPerHour, int PerRecipientPerDay, int PlatformPerDay)
+public sealed record WhatsAppLimits(int PerRecipientPerHour, int PerRecipientPerDay, int PlatformPerDay, bool SendsDisabled = false)
 {
     public static readonly WhatsAppLimits Defaults = new(PerRecipientPerHour: 5, PerRecipientPerDay: 20, PlatformPerDay: 300);
 
@@ -168,7 +170,8 @@ public sealed record WhatsAppLimits(int PerRecipientPerHour, int PerRecipientPer
     public static WhatsAppLimits From(Func<string, string?> setting) => new(
         Read(setting, nameof(PerRecipientPerHour), Defaults.PerRecipientPerHour),
         Read(setting, nameof(PerRecipientPerDay), Defaults.PerRecipientPerDay),
-        Read(setting, nameof(PlatformPerDay), Defaults.PlatformPerDay));
+        Read(setting, nameof(PlatformPerDay), Defaults.PlatformPerDay),
+        bool.TryParse(setting($"WhatsApp:{nameof(SendsDisabled)}") ?? setting($"WhatsApp__{nameof(SendsDisabled)}"), out var disabled) && disabled);
 
     private static int Read(Func<string, string?> setting, string name, int fallback) =>
         int.TryParse(setting($"WhatsApp:{name}") ?? setting($"WhatsApp__{name}"), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0

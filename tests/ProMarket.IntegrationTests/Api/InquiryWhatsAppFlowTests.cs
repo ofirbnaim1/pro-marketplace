@@ -197,6 +197,14 @@ public sealed partial class InquiryFlowTests
         await db.AsMasterAsync("UPDATE notifications.deliveries SET status = 'sending', updated_at = $2 WHERE organization_id = $1 AND channel = 'whatsapp' AND status = 'retry_scheduled'", businessId, later.GetUtcNow().AddMinutes(-15));
         await new NotificationDeliveryJob(db, later, _ => Task.FromResult<IPushSender?>(push), _ => Task.FromResult<IWhatsAppSender?>(busy), open).RunAsync(CancellationToken.None);
         busy.Calls.Should().Be(1, "an unknown outcome is never sent again");
+
+        // 5. The kill switch: nothing goes by WhatsApp, no line is made.
+        var lines = await db.AsMasterAsync("SELECT count(*) FROM notifications.deliveries WHERE organization_id = $1 AND channel = 'whatsapp'", businessId);
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("maya"));
+        await SendAsync(client, HttpMethod.Post, "/api/v1/me/inquiries", Customer("maya"), Draft(slug), HttpStatusCode.Created);
+        await new NotificationDeliveryJob(db, later, _ => Task.FromResult<IPushSender?>(push), _ => Task.FromResult<IWhatsAppSender?>(busy), open with { SendsDisabled = true }).RunAsync(CancellationToken.None);
+        busy.Calls.Should().Be(1);
+        (await db.AsMasterAsync("SELECT count(*) FROM notifications.deliveries WHERE organization_id = $1 AND channel = 'whatsapp'", businessId)).Should().Be(lines);
         (await db.AsMasterAsync("SELECT count(*) FROM notifications.deliveries WHERE organization_id = $1 AND channel = 'whatsapp' AND status = 'dead' AND last_error_code = 'unknown_outcome'", businessId))
             .Should().Be(1L);
         (await db.AsMasterAsync("SELECT count(*) FROM audit.audit_events WHERE organization_id = $1 AND action = 'notification.sent' AND data ->> 'channel' = 'whatsapp' AND data::text NOT LIKE '%9725%'", businessId))

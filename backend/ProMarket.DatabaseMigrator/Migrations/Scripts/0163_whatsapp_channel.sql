@@ -102,7 +102,8 @@ GRANT SELECT, INSERT ON TABLE notifications.whatsapp_consent_events TO $app_role
 GRANT SELECT ON TABLE notifications.whatsapp_consents TO $platform_role$;
 -- A "STOP" reply on WhatsApp withdraws the consent of the accounts with that number (docs/56 section 2.1).
 GRANT UPDATE (state, source, withdrawn_at, updated_at) ON TABLE notifications.whatsapp_consents TO $platform_role$;
-GRANT SELECT, INSERT ON TABLE notifications.whatsapp_consent_events TO $platform_role$;
+-- The webhook appends the withdrawal event; it never reads the history.
+GRANT INSERT ON TABLE notifications.whatsapp_consent_events TO $platform_role$;
 GRANT SELECT, INSERT, DELETE ON TABLE notifications.whatsapp_messages TO $platform_role$;
 GRANT UPDATE (wamid, status, error_code, status_at) ON TABLE notifications.whatsapp_messages TO $platform_role$;
 

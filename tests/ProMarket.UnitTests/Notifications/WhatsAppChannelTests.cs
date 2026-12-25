@@ -53,6 +53,7 @@ public sealed class WhatsAppChannelTests
         var settings = new Dictionary<string, string> { ["WhatsApp:PlatformPerDay"] = "10", ["WhatsApp:PerRecipientPerHour"] = "x" };
         WhatsAppLimits.From(key => settings.GetValueOrDefault(key))
             .Should().Be(new WhatsAppLimits(5, 20, 10));
+        WhatsAppLimits.From(key => key == "WhatsApp:SendsDisabled" ? "true" : null).SendsDisabled.Should().BeTrue();
     }
 
     [Fact]

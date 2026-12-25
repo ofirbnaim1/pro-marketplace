@@ -46,7 +46,7 @@ public sealed class NotificationDeliveryJob(
     {
         UnknownTimeZones.Clear();
         LastWhatsApp = null;
-        if (whatsAppSender is not null && await whatsAppSender(cancellationToken) is { IsAvailable: true } whatsApp)
+        if (whatsAppSender is not null && whatsAppLimits?.SendsDisabled != true && await whatsAppSender(cancellationToken) is { IsAvailable: true } whatsApp)
         {
             LastWhatsApp = await new WhatsAppDelivery(dataSources, clock, whatsApp, whatsAppLimits ?? WhatsAppLimits.Defaults).RunAsync(UnknownTimeZones, cancellationToken);
         }
