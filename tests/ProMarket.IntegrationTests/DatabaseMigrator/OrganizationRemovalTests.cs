@@ -163,7 +163,6 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO billing.credits (organization_id, id, reason, note, created_by_operator, created_at) VALUES (org, gen_random_uuid(), 'operator', 'e2e', gen_random_uuid(), now());
 
                 INSERT INTO media.media_objects (organization_id, id, purpose, owner_id, status, content_type, declared_bytes, created_by, created_at, updated_at) VALUES (org, gen_random_uuid(), 'avatar', person, 'ready', 'image/png', 100, owner_membership, now(), now());
-                INSERT INTO organizations.brands (organization_id, app_name, accent_id, updated_at) VALUES (org, 'סטודיו', 'ocean', now());
 
                 INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, created_at) VALUES (org, gen_random_uuid(), person, 'booking.confirmed', now());
                 INSERT INTO notifications.templates (organization_id, id, kind, locale, channel, version, body, status, created_at) VALUES (org, gen_random_uuid(), 'booking.confirmed', 'he', 'inbox', 1, 'נרשמת', 'active', now());
@@ -176,9 +175,6 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES (org, request, 'booking.confirmed', person, 'person', person, 'e2e-' || request, now());
                 INSERT INTO notifications.deliveries (organization_id, id, request_id, channel, status, created_at, updated_at) VALUES (org, gen_random_uuid(), request, 'inbox', 'queued', now(), now());
                 INSERT INTO notifications.announcements (organization_id, id, sent_by, subject, body, recipients, created_at) VALUES (org, gen_random_uuid(), owner_membership, 'הודעה', 'תוכן לדוגמה', 1, now());
-                INSERT INTO organizations.public_pages (organization_id, enabled, updated_at, updated_by) VALUES (org, true, now(), owner_membership);
-                INSERT INTO marketing.links (organization_id, id, code, channel, template, target_kind, created_by, created_at) VALUES (org, gen_random_uuid(), 'abc123', 'story', 'week', 'schedule', owner_membership, now());
-                INSERT INTO marketing.links (organization_id, id, code, channel, target_kind, created_by, created_at) VALUES (org, gen_random_uuid(), 'abc124', 'story', 'prices', owner_membership, now());
                 INSERT INTO media.media_objects (organization_id, id, purpose, owner_id, status, content_type, declared_bytes, created_by, created_at, updated_at) VALUES (org, picture, 'studio_cover', org, 'ready', 'image/webp', 100, owner_membership, now(), now());
                 INSERT INTO marketplace.businesses (organization_id, about, created_at, updated_at) VALUES (org, 'מיזוג ותיקונים', now(), now());
                 INSERT INTO marketplace.business_trades (organization_id, trade_id) VALUES (org, '00000000-0000-7000-8000-00000000c001');

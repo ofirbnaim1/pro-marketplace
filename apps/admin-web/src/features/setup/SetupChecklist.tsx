@@ -11,8 +11,6 @@ interface Step {
   hint: string;
   path: string;
   done: boolean;
-  /** Not needed to start: listed last and marked as able to wait. */
-  later?: boolean;
 }
 
 const dismissKey = (organizationId: string) => `promarket.setup-checklist.dismissed.${organizationId}`;
@@ -57,11 +55,6 @@ export function SetupChecklist() {
 function Steps({ onDismiss }: { onDismiss: () => void }) {
   const api = useApi();
   const { organizationId, slug } = useStudio();
-  const brand = useQuery({
-    queryKey: ["studio", organizationId, "brand"],
-    queryFn: () =>
-      unwrap(api.GET("/api/v1/organizations/{organizationId}/brand", { params: { path: { organizationId } } })),
-  });
   const organization = useQuery({
     queryKey: ["studio", organizationId, "organization"],
     queryFn: () => unwrap(api.GET("/api/v1/organizations/{organizationId}", { params: { path: { organizationId } } })),
@@ -76,12 +69,12 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
       ),
   });
 
-  const reads = [brand, organization, people];
+  const reads = [organization, people];
   if (reads.some((read) => read.isError)) return null;
   if (reads.some((read) => !read.data)) return null;
 
   const base = `/o/${slug}`;
-  // In the order they are best done: the join link before the people it brings, the brand after them.
+  // In the order they are best done: the join link before the people it brings.
   const steps: Step[] = [
     {
       key: "details",
@@ -104,14 +97,6 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
       path: `${base}/people/import`,
       done: people.data!.items.length > 0,
     },
-    {
-      key: "brand",
-      title: "לוגו וצבעים",
-      hint: "מה שהלקוחות רואים באפליקציה",
-      path: `${base}/settings#settings-brand`,
-      done: brand.data!.customized,
-      later: true,
-    },
   ];
 
   const doneCount = steps.filter((step) => step.done).length;
@@ -123,7 +108,7 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
     key: step.key,
     title: step.title,
     meta: step.hint,
-    aside: step.done ? <Chip tone="success">בוצע</Chip> : step.later ? <Chip>אפשר אחר כך</Chip> : undefined,
+    aside: step.done ? <Chip tone="success">בוצע</Chip> : undefined,
     to: step.path,
   }));
 

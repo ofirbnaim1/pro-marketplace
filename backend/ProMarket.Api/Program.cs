@@ -107,9 +107,6 @@ try
     app.MapAccountEndpoints();
     app.MapPhoneSignInEndpoints();
     app.MapOrganizationEndpoints();
-    app.MapBrandEndpoints();
-    app.MapPublicStudioEndpoints();
-    app.MapMarketingEndpoints();
     app.MapRoleEndpoints();
     app.MapOwnershipEndpoints();
     app.MapPeopleEndpoints();

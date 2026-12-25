@@ -13,15 +13,13 @@ const org = `/api/v1/organizations/${studio.organization.id}`;
 /** A studio fresh from sign-up: nothing but its details. */
 const empty = {
   [`GET ${org}/members`]: { items: [], nextBefore: null },
-  [`GET ${org}/brand`]: { appName: "נשימה מיזוג אוויר", accentId: "sage", customized: false, version: "1" },
   [`GET ${org}`]: { ...studio.organization, timeZone: "Asia/Jerusalem", joinLinkEnabled: false, version: "1" },
   [`GET ${org}/people`]: { items: [], nextBefore: null },
 };
 
-/** Half way: the brand set and the join link on. */
+/** Half way: the join link on. */
 const half = {
   ...empty,
-  [`GET ${org}/brand`]: { appName: "נשימה מיזוג אוויר", accentId: "rose", customized: true, version: "2" },
   [`GET ${org}`]: { ...studio.organization, timeZone: "Asia/Jerusalem", joinLinkEnabled: true, version: "2" },
 };
 
@@ -45,21 +43,17 @@ const titles = (region: HTMLElement) =>
     .map((item) => item.querySelector(".tp-row__title")?.textContent);
 
 describe("the owner's setup checklist", () => {
-  it("starts a new studio at one of four, with every step linking to its screen", async () => {
+  it("starts a new business at one of three, with every step linking to its screen", async () => {
     renderAs("owner", empty);
     const region = await checklist();
-    expect(within(region).getByText("1 מתוך 4 שלבים. הבא בתור: קישור הצטרפות.")).toBeInTheDocument();
+    expect(within(region).getByText("1 מתוך 3 שלבים. הבא בתור: קישור הצטרפות.")).toBeInTheDocument();
     expect(within(region).getByRole("progressbar", { name: "ההתקדמות בהכנת העסק" })).toHaveAttribute(
       "aria-valuenow",
       "1",
     );
-    // The join link before the people it brings, and the brand last, marked as able to wait.
-    expect(titles(region)).toEqual(["קישור הצטרפות", "לקוחות", "לוגו וצבעים", "פרטי העסק"]);
-    expect(within(region).getAllByText("אפשר אחר כך")).toHaveLength(1);
-    expect(within(region).getByRole("link", { name: /^לוגו וצבעים.*אפשר אחר כך/ })).toHaveAttribute(
-      "href",
-      "/o/neshima/settings#settings-brand",
-    );
+    // The join link before the people it brings; the studio app's brand step left with SR-7.
+    expect(titles(region)).toEqual(["קישור הצטרפות", "לקוחות", "פרטי העסק"]);
+    expect(within(region).queryByText("לוגו וצבעים")).not.toBeInTheDocument();
     expect(within(region).getByRole("link", { name: /^קישור הצטרפות/ })).toHaveAttribute(
       "href",
       "/o/neshima/invitations",
@@ -70,21 +64,9 @@ describe("the owner's setup checklist", () => {
   it("puts what is left first and marks what is done", async () => {
     renderAs("owner", half);
     const region = await checklist();
-    expect(within(region).getByText("3 מתוך 4 שלבים. הבא בתור: לקוחות.")).toBeInTheDocument();
-    expect(titles(region)).toEqual(["לקוחות", "פרטי העסק", "קישור הצטרפות", "לוגו וצבעים"]);
-    expect(within(region).getAllByText("בוצע")).toHaveLength(3);
-    expect(within(region).queryByText("אפשר אחר כך")).not.toBeInTheDocument();
-  });
-
-  it("once the people are in, offers what was left to wait", async () => {
-    renderAs("owner", {
-      ...done,
-      [`GET ${org}/brand`]: { appName: "נשימה מיזוג אוויר", accentId: "sage", customized: false, version: "1" },
-    });
-    const region = await checklist();
-    expect(within(region).getByText("3 מתוך 4 שלבים. הבא בתור: לוגו וצבעים.")).toBeInTheDocument();
-    expect(titles(region).slice(0, 1)).toEqual(["לוגו וצבעים"]);
-    expect(within(region).getAllByText("אפשר אחר כך")).toHaveLength(1);
+    expect(within(region).getByText("2 מתוך 3 שלבים. הבא בתור: לקוחות.")).toBeInTheDocument();
+    expect(titles(region)).toEqual(["לקוחות", "פרטי העסק", "קישור הצטרפות"]);
+    expect(within(region).getAllByText("בוצע")).toHaveLength(2);
   });
 
   it("hides when every step is done", async () => {

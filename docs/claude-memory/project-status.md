@@ -19,6 +19,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 
 - SR-1 (2026-12-24): the customer app `apps/client-web` has no studio screens left (booking, classes, passes, room
   map, buddies, health declaration, milestones, check-in QR, referral); home is a placeholder until docs/51's search.
+- SR-7b (2026-12-25, branch `chore/sr-7b-contract-cleanup`, migration 0162): `/s/<slug>` and `/api/v1/public/studios/*`,
+  the Marketing module (public page settings, share links, source report), the studio brand and its icons are gone;
+  `/s/<slug>` answers 301 to `/p/<slug>`; the client role is "לקוח"; `marketing.publish` and `reports.view` are gone.
+  Notifications and empty contract fields are SR-7 (PR #35, migration 0131). docs/57 "SR-7b as built".
 
 ## In progress
 

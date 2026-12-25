@@ -5,26 +5,6 @@ using ProMarket.Platform.BuildingBlocks.Persistence;
 
 namespace ProMarket.Platform.BuildingBlocks.RateLimits;
 
-/// <summary>
-/// The per-client limits of board #404 S-A, as numbers in configuration (`RateLimits:<name>`), each per hour. The
-/// gateway's route throttle protects the API as a whole; these keep one address or one account from using it all.
-/// </summary>
-public sealed record ClientRateLimits(int JoinPerIpPerHour, int JoinPerUserPerHour, int LinksPerUserPerHour)
-{
-    public static readonly ClientRateLimits Defaults = new(JoinPerIpPerHour: 10, JoinPerUserPerHour: 3, LinksPerUserPerHour: 30);
-
-    /// <summary>Reads `RateLimits:JoinPerIpPerHour` and the others; a missing or invalid number keeps its default.</summary>
-    public static ClientRateLimits From(Func<string, string?> setting) => new(
-        Read(setting, nameof(JoinPerIpPerHour), Defaults.JoinPerIpPerHour),
-        Read(setting, nameof(JoinPerUserPerHour), Defaults.JoinPerUserPerHour),
-        Read(setting, nameof(LinksPerUserPerHour), Defaults.LinksPerUserPerHour));
-
-    private static int Read(Func<string, string?> setting, string name, int fallback) =>
-        int.TryParse(setting($"RateLimits:{name}"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) && value > 0
-            ? value
-            : fallback;
-}
-
 /// <summary>Counts one request of a client in a bucket and refuses it with 429 once the window's limit is passed.</summary>
 public interface IClientRateLimiter
 {
