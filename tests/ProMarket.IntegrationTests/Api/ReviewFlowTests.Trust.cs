@@ -32,7 +32,11 @@ public sealed partial class ReviewFlowTests
         await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("yossi"));
         var inquiry = await SendAsync(client, HttpMethod.Post, "/api/v1/me/inquiries", Customer("dana"), new
         {
-            businessSlug = slug, tradeId = AirConditioning, cityId = Raanana, description = "המזגן בסלון מטפטף מים כבר יומיים", urgency = "this_week",
+            businessSlug = slug,
+            tradeId = AirConditioning,
+            cityId = Raanana,
+            description = "המזגן בסלון מטפטף מים כבר יומיים",
+            urgency = "this_week",
         }, HttpStatusCode.Created);
         var inquiryId = inquiry.GetProperty("id").GetGuid();
         var report = new { category = "no_show", description = "הטכנאי קבע ולא הגיע, ולא ענה לטלפון", mediaIds = Array.Empty<Guid>() };
