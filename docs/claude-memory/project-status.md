@@ -71,5 +71,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   Grow/PayPlus shapes; checkout, upgrade now / downgrade at period end, cancel and resume, invoices, credits, webhook
   inbox; daily job `billing.daily` (renewals, retries, R-2 grace, restriction, cancel, lead guarantee); console
   `/o/:slug/billing` and `/operator/subscriptions`. docs/53 section 8 is the as-built record.
+- QA polish (2026-12-25, branch fix/qa-polish, migration 0130): customers' notification switches and push devices on
+  the account (`/api/v1/me/notification-preferences`, `/api/v1/me/push-subscriptions`); first name after phone
+  sign-up, inquiries need a name (`inquiry.name_required`); review links match a verified phone without typing;
+  console menu "הצוות", roles on the Team plan only, duplicates from the people list; prices "250 ₪" in both apps;
+  reply time on the business page; empty uploads 400 `media.empty`; operator sign-out.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

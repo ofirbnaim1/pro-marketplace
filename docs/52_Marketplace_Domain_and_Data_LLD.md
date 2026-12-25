@@ -104,7 +104,7 @@ In the table, `/business/...` is short for `/api/v1/organizations/{organizationI
 |---|---|---|
 | `GET /api/v1/public/trades`, `/public/cities` | anyone | Reference data, cached 1 h (M-1) |
 | `GET /api/v1/public/directory?trade=&city=&cursor=` | anyone | docs/54 |
-| `GET /api/v1/public/businesses/{slug}` | anyone | Business page, public fields only, cached 5 min (M-2) |
+| `GET /api/v1/public/businesses/{slug}` | anyone | Business page, public fields only, cached 5 min (M-2); `responseMinutes` is the directory's median reply time |
 | `GET /api/v1/public/businesses/{slug}/reviews?before=` | anyone | Rating and published reviews (M-8) |
 | `POST /api/v1/public/review-links/preview` | anyone | The business a review link is for (M-8) |
 | `POST /api/v1/reviews` | customer | Write a review from a link (M-8) |

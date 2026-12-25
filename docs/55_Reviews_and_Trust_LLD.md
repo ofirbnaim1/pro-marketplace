@@ -80,8 +80,9 @@ them, the right to reply, and removal requests. A lawyer reviews the wording bef
   businesses. Up to 20 requests a business in 30 days; one open link per phone; none within 90 days of that phone's
   review. The link is `<client app>/r#<token>`, shown once; the console shares it from the professional's own
   WhatsApp, SMS or clipboard until the WhatsApp channel (M-7) sends it.
-- **Verified customer.** Until phone sign-in (M-6) gives accounts a verified phone, the customer types the phone the
-  link was sent to and it must match the hash; an inquiry link (section 3.1) works only for its customer's account.
+- **Verified customer.** An account with a verified phone (phone sign-in, M-6) that sends no phone is matched by that
+  phone against the hash, and the form does not ask for it (QA polish, 2026-12-25); otherwise, and when the link went
+  to another number, the customer types the phone the link was sent to and it must match the hash; an inquiry link (section 3.1) works only for its customer's account.
   `IReviewService.IssueForInquiryAsync` issues it. As wired on the integration stack (migration
   `0120_marketplace_wiring.sql`): the Worker's daily run (`retention.daily`, no schedule of its own) issues one link
   per inquiry 7 days after `done_at` (marked won) or 14 days after an inquiry still `new`, `contacted` or `quoted`,

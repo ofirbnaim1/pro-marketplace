@@ -62,6 +62,16 @@ The docs/30 router is reused: inbox, web push, quiet hours, preferences and temp
 `inquiry.new` (to the business), `inquiry.reply` (to the customer), `review.request`, `review.published`,
 `subscription.trial_ending`.
 
+**A customer's preferences live on the account** (QA polish, 2026-12-25, migration `0130_customer_notifications.sql`).
+A customer has no membership in the businesses they contact; the inquiry makes them a person of each business, and
+the router addresses that person. `GET/PUT /api/v1/me/notification-preferences` holds two push switches for every
+business at once, `inquiryRepliesPush` (`inquiry.reply`) and `reviewRequestsPush` (`review.request`), both on until
+saved (`If-Match`, version "0" never saved); the in-app inbox, the inquiry chat, is always on.
+`GET/POST/DELETE /api/v1/me/push-subscriptions` registers the account's own devices (same rules as the per-studio
+route, 10 at most). The delivery job applies the account's switch before the per-studio preference for those two kinds,
+and sends them to the account's devices as well as to any device the person registered in the business, once per
+endpoint. The client's `/me/notifications` shows these switches to a customer without a membership.
+
 ### 2.1 WhatsApp channel
 
 docs/30 section 4.4 planned WhatsApp as a later channel; ProMarket needs it at launch because professionals live in
@@ -104,6 +114,11 @@ Every account route (inquiries M-5, reviews M-8, opening a business) takes a pho
 token: the API's `account` scheme forwards a token whose issuer is the phone issuer to the `phone` JWT scheme and any
 other to the Cognito `customer` scheme; the account is found by issuer and subject (`identity.external_identities`).
 Opening a business needs a verified email **or** a verified phone.
+
+A new phone account has no name. Right after the code is accepted the client asks for the first name (it may be
+skipped); an inquiry needs one, so the contact form asks again for an account without a name, and the API answers an
+inquiry from an account with neither a name nor an email 400 `inquiry.name_required`, so a business never sees an
+anonymous customer (QA polish, 2026-12-25).
 
 ### 3.2 Rules
 
