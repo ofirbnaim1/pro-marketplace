@@ -24,4 +24,16 @@ public sealed class CacheHeaderTests(WebApplicationFactory<Program> factory) : I
         response.Headers.CacheControl.Private.Should().BeTrue();
         response.Headers.CacheControl.Public.Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("/api/v1/health")]
+    [InlineData("/api/v1/me")]
+    [InlineData("/api/v1/public/businesses/no-such-business")]
+    public async Task EveryAnswer_TellsTheBrowserNotToSniffItsType(string path)
+    {
+        // SEC-1 F-6: an answer is never read as HTML or script, whatever it holds.
+        var response = await factory.CreateClient().GetAsync(path);
+
+        response.Headers.GetValues("X-Content-Type-Options").Should().ContainSingle().Which.Should().Be("nosniff");
+    }
 }
