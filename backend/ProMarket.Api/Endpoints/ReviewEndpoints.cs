@@ -76,7 +76,7 @@ public static class ReviewEndpoints
     private static async Task<IResult> PreviewAsync(HttpContext httpContext, ReviewLinkRequest request, IReviewService reviews)
     {
         var preview = await reviews.PreviewAsync(request.Token, httpContext.RequestAborted);
-        return Results.Ok(new ReviewLinkPreviewResponse(preview.BusinessSlug, preview.BusinessName, preview.NeedsPhone, preview.ExpiresAt));
+        return Results.Ok(new ReviewLinkPreviewResponse(preview.BusinessSlug, preview.BusinessName, preview.NeedsPhone, preview.ExpiresAt, preview.NeedsVerifiedPhone));
     }
 
     private static async Task<IResult> WriteAsync(

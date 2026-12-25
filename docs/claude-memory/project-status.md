@@ -93,6 +93,14 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   hardening headers, Pages headers use DENY/COOP/no camera, request logs show the real status. Rerun with
   `tools/security/dast-checks.mjs` and `tools/security/zap-baseline.mjs`; open: API Gateway's authorizer blocks the
   anonymous and phone sign-in routes once deployed (docs/security/dast-2026-12.md F-9).
+- SEC-3 follow-ups (2026-12-25, branch `fix/sec-3-followups`, no migration): the central security document
+  [docs/security/README.md](../security/README.md) (threat model, every control, reviews and their status, how to
+  re-run, open items); export buttons "ייצוא המידע שלי" (`/me`) and "ייצוא נתוני העסק" (console settings, owners) with a
+  step-up that also works for phone sessions; R-4: phone review links need the account's verified phone where phone
+  sign-in works (`REVIEWS_REQUIRE_VERIFIED_PHONE`, demo customers got verified demo phones); review phone hashes keyed
+  by an SSM pepper (`/promarket/<env>/review-phone-pepper`, written in E-1); 10 codes and 15 wrong tries a day per
+  phone; API Gateway routes the anonymous POSTs and (with `enablePhoneSignIn`) phone tokens to the API (SEC-2 F-9);
+  `/openapi/v1.json` serves again; the phone example is `050-2345678`.
 - Security review SEC-1 (2026-12-25, branch fix/sec-1-security-review, no migration): docs/security/review-2026-12.md.
   Fixed: the fake payment provider stops startup outside local/dev/tests; a review link refuses a typed phone that another
   account verified, and writes are limited per link (10/h) and per address (30/h); every API answer is `nosniff`.

@@ -18,6 +18,10 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **P-9 (2026-12-25):** no limit on the number of users (owners, admins, staff) per business on any plan, and no Team
   plan. The plans are `trial` (ILS 0, 30 days), `founders` (ILS 49, price locked, 50 per area) and `pro` (ILS 69).
   Migration 0140 removes `staff.max` and moves any Team subscription to Pro (docs/53 section 2).
+- **R-4 verified phone (2026-12-25, owner: "the main thing is that we're trustworthy"):** a review from a link sent to
+  a phone is written only by the account whose phone, verified by a code, is the one the link went to; no typed-number
+  fallback where phone sign-in works. `REVIEWS_REQUIRE_VERIFIED_PHONE` (unset = follows phone sign-in) keeps the typed
+  fallback only where phone sign-in answers 503 (docs/55 section 8; closes SEC-1 F-4).
 
 ## Architecture
 

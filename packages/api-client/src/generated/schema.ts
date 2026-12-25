@@ -278,7 +278,7 @@ export interface paths {
         /**
          * Send a sign-in code to an Israeli mobile number (anyone)
          * @description Phone sign-in (docs/56 section 3, decision D-2): a six-digit code by WhatsApp, valid five minutes. Accepts
-         *     `050-1234567`, `0501234567`, `+972501234567` and `972501234567`; only Israeli mobile numbers (400
+         *     `050-2345678`, `0502345678`, `+972502345678` and `972502345678`; only Israeli mobile numbers (400
          *     `phone.invalid`). The answer is the same whether or not the phone has an account. A new code replaces the
          *     previous one. Limits: one code a minute per phone (429 `phone_sign_in.resend_too_soon` with `Retry-After`),
          *     5 codes per phone and 20 per address an hour (429 `rate_limited`). 503 `phone_sign_in.unavailable` where phone
@@ -1168,7 +1168,7 @@ export interface paths {
         put?: never;
         /**
          * Add an email or phone (`people.manage`)
-         * @description Israeli local phones (`050-1234567`) are stored as E.164; an invalid number is `contact_point.invalid_phone`.
+         * @description Israeli local phones (`050-2345678`) are stored as E.164; an invalid number is `contact_point.invalid_phone`.
          */
         post: operations["addContactPoint"];
         delete?: never;
@@ -2773,7 +2773,7 @@ export interface paths {
         put?: never;
         /**
          * Write a review from a review link (signed-in customer)
-         * @description Rules R-3 and R-4 (docs/51): only through a review link, which is single use; a phone link only with the phone it was sent to (403 `review_request.phone_mismatch`), an inquiry link only by its customer's account (403 `review_request.wrong_account`). One review per customer per business per 90 days (409 `review.too_soon`). A member of the business's team cannot review it (403 `review.own_business`). The account needs a name (400 `review.name_required`; set it with `PATCH /me`). 400 `review.score_invalid` (each 1 to 5), `review.text_too_long` (over 2000), `phone.invalid`; 404 `review_request.not_found`; 410 `review_request.used` or `review_request.expired`; 429 above 10 reviews and reports an hour. Audit `review.published` without the text.
+         * @description Rules R-3 and R-4 (docs/51): only through a review link, which is single use; a phone link only with the phone it was sent to (403 `review_request.phone_mismatch`), an inquiry link only by its customer's account (403 `review_request.wrong_account`). Where phone sign-in is on (the preview's `needsVerifiedPhone`), only the account's phone verified by a code counts and `phone` is ignored; an account without one gets 403 `review_request.phone_unverified` and verifies it with `POST /me/phone` (docs/55 section 8, 2026-12-25). One review per customer per business per 90 days (409 `review.too_soon`). A member of the business's team cannot review it (403 `review.own_business`). The account needs a name (400 `review.name_required`; set it with `PATCH /me`). 400 `review.score_invalid` (each 1 to 5), `review.text_too_long` (over 2000), `phone.invalid`; 404 `review_request.not_found`; 410 `review_request.used` or `review_request.expired`; 429 above 10 reviews and reports an hour; 503 `review_request.unavailable` when the environment has no phone-hash pepper. Audit `review.published` without the text.
          */
         post: operations["writeReview"];
         delete?: never;
@@ -2881,7 +2881,7 @@ export interface paths {
         put?: never;
         /**
          * Make a review link for a past customer's phone (`marketplace.reviews.reply`)
-         * @description docs/55 section 3.2. The link `<client app>/r#<token>` is returned once and lives 30 days; the console shares it by WhatsApp, SMS or copy from the professional's own phone (no message is sent by ProMarket until the WhatsApp channel, M-7). The phone is kept only as a keyed hash and its last four digits. 400 `phone.invalid` (an Israeli number), `review_request.label_too_long` (over 40); 409 `review_request.already_open` or `review_request.recently_reviewed` (90 days); 429 `review_request.limit_reached` (20 in 30 days).
+         * @description docs/55 section 3.2. The link `<client app>/r#<token>` is returned once and lives 30 days; the console shares it by WhatsApp, SMS or copy from the professional's own phone (no message is sent by ProMarket until the WhatsApp channel, M-7). The phone is kept only as a hash keyed by a server secret (SSM `/promarket/<env>/review-phone-pepper`) and the business, and its last four digits. 400 `phone.invalid` (an Israeli number), `review_request.label_too_long` (over 40); 409 `review_request.already_open` or `review_request.recently_reviewed` (90 days); 429 `review_request.limit_reached` (20 in 30 days); 503 `review_request.unavailable` when the environment has no pepper.
          */
         post: operations["createReviewRequest"];
         delete?: never;
@@ -3024,7 +3024,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         PhoneCodeRequest: {
-            /** @example 050-1234567 */
+            /** @example 050-2345678 */
             phone: string;
         };
         PhoneChallenge: {
@@ -3114,7 +3114,7 @@ export interface components {
              */
             email: string | null;
             emailVerified: boolean;
-            /** @description The verified sign-in phone in E.164 (`+972501234567`), or null. */
+            /** @description The verified sign-in phone in E.164 (`+972502345678`), or null. */
             phone?: string | null;
             phoneVerified?: boolean;
             displayName?: string | null;
@@ -3478,7 +3478,7 @@ export interface components {
             primaryEmail?: string | null;
             /**
              * @description E.164
-             * @example +972501234567
+             * @example +972502345678
              */
             primaryPhone?: string | null;
             /** Format: uuid */
@@ -3510,7 +3510,7 @@ export interface components {
             birthDate?: string;
             /** Format: email */
             email?: string;
-            /** @example 050-1234567 */
+            /** @example 050-2345678 */
             phone?: string;
         };
         UpdatePersonRequest: {
@@ -4941,13 +4941,16 @@ export interface components {
         ReviewLinkPreview: {
             businessSlug: string;
             businessName: string;
+            /** @description The link was sent to a phone. */
             needsPhone: boolean;
+            /** @description Only an account whose phone, verified by a code, is the one the link went to may write (rule R-4, where phone sign-in is on). False: an account without a verified phone may type the number. */
+            needsVerifiedPhone: boolean;
             /** Format: date-time */
             expiresAt: string;
         };
         WriteReviewRequest: {
             token: string;
-            /** @description The phone the link was sent to; needed when the preview says so. */
+            /** @description The phone the link was sent to, typed; only when the preview says `needsPhone` and not `needsVerifiedPhone`. Ignored where a verified phone is required. */
             phone?: string | null;
             scoreQuality: number;
             scorePrice: number;
@@ -9788,6 +9791,7 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     reportReview: {
@@ -9972,6 +9976,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getBusinessVerification: {

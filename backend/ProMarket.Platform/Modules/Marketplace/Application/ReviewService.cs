@@ -6,6 +6,7 @@ using ProMarket.Platform.BuildingBlocks.Security;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Audit;
 using ProMarket.Platform.Modules.Marketplace.Domain;
+using ProMarket.Platform.Modules.Marketplace.Infrastructure;
 
 namespace ProMarket.Platform.Modules.Marketplace.Application;
 
@@ -59,8 +60,22 @@ public sealed record ReviewRequestPage(IReadOnlyList<ReviewRequestView> Items, G
 /// <summary>A new request and its link's token, shown once.</summary>
 public sealed record CreatedReviewRequest(ReviewRequestView Request, string Token);
 
-/// <summary>What a review link opens on, before the customer writes.</summary>
-public sealed record ReviewRequestPreview(string BusinessSlug, string BusinessName, bool NeedsPhone, DateTimeOffset ExpiresAt);
+/// <summary>
+/// What a review link opens on, before the customer writes. <paramref name="NeedsVerifiedPhone"/>: the link was sent to
+/// a phone and only an account that verified that phone by a code may write (docs/55 section 8, decision of 2026-12-25).
+/// </summary>
+public sealed record ReviewRequestPreview(string BusinessSlug, string BusinessName, bool NeedsPhone, DateTimeOffset ExpiresAt, bool NeedsVerifiedPhone);
+
+/// <summary>
+/// How a review link sent to a phone checks the writer (rule R-4, SEC-1 F-4). <see cref="VerifiedOnly"/>: the account's
+/// phone verified by a code must be the one the link was sent to; nothing typed counts. <see cref="TypedAllowed"/>: an
+/// account without a verified phone may type the number; only for environments where phone sign-in is not available yet.
+/// </summary>
+public enum ReviewPhoneCheck
+{
+    VerifiedOnly,
+    TypedAllowed
+}
 
 /// <summary>A review the customer sends from a link (`/r#<token>`).</summary>
 public sealed record ReviewSubmission(string? Token, string? Phone, int? Quality, int? Price, int? Time, int? Attitude, string? Text);
@@ -73,7 +88,8 @@ public sealed record WrittenReview(Guid ReviewId, string BusinessSlug, string Bu
 /// A review comes only through a review link: one the business sends to a past customer's phone, or one issued for a
 /// customer who sent it an inquiry (<see cref="IssueForInquiryAsync"/>, called by task M-5). The link's single-use
 /// token sits in the URL fragment; a phone link opens only with the phone it was sent to, typed by the customer until
-/// phone sign-in (M-6) gives the account a verified phone. One review per customer per business per 90 days; the
+/// phone sign-in (M-6) gives the account a verified phone; where phone sign-in is on, only that verified phone counts
+/// (<see cref="ReviewPhoneCheck"/>, decided 2026-12-25). One review per customer per business per 90 days; the
 /// business replies once and may report, but never edits or deletes (R-5). Reviews are written inside the business's
 /// tenant as the customer's account, so row-level security still holds; the token lookup alone runs as the platform
 /// role, which cannot read a phone hash.
@@ -106,7 +122,11 @@ public interface IReviewService
     Task<string?> IssueForInquiryAsync(Guid organizationId, Guid inquiryId, Guid customerAccountId, CancellationToken cancellationToken);
 }
 
-public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider? clock = null) : IReviewService
+public sealed class ReviewService(
+    IDataSourceProvider dataSources,
+    ReviewPhonePepper pepper,
+    ReviewPhoneCheck phoneCheck,
+    TimeProvider? clock = null) : IReviewService
 {
     public const int TokenBytes = 32;
 
@@ -171,7 +191,8 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
         await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Platform, null, null, cancellationToken);
         var link = await FindLinkAsync(unitOfWork, token, cancellationToken);
         RequireOpen(link.UsedAt, link.ExpiresAt);
-        return new ReviewRequestPreview(link.Slug, link.BusinessName, link.Source == "review_request", link.ExpiresAt);
+        var phoneLink = link.Source == "review_request";
+        return new ReviewRequestPreview(link.Slug, link.BusinessName, phoneLink, link.ExpiresAt, phoneLink && phoneCheck == ReviewPhoneCheck.VerifiedOnly);
     }
 
     public async Task<WrittenReview> WriteAsync(AccountSnapshot account, string correlationId, ReviewSubmission submission, CancellationToken cancellationToken)
@@ -214,21 +235,33 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
         RequireOpen(usedAt, expiresAt);
         if (link.Source == "review_request")
         {
-            // An account with a verified phone (phone sign-in, M-6) is matched by that phone, so the customer types
-            // nothing; a typed phone still wins (the job may have been booked on another number of the household),
-            // and an email-only account must type it. SEC-1 F-3: a typed number that another account has verified by
-            // a code belongs to that account, so a forwarded link opens only for the phone's own account; the answer
-            // is the same as for a wrong number, so it says nothing about who has an account.
-            var typed = !string.IsNullOrWhiteSpace(submission.Phone);
-            var phone = ReviewRules.Phone(typed ? submission.Phone : await VerifiedPhoneAsync(unitOfWork, accountId, cancellationToken));
-            if (typed && await PhoneOwnerAsync(unitOfWork, phone, cancellationToken) is { } owner && owner != accountId)
+            // Rule R-4 (docs/55 section 8, SEC-1 F-4, decided 2026-12-25): where phone sign-in is on, only the account's
+            // phone verified by a code counts, so neither a forwarded link nor a second SIM with an email account can
+            // write; an account without one verifies it first (`POST /api/v1/me/phone`). Until an environment has phone
+            // sign-in, an account without a verified phone may type the number (the job may have been booked on
+            // another number of the household); SEC-1 F-3: a typed number that another account has verified belongs
+            // to that account. Every refusal is the same `phone_mismatch`, so it says nothing about who has an account.
+            var verified = await VerifiedPhoneAsync(unitOfWork, accountId, cancellationToken);
+            string phone;
+            if (phoneCheck == ReviewPhoneCheck.VerifiedOnly)
             {
-                throw PhoneMismatch();
+                phone = verified ?? throw new DomainRuleViolationException(
+                    ViolationKind.Forbidden, "review_request.phone_unverified", "Verify your phone number by a code first.", "phone");
+            }
+            else
+            {
+                var typed = !string.IsNullOrWhiteSpace(submission.Phone);
+                phone = ReviewRules.Phone(typed ? submission.Phone : verified);
+                if (typed && await PhoneOwnerAsync(unitOfWork, phone, cancellationToken) is { } owner && owner != accountId)
+                {
+                    throw PhoneMismatch();
+                }
             }
 
-            if (phoneHash is null || !CryptographicOperations.FixedTimeEquals(phoneHash, ReviewRules.PhoneHash(link.OrganizationId, phone)))
+            var secret = await pepper.RequireAsync(cancellationToken);
+            if (phoneHash is null || !CryptographicOperations.FixedTimeEquals(phoneHash, ReviewRules.PhoneHash(secret, link.OrganizationId, phone)))
             {
-                throw new DomainRuleViolationException(ViolationKind.Forbidden, "review_request.phone_mismatch", "This link was sent to another phone number.", "phone");
+                throw PhoneMismatch();
             }
         }
         else if (requestAccount != accountId)
@@ -472,7 +505,7 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
         RequireReviews(tenant);
         var e164 = ReviewRules.Phone(phone);
         var label = ReviewRules.Label(customerLabel);
-        var phoneHash = ReviewRules.PhoneHash(tenant.OrganizationId, e164);
+        var phoneHash = ReviewRules.PhoneHash(await pepper.RequireAsync(cancellationToken), tenant.OrganizationId, e164);
 
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         await using (var ensure = unitOfWork.Command(

@@ -64,7 +64,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPeopleTagsAndNotesService, PeopleTagsAndNotesService>();
         services.AddSingleton<IMarketplaceReferenceData, MarketplaceReferenceData>();
         services.AddSingleton<IMarketplaceService, MarketplaceService>();
-        services.AddSingleton<IReviewService>(sp => new ReviewService(sp.GetRequiredService<IDataSourceProvider>()));
+        // IReviewService: ReviewTrustRegistration.AddReviewTrust, which needs the configuration.
         services.AddSingleton<IReviewModerationService>(sp => new ReviewModerationService(sp.GetRequiredService<IDataSourceProvider>()));
         services.AddSingleton<IVerificationDataKeys>(sp => new VerificationDataKeys(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IVerificationService>(sp => new VerificationService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>()));

@@ -95,9 +95,9 @@ and professionals expect a phone number and a code. The options were:
 
 ### 3.1 Flow
 
-1. The person types a mobile number (`050-1234567`, `0501234567`, `+972 50 123 4567` or `972501234567`). The API
+1. The person types a mobile number (`050-2345678`, `0502345678`, `+972 50 234 5678` or `972502345678`). The API
    accepts Israeli mobile numbers only (libphonenumber, region IL, type mobile) and stores them in E.164
-   (`+972501234567`).
+   (`+972502345678`).
 2. `POST /api/v1/auth/phone/start` makes a six-digit code, stores only its HMAC, sends it, and answers the challenge id,
    the masked number (`050-***-4567`), the channel, the expiry and the resend wait. The answer is the same whether or
    not the phone has an account (no enumeration).
@@ -129,6 +129,8 @@ anonymous customer (QA polish, 2026-12-25).
 | Wrong tries per code | 5 (`MaxAttempts`); the fifth wrong try ends the code (429 `phone_sign_in.too_many_attempts`) |
 | Resend wait | 60 s per phone (`ResendCooldownSeconds`), 429 `phone_sign_in.resend_too_soon` with `Retry-After`; a new code replaces the old one |
 | Codes per phone | 5 an hour (`SendsPerPhonePerHour`), 429 `rate_limited` |
+| Codes per phone a day | 10 in any 24 hours (`SendsPerPhonePerDay`), across addresses and purposes, 429 `phone_sign_in.daily_limit` with `Retry-After` (SEC-1 F-5, 2026-12-25) |
+| Wrong codes per phone a day | 15 wrong tries in any 24 hours over all the phone's codes (`WrongCodesPerPhonePerDay`); past it both new codes and checks (even a right code) answer 429 `phone_sign_in.daily_limit` |
 | Codes per address | 20 an hour (`SendsPerIpPerHour`) |
 | Code checks per address | 60 an hour (`VerifiesPerIpPerHour`) |
 | Refreshes per address | 240 an hour |
@@ -182,6 +184,30 @@ pnpm --filter @promarket/client-web dev    # http://localhost:5174/login
 Type any Israeli mobile number (for example `050-2345678`), press "שליחת קוד", read the six digits in the API's
 terminal (`LOCAL PHONE SIGN-IN CODE for 050-2345678: 123456`) and type them. The console (`admin-web`, port 5173)
 signs in the same way.
+
+### 3.7 Who reaches the API: route authorization at the gateway (SEC-2 F-9, 2026-12-25)
+
+API Gateway's JWT authorizer trusts one issuer. Phone sign-in's tokens come from another issuer than the customer
+pool (the API's local issuer today, the phone pool of 3.5 once built), and several routes are anonymous by design. The
+model in `infrastructure/lib/api/api-stack.ts`:
+
+| Routes | Gateway | Checked by the API |
+|---|---|---|
+| `GET /api/v1/health`, `GET /api/v1/public/{proxy+}` | none | anonymous |
+| `POST /api/v1/public/{proxy+}` (review-link preview, the fake payment page, the public join) | none, throttle `publicThrottle.join` | the link's token; the fake page exists only locally and on dev (SEC-1 F-2); the join needs a signed-in caller |
+| `POST /api/v1/auth/phone/{proxy+}` (start, verify, refresh) | none, throttle `publicThrottle.signIn` (1/s, burst 2) | the code, its limits (3.2), the refresh token; 503 where phone sign-in is off |
+| `POST /api/v1/webhooks/billing/{provider}` | none, the stage's default throttle | the provider's signature |
+| `GET /api/v1/me`, `/api/v1/{proxy+}` (account and tenant routes) | the customer pool's authorizer; **none when `featureFlags.enablePhoneSignIn`** | the `account` scheme: a Cognito or a phone token (3.1), then tenancy and permissions |
+| `/api/v1/platform/{proxy+}` | the operator pool's authorizer, always | the `operator` scheme |
+
+The API is the check that counts in every row: its fallback policy needs an authenticated caller on every endpoint not
+marked `AllowAnonymous` (`ArchitectureTests` lists those), and each token is validated by its own scheme. So the gateway
+only ever refuses earlier; removing its authorizer from the account routes costs only that unsigned calls reach the
+function (still capped by the stage's throttle and the function's reserved concurrency). `enablePhoneSignIn` is off in
+every environment until phone sign-in is approved and built (3.5, E-1, D-5); turning it on is a config change in the
+same PR as the phone pool. With frontend hosting (production) the browser reaches the function through CloudFront's
+`/api/*` origin and the Function URL (`AWS_IAM`, origin access control), the execute-api endpoint is off, and only the
+API's own checks apply, as before.
 
 ## 4. Privacy
 

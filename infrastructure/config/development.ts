@@ -94,7 +94,8 @@ const developmentConfig: ProMarketEnvironmentConfig = {
   // limits are the API's own counters.
   publicThrottle: {
     reads: { rateLimit: 10, burstLimit: 12 },
-    join: { rateLimit: 2, burstLimit: 4 }
+    join: { rateLimit: 2, burstLimit: 4 },
+    signIn: { rateLimit: 1, burstLimit: 2 }
   },
 
   corsAllowedOrigins: [

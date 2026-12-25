@@ -63,7 +63,7 @@ export function nameOf(me: Me): string {
   return me.displayName?.trim() || me.email?.split("@")[0] || contactOf(me) || "ללא שם";
 }
 
-/** How the account signs in, as the person reads it: the email, else the phone as `050-1234567` (M-6). */
+/** How the account signs in, as the person reads it: the email, else the phone as `050-2345678` (M-6). */
 export function contactOf(me: Me): string {
   if (me.email) return me.email;
   const phone = me.phone ?? "";

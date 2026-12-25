@@ -9,3 +9,11 @@ import { ProMarketEnvironmentConfig } from "../../config/environment-config";
 export function supportContactParameterName(config: ProMarketEnvironmentConfig): string {
   return `/promarket/${config.environmentName}/support/contact`;
 }
+
+/**
+ * The review requests' phone-hash pepper (docs/55 section 8, SEC-1 F-7): a SecureString of 32+ random bytes as base64,
+ * written once by a person (docs/58 E-1), never in the repository. The stack only names it and lets the API read it.
+ */
+export function reviewPhonePepperParameterName(config: ProMarketEnvironmentConfig): string {
+  return `/promarket/${config.environmentName}/review-phone-pepper`;
+}

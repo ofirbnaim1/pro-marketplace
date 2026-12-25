@@ -7,6 +7,7 @@ import { useSignOut } from "../../account/signOut";
 import { useStudioProfile } from "../../account/studioProfile";
 import { ConsentRows } from "./ConsentRows";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import { ExportMyDataRow } from "./ExportMyData";
 import { EditNameDialog } from "./EditNameDialog";
 import { InstallAppRow } from "./InstallApp";
 import { MyDetailsDialog } from "./MyDetailsDialog";
@@ -124,9 +125,16 @@ export function ProfileScreen() {
           <h2 id="account" className={`tp-label tp-muted ${styles.settingsTitle}`}>
             חשבון
           </h2>
-          {studio && studioProfile.data && (
+          {/* The row is there from the start (open once the record is read), so the rows below never move. */}
+          {studio && (
             <>
-              <button type="button" className="tp-setting" onClick={() => setDetails(true)}>
+              <button
+                type="button"
+                className="tp-setting"
+                disabled={!studioProfile.data}
+                aria-busy={!studioProfile.data}
+                onClick={() => setDetails(true)}
+              >
                 <span>הפרטים שלי</span>
                 <Icon name="chevron-left" />
               </button>
@@ -147,6 +155,8 @@ export function ProfileScreen() {
             <span>שפה</span>
             <span className="tp-muted">עברית</span>
           </div>
+          <hr className="tp-divider" />
+          <ExportMyDataRow />
           <hr className="tp-divider" />
           <button type="button" className="tp-setting" onClick={() => setDeleting(true)}>
             <span className={styles.settingText}>

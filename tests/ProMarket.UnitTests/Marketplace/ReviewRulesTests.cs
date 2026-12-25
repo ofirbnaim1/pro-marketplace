@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using FluentAssertions;
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.Modules.Marketplace.Domain;
@@ -32,12 +33,35 @@ public sealed class ReviewRulesTests
     }
 
     [Fact]
-    public void PhoneHash_IsKeyedByTheBusiness()
+    public void PhoneHash_IsKeyedByTheServerPepper_AndTheBusiness()
     {
+        var pepper = RandomNumberGenerator.GetBytes(32);
+        var other = RandomNumberGenerator.GetBytes(32);
         var a = Guid.CreateVersion7();
         var b = Guid.CreateVersion7();
-        ReviewRules.PhoneHash(a, "+972501112233").Should().Equal(ReviewRules.PhoneHash(a, "+972501112233"));
-        ReviewRules.PhoneHash(a, "+972501112233").Should().NotEqual(ReviewRules.PhoneHash(b, "+972501112233"));
+        ReviewRules.PhoneHash(pepper, a, "+972501112233").Should().Equal(ReviewRules.PhoneHash(pepper, a, "+972501112233"));
+        ReviewRules.PhoneHash(pepper, a, "+972501112233").Should().NotEqual(ReviewRules.PhoneHash(pepper, b, "+972501112233"));
+        // SEC-1 F-7: knowing the business id is not enough to search the hashes.
+        ReviewRules.PhoneHash(pepper, a, "+972501112233").Should().NotEqual(ReviewRules.PhoneHash(other, a, "+972501112233"));
+        ReviewRules.PhoneHash(pepper, a, "+972501112233").Should().NotEqual(HMACSHA256.HashData(a.ToByteArray(), Encoding.UTF8.GetBytes("+972501112233")));
+    }
+
+    [Fact]
+    public async Task ThePepper_HasAFixedValue_OnlyInDevelopment()
+    {
+        using var local = new ReviewPhonePepper(_ => null, development: true);
+        using var again = new ReviewPhonePepper(_ => null, development: true);
+        using var deployed = new ReviewPhonePepper(_ => null, development: false);
+        using var deployedInline = new ReviewPhonePepper(name => name == ReviewPhonePepper.InlineSetting ? Convert.ToBase64String(new byte[32]) : null, development: false);
+        var inline = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        using var configured = new ReviewPhonePepper(name => name == ReviewPhonePepper.InlineSetting ? inline : null, development: true);
+
+        (await local.GetAsync(CancellationToken.None)).Should().Equal(await again.GetAsync(CancellationToken.None)).And.HaveCount(32);
+        (await configured.GetAsync(CancellationToken.None)).Should().Equal(Convert.FromBase64String(inline));
+        (await deployed.GetAsync(CancellationToken.None)).Should().BeNull();
+        (await deployedInline.GetAsync(CancellationToken.None)).Should().BeNull("an inline value is for local runs and tests only");
+        var act = () => deployed.RequireAsync(CancellationToken.None);
+        (await act.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("review_request.unavailable");
     }
 
     [Theory]

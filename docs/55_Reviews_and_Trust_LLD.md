@@ -76,14 +76,27 @@ them, the right to reply, and removal requests. A lawyer reviews the wording bef
   business's verification decision.
 - **Review requests.** `review_requests` also holds `source` (`review_request` or `inquiry`), `phone_last4`,
   `customer_label` (the business's private name for the customer), `customer_account_id` (inquiry links), `inquiry_id`
-  and `expires_at` (30 days). The phone is HMAC-SHA256 keyed by the business, so hashes never match across
-  businesses. Up to 20 requests a business in 30 days; one open link per phone; none within 90 days of that phone's
+  and `expires_at` (30 days). The phone is HMAC-SHA256 under a server pepper over the business and the number
+  (`ReviewPhonePepper`, SEC-1 F-7, 2026-12-25): a copy of the table can't be searched for the 10^7 mobile numbers, and
+  hashes never match across businesses. The pepper is the SSM SecureString `/promarket/<env>/review-phone-pepper`
+  (named by `REVIEW_PHONE_PEPPER_PARAMETER`; 32+ random bytes as base64, written by a person in docs/58 task E-1;
+  the API may read only that name); local runs and tests use `REVIEW_PHONE_PEPPER` or a fixed development value, and
+  any other environment without it answers 503 `review_request.unavailable` for phone links. Changing the pepper
+  orphans the open links (at most 30 days of them). Up to 20 requests a business in 30 days; one open link per phone; none within 90 days of that phone's
   review. The link is `<client app>/r#<token>`, shown once; the console shares it from the professional's own
   WhatsApp, SMS or clipboard until the WhatsApp channel (M-7) sends it.
-- **Verified customer.** An account with a verified phone (phone sign-in, M-6) that sends no phone is matched by that
-  phone against the hash, and the form does not ask for it (QA polish, 2026-12-25); otherwise, and when the link went
-  to another number, the customer types the phone the link was sent to and it must match the hash; a typed number that
-  another account has verified by a code is refused like a wrong number (SEC-1 F-3), and one link takes at most 10
+- **Verified customer (rule R-4, decided by the owner 2026-12-25, SEC-1 F-4).** Where phone sign-in works, a phone
+  link is written only by the account whose phone, verified by a code, is the one the link was sent to: a typed number
+  counts for nothing, an account without a verified phone gets 403 `review_request.phone_unverified`, and the review
+  screen shows the phone step (`POST /me/phone`, then the code) before the form opens again with the same link; a
+  verified phone that doesn't match is 403 `review_request.phone_mismatch` with no box to type another number. The
+  preview says so (`needsVerifiedPhone`). `REVIEWS_REQUIRE_VERIFIED_PHONE=true|false` sets it; unset, it follows phone
+  sign-in (required wherever codes can be sent and sessions issued, so locally with `pnpm dev:all`; the typed
+  fallback where phone sign-in answers 503, i.e. every deployed environment until docs/56 section 3.5 is built).
+  Under the typed fallback: an account with a verified phone that sends no phone is matched by that phone, and the
+  form does not ask for it (QA polish, 2026-12-25); otherwise, and when the link went to another number, the customer
+  types the phone the link was sent to and it must match the hash; a typed number that another account has verified
+  by a code is refused like a wrong number (SEC-1 F-3). Either way one link takes at most 10
   writes an hour from any account (30 an hour per address); an inquiry link (section 3.1) works only for its customer's account.
   `IReviewService.IssueForInquiryAsync` issues it. As wired on the integration stack (migration
   `0120_marketplace_wiring.sql`): the Worker's daily run (`retention.daily`, no schedule of its own) issues one link

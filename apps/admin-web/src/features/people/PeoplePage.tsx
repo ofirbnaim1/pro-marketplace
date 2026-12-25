@@ -293,7 +293,7 @@ function NewPersonDialog({ onClose }: { onClose: () => void }) {
             className="tp-ltr"
             value={form.phone}
             onChange={set("phone")}
-            placeholder="050-1234567"
+            placeholder="050-2345678"
           />
         </Field>
         <Field label="מייל" error={emailError}>
