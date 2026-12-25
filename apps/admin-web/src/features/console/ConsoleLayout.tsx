@@ -60,6 +60,8 @@ const sections: Section[] = [
   { to: "roles", label: "תפקידים", icon: "shield", permission: "members.manage" },
   { to: "audit", label: "יומן פעולות", icon: "list", permission: "audit.view" },
   { to: "billing", label: "המנוי שלי", icon: "credit-card", permission: "billing.view" },
+  // Inviting professionals: a free month for both when the invited business pays (GROW-2).
+  { to: "referrals", label: "הזמנת בעלי מקצוע", icon: "share", permission: "billing.view" },
   { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
 ];
 

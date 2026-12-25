@@ -3097,6 +3097,27 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/organizations/{organizationId}/billing/referrals:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Billing]
+      operationId: getReferrals
+      summary: "The business's referral code and the businesses it invited (`billing.view`)"
+      description: >-
+        Makes the business's code on the first call; it never changes. The invite link is the console's address with
+        `?ref=<code>`; the new business sends the code as `referralCode` when it is opened. Each invited business shows
+        its name and status only: `joined` (opened with the code), `credited` (paid its first month; the referrer got a
+        free month) or `paid` (paid, but the referrer was at the cap of 12 referral months a year).
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReferralOverview" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/organizations/{organizationId}/billing/checkouts/{checkoutId}:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -4531,6 +4552,12 @@ components:
         slug: { $ref: "#/components/schemas/Slug" }
         timeZone: { type: string, default: Asia/Jerusalem }
         defaultLocale: { type: string, default: he-IL }
+        referralCode:
+          type: [string, "null"]
+          maxLength: 12
+          description: >-
+            The code of the business whose invite link brought this one (`?ref=`). Never refuses the request: an
+            unknown code, or the same owner account's own business, is ignored.
 
     UpdateOrganizationRequest:
       type: object
@@ -6973,3 +7000,22 @@ components:
       properties:
         status: { $ref: "#/components/schemas/FeatureIdeaStatus" }
         response: { type: [string, "null"], maxLength: 500 }
+
+    ReferralInvite:
+      type: object
+      required: [businessName, status, joinedAt]
+      properties:
+        businessName: { type: string }
+        status: { type: string, enum: [joined, paid, credited] }
+        joinedAt: { type: string, format: date-time }
+
+    ReferralOverview:
+      type: object
+      required: [code, invited, creditsThisYear, capPerYear]
+      properties:
+        code: { type: string, description: The business's stable referral code (6 to 12 capital letters and digits). }
+        invited:
+          type: array
+          items: { $ref: "#/components/schemas/ReferralInvite" }
+        creditsThisYear: { type: integer, description: Referral months earned in the last 365 days. }
+        capPerYear: { type: integer, description: The most referral months one business earns a year (12). }

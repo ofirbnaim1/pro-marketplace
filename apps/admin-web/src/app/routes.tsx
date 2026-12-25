@@ -97,6 +97,11 @@ export const routes: RouteObject[] = [
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
               // The business's subscription (docs/53, task M-9).
               { path: "billing", ...lazyScreen(() => import("../features/billing/BillingPage"), "BillingPage") },
+              // Inviting professionals and the free months it earns (GROW-2).
+              {
+                path: "referrals",
+                ...lazyScreen(() => import("../features/referrals/ReferralsPage"), "ReferralsPage"),
+              },
               // Reviews, review requests and verification (docs/55, task M-8).
               { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
               // The page's link, QR code, WhatsApp text and badge for the professional's own marketing (task OPS-2).

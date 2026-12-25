@@ -29,6 +29,9 @@ public static class BillingEndpoints
         tenant.MapGet("/billing/invoices", ListInvoicesAsync).RequirePermission(Permissions.BillingView).WithName("listInvoices").Produces<InvoiceListResponse>();
         tenant.MapGet("/billing/checkouts/{checkoutId:guid}", GetCheckoutAsync).RequirePermission(Permissions.BillingView).WithName("getCheckout").Produces<CheckoutResponse>();
 
+        // Referrals (GROW-2): the business's code and the businesses it invited, for the owner's invite screen.
+        tenant.MapGet("/billing/referrals", GetReferralsAsync).RequirePermission(Permissions.BillingView).WithName("getReferrals").Produces<ReferralOverviewResponse>();
+
         endpoints.MapAccountGroup().MapGet("/plans", ListPlansAsync).WithName("listPlans").Produces<PlanListResponse>();
 
         // Provider webhooks (docs/28 section 6.2): no token, the provider's signature instead.
@@ -62,6 +65,12 @@ public static class BillingEndpoints
             new BillingAccountChanges(request.BillingEmail, request.LegalName, request.BusinessId),
             OrganizationEndpoints.ParseVersion(ifMatch),
             httpContext.RequestAborted)));
+
+    private static async Task<IResult> GetReferralsAsync(HttpContext httpContext, IReferralService referrals)
+    {
+        var o = await referrals.GetAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted);
+        return Results.Ok(new ReferralOverviewResponse(o.Code, [.. o.Invited.Select(i => new ReferralInviteResponse(i.BusinessName, i.Status, i.JoinedAt))], o.CreditsThisYear, o.CapPerYear));
+    }
 
     private static async Task<IResult> ListPlanChoicesAsync(HttpContext httpContext, IBillingService billing) =>
         Results.Ok(new PlanChoiceListResponse([.. (await billing.ListPlanChoicesAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted))

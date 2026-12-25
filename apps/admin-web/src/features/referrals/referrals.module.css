@@ -1,0 +1,101 @@
+/* Inviting professionals (GROW-2). Colors and controls come from @promarket/design-system; this file only places them.
+   One column on a phone (360 px); on a computer the same column at a reading width, as every console page (D15). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+  width: 100%;
+}
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.introText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.introText p {
+  margin: 0;
+  line-height: 1.6;
+}
+.tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--taupe-soft);
+  color: var(--taupe-ink);
+}
+.cardTitle,
+.sectionTitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.steps {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.6;
+}
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .share {
+    flex-direction: row;
+  }
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.list > p {
+  margin: 0;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rowName {
+  overflow-wrap: anywhere;
+}
+.row > :last-child {
+  flex: none;
+}

@@ -2305,6 +2305,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/billing/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The business's referral code and the businesses it invited (`billing.view`)
+         * @description Makes the business's code on the first call; it never changes. The invite link is the console's address with `?ref=<code>`; the new business sends the code as `referralCode` when it is opened. Each invited business shows its name and status only: `joined` (opened with the code), `credited` (paid its first month; the referrer got a free month) or `paid` (paid, but the referrer was at the cap of 12 referral months a year).
+         */
+        get: operations["getReferrals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/billing/checkouts/{checkoutId}": {
         parameters: {
             query?: never;
@@ -3291,6 +3313,8 @@ export interface components {
             timeZone: string;
             /** @default he-IL */
             defaultLocale: string;
+            /** @description The code of the business whose invite link brought this one (`?ref=`). Never refuses the request: an unknown code, or the same owner account's own business, is ignored. */
+            referralCode?: string | null;
         };
         UpdateOrganizationRequest: {
             displayName?: string;
@@ -5263,6 +5287,22 @@ export interface components {
         FeatureIdeaUpdate: {
             status: components["schemas"]["FeatureIdeaStatus"];
             response?: string | null;
+        };
+        ReferralInvite: {
+            businessName: string;
+            /** @enum {string} */
+            status: "joined" | "paid" | "credited";
+            /** Format: date-time */
+            joinedAt: string;
+        };
+        ReferralOverview: {
+            /** @description The business's stable referral code (6 to 12 capital letters and digits). */
+            code: string;
+            invited: components["schemas"]["ReferralInvite"][];
+            /** @description Referral months earned in the last 365 days. */
+            creditsThisYear: number;
+            /** @description The most referral months one business earns a year (12). */
+            capPerYear: number;
         };
     };
     responses: {
@@ -9227,6 +9267,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getReferrals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralOverview"];
                 };
             };
             401: components["responses"]["Unauthorized"];

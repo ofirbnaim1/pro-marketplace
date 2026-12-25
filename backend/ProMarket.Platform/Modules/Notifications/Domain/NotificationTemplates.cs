@@ -66,7 +66,31 @@ public static class TemplateCatalog
         // A review request after an inquiry (docs/55 section 3.1): the link opens from the inquiry in "My inquiries".
         new("review.request", NotificationGroups.Bookings, Common,
             new("איך היה עם {{studio.name}}?", "נשמח שתדרגו את העבודה. הדירוג עוזר ללקוחות אחרים לבחור, ואפשר לכתוב אותו מהפנייה ב„הפניות שלי”."),
-            new("איך היה עם {{studio.name}}?", "אפשר לדרג את העבודה מהפנייה ב„הפניות שלי”."))
+            new("איך היה עם {{studio.name}}?", "אפשר לדרג את העבודה מהפנייה ב„הפניות שלי”.")),
+        // Lifecycle nudges and referral notices to a business's owners (GROW-2, docs/53 section 8). The daily run writes
+        // the inbox text itself where it has numbers or links (what is missing, how many days); these words are the
+        // defaults for the push and for a studio-wide edit.
+        new("nudge.trial_week", NotificationGroups.Bookings, Common,
+            new("תקופת הניסיון של {{studio.name}} מסתיימת בעוד שבוע", "כדי שהעסק יישאר בחיפוש, בחרו מסלול בעמוד המנוי."),
+            new("תקופת הניסיון מסתיימת בעוד שבוע", "כדי להישאר בחיפוש, בחרו מסלול בעמוד המנוי.")),
+        new("nudge.trial_soon", NotificationGroups.Bookings, Common,
+            new("תקופת הניסיון של {{studio.name}} מסתיימת בעוד יומיים", "כדי שהעסק לא ייצא מהחיפוש, בחרו מסלול בעמוד המנוי."),
+            new("תקופת הניסיון מסתיימת בעוד יומיים", "כדי לא לצאת מהחיפוש, בחרו מסלול בעמוד המנוי.")),
+        new("nudge.page_incomplete", NotificationGroups.Bookings, Common,
+            new("הדף של {{studio.name}} עדיין לא מופיע בחיפוש", "חסר עוד קצת כדי שלקוחות ימצאו אתכם. הפרטים בדף העסק."),
+            new("הדף שלך עדיין לא מופיע בחיפוש", "חסר עוד קצת כדי שלקוחות ימצאו אותך. הפרטים בדף העסק.")),
+        new("nudge.inquiry_waiting", NotificationGroups.Bookings, Common,
+            new("פנייה מחכה לתשובה כבר יום", "לקוחות בוחרים את מי שעונה ראשון. כדאי לענות עוד היום."),
+            new("פנייה מחכה לתשובה כבר יום", "לקוחות בוחרים את מי שעונה ראשון.")),
+        new("nudge.payment_failed", NotificationGroups.Bookings, Common,
+            new("החיוב של {{studio.name}} נכשל", "העסק עדיין מופיע בחיפוש, אבל כדאי לעדכן את אמצעי התשלום בעמוד המנוי."),
+            new("החיוב נכשל", "עדכנו את אמצעי התשלום בעמוד המנוי.")),
+        new("referral.credited", NotificationGroups.Bookings, Common,
+            new("בעל מקצוע שהזמנתם התחיל לשלם: חודש חינם", "קיבלתם חודש חינם במנוי של {{studio.name}}. תודה שהבאתם עוד בעל מקצוע."),
+            new("חודש חינם: מי שהזמנתם התחיל לשלם", "החודש הבא במנוי עלינו.")),
+        new("referral.welcome", NotificationGroups.Bookings, Common,
+            new("חודש חינם מתנה על ההצטרפות בהזמנה", "קיבלתם חודש חינם במנוי של {{studio.name}}, והוא יקוזז מהחיוב הבא."),
+            new("חודש חינם מתנה", "החודש הבא במנוי עלינו."))
     ];
 
     private static readonly Dictionary<string, TemplatedKind> ByKind = All.ToDictionary(k => k.Kind, StringComparer.Ordinal);

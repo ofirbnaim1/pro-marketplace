@@ -16,7 +16,7 @@ public sealed record OrganizationResponse(
     DateTimeOffset CreatedAt,
     string Version);
 
-public sealed record CreateOrganizationRequest(string? DisplayName, string? Slug, string? TimeZone, string? DefaultLocale);
+public sealed record CreateOrganizationRequest(string? DisplayName, string? Slug, string? TimeZone, string? DefaultLocale, string? ReferralCode = null);
 
 public sealed record UpdateOrganizationRequest(string? DisplayName, string? TimeZone, string? DefaultLocale);
 
