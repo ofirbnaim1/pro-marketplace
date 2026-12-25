@@ -1,0 +1,46 @@
+name: IndexNow
+
+# MKT-1 (docs/61 section 2): once a week, and by hand after a big change, tell the search engines that take IndexNow
+# (Bing, Yandex, Seznam, Naver) every page in the site's sitemap. Google reads the sitemap itself (Search Console).
+# Needs two repository variables, both public by design: SITE_ORIGIN (https://<the site's domain>) and INDEXNOW_KEY
+# (the same key client-web is built with, VITE_INDEXNOW_KEY). Without them the job says so and does nothing.
+# No secrets, no AWS: it reads the public site and posts to api.indexnow.org.
+on:
+  schedule:
+    - cron: "41 5 * * 2" # Tuesdays 05:41 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    name: Submit the sitemap to IndexNow
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
+      INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
+    steps:
+      - name: Check the variables
+        id: vars
+        run: |
+          if [ -z "$SITE_ORIGIN" ] || [ -z "$INDEXNOW_KEY" ]; then
+            echo "::notice::SITE_ORIGIN or INDEXNOW_KEY is not set; nothing to submit (docs/61 section 2)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.vars.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Submit
+        if: steps.vars.outputs.ready == 'true'
+        run: node tools/scripts/indexnow-submit.mjs

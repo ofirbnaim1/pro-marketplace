@@ -8,18 +8,28 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 // API base, which comes from the same VITE_API_URL the app is built with. Unset, the worker only passes through.
 function promarketPreviewWorker(): Plugin {
   let apiUrl = "";
+  let indexNowKey = "";
   let outDir = "dist";
   return {
     name: "promarket-preview-worker",
     apply: "build",
     configResolved(config) {
-      apiUrl = (loadEnv(config.mode, config.envDir || process.cwd(), "VITE_").VITE_API_URL ?? "").replace(/\/+$/, "");
+      const env = loadEnv(config.mode, config.envDir || process.cwd(), "VITE_");
+      apiUrl = (env.VITE_API_URL ?? "").replace(/\/+$/, "");
+      // MKT-1: the IndexNow key the worker serves at /<key>.txt (docs/61 section 2); public by design, unset = no file.
+      const key = env.VITE_INDEXNOW_KEY ?? "";
+      indexNowKey = /^[A-Za-z0-9-]{8,128}$/.test(key) ? key : "";
       outDir = join(config.root, config.build.outDir);
     },
     closeBundle() {
       const file = join(outDir, "_worker.js");
       if (!existsSync(file)) return;
-      writeFileSync(file, readFileSync(file, "utf8").replace("__PROMARKET_API_URL__", apiUrl));
+      writeFileSync(
+        file,
+        readFileSync(file, "utf8")
+          .replace("__PROMARKET_API_URL__", apiUrl)
+          .replace("__PROMARKET_INDEXNOW_KEY__", indexNowKey),
+      );
     },
   };
 }

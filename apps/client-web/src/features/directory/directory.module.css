@@ -29,6 +29,21 @@
   color: var(--ink);
   text-decoration: none;
 }
+.topLinks {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+/* A 360 px phone fits the name, "for professionals" and sign-in on one line. */
+@media (max-width: 420px) {
+  .topBar {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+  .topLinks :global(.tp-btn) {
+    padding-inline: var(--space-2);
+  }
+}
 .page {
   display: flex;
   flex-direction: column;
@@ -136,6 +151,10 @@
 .resultsTitle {
   margin: 0;
   overflow-wrap: anywhere;
+}
+.priceSummary {
+  margin: 0;
+  max-width: 70ch;
 }
 .results {
   display: grid;

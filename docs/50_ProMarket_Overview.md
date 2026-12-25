@@ -111,4 +111,5 @@ SSM parameter and the cost table are in [docs/59](59_Environment_Bring_Up_Runboo
 | 56 | Inquiries, messages, WhatsApp and phone sign-in |
 | 57 | Studio removal plan (the code that leaves the copy) |
 | 58 | Roadmap and build plan |
+| 61 | Marketing plan: SEO, recruiting professionals, customers, paid ads after revenue; MKT tasks |
 | [security/README.md](security/README.md) | Security in one place: threat model, every control, reviews (SEC-1, SEC-2) and their status, how to re-run the checks, open items |
