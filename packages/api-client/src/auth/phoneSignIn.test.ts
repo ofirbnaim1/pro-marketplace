@@ -146,3 +146,30 @@ describe("AuthClient phone sessions", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Turnstile on the code request (OPS-1)", () => {
+  it("sends the token in X-Turnstile-Token, and no header when there is none", async () => {
+    const fetch = vi.fn(async () => json(202, { challengeId: "c" }));
+    const api = new PhoneSignIn({ apiUrl: "", fetch });
+    await api.start("+972501234567", "token-1");
+    await api.start("+972501234567");
+
+    const calls = fetch.mock.calls as unknown as Array<[string, { headers: Record<string, string> }]>;
+    expect(calls[0]![1].headers["X-Turnstile-Token"]).toBe("token-1");
+    expect(calls[1]![1].headers["X-Turnstile-Token"]).toBeUndefined();
+  });
+
+  it.each([
+    ["captcha.required", "captcha_failed"],
+    ["captcha.failed", "captcha_failed"],
+    ["captcha.unavailable", "captcha_unavailable"],
+    ["phone_sign_in.budget_exhausted", "unavailable"],
+  ])("reads %s as %s", async (problem, code) => {
+    const api = new PhoneSignIn({
+      apiUrl: "",
+      fetch: async () =>
+        json(problem.startsWith("captcha.u") || problem.includes("budget") ? 503 : 400, { code: problem, status: 400 }),
+    });
+    await expect(api.start("+972501234567")).rejects.toEqual(new PhoneSignInError(code as never));
+  });
+});

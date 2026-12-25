@@ -42,7 +42,9 @@ const productionConfig: ProMarketEnvironmentConfig = {
     logRetentionDays: 90,
     alarmsEnabled: true,
     alarmNotificationsEnabled: true,
-    alarmEmail: "aws-alerts@promarket.example"
+    alarmEmail: "aws-alerts@promarket.example",
+    // OPS-1: needs the owner's approval (US$0.10 a month); see docs/runbooks/abuse-protection.md.
+    signInAbuseAlarmEnabled: false
   },
 
   cost: {
@@ -71,6 +73,12 @@ const productionConfig: ProMarketEnvironmentConfig = {
   publicThrottle: {
     reads: { rateLimit: 10, burstLimit: 12 },
     join: { rateLimit: 2, burstLimit: 4 }
+  },
+
+  // OPS-1: a code request is a billed message; the API's daily caps (docs/runbooks/abuse-protection.md) sit behind this.
+  abuseThrottle: {
+    phoneSignIn: { rateLimit: 2, burstLimit: 5 },
+    writes: { rateLimit: 5, burstLimit: 10 }
   },
 
   corsAllowedOrigins: ["https://app.promarket.example", "https://client.promarket.example"],

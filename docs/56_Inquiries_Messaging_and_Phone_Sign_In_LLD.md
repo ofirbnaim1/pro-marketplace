@@ -132,6 +132,10 @@ anonymous customer (QA polish, 2026-12-25).
 | Codes per address | 20 an hour (`SendsPerIpPerHour`) |
 | Code checks per address | 60 an hour (`VerifiesPerIpPerHour`) |
 | Refreshes per address | 240 an hour |
+| Codes per phone per day | 10 (`SendsPerPhonePerDay`), 429 `rate_limited` until 00:00 UTC (OPS-1) |
+| Codes per address per day | 40 (`SendsPerIpPerDay`) |
+| Daily send budget (kill switch) | 500 codes a day for everyone (`DailySendBudget`); past it 503 `phone_sign_in.budget_exhausted` until 00:00 UTC. `PhoneSignIn:SendsDisabled=true` stops all sends by hand. See docs/runbooks/abuse-protection.md |
+| Bot check | Cloudflare Turnstile token in `X-Turnstile-Token` on the code request (400 `captcha.required`, `captcha.failed`; 503 `captcha.unavailable`), OPS-1 |
 | At rest | `identity.phone_sign_in_challenges` keeps HMAC-SHA256(key, challenge id, code), never the code; rows are deleted after a day. The rate counters keep a SHA-256 of the phone or address. |
 | Audit | `phone_sign_in.code_sent`, `phone_sign_in.delivery_failed`, `phone_sign_in.locked`, `phone_sign_in.succeeded`, `account.created`, `account.phone_linked`; never the code or the number |
 

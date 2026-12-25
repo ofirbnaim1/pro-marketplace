@@ -39,7 +39,9 @@ const stagingConfig: ProMarketEnvironmentConfig = {
     logRetentionDays: 30,
     alarmsEnabled: true,
     alarmNotificationsEnabled: true,
-    alarmEmail: "aws-alerts@promarket.example"
+    alarmEmail: "aws-alerts@promarket.example",
+    // OPS-1: needs the owner's approval (US$0.10 a month); see docs/runbooks/abuse-protection.md.
+    signInAbuseAlarmEnabled: false
   },
 
   cost: {
@@ -68,6 +70,12 @@ const stagingConfig: ProMarketEnvironmentConfig = {
   publicThrottle: {
     reads: { rateLimit: 10, burstLimit: 12 },
     join: { rateLimit: 2, burstLimit: 4 }
+  },
+
+  // OPS-1: as development; the three anonymous bursts (12 + 4 + 2) stay below the API's 20 reserved executions.
+  abuseThrottle: {
+    phoneSignIn: { rateLimit: 1, burstLimit: 2 },
+    writes: { rateLimit: 2, burstLimit: 4 }
   },
 
   corsAllowedOrigins: ["https://staging-admin.promarket.example", "https://staging-client.promarket.example"],

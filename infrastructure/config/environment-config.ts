@@ -44,6 +44,12 @@ export interface ObservabilityConfig {
   readonly alarmNotificationsEnabled: boolean;
   /** Email subscribed to the alarm SNS topic. Required when alarmNotificationsEnabled is true. */
   readonly alarmEmail?: string;
+  /**
+   * OPS-1: the phone sign-in abuse alarm (a spike of refused code checks and of code requests refused with 503, which
+   * includes the daily send budget running out). Off everywhere: production already uses all ten free alarms
+   * (ADR-0012), so this one would be the eleventh, US$0.10 a month. The metric and the dashboard graph exist without it.
+   */
+  readonly signInAbuseAlarmEnabled?: boolean;
 }
 
 /** Cost guardrails per account (ADR-0020, ADR-0021). */
@@ -178,6 +184,17 @@ export interface ProMarketEnvironmentConfig {
     readonly join: RouteThrottle;
   };
 
+  /**
+   * OPS-1: gateway throttles for the routes that cost money or are worth abusing, so a flood is cut off before Lambda,
+   * Neon or a message bill grows. `phoneSignIn` is the anonymous code request (every success is a billed message);
+   * `writes` is shared by the signed-in inquiry, review and open-a-business routes. Like `publicThrottle`, a route's
+   * limit is shared by all callers; the API's own counters limit each address and account.
+   */
+  readonly abuseThrottle: {
+    readonly phoneSignIn: RouteThrottle;
+    readonly writes: RouteThrottle;
+  };
+
   /** Exact, non-wildcard Cognito callback URLs, per app client. */
   readonly cognitoCallbackUrls: {
     readonly adminWeb: readonly string[];
@@ -230,12 +247,22 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
       errors.push(`publicThrottle.${name}: rateLimit must be at least 1 and at most burstLimit`);
     }
   }
+  const { phoneSignIn, writes } = config.abuseThrottle;
+  for (const [name, throttle] of [["phoneSignIn", phoneSignIn], ["writes", writes]] as const) {
+    if (!(throttle.rateLimit >= 1 && throttle.rateLimit <= throttle.burstLimit)) {
+      errors.push(`abuseThrottle.${name}: rateLimit must be at least 1 and at most burstLimit`);
+    }
+  }
   // Anonymous bursts must leave executions for everyone else: the API answers 503 once its reserved concurrency is
-  // used up (board #404, S-A).
-  if (reads.burstLimit + join.burstLimit >= config.lambda.apiReservedConcurrency) {
+  // used up (board #404, S-A). The anonymous phone code request counts with them (OPS-1).
+  const anonymousBurst = reads.burstLimit + join.burstLimit + phoneSignIn.burstLimit;
+  if (anonymousBurst >= config.lambda.apiReservedConcurrency) {
     errors.push(
-      `publicThrottle: the two bursts (${reads.burstLimit + join.burstLimit}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
+      `publicThrottle and abuseThrottle.phoneSignIn: the anonymous bursts (${anonymousBurst}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
     );
+  }
+  if (writes.burstLimit >= config.lambda.apiReservedConcurrency) {
+    errors.push(`abuseThrottle.writes: the burst (${writes.burstLimit}) must stay below lambda.apiReservedConcurrency`);
   }
 
   if (config.region !== "eu-central-1") {

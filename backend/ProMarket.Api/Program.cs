@@ -3,6 +3,7 @@ using Amazon.Lambda.AspNetCoreServer.Hosting;
 using Serilog;
 using Serilog.Events;
 using Serilog.Formatting.Compact;
+using ProMarket.Api.Abuse;
 using ProMarket.Api.DependencyInjection;
 using ProMarket.Api.Endpoints;
 using ProMarket.Api.LocalDevelopment;
@@ -48,6 +49,8 @@ try
     builder.Services.AddProMarketApi();
     // Phone sign-in's code sender and session issuer (docs/56 section 3, M-6): off unless configured.
     builder.Services.AddPhoneSignIn(builder.Configuration);
+    // Cloudflare Turnstile on the abuse-prone forms (OPS-1): fails closed when deployed without a secret.
+    builder.Services.AddTurnstile(builder.Configuration);
     // Pictures (docs/33 section 6, D17): the environment's bucket when deployed; locally a folder when
     // MEDIA_LOCAL_DIRECTORY is set (PROMARKET_ENVIRONMENT=local only), otherwise none.
     IMediaStore mediaStore = new UnavailableMediaStore();

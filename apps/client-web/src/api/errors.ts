@@ -1,4 +1,4 @@
-import { ProMarketApiError } from "@promarket/api-client";
+import { ProMarketApiError, TurnstileError } from "@promarket/api-client";
 
 /** Messages for the Problem codes a member can meet (contract, `components.responses`). */
 const messages: Record<string, string> = {
@@ -14,6 +14,10 @@ const messages: Record<string, string> = {
   // Deleting the login (docs/32 section 9).
   "auth.step_up_required": "לפעולה הזו צריך לאמת שוב את הזהות: התחברו מחדש, ואחר כך נסו שוב.",
   "account.confirmation_mismatch": "כתובת המייל לא תואמת לחשבון. כתבו אותה בדיוק כפי שהיא מופיעה.",
+  // Cloudflare Turnstile on the forms (OPS-1).
+  "captcha.required": "לא הצלחנו לאמת שאתם אנשים אמיתיים. רעננו את הדף ונסו שוב.",
+  "captcha.failed": "בדיקת האבטחה נכשלה. נסו שוב.",
+  "captcha.unavailable": "בדיקת האבטחה לא זמינה כרגע. נסו שוב בעוד כמה דקות.",
   "permission.denied": "אין לך הרשאה לפעולה הזו.",
   "auth.mfa_required":
     "לחשבון שלך יש תפקיד ניהול בעסק, ולכן צריך להפעיל בו אימות דו־שלבי. הפעילו אותו במסוף הניהול, בעמוד אבטחת החשבון, ואז חזרו לכאן.",
@@ -31,6 +35,7 @@ export function codeMessage(code: string): string | undefined {
 
 /** A sentence for the person in front of the screen; never the server's English text. */
 export function errorMessage(error: unknown, fallback = "משהו השתבש. נסו שוב."): string {
+  if (error instanceof TurnstileError) return messages["captcha.failed"]!;
   if (!(error instanceof ProMarketApiError)) return "אין חיבור לשרת. בדקו את החיבור ונסו שוב.";
   if (error.status === 429) {
     const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));

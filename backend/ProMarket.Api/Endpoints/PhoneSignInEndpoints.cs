@@ -1,3 +1,4 @@
+using ProMarket.Api.Abuse;
 using ProMarket.Api.ErrorHandling;
 using ProMarket.Api.Identity.PhoneSignIn;
 using ProMarket.Api.Middleware;
@@ -29,12 +30,12 @@ public static class PhoneSignInEndpoints
     public static IEndpointRouteBuilder MapPhoneSignInEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/api/v1/auth/phone").AllowAnonymous();
-        auth.MapPost("/start", StartAsync).WithName("startPhoneSignIn").Produces<PhoneChallengeResponse>(StatusCodes.Status202Accepted);
+        auth.MapPost("/start", StartAsync).RequireTurnstile().WithName("startPhoneSignIn").Produces<PhoneChallengeResponse>(StatusCodes.Status202Accepted);
         auth.MapPost("/verify", VerifyAsync).WithName("verifyPhoneSignIn").Produces<PhoneSessionResponse>();
         auth.MapPost("/refresh", RefreshAsync).WithName("refreshPhoneSession").Produces<PhoneSessionResponse>();
 
         var account = endpoints.MapAccountGroup();
-        account.MapPost("/me/phone", StartLinkAsync).WithName("startPhoneLink").Produces<PhoneChallengeResponse>(StatusCodes.Status202Accepted);
+        account.MapPost("/me/phone", StartLinkAsync).RequireTurnstile().WithName("startPhoneLink").Produces<PhoneChallengeResponse>(StatusCodes.Status202Accepted);
         account.MapPost("/me/phone/verify", VerifyLinkAsync).WithName("verifyPhoneLink").Produces<MeResponse>();
         return endpoints;
     }

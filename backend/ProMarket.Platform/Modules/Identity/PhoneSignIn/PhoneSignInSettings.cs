@@ -6,13 +6,22 @@ namespace ProMarket.Platform.Modules.Identity.PhoneSignIn;
 /// The rules of phone sign-in (docs/56 section 3.2), as numbers in configuration (`PhoneSignIn:<name>`); a missing or
 /// invalid value keeps its default.
 /// </summary>
+/// <remarks>
+/// OPS-1 (SMS and WhatsApp pumping guard, ProMarket.Api SmsPumpingGuard): <c>SendsPerPhonePerDay</c>,
+/// <c>SendsPerIpPerDay</c> and <c>DailySendBudget</c> (all sends of the UTC day, the kill switch) are daily caps;
+/// <c>SendsDisabled</c> turns every send off by hand.
+/// </remarks>
 public sealed record PhoneSignInSettings(
     int CodeLifetimeSeconds,
     int MaxAttempts,
     int ResendCooldownSeconds,
     int SendsPerPhonePerHour,
     int SendsPerIpPerHour,
-    int VerifiesPerIpPerHour)
+    int VerifiesPerIpPerHour,
+    int SendsPerPhonePerDay = 10,
+    int SendsPerIpPerDay = 40,
+    int DailySendBudget = 500,
+    bool SendsDisabled = false)
 {
     public const int CodeLength = 6;
 
@@ -22,7 +31,11 @@ public sealed record PhoneSignInSettings(
         ResendCooldownSeconds: 60,
         SendsPerPhonePerHour: 5,
         SendsPerIpPerHour: 20,
-        VerifiesPerIpPerHour: 60);
+        VerifiesPerIpPerHour: 60,
+        SendsPerPhonePerDay: 10,
+        SendsPerIpPerDay: 40,
+        DailySendBudget: 500,
+        SendsDisabled: false);
 
     public static PhoneSignInSettings From(Func<string, string?> setting) => new(
         Read(setting, nameof(CodeLifetimeSeconds), Defaults.CodeLifetimeSeconds),
@@ -30,7 +43,11 @@ public sealed record PhoneSignInSettings(
         Read(setting, nameof(ResendCooldownSeconds), Defaults.ResendCooldownSeconds),
         Read(setting, nameof(SendsPerPhonePerHour), Defaults.SendsPerPhonePerHour),
         Read(setting, nameof(SendsPerIpPerHour), Defaults.SendsPerIpPerHour),
-        Read(setting, nameof(VerifiesPerIpPerHour), Defaults.VerifiesPerIpPerHour));
+        Read(setting, nameof(VerifiesPerIpPerHour), Defaults.VerifiesPerIpPerHour),
+        Read(setting, nameof(SendsPerPhonePerDay), Defaults.SendsPerPhonePerDay),
+        Read(setting, nameof(SendsPerIpPerDay), Defaults.SendsPerIpPerDay),
+        Read(setting, nameof(DailySendBudget), Defaults.DailySendBudget),
+        bool.TryParse(setting($"PhoneSignIn:{nameof(SendsDisabled)}"), out var disabled) && disabled);
 
     private static int Read(Func<string, string?> setting, string name, int fallback) =>
         int.TryParse(setting($"PhoneSignIn:{name}"), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0

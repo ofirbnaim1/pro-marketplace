@@ -72,3 +72,32 @@ describe("Cold starts are measurable on dev (board #686 W-6)", () => {
     expect(apiFunctionLogging(prod)).toMatchObject({ LogFormat: "JSON", SystemLogLevel: "WARN" });
   });
 });
+
+describe("Phone sign-in abuse signal (OPS-1)", () => {
+  it("builds one custom metric from two free metric filters on the API's log, in every environment", () => {
+    for (const stage of [dev, prod]) {
+      const template = Template.fromStack(observabilityStack(stage));
+      const filters = Object.values(template.findResources("AWS::Logs::MetricFilter"));
+      expect(filters).toHaveLength(2);
+      for (const filter of filters) {
+        expect(filter.Properties.MetricTransformations).toEqual([
+          { MetricNamespace: "ProMarket/Abuse", MetricName: "PhoneSignInRefused", MetricValue: "1" }
+        ]);
+      }
+      expect(filters.map((f) => f.Properties.FilterPattern).sort()).toEqual([
+        '{ $.RequestPath = "/api/v1/auth/phone/start" && $.StatusCode = 503 }',
+        '{ $.RequestPath = "/api/v1/auth/phone/verify" && $.StatusCode >= 400 }'
+      ]);
+    }
+  });
+
+  it("graphs it on the dashboard", () => {
+    expect(dashboardBody(dev)).toContain("PhoneSignInRefused");
+  });
+
+  it("adds no alarm until the owner approves the eleventh one (US$0.10 a month)", () => {
+    const template = Template.fromStack(observabilityStack(prod));
+    const names = Object.values(template.findResources("AWS::CloudWatch::Alarm")).map((a) => a.Properties.AlarmName);
+    expect(names).not.toContain("promarket-prod-sign-in-abuse");
+  });
+});

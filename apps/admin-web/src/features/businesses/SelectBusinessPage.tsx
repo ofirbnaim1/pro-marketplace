@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { consoleStudios, meKey, membershipRoleName, studioHome, useAccount } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
+import { turnstileParams } from "../../api/turnstile";
 import { useAuth } from "../../auth/AuthProvider";
 import { Banner, Button, ButtonLink, Card, EmptyState, Field, Icon, Input, useToast } from "../../shared/design-system";
 import { securityPath } from "../security/securityPath";
@@ -69,9 +70,12 @@ function CreateStudio() {
 
   const create = useMutation({
     // The contract's defaults, sent explicitly (the generated type requires them); the settings screen changes them.
-    mutationFn: (body: { displayName: string; slug: string }) =>
+    mutationFn: async (body: { displayName: string; slug: string }) =>
       unwrap(
-        api.POST("/api/v1/organizations", { body: { ...body, timeZone: "Asia/Jerusalem", defaultLocale: "he-IL" } }),
+        api.POST("/api/v1/organizations", {
+          params: await turnstileParams(),
+          body: { ...body, timeZone: "Asia/Jerusalem", defaultLocale: "he-IL" },
+        }),
       ),
     onSuccess: async (studio) => {
       await queryClient.invalidateQueries({ queryKey: meKey });

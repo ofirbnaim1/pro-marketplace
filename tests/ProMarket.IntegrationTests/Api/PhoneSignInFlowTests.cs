@@ -183,6 +183,48 @@ public sealed class PhoneSignInFlowTests(PostgresFixture postgres) : IClassFixtu
         await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/start", new { phone = "053-9998877" }, ip: "198.51.100.7"), (HttpStatusCode)429, "rate_limited");
     }
 
+    [Fact]
+    public async Task TheDailyCaps_AndTheDaysSendBudget_StopSendsBeforeAnyCodeIsMade()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(
+            db,
+            ("PhoneSignIn:ResendCooldownSeconds", "1"),
+            ("PhoneSignIn:SendsPerPhonePerDay", "2"),
+            ("PhoneSignIn:SendsPerIpPerDay", "50"),
+            ("PhoneSignIn:DailySendBudget", "4"));
+        var client = factory.CreateClient();
+
+        // A phone: two codes a day, the third is refused with 429 (OPS-1).
+        await StartAsync(client, Maya, ip: "198.51.100.21");
+        await Task.Delay(1100);
+        await StartAsync(client, Maya, ip: "198.51.100.22");
+        await Task.Delay(1100);
+        var phoneCap = await PostAsync(client, "/api/v1/auth/phone/start", new { phone = Maya }, ip: "198.51.100.23");
+        await ShouldBeProblemAsync(phoneCap, (HttpStatusCode)429, "rate_limited");
+        phoneCap.Headers.RetryAfter.Should().NotBeNull();
+
+        // The day's budget is 4 sends: two used, two more, then everyone gets 503 until midnight UTC.
+        await StartAsync(client, "052-7654321", ip: "198.51.100.24");
+        await StartAsync(client, "054-4567890", ip: "198.51.100.25");
+        var exhausted = await PostAsync(client, "/api/v1/auth/phone/start", new { phone = "053-9998877" }, ip: "198.51.100.26");
+        await ShouldBeProblemAsync(exhausted, HttpStatusCode.ServiceUnavailable, "phone_sign_in.budget_exhausted");
+
+        // Nothing was made for the refused one, and the counters hold hashes, never a number or an address.
+        (await db.AsMasterAsync("SELECT count(*) FROM identity.phone_sign_in_challenges WHERE phone_e164 = '+972539998877'")).Should().Be(0L);
+        ((string)(await db.AsMasterAsync("SELECT string_agg(bucket, ',') FROM identity.rate_counters WHERE bucket LIKE 'phone.send.%'"))!).Should().Contain("phone.send.all");
+    }
+
+    [Fact]
+    public async Task TheManualSwitch_StopsEverySend()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db, ("PhoneSignIn:SendsDisabled", "true"));
+        var client = factory.CreateClient();
+
+        await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/start", new { phone = Maya }), HttpStatusCode.ServiceUnavailable, "phone_sign_in.unavailable");
+    }
+
     [Theory]
     [InlineData("03-1234567")]
     [InlineData("+1 202 555 0143")]

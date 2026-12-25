@@ -29,6 +29,7 @@ function baseConfig(overrides: Partial<ProMarketEnvironmentConfig> = {}): ProMar
     corsAllowedOrigins: ["http://localhost:5173"],
     passkeyRelyingPartyId: "localhost",
     publicThrottle: { reads: { rateLimit: 5, burstLimit: 6 }, join: { rateLimit: 1, burstLimit: 2 } },
+    abuseThrottle: { phoneSignIn: { rateLimit: 1, burstLimit: 1 }, writes: { rateLimit: 1, burstLimit: 2 } },
     cognitoCallbackUrls: {
       adminWeb: ["http://localhost:5173/auth/callback"],
       clientWeb: ["http://localhost:5174/auth/callback"],
@@ -237,5 +238,17 @@ describe("the public routes' throttle (board #404, S-A)", () => {
 
   it("holds for development", () => {
     expect(() => validateEnvironmentConfig(development)).not.toThrow();
+  });
+});
+
+describe("the abuse throttles (OPS-1)", () => {
+  it("refuses a code-request burst that, with the public bursts, could take every API execution", () => {
+    const tooWide = baseConfig({ abuseThrottle: { phoneSignIn: { rateLimit: 1, burstLimit: 3 }, writes: { rateLimit: 1, burstLimit: 2 } } });
+    expect(() => validateEnvironmentConfig(tooWide)).toThrow(/abuseThrottle/);
+  });
+
+  it("refuses a rate above its burst", () => {
+    const odd = baseConfig({ abuseThrottle: { phoneSignIn: { rateLimit: 1, burstLimit: 1 }, writes: { rateLimit: 5, burstLimit: 2 } } });
+    expect(() => validateEnvironmentConfig(odd)).toThrow(/abuseThrottle.writes/);
   });
 });

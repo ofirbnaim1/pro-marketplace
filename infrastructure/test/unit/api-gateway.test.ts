@@ -3,8 +3,8 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { dev, prod } from "./helpers/synth";
 
-function stackTemplate(childId: string) {
-  const child = dev.node.findChild(childId);
+function stackTemplate(childId: string, stage: typeof dev = dev) {
+  const child = stage.node.findChild(childId);
   if (!Stack.isStack(child)) throw new Error(`${childId} is not a Stack`);
   return Template.fromStack(child);
 }
@@ -78,7 +78,12 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
     expect(stage().DefaultRouteSettings).toMatchObject({ ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 });
     expect(stage().RouteSettings).toEqual({
       "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 12 },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 }
+      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
+      // OPS-1: the phone code request and the signed-in writes worth abusing.
+      "POST /api/v1/auth/phone/{proxy+}": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 2 },
+      "POST /api/v1/me/inquiries": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
+      "POST /api/v1/reviews": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
+      "POST /api/v1/organizations": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 }
     });
   });
 
@@ -87,9 +92,9 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
     const dependsOn = [template.toJSON().Resources[stageId].DependsOn ?? []].flat() as string[];
     const routes = template.findResources("AWS::ApiGatewayV2::Route");
     const throttled = Object.entries(routes)
-      .filter(([, r]) => (r.Properties.RouteKey as string).includes("/public/"))
+      .filter(([, r]) => Object.keys(stage().RouteSettings).includes(r.Properties.RouteKey as string))
       .map(([id]) => id);
-    expect(throttled).toHaveLength(2);
+    expect(throttled).toHaveLength(6);
     expect(dependsOn).toEqual(expect.arrayContaining(throttled));
   });
 
@@ -262,5 +267,31 @@ describe("the media bucket takes browser uploads only from the apps (docs/33 sec
     // The GET rule takes the same origins as uploads and no request headers (docs/37 section 7.3, MK5).
     expect(rules[1].AllowedOrigins).toEqual(rules[0].AllowedOrigins);
     expect(rules[1].AllowedHeaders).toBeUndefined();
+  });
+});
+
+describe("Abuse throttles (OPS-1)", () => {
+  const template = stackTemplate("Api");
+  const routeKeys = () =>
+    Object.values(template.findResources("AWS::ApiGatewayV2::Route")).map((r) => ({
+      key: r.Properties.RouteKey as string,
+      auth: r.Properties.AuthorizationType as string
+    }));
+
+  it("keeps phone sign-in anonymous (it makes the token) and the three signed-in writes behind the JWT authorizer", () => {
+    const byKey = Object.fromEntries(routeKeys().map((r) => [r.key, r.auth]));
+    expect(byKey["POST /api/v1/auth/phone/{proxy+}"]).toBe("NONE");
+    for (const key of ["POST /api/v1/me/inquiries", "POST /api/v1/reviews", "POST /api/v1/organizations"]) {
+      expect(byKey[key]).toBe("JWT");
+    }
+  });
+
+  it("throttles the production code request lower than the stage default, with every route below the stage's 50 and 100", () => {
+    const prodStage = Object.values(stackTemplate("Api", prod).findResources("AWS::ApiGatewayV2::Stage"))[0].Properties;
+    expect(prodStage.RouteSettings["POST /api/v1/auth/phone/{proxy+}"]).toEqual({ ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5 });
+    for (const limits of Object.values(prodStage.RouteSettings) as Array<{ ThrottlingRateLimit: number; ThrottlingBurstLimit: number }>) {
+      expect(limits.ThrottlingRateLimit).toBeLessThan(50);
+      expect(limits.ThrottlingBurstLimit).toBeLessThan(100);
+    }
   });
 });

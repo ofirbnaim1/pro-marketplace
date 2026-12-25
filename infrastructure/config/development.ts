@@ -52,7 +52,9 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     alarmsEnabled: false,
     // No approved alarm channel provided for dev yet; production requires this to be true.
     alarmNotificationsEnabled: false,
-    alarmEmail: undefined
+    alarmEmail: undefined,
+    // OPS-1: needs the owner's approval (US$0.10 a month); see docs/runbooks/abuse-protection.md.
+    signInAbuseAlarmEnabled: false
   },
 
   // ADR-0021: $1 budget that alerts on the first cent; alerts go to the
@@ -95,6 +97,12 @@ const developmentConfig: ProMarketEnvironmentConfig = {
   publicThrottle: {
     reads: { rateLimit: 10, burstLimit: 12 },
     join: { rateLimit: 2, burstLimit: 4 }
+  },
+
+  // OPS-1: the three anonymous bursts together (12 + 4 + 2) stay below the API's 20 reserved executions.
+  abuseThrottle: {
+    phoneSignIn: { rateLimit: 1, burstLimit: 2 },
+    writes: { rateLimit: 2, burstLimit: 4 }
   },
 
   corsAllowedOrigins: [

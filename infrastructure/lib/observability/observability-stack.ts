@@ -12,6 +12,7 @@ import {
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { HttpApi } from "aws-cdk-lib/aws-apigatewayv2";
 import { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
+import { FilterPattern, MetricFilter } from "aws-cdk-lib/aws-logs";
 import { Topic } from "aws-cdk-lib/aws-sns";
 import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -32,6 +33,11 @@ export const NEON_FREE_LIMIT_ALARM_PERCENT = NEON_FREE_LIMIT_TRIPWIRE_PERCENT;
  * `lambda-throttles` alarm fires when it is hit.
  */
 export const LAMBDA_CONCURRENCY_QUOTA = 40;
+
+/** OPS-1: custom metric made from the API's request log lines (a metric filter is free; the first ten custom metrics are). */
+export const SIGN_IN_ABUSE_METRIC = { namespace: "ProMarket/Abuse", metricName: "PhoneSignInRefused" } as const;
+/** Refused code checks plus code requests refused with 503 in five minutes before the abuse alarm (when enabled) fires. */
+export const SIGN_IN_ABUSE_THRESHOLD = 50;
 
 export interface ObservabilityStackProps extends StackProps {
   readonly config: ProMarketEnvironmentConfig;
@@ -61,6 +67,8 @@ export class ObservabilityStack extends Stack {
     super(scope, id, props);
     const { config } = props;
 
+    this.addSignInAbuseMetric(props);
+
     if (config.observability.alarmsEnabled) {
       this.addAlarms(config, props);
     }
@@ -71,6 +79,26 @@ export class ObservabilityStack extends Stack {
     });
 
     applyStandardTags(this, config, "observability");
+  }
+
+  /**
+   * OPS-1: two metric filters on the API's log (Serilog's compact JSON request lines) feed one metric: phone code
+   * checks that failed (wrong or expired code, rate limited) and code requests answered 503 (sign-in off, a captcha
+   * outage or the daily send budget used up). A burst of either is how guessing and pumping look from here.
+   */
+  private addSignInAbuseMetric(props: ObservabilityStackProps): void {
+    const logGroup = props.apiFunction.logGroup;
+    const metric = { metricNamespace: SIGN_IN_ABUSE_METRIC.namespace, metricName: SIGN_IN_ABUSE_METRIC.metricName, metricValue: "1" };
+    new MetricFilter(this, "PhoneVerifyRefusedFilter", {
+      logGroup,
+      filterPattern: FilterPattern.literal('{ $.RequestPath = "/api/v1/auth/phone/verify" && $.StatusCode >= 400 }'),
+      ...metric
+    });
+    new MetricFilter(this, "PhoneStartUnavailableFilter", {
+      logGroup,
+      filterPattern: FilterPattern.literal('{ $.RequestPath = "/api/v1/auth/phone/start" && $.StatusCode = 503 }'),
+      ...metric
+    });
   }
 
   /**
@@ -198,6 +226,14 @@ export class ObservabilityStack extends Stack {
           ],
           leftAnnotations: [{ value: NEON_FREE_LIMIT_ALARM_PERCENT, label: "alarm threshold" }]
         })
+      ],
+      [
+        new GraphWidget({
+          title: "Phone sign-in - refused code checks and 503 code requests (5 min)",
+          width: 12,
+          left: [new Metric({ ...SIGN_IN_ABUSE_METRIC, statistic: "Sum", period: fiveMinutes })],
+          leftAnnotations: [{ value: SIGN_IN_ABUSE_THRESHOLD, label: "alarm threshold (when enabled)" }]
+        })
       ]
     ];
   }
@@ -274,9 +310,22 @@ export class ObservabilityStack extends Stack {
       SES_COMPLAINT_RATE_THRESHOLD
     );
 
+    // OPS-1: the eleventh alarm; off until the owner approves US$0.10 a month (docs/runbooks/abuse-protection.md).
+    const signInAbuse = config.observability.signInAbuseAlarmEnabled
+      ? new Alarm(this, "SignInAbuseAlarm", {
+          alarmName: resourceName(config, "sign-in-abuse"),
+          alarmDescription: `Phone sign-in refused ${SIGN_IN_ABUSE_THRESHOLD} or more code checks or code requests in five minutes`,
+          metric: new Metric({ ...SIGN_IN_ABUSE_METRIC, statistic: "Sum", period: fiveMinutes }),
+          threshold: SIGN_IN_ABUSE_THRESHOLD,
+          evaluationPeriods: 1,
+          comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+          treatMissingData: TreatMissingData.NOT_BREACHING
+        })
+      : undefined;
+
     if (alarmAction) {
-      for (const alarm of [lambdaErrors, lambdaThrottles, apiDuration, neonFreeLimit, sesBounce, sesComplaint]) {
-        alarm.addAlarmAction(alarmAction);
+      for (const alarm of [lambdaErrors, lambdaThrottles, apiDuration, neonFreeLimit, sesBounce, sesComplaint, signInAbuse]) {
+        alarm?.addAlarmAction(alarmAction);
       }
     }
   }

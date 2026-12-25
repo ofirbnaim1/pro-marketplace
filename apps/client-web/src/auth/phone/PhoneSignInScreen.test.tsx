@@ -43,7 +43,8 @@ describe("PhoneSignInScreen", () => {
     await user.click(screen.getByRole("button", { name: "שליחת קוד" }));
 
     expect(await screen.findByText("050-***-5678")).toBeInTheDocument();
-    expect(api.start).toHaveBeenCalledWith("050-234-5678");
+    // No Turnstile site key in tests: local development sends an empty token (OPS-1).
+    expect(api.start).toHaveBeenCalledWith("050-234-5678", "");
     expect(boxes()).toHaveLength(6);
     expect(boxes()[0]).toHaveFocus();
 

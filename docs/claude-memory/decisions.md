@@ -39,3 +39,12 @@ D-1 name and domain, D-3 launch trades, D-4 which real payment provider (Grow or
 
 - **2026-12-24:** standing approval for Claude to squash-merge its own PRs once all five CI jobs are green, for
   the studio removal and the approved tracks A and B; cost, environments and product decisions still wait for the owner.
+
+## Abuse protection (OPS-1, 2026-12-25)
+
+- Cloudflare Turnstile (free) guards the code request, inquiry, review and open-a-business routes; the API fails closed
+  (503 `captcha.unavailable`) when deployed without the secret, and only a local API with no secret skips it.
+- Phone sign-in has daily caps per number and per address and a daily send budget for everyone (500 codes, the kill
+  switch), counted before the sender; see docs/runbooks/abuse-protection.md for values, cost and the owner's steps.
+- A business's phone is never published (R-6): no reveal endpoint exists, and a test fails if a public type gets a phone.
+- The eleventh CloudWatch alarm (sign-in abuse, US$0.10 a month) is built but off until the owner approves it.

@@ -385,6 +385,8 @@ paths:
         5 codes per phone and 20 per address an hour (429 `rate_limited`). 503 `phone_sign_in.unavailable` where phone
         sign-in is off; 503 `phone_sign_in.delivery_failed` when WhatsApp refused.
       security: []
+      parameters:
+        - $ref: "#/components/parameters/TurnstileToken"
       requestBody:
         required: true
         content:
@@ -456,6 +458,8 @@ paths:
       summary: Send a code to add a verified phone to the caller's account
       description: |
         The same code and limits as `startPhoneSignIn`. Once verified, the phone signs in to this account.
+      parameters:
+        - $ref: "#/components/parameters/TurnstileToken"
       requestBody:
         required: true
         content:
@@ -627,6 +631,8 @@ paths:
       operationId: createOrganization
       summary: Open a new studio; the caller becomes its owner
       description: Needs a verified email. At most 3 studios per account (`organization.creation_limit`).
+      parameters:
+        - $ref: "#/components/parameters/TurnstileToken"
       requestBody:
         required: true
         content:
@@ -3303,6 +3309,8 @@ paths:
         `inquiry.trade_not_offered`, `inquiry.city_not_served`, `inquiry.own_business`; 404 `business.not_found`;
         429 `inquiry.daily_limit` (5 a day), `inquiry.business_limit` (2 a week to one business) or `rate_limited`
         (20 an hour from one address). Audit `inquiry.created` with the trade, city and urgency only.
+      parameters:
+        - $ref: "#/components/parameters/TurnstileToken"
       requestBody:
         required: true
         content:
@@ -3622,6 +3630,8 @@ paths:
         `review.text_too_long` (over 2000), `phone.invalid`; 404 `review_request.not_found`; 410
         `review_request.used` or `review_request.expired`; 429 above 10 reviews and reports an hour. Audit
         `review.published` without the text.
+      parameters:
+        - $ref: "#/components/parameters/TurnstileToken"
       requestBody:
         required: true
         content:
@@ -3991,6 +4001,16 @@ components:
       description: Access token from the operator pool `promarket-{env}-operators` (MFA required).
 
   parameters:
+    TurnstileToken:
+      name: X-Turnstile-Token
+      in: header
+      required: false
+      description: >-
+        Cloudflare Turnstile token from the form's widget (OPS-1). Required by the five abuse-prone routes
+        (`startPhoneSignIn`, `startPhoneLink`, `createInquiry`, `writeReview`, `createOrganization`): 400
+        `captcha.required` without it, 400 `captcha.failed` when Cloudflare rejects it, 503 `captcha.unavailable` when
+        the check cannot be made (it fails closed). Only a local development API with no Turnstile secret skips the check.
+      schema: { type: string, maxLength: 2048 }
     StudioSlug:
       name: slug
       in: path

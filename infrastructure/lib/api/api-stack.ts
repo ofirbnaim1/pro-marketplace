@@ -25,6 +25,7 @@ import { pushParameterName } from "../async/push-parameters";
 import { HEALTH_DATA_KEY_CURRENT_VERSION, HEALTH_DATA_KEY_READABLE_VERSIONS, healthDataKeyPrefix } from "./health-parameters";
 import { databaseParameterName } from "../data/database-stack";
 import { supportContactParameterName } from "./support-parameters";
+import { turnstileSecretParameterName } from "./turnstile-parameters";
 
 export interface ApiStackProps extends StackProps {
   readonly config: ProMarketEnvironmentConfig;
@@ -154,6 +155,8 @@ export class ApiStack extends Stack {
         // The console's help contact (board #584, PL-4): a person writes it with one
         // command (docs/runbooks/kris-pilot-steps.md); missing means no contact shown.
         SUPPORT_CONTACT_PARAMETER: supportContactParameterName(config),
+        // Cloudflare Turnstile on the abuse-prone forms (OPS-1): the secret key's name; a person writes the value.
+        TURNSTILE_SECRET_PARAMETER: turnstileSecretParameterName(config),
         ...database.environment
       }
     });
@@ -173,6 +176,12 @@ export class ApiStack extends Stack {
     // The support contact: by name only, like the VAPID key, so the deploy never waits for it to be written.
     StringParameter.fromStringParameterAttributes(this, "SupportContactParameter", {
       parameterName: supportContactParameterName(config),
+      forceDynamicReference: true
+    }).grantRead(this.apiFunction.function);
+    // The Turnstile secret key: by name only, like the support contact. It is a SecureString under the default aws/ssm
+    // key, which the account's principals can decrypt through SSM, so no kms statement is added (ADR-0026).
+    StringParameter.fromStringParameterAttributes(this, "TurnstileSecretParameter", {
+      parameterName: turnstileSecretParameterName(config),
       forceDynamicReference: true
     }).grantRead(this.apiFunction.function);
     // The health data key: GetParameter on its exact versions only. The aws/ssm
@@ -284,7 +293,14 @@ export class ApiStack extends Stack {
     // (board #404, S-A). API Gateway matches the most specific route, so the function sees the same requests.
     const publicRoutes = [
       ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.GET], integration }),
-      ...this.httpApi.addRoutes({ path: "/api/v1/public/studios/{slug}/join", methods: [HttpMethod.POST], integration })
+      ...this.httpApi.addRoutes({ path: "/api/v1/public/studios/{slug}/join", methods: [HttpMethod.POST], integration }),
+      // OPS-1: phone sign-in is anonymous (it makes the token), so it needs a route without the JWT authorizer, and a
+      // throttle of its own: every accepted code request is a message somebody pays for.
+      ...this.httpApi.addRoutes({ path: "/api/v1/auth/phone/{proxy+}", methods: [HttpMethod.POST], integration }),
+      // OPS-1: the signed-in writes worth abusing; the catch-all route below keeps their authorizer.
+      ...this.httpApi.addRoutes({ path: "/api/v1/me/inquiries", methods: [HttpMethod.POST], integration, authorizer }),
+      ...this.httpApi.addRoutes({ path: "/api/v1/reviews", methods: [HttpMethod.POST], integration, authorizer }),
+      ...this.httpApi.addRoutes({ path: "/api/v1/organizations", methods: [HttpMethod.POST], integration, authorizer })
     ];
 
     const accessLogGroup = createLogGroup(this, "AccessLogGroup", config, {
@@ -305,9 +321,18 @@ export class ApiStack extends Stack {
       }
     });
     const { reads, join } = config.publicThrottle;
+    const { phoneSignIn, writes } = config.abuseThrottle;
+    const throttle = (limits: { rateLimit: number; burstLimit: number }) => ({
+      ThrottlingRateLimit: limits.rateLimit,
+      ThrottlingBurstLimit: limits.burstLimit
+    });
     (stage.node.defaultChild as CfnStage).routeSettings = {
-      "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: reads.rateLimit, ThrottlingBurstLimit: reads.burstLimit },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: join.rateLimit, ThrottlingBurstLimit: join.burstLimit }
+      "GET /api/v1/public/{proxy+}": throttle(reads),
+      "POST /api/v1/public/studios/{slug}/join": throttle(join),
+      "POST /api/v1/auth/phone/{proxy+}": throttle(phoneSignIn),
+      "POST /api/v1/me/inquiries": throttle(writes),
+      "POST /api/v1/reviews": throttle(writes),
+      "POST /api/v1/organizations": throttle(writes)
     };
     // A stage's route settings must name routes that already exist.
     for (const route of publicRoutes) stage.node.addDependency(route);
