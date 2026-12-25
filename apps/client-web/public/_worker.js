@@ -132,6 +132,8 @@ const BUSINESS_SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 const PLACE_SLUG = /^[a-z][a-z0-9-]{0,38}[a-z0-9]$/;
 /** First path segments that are the app's own screens or files, never a trade (kept in step with directory.ts). */
 const RESERVED_SEGMENTS = new Set([
+  "accessibility",
+  "app",
   "assets",
   "auth",
   "icons",

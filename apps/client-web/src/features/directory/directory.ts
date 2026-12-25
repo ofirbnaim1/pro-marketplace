@@ -28,6 +28,8 @@ export const isUnknownPlace = (error: unknown) => error instanceof ProMarketApiE
 
 /** The app's own first path segments: never a trade, so never sent to the API (a link's token stays in the app). */
 const reservedSegments = new Set([
+  "accessibility",
+  "app",
   "auth",
   "inbox",
   "invite",

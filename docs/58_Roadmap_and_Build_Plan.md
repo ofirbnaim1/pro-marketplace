@@ -44,6 +44,8 @@
 | M-7 | WhatsApp channel (after cost approval) | 56 |
 | M-8 | Reviews, review requests, moderation, verification queue | 55 |
 | M-9 | ProMarket plans, lead guarantee, provider adapter (after D-4) | 53 |
+| A-1 | Download page `/app` in both apps (D-6, built 2026-12-25) | 61 |
+| A-2 | Both apps on Google Play as TWAs (after D-1 and E-1; $25 once) | 61 section 4 |
 
 ### Phase 3
 

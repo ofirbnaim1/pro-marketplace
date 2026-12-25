@@ -153,6 +153,8 @@ describe("seoRoute", () => {
       "/inbox",
       "/login",
       "/search",
+      "/app",
+      "/accessibility",
       "/p",
       "/p/x",
       "/p/Bad",

@@ -1,0 +1,137 @@
+/* The download page (docs/61 section 2). Colors and controls come from @promarket/design-system; this file only places
+   them. One column on a phone (360 px); on a computer the install and the QR code sit side by side (D15). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.appIcon {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  box-shadow: var(--shadow-flat);
+}
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  font-size: clamp(24px, 5vw, 34px);
+  line-height: 1.2;
+}
+.lead {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.cardTitle {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.bannerTitle {
+  display: block;
+  margin-block-end: var(--space-1);
+}
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+}
+.steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--ink-inverse);
+  font-weight: 700;
+}
+.stepText {
+  flex: 1;
+}
+.stepIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--brand-ink);
+}
+.desktop {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+}
+@media (min-width: 640px) {
+  .desktop {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+}
+.qrFigure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  text-align: center;
+}
+.benefits {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 768px) {
+  .benefits {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.benefits li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-flat);
+}
+.benefitIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+.other {
+  margin: 0;
+  text-align: center;
+  color: var(--ink-muted);
+}

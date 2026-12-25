@@ -109,6 +109,8 @@ export const routes: RouteObject[] = [
     path: "/accessibility",
     ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
   },
+  // Downloading the app (docs/61 section 2): public, so the link works on a new phone before signing in.
+  { path: "/app", ...lazyScreen(() => import("../features/download/BusinessDownloadPage"), "BusinessDownloadPage") },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.adminWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Staff and admin invitations open here as <app>/invite#<token> (docs/26 section 5.3). Join links are for

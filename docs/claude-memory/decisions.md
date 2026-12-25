@@ -19,6 +19,11 @@ The owner made these. Don't re-open them without a new reason; record any change
   plan. The plans are `trial` (ILS 0, 30 days), `founders` (ILS 49, price locked, 50 per area) and `pro` (ILS 69).
   Migration 0140 removes `staff.max` and moves any Team subscription to Pro (docs/53 section 2).
 
+- **D-6 (owner, 2026-12-25):** app distribution in stages (docs/61). Now: a public download page `/app` in both apps
+  that installs the PWA on Android, iPhone and computers ($0). Next: both apps on Google Play as TWAs (Bubblewrap,
+  $25 once) after D-1 and E-1. The App Store waits for revenue ($99 a year against P-5, guideline 4.2 needs native
+  features). Two separate apps, like Midrag: ProMarket for customers and ProMarket ניהול for professionals.
+
 ## Architecture
 
 - The Tempo stack is kept: .NET 10 on Lambda, Neon Postgres with RLS, Cognito Essentials with our own sign-in screen,

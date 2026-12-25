@@ -1,3 +1,4 @@
+import { isStandalone } from "../app/install";
 import { useEffect, type MouseEvent } from "react";
 
 /**
@@ -31,13 +32,14 @@ export function SkipLink() {
 }
 
 /**
- * The footer at the end of every page with the accessibility statement (A11Y-1). Outside the router, so a plain link
- * (the statement is a public page of its own).
+ * The footer at the end of every page with the accessibility statement (A11Y-1) and, in a browser, the download page
+ * (docs/61). Outside the router, so plain links (both are public pages of their own).
  */
 export function SiteFooter() {
   return (
     <footer className="tp-site-footer">
       <a href="/accessibility">הצהרת נגישות</a>
+      {!isStandalone() && <a href="/app">הורדת האפליקציה</a>}
       <span>
         © <bdi>ProMarket</bdi>
       </span>

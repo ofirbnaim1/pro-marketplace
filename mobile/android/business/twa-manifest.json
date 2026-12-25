@@ -1,0 +1,43 @@
+{
+  "packageId": "il.promarket.business",
+  "host": "promarket-studio-console.pages.dev",
+  "name": "ProMarket · ניהול העסק",
+  "launcherName": "ProMarket ניהול",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#F4F2FB",
+  "themeColorDark": "#1C1545",
+  "navigationColor": "#F4F2FB",
+  "navigationColorDark": "#1C1545",
+  "navigationDividerColor": "#E7E4F2",
+  "navigationDividerColorDark": "#1C1545",
+  "backgroundColor": "#F4F2FB",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://promarket-studio-console.pages.dev/icons/icon-512.png",
+  "maskableIconUrl": "https://promarket-studio-console.pages.dev/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload-key.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://promarket-studio-console.pages.dev/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://promarket-studio-console.pages.dev/",
+  "minSdkVersion": 21,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}
