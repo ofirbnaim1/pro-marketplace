@@ -24,6 +24,15 @@ public static class ReviewEndpoints
     /// <summary>Reviews and reports one account may send an hour, counted before the rules so refused tries count too.</summary>
     private const int WritesPerUserPerHour = 10;
 
+    /// <summary>
+    /// Tries one review link may take an hour, from any account (SEC-1 F-3): a forwarded link can't be used to guess the
+    /// phone it was sent to by spreading the tries over many accounts.
+    /// </summary>
+    private const int WritesPerLinkPerHour = 10;
+
+    /// <summary>Review writes one address may send an hour, whatever the account (SEC-1 F-3).</summary>
+    private const int WritesPerAddressPerHour = 30;
+
     public static IEndpointRouteBuilder MapReviewEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var anyone = endpoints.MapPublicMarketplaceGroup();
@@ -84,6 +93,17 @@ public static class ReviewEndpoints
         }
 
         await limiter.HitAsync("review.write.user", caller.UserAccountId.ToString(), WritesPerUserPerHour, httpContext.RequestAborted);
+        if (ClientAddress.Of(httpContext) is { } address)
+        {
+            await limiter.HitAsync("review.write.ip", address, WritesPerAddressPerHour, httpContext.RequestAborted);
+        }
+
+        if (request.Token is { Length: > 0 } token)
+        {
+            // The limiter keeps a hash of the token, never the token.
+            await limiter.HitAsync("review.write.link", token, WritesPerLinkPerHour, httpContext.RequestAborted);
+        }
+
         var written = await reviews.WriteAsync(
             caller,
             CorrelationId(httpContext),
