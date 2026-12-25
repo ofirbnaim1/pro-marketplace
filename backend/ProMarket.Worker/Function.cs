@@ -72,7 +72,8 @@ public class Function
             [MessageTypes.BillingDaily] = new BillingDailyMessageHandler(
                 Logger,
                 new BillingDailyJob(DataSources, PaymentProviders.FromConfiguration(Environment.GetEnvironmentVariable), new SqlLeadActivity(DataSources)),
-                TimeProvider.System),
+                TimeProvider.System,
+                new LifecycleNudgeJob(DataSources)),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(
                 Logger,
                 new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync))

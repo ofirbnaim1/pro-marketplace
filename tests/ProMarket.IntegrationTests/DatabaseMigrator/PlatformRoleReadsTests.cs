@@ -23,6 +23,7 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
         "notifications.announcements", // retention
         "notifications.deliveries", // delivery, retention
         "notifications.inbox_items", // delivery, retention
+        "notifications.nudge_log", // lifecycle nudges: what was sent once (migration 0180)
         "notifications.preferences", // delivery
         "notifications.push_subscriptions", // delivery
         "notifications.quiet_hours", // delivery

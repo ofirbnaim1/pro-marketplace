@@ -6,6 +6,7 @@ using ProMarket.Contracts.Api.Authorization;
 using ProMarket.Contracts.Api.Organizations;
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
+using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Organizations.Application;
 
 namespace ProMarket.Api.Endpoints;
@@ -14,7 +15,7 @@ namespace ProMarket.Api.Endpoints;
 /// Studios and members (docs/26 sections 3.2 and 8.2). Role rules live in the
 /// services (RolePolicy); these handlers only translate HTTP.
 /// </summary>
-public static class OrganizationEndpoints
+public static partial class OrganizationEndpoints
 {
     public static IEndpointRouteBuilder MapOrganizationEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -54,11 +55,16 @@ public static class OrganizationEndpoints
         return endpoints;
     }
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Referral code could not be recorded. CorrelationId={CorrelationId}")]
+    private static partial void LogReferralNotRecorded(ILogger logger, Exception exception, string correlationId);
+
     private static async Task<IResult> CreateAsync(
         HttpContext httpContext,
         CreateOrganizationRequest request,
         IAccountDirectory accounts,
-        IOrganizationService organizations)
+        IOrganizationService organizations,
+        IReferralService referrals,
+        ILogger<IOrganizationService> logger)
     {
         var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
         if (caller is null)
@@ -66,11 +72,25 @@ public static class OrganizationEndpoints
             return problem!;
         }
 
+        var correlationId = httpContext.Items[CorrelationIdMiddleware.ItemKey] as string ?? httpContext.TraceIdentifier;
         var created = await organizations.CreateAsync(
             caller,
             new NewOrganization(request.DisplayName ?? string.Empty, request.Slug ?? string.Empty, request.TimeZone, request.DefaultLocale),
-            httpContext.Items[CorrelationIdMiddleware.ItemKey] as string ?? httpContext.TraceIdentifier,
+            correlationId,
             httpContext.RequestAborted);
+        if (request.ReferralCode is { Length: > 0 })
+        {
+            // A referral code never stops a business from opening: an unknown code, a self-referral or a failure here is only not recorded.
+            try
+            {
+                await referrals.RecordAsync(caller.UserAccountId, created.Id, request.ReferralCode, correlationId, httpContext.RequestAborted);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                LogReferralNotRecorded(logger, e, correlationId);
+            }
+        }
+
         return Results.Created($"/api/v1/organizations/{created.Id}", ToResponse(created));
     }
 

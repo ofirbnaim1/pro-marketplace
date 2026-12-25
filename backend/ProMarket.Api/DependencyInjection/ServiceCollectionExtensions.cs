@@ -77,6 +77,7 @@ public static class ServiceCollectionExtensions
         // Payments (docs/53 section 5, D-4): the fake provider locally and on dev, Grow and PayPlus written but off.
         services.AddSingleton(sp => PaymentProviders.FromConfiguration(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IBillingService>(sp => new BillingService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IReferralService>(sp => new ReferralService(sp.GetRequiredService<IDataSourceProvider>()));
         services.AddSingleton<IBillingWebhooks>(sp => new BillingWebhooks(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ILeadActivity, SqlLeadActivity>();
         services.AddSingleton(sp => new BillingDailyJob(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<PaymentProviders>(), sp.GetRequiredService<ILeadActivity>()));

@@ -11,13 +11,15 @@ public sealed class NotificationTemplatesTests
     private static readonly TemplatedKind Promoted = TemplateCatalog.Find("booking.promoted")!;
 
     [Fact]
-    public void Catalog_HasTheSixteenTemplatedKinds_AndNoneForStaffText()
+    public void Catalog_HasTheTwentyFourTemplatedKinds_AndNoneForStaffText()
     {
         TemplateCatalog.Kinds.Select(k => k.Kind).Should().BeEquivalentTo(
             "booking.promoted", "booking.promotion_failed", "booking.moved", "session.cancelled", "waitlist.expired", "pass.frozen",
             "reminder.class_tomorrow", "reminder.class_soon", "reminder.pass_ending", "reminder.entries_low",
             "reminder.event_week", "member.milestone", "member.referral_rewarded",
-            "inquiry.new", "inquiry.message", "inquiry.reply", "review.request");
+            "inquiry.new", "inquiry.message", "inquiry.reply", "review.request",
+            "nudge.trial_week", "nudge.trial_soon", "nudge.page_incomplete", "nudge.inquiry_waiting", "nudge.payment_failed",
+            "referral.credited", "referral.welcome");
         TemplateCatalog.Find("member.milestone")!.Group.Should().Be("celebrations");
         TemplateCatalog.Find("member.referral_rewarded")!.Group.Should().Be("celebrations");
         TemplateCatalog.Find("reminder.event_week")!.Group.Should().Be("reminders");

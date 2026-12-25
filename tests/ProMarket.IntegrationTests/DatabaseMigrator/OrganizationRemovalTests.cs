@@ -161,6 +161,8 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO billing.invoices (organization_id, id, subscription_id, plan_version_id, kind, status, amount_minor, provider, created_at)
                     VALUES (org, gen_random_uuid(), subscription, '00000000-0000-7000-8000-0000000000b8', 'manual', 'paid', 6900, 'manual', now());
                 INSERT INTO billing.credits (organization_id, id, reason, note, created_by_operator, created_at) VALUES (org, gen_random_uuid(), 'operator', 'e2e', gen_random_uuid(), now());
+                INSERT INTO billing.referral_codes (organization_id, code, created_at) VALUES (org, upper(substr(md5(org::text), 1, 8)), now());
+                INSERT INTO notifications.nudge_log (organization_id, kind, period_key, sent_at) VALUES (org, 'nudge.page_incomplete', 'signup', now());
 
                 INSERT INTO media.media_objects (organization_id, id, purpose, owner_id, status, content_type, declared_bytes, created_by, created_at, updated_at) VALUES (org, gen_random_uuid(), 'avatar', person, 'ready', 'image/png', 100, owner_membership, now(), now());
                 INSERT INTO organizations.brands (organization_id, app_name, accent_id, updated_at) VALUES (org, 'סטודיו', 'ocean', now());

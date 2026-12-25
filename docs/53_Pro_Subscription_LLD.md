@@ -98,3 +98,42 @@ Decision D-4: the adapter is built with a fake provider now; Grow or PayPlus is 
   operator routes `GET /platform/subscriptions`, set plan, record payment, grant credit, run the job, and (fake
   provider only) simulate `renewal_due`, `payment_succeeded`, `payment_failed`. Console: `/o/:slug/billing`
   (owner acts, admin reads) and `/operator/subscriptions`.
+
+### Referrals and lifecycle nudges (GROW-2, 2026-12-25, migration `0180_referrals_and_nudges.sql`)
+
+The owner keeps no marketing or operations staff, so growth and follow-up run by themselves.
+
+- **Referral code.** `billing.referral_codes`: one stable code per business (8 characters, no 0/O/1/I/L), made on the
+  first `GET /organizations/{id}/billing/referrals` (`billing.view`). The invite link is the console's address with
+  `?ref=CODE`. admin-web keeps a `?ref=` found on any address in `localStorage` (`promarket.referral`, 30 days) so it
+  survives the sign-in redirect, and sends it as `referralCode` in `POST /organizations` from `/select-organization`
+  (the screen that opens a new business), then forgets it.
+- **Recording.** `ReferralService.RecordAsync` runs after the business is created, never fails the creation (errors are
+  logged and swallowed): unknown or malformed code, a referrer that is not active, a self-referral (the caller owns, or
+  opened, the referring business, so one account's second business is no referral) or an already referred business
+  are ignored. One row per referred business in `billing.referrals` (`joined`), audit `billing.referral.recorded`.
+- **Reward.** `SubscriptionLedger.InvoiceAsync` calls `ReferralService.OnFirstPaymentAsync` for every paid invoice
+  of kind `subscription` or `manual` with an amount: checkout webhook, renewal, operator's recorded payment. While the
+  referral is `joined`, the referrer gets a `billing.credits` row (reason `referral`, unique per business and referral)
+  unless it already has 12 referral credits in the last 365 days (cap; the referral becomes `paid`, audit
+  `billing.referral.cap_reached`); otherwise it becomes `credited`. The referred business gets a `referral_welcome`
+  credit in either case. Credits are consumed by the existing renewal logic (the next renewal is paid with the oldest
+  unapplied credit), so the referred business's free month is its second month. Both owners get an inbox notice and a
+  push (`referral.credited`, `referral.welcome`); audit `billing.referral.credited` / `billing.referral.welcome_credited`.
+  The operator's subscription list already counts unapplied credits (`creditMonths`), referral credits included.
+- **Screen.** `/o/:slug/referrals` ("הזמנת בעלי מקצוע", menu entry for whoever holds `billing.view`): link, copy,
+  WhatsApp share (`wa.me/?text=`, Hebrew text), months earned of 12, and the invited businesses by name and status
+  (`joined` / `paid` / `credited`) only.
+- **Nudges.** `LifecycleNudgeJob` runs inside the Worker's `billing.daily` message after the billing job, as the
+  platform role, and writes each nudge with its `notifications.nudge_log` row (business, kind, period key) in one
+  transaction, so a nudge goes out once however often the job runs. The notice goes to the business's active owners
+  through `NotificationRequests` (inbox item with a link into the console, plus push by the delivery job):
+  `nudge.trial_week` and `nudge.trial_soon` (trial ends in 7 days / 2 days, only while `trialing` and never paid;
+  period = the trial's end date), `nudge.page_incomplete` (3 days after sign-up, still not listed, up to 30 days; lists
+  R-1's missing conditions without the subscription, and without verification already in review; period `signup`),
+  `nudge.inquiry_waiting` (a `new` inquiry with no reply for 24 hours, up to 7 days old; period = the inquiry id),
+  `nudge.payment_failed` (state `past_due`; period = the grace end). The billing job itself sent nothing on a failed
+  renewal (the console only showed a banner), so this nudge is new. Rules are pure and unit tested (`NudgeRules`).
+- **Not done.** A business's operators cannot yet see which nudges were sent (audit `nudge.sent` has kind only);
+  `notifications.nudge_log` has no retention job (one small row per business, kind and inquiry); the delivery job's push
+  preference group for these kinds is `bookings`, so an owner who switched that group off gets the inbox notice only.

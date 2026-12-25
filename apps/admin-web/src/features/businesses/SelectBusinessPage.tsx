@@ -7,6 +7,7 @@ import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
 import { useAuth } from "../../auth/AuthProvider";
 import { Banner, Button, ButtonLink, Card, EmptyState, Field, Icon, Input, useToast } from "../../shared/design-system";
+import { clearReferral, readReferral } from "../referrals/referral";
 import { securityPath } from "../security/securityPath";
 
 /** Lowercase Latin letters, digits and hyphens, 3 to 40 characters (contract, `Slug`). */
@@ -66,14 +67,24 @@ function CreateStudio() {
   const [displayName, setDisplayName] = useState("");
   const [slug, setSlug] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  // The code of the invite link they came with (GROW-2): the API ignores a code it cannot use, so it never blocks.
+  const [referralCode] = useState(readReferral);
 
   const create = useMutation({
     // The contract's defaults, sent explicitly (the generated type requires them); the settings screen changes them.
     mutationFn: (body: { displayName: string; slug: string }) =>
       unwrap(
-        api.POST("/api/v1/organizations", { body: { ...body, timeZone: "Asia/Jerusalem", defaultLocale: "he-IL" } }),
+        api.POST("/api/v1/organizations", {
+          body: {
+            ...body,
+            timeZone: "Asia/Jerusalem",
+            defaultLocale: "he-IL",
+            ...(referralCode ? { referralCode } : {}),
+          },
+        }),
       ),
     onSuccess: async (studio) => {
+      clearReferral();
       await queryClient.invalidateQueries({ queryKey: meKey });
       toast.show({ tone: "success", icon: "check", message: `${studio.displayName} נפתח` });
       // A new business goes straight to the step-by-step setup of its page (task M-2 console).
@@ -123,6 +134,11 @@ function CreateStudio() {
             spellCheck={false}
           />
         </Field>
+        {referralCode && (
+          <Banner tone="info" icon="users">
+            הגעתם בהזמנה של בעל מקצוע. אחרי התשלום הראשון שלכם תקבלו חודש חינם.
+          </Banner>
+        )}
         {create.isError && !hasCode(create.error, "organization.slug_taken") && (
           <Banner tone="danger" icon="info">
             {errorMessage(create.error, "לא הצלחנו לפתוח את העסק. נסו שוב.")}

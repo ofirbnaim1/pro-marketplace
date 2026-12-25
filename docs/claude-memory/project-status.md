@@ -105,5 +105,6 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   console's page is a `<main>`, field errors are `role="alert"` and the contact form focuses the first wrong field.
   Playwright project `a11y` (tests/e2e/specs/a11y) runs axe, keyboard, reflow and reduced-motion checks against
   `pnpm dev:all` with a local Chrome (`E2E_CHROME`).
+- Referrals and nudges GROW-2 (2026-12-25, branch `feat/grow-2-referrals-nudges`, migration `0180_referrals_and_nudges.sql`): `?ref=CODE` kept through sign-in, `referralCode` on `POST /organizations`, first paid month gives referrer and referred a `billing.credits` month (cap 12 a year), console `/o/:slug/referrals`; daily `LifecycleNudgeJob` (trial 7d/2d, page not listed, inquiry unanswered 24h, payment failed) once each via `notifications.nudge_log`; docs/53 section 8.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

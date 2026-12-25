@@ -203,6 +203,13 @@ public static class SubscriptionLedger
             documentUrl,
             failureCode);
         await insert.ExecuteNonQueryAsync(cancellationToken);
+
+        // The first paid month of a referred business gives its referrer a free month (docs/53 section 8, GROW-2).
+        if (status == "paid" && amountMinor > 0 && kind is "subscription" or "manual")
+        {
+            await ReferralService.OnFirstPaymentAsync(unitOfWork, subscription.OrganizationId, $"invoice:{id}", cancellationToken);
+        }
+
         return id;
     }
 
