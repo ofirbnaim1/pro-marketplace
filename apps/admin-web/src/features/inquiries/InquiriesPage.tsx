@@ -8,6 +8,7 @@ import {
   statusTones,
   urgencyLabels,
   useBusinessInquiries,
+  waitingText,
   whenText,
   type InquirySummary,
 } from "./inquiries";
@@ -49,7 +50,7 @@ export function InquiriesPage() {
         <h1 className={styles.title}>פניות מלקוחות</h1>
         {inquiries.data && (
           <p className="tp-muted">
-            {inquiries.data.newCount > 0 ? `${inquiries.data.newCount} פניות חדשות מחכות לתשובה. ` : ""}
+            {inquiries.data.unreadConversations > 0 ? `${waitingText(inquiries.data.unreadConversations)}. ` : ""}
             לקוחות בוחרים לרוב את מי שעונה ראשון.
           </p>
         )}

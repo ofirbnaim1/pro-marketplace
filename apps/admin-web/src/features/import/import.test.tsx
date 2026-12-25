@@ -80,13 +80,13 @@ describe("the import's way in", () => {
 
   it("is not on the people list for staff", async () => {
     renderAt("/o/neshima/people", {}, permissionsFor.staff);
-    expect(await screen.findByRole("heading", { level: 1, name: "אנשים" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "לקוחות" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "ייבוא מקובץ" })).not.toBeInTheDocument();
   });
 
   it("says so on the route without people.import, and sends nothing", async () => {
     const { api } = renderAt("/o/neshima/people/import", {}, permissionsFor.staff);
-    expect(await screen.findByRole("heading", { level: 1, name: "אין לך הרשאה לייבא אנשים" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "אין לך הרשאה לייבא לקוחות" })).toBeInTheDocument();
     expect(screen.queryByLabelText("בחירת קובץ")).not.toBeInTheDocument();
     expect(importCalls(api)).toEqual([]);
   });
@@ -141,8 +141,8 @@ describe("importing a file", () => {
     expect(tal).toHaveTextContent("לא תקין");
     expect(tal).toHaveTextContent("מספר הטלפון לא תקין");
 
-    await userEvent.click(screen.getByRole("button", { name: "ייבוא אדם אחד" }));
-    expect(await screen.findByRole("heading", { name: "אדם אחד נוסף לעסק" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "ייבוא לקוח אחד" }));
+    expect(await screen.findByRole("heading", { name: "לקוח אחד נוסף לעסק" })).toHaveFocus();
     expect(importCalls(api)[1]).toMatchObject({ dryRun: false, rows: importCalls(api)[0]!.rows });
     expect(screen.getByRole("link", { name: "מאיה דמו" })).toHaveAttribute("href", `/o/neshima/people/${createdId}`);
     expect(screen.getByText(/לא נשלחו הזמנות או הודעות/)).toBeInTheDocument();
@@ -197,8 +197,8 @@ describe("importing a file", () => {
     await userEvent.upload(await screen.findByLabelText("בחירת קובץ"), file(csv));
     await chooseOption(userEvent, await screen.findByRole("combobox", { name: "תגית לכל מי שייווסף" }), "ייבוא 17.10");
     await userEvent.click(screen.getByRole("button", { name: "בדיקת 3 השורות" }));
-    await userEvent.click(await screen.findByRole("button", { name: "ייבוא אדם אחד" }));
-    expect(await screen.findByRole("heading", { name: "אדם אחד נוסף לעסק" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "ייבוא לקוח אחד" }));
+    expect(await screen.findByRole("heading", { name: "לקוח אחד נוסף לעסק" })).toBeInTheDocument();
     expect(importCalls(api).map((call) => (call as { tagId?: string }).tagId)).toEqual([tagId, tagId]);
     expect(screen.getByText("כל מי שנוסף קיבל את התגית")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "לרשימה המסוננת לפי התגית" })).toHaveAttribute(

@@ -193,7 +193,7 @@ describe("the studio's tags in the settings", () => {
       [`DELETE ${org}/tags/${morning.id}`]: () => new Response(null, { status: 204 }),
     });
     const card = await screen.findByRole("region", { name: "תגיות" });
-    expect(await within(card).findByText("3 אנשים")).toBeInTheDocument();
+    expect(await within(card).findByText("3 לקוחות")).toBeInTheDocument();
 
     await userEvent.click(within(card).getByRole("button", { name: "תגית חדשה" }));
     let dialog = screen.getByRole("dialog", { name: "תגית חדשה" });
@@ -214,7 +214,7 @@ describe("the studio's tags in the settings", () => {
 
     await userEvent.click(within(card).getByRole("button", { name: "מחיקת התגית בוקר" }));
     dialog = screen.getByRole("dialog", { name: "למחוק את התגית בוקר?" });
-    expect(dialog).toHaveTextContent("היא מסומנת אצל 3 אנשים, ותוסר מכולם.");
+    expect(dialog).toHaveTextContent("היא מסומנת אצל 3 לקוחות, ותוסר מכולם.");
     await userEvent.click(within(dialog).getByRole("button", { name: "מחיקת התגית" }));
     await waitFor(() => expect(sent(api, "DELETE", `/tags/${morning.id}`)).toHaveLength(1));
   });
@@ -226,7 +226,7 @@ describe("tags on the people list", () => {
       [`GET ${org}/people`]: { items: [person([morning])], nextBefore: null },
       [`GET ${org}/tags`]: { items: [tag(morning, 1), tag(evening, 0)] },
     });
-    const table = await screen.findByRole("table", { name: "אנשים" });
+    const table = await screen.findByRole("table", { name: "לקוחות" });
     expect(within(within(table).getAllByRole("row")[1]!).getByText("בוקר")).toBeInTheDocument();
 
     await chooseOption(userEvent, await screen.findByRole("combobox", { name: "סינון לפי תגית" }), "ערב");

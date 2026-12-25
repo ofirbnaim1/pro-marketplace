@@ -83,7 +83,7 @@ describe("the business's inquiries in the console (M-5)", () => {
     expect(within(row).getByRole("img", { name: "הודעה חדשה אחת" })).toBeInTheDocument();
     expect(row).toHaveAttribute("href", `/o/${studio.organization.slug}/inquiries/${id}`);
     await waitFor(() =>
-      expect(screen.getAllByRole("img", { name: "פנייה אחת עם הודעה חדשה" }).length).toBeGreaterThan(0),
+      expect(screen.getAllByRole("img", { name: "פנייה אחת מחכה לתשובה" }).length).toBeGreaterThan(0),
     );
   });
 

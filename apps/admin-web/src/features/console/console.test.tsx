@@ -164,7 +164,7 @@ describe("the command palette (P8)", () => {
     });
     await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" });
     await userEvent.keyboard("{Control>}k{/Control}");
-    const box = await screen.findByRole("combobox", { name: "חיפוש אנשים ומסכים" });
+    const box = await screen.findByRole("combobox", { name: "חיפוש לקוחות ומסכים" });
     await userEvent.type(box, "מא");
     expect(await screen.findByRole("option", { name: /מאיה כהן/ })).toHaveAttribute("aria-selected", "true");
     const search = api.requests.map((request) => new URL(request.url)).find((url) => url.pathname.endsWith("/people"));
@@ -179,7 +179,7 @@ describe("the command palette (P8)", () => {
     const { router } = renderAt("/o/neshima/today", { [peoplePath]: { items: [], nextBefore: null } });
     await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" });
     await userEvent.keyboard("{Control>}k{/Control}");
-    const box = await screen.findByRole("combobox", { name: "חיפוש אנשים ומסכים" });
+    const box = await screen.findByRole("combobox", { name: "חיפוש לקוחות ומסכים" });
     await userEvent.type(box, "הגדרות");
     await userEvent.tab();
     expect(box).toHaveFocus();
@@ -191,7 +191,7 @@ describe("the command palette (P8)", () => {
     renderAt("/o/neshima/today", { [peoplePath]: json({ title: "error" }, 500) });
     await screen.findByRole("heading", { level: 1, name: "לוח הבקרה" });
     await userEvent.keyboard("{Control>}k{/Control}");
-    await userEvent.type(await screen.findByRole("combobox", { name: "חיפוש אנשים ומסכים" }), "מא");
+    await userEvent.type(await screen.findByRole("combobox", { name: "חיפוש לקוחות ומסכים" }), "מא");
     // The search retries once before it gives up.
     expect(await screen.findByText("החיפוש לא הצליח. נסו שוב.", {}, { timeout: 5000 })).toBeInTheDocument();
   });

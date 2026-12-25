@@ -18,7 +18,7 @@ import {
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 import { OutgoingTransferBanner, TransferDialog } from "../ownership/Ownership";
-import { SetupChecklist } from "../setup/SetupChecklist";
+import { TeamTabs } from "./TeamTabs";
 import { RemoveDialog, RoleDialog, nameOfMember, useUpdateMember } from "./MemberDialogs";
 import { assignableRoles, canOfferOwnership, canReactivate, canRemove, canSuspend } from "./rules";
 
@@ -101,13 +101,13 @@ export function MembersPage() {
   return (
     <>
       <header>
-        <span className="tp-eyebrow">ניהול</span>
+        <span className="tp-eyebrow">{studio.displayName}</span>
         <h1>הצוות</h1>
       </header>
 
-      <OutgoingTransferBanner />
+      <TeamTabs />
 
-      <SetupChecklist />
+      <OutgoingTransferBanner />
 
       {members.isError ? (
         <Banner tone="danger" icon="info">

@@ -45,8 +45,8 @@ export function PeoplePage() {
     <>
       <header className="tp-row" style={{ justifyContent: "space-between" }}>
         <div>
-          <span className="tp-eyebrow">ניהול</span>
-          <h1>אנשים</h1>
+          <span className="tp-eyebrow">{studio.displayName}</span>
+          <h1>לקוחות</h1>
         </div>
         <div className="tp-row" style={{ gap: 8 }}>
           {studio.can("people.merge") && (
@@ -62,7 +62,7 @@ export function PeoplePage() {
           )}
           {studio.can("people.manage") && (
             <Button icon="plus" onClick={() => setAdding(true)}>
-              אדם חדש
+              לקוח חדש
             </Button>
           )}
         </div>
@@ -95,7 +95,7 @@ export function PeoplePage() {
             </Select>
           )}
           <Segmented
-            label="אילו אנשים"
+            label="אילו לקוחות"
             value={status}
             onChange={setStatus}
             options={[
@@ -108,11 +108,11 @@ export function PeoplePage() {
 
       {people.isError ? (
         <Banner tone="danger" icon="info">
-          {errorMessage(people.error, "לא הצלחנו לטעון את האנשים. נסו שוב.")}
+          {errorMessage(people.error, "לא הצלחנו לטעון את הלקוחות. נסו שוב.")}
         </Banner>
       ) : !people.data ? (
         <div aria-busy="true" className="tp-stack">
-          <span className="tp-sr-only">טוענים את האנשים…</span>
+          <span className="tp-sr-only">טוענים את הלקוחות…</span>
           <Skeleton height={48} />
           <Skeleton height={48} />
         </div>
@@ -121,13 +121,13 @@ export function PeoplePage() {
           {query.length >= 2 || tag
             ? "לא נמצא אף אחד."
             : status === "archived"
-              ? "אין אנשים בארכיון."
-              : "עוד אין אנשים בעסק."}
+              ? "אין לקוחות בארכיון."
+              : "עוד אין לקוחות בעסק."}
         </p>
       ) : (
-        <TableScroll label="אנשים">
+        <TableScroll label="לקוחות">
           <table className="tp-table tp-table--stack">
-            <caption className="tp-sr-only">אנשים</caption>
+            <caption className="tp-sr-only">לקוחות</caption>
             <thead>
               <tr>
                 <th scope="col">שם</th>
@@ -150,7 +150,7 @@ export function PeoplePage() {
       {people.hasNextPage && (
         <div>
           <Button variant="secondary" loading={people.isFetchingNextPage} onClick={() => void people.fetchNextPage()}>
-            עוד אנשים
+            עוד לקוחות
           </Button>
         </div>
       )}
@@ -261,7 +261,7 @@ function NewPersonDialog({ onClose }: { onClose: () => void }) {
     <Dialog
       open
       onClose={onClose}
-      title="אדם חדש"
+      title="לקוח חדש"
       description="למשל מי שהגיע לעסק בלי האפליקציה. אפשר להזמין לאפליקציה גם מאוחר יותר."
       actions={
         <>
@@ -299,7 +299,7 @@ function NewPersonDialog({ onClose }: { onClose: () => void }) {
         <Field label="מייל" error={emailError}>
           <Input type="email" dir="ltr" className="tp-ltr" value={form.email} onChange={set("email")} />
         </Field>
-        <Field label="תאריך לידה" help="לא חובה. עוזר להבחין בין אנשים עם אותו שם.">
+        <Field label="תאריך לידה" help="לא חובה. עוזר להבחין בין לקוחות עם אותו שם.">
           <DateInput value={birthDate} onChange={setBirthDate} max={todayIso()} />
         </Field>
         {create.isError && !phoneError && !emailError && (

@@ -23,6 +23,7 @@ import {
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 import { QrCode } from "../security/QrCode";
+import { TeamTabs } from "../members/TeamTabs";
 
 type Invitation = Schemas["Invitation"];
 type InvitableRole = Schemas["InvitableRole"];
@@ -38,6 +39,7 @@ const day = (iso: string) => formatDate(toIsoDate(new Date(iso)));
 
 /** `/o/:slug/invitations`: invite by email, see and revoke invitations, and the studio's join link for clients. */
 export function InvitationsPage() {
+  const studio = useStudio();
   const [filter, setFilter] = useState<"pending" | "all">("pending");
   const [inviting, setInviting] = useState(false);
   const invitations = useInvitations(filter);
@@ -47,13 +49,15 @@ export function InvitationsPage() {
     <>
       <header className="tp-row" style={{ justifyContent: "space-between" }}>
         <div>
-          <span className="tp-eyebrow">ניהול</span>
+          <span className="tp-eyebrow">{studio.displayName}</span>
           <h1>הזמנות</h1>
         </div>
         <Button icon="plus" onClick={() => setInviting(true)}>
           הזמנה חדשה
         </Button>
       </header>
+
+      <TeamTabs />
 
       <JoinLinkCard />
 

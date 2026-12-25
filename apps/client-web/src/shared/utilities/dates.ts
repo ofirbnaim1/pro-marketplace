@@ -107,7 +107,12 @@ export function formatDate(iso: IsoDate): string {
 
 /** "15.10.2026" for an instant, on the wall calendar of `timeZone` (Israel unless given): the one way a date is shown. */
 export function formatInstant(instant: string | Date, timeZone = "Asia/Jerusalem"): string {
-  return formatDate(dateIn(instant, timeZone));
+  // en-CA writes YYYY-MM-DD.
+  return formatDate(
+    new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+      new Date(instant),
+    ),
+  );
 }
 
 /** "15.10.2026 · 14:05": an instant's date and time on the wall clock of `timeZone` (Israel unless given). */

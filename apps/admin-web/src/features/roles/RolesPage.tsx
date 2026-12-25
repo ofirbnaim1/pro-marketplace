@@ -4,12 +4,14 @@ import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
 import { Banner, Card, Chip, Icon, Skeleton } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
+import { TeamTabs } from "../members/TeamTabs";
 import { inCatalogOrder, permissionLabel } from "./catalog";
 
 /** `/o/:slug/roles`: the studio's roles and what each may do (GET /roles, docs/27 section 3.2). */
 export function RolesPage() {
   const api = useApi();
-  const { organizationId, membership } = useStudio();
+  const studio = useStudio();
+  const { organizationId, membership } = studio;
   const roles = useQuery({
     queryKey: ["studio", organizationId, "roles"],
     queryFn: () =>
@@ -20,10 +22,12 @@ export function RolesPage() {
   return (
     <>
       <header>
-        <span className="tp-eyebrow">ניהול</span>
+        <span className="tp-eyebrow">{studio.displayName}</span>
         <h1>תפקידים</h1>
         <p className="tp-muted">בכל עסק יש ארבעה תפקידים קבועים. כל חבר מקבל אחד מהם, והוא קובע מה מותר לו.</p>
       </header>
+
+      <TeamTabs />
 
       {roles.isError ? (
         <Banner tone="danger" icon="info">
