@@ -187,6 +187,26 @@ public sealed class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<P
     }
 
     [Fact]
+    public async Task APhoneAccountWithoutAName_IsAskedForOne_BeforeItsFirstInquiry()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (business, businessId, slug) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("yael"));
+        // What phone sign-in (M-6) makes when the person skips the name: a verified phone, no email, no name.
+        await db.AsMasterAsync(
+            "UPDATE identity.user_accounts SET phone_e164 = '+972501234567', phone_verified_at = now(), email = NULL, display_name = NULL WHERE email = 'yael@example.com'");
+
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/me/inquiries", Customer("yael"), Draft(slug), HttpStatusCode.BadRequest, "inquiry.name_required");
+        (await db.AsMasterAsync("SELECT count(*) FROM people.people WHERE organization_id = $1 AND source = 'inquiry'", businessId)).Should().Be(0L);
+
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("yael"), new { displayName = "יעל כהן" });
+        await SendAsync(client, HttpMethod.Post, "/api/v1/me/inquiries", Customer("yael"), Draft(slug), HttpStatusCode.Created);
+        (await SendAsync(client, HttpMethod.Get, $"{business}/inquiries", Customer("owner"))).GetProperty("items")[0].GetProperty("customerName").GetString().Should().Be("יעל כהן");
+    }
+
+    [Fact]
     public async Task AWonInquiry_BringsAReviewLinkAWeekLater_AndTheReviewAndReplyTimeReachTheDirectory()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);

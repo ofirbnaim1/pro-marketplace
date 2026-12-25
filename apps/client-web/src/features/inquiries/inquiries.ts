@@ -146,6 +146,7 @@ const inquiryMessages: Record<string, string> = {
   "inquiry.daily_limit": "שלחת היום את מספר הפניות המרבי. אפשר לשלוח שוב מחר.",
   "inquiry.business_limit": "כבר פנית לעסק הזה השבוע. אפשר להמשיך בשיחה הקיימת ב„הפניות שלי”.",
   "inquiry.own_business": "אי אפשר לשלוח פנייה לעסק שלך.",
+  "inquiry.name_required": "כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה.",
   "inquiry.trade_not_offered": "העסק לא מציע את סוג העבודה הזה. בחרו מהרשימה.",
   "inquiry.city_not_served": "העסק לא עובד בעיר הזו. בחרו מהרשימה.",
   "inquiry.closed": "הפנייה סגורה, ואי אפשר לשלוח בה הודעות.",

@@ -5,7 +5,7 @@ import { createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
-import { apiStub, json, problem, signedInRoutes } from "../../test/api";
+import { apiStub, json, problem, sampleMe, signedInRoutes } from "../../test/api";
 import { signedInAuth, signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
 
@@ -149,6 +149,35 @@ describe("contacting a business (M-5)", () => {
       }),
     );
     expect(sessionStorage.getItem("promarket.inquiry-draft.mizug-hasharon")).toBeNull();
+  });
+
+  it("asks an account without a name for one before sending, and saves it first", async () => {
+    sessionStorage.setItem(
+      "promarket.inquiry-draft.mizug-hasharon",
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים" }),
+    );
+    const nameless = { ...sampleMe, displayName: null, email: null, phone: "+972501234567", memberships: [] };
+    const { stub, router } = renderAt("/p/mizug-hasharon/contact", {
+      "POST /api/v1/session": nameless,
+      "PATCH /api/v1/me": { ...nameless, displayName: "יעל" },
+      "GET /api/v1/public/businesses/mizug-hasharon": business,
+      "POST /api/v1/me/inquiries": json(inquiry, 201),
+      [`GET /api/v1/me/inquiries/${id}`]: inquiry,
+      [`POST /api/v1/me/inquiries/${id}/read`]: new Response(null, { status: 204 }),
+      "GET /api/v1/me/inquiries": list,
+    });
+    const field = await screen.findByLabelText(/איך קוראים לך/);
+    await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
+    expect(screen.getByText("כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה.")).toBeInTheDocument();
+    expect(stub.requests.some((request) => request.url.endsWith("/me/inquiries") && request.method === "POST")).toBe(false);
+
+    await userEvent.type(field, "יעל");
+    await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/me/inquiries/${id}`));
+    const patch = stub.requests.findIndex((request) => request.method === "PATCH");
+    const post = stub.requests.findIndex((request) => request.method === "POST" && request.url.endsWith("/me/inquiries"));
+    expect(stub.bodies[patch]).toEqual({ displayName: "יעל" });
+    expect(patch).toBeLessThan(post);
   });
 
   it("says when the weekly limit to one business is reached", async () => {

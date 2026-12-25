@@ -612,7 +612,14 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
             }
 
             email = reader.IsDBNull(1) ? null : reader.GetString(1).ToLowerInvariant();
-            name = reader.IsDBNull(0) || string.IsNullOrWhiteSpace(reader.GetString(0)) ? (email?.Split('@')[0] ?? "לקוח") : reader.GetString(0);
+            var named = !reader.IsDBNull(0) && !string.IsNullOrWhiteSpace(reader.GetString(0));
+            if (!named && email is null)
+            {
+                // An account from phone sign-in that skipped its name: the business would see only "a customer".
+                throw new DomainRuleViolationException(ViolationKind.Validation, "inquiry.name_required", "Add your name before you contact a business.", "displayName");
+            }
+
+            name = named ? reader.GetString(0) : email!.Split('@')[0];
             emailVerified = reader.GetBoolean(2);
             phone = reader.IsDBNull(3) ? null : reader.GetString(3);
             phoneVerified = reader.GetBoolean(4);

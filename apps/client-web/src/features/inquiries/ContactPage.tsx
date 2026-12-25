@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { unwrap } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
-import { meQuery } from "../../account/account";
+import { meKey, meQuery, useMe } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import {
@@ -16,6 +17,7 @@ import {
   Skeleton,
   Textarea,
 } from "../../shared/design-system";
+import { needsName } from "../../shared/NameField";
 import { isBusinessNotFound, isBusinessSlug, usePublicBusiness, type PublicBusiness } from "../business/publicBusiness";
 import {
   clearDraft,
@@ -92,6 +94,11 @@ function ContactForm({ business }: { business: PublicBusiness }) {
   const navigate = useNavigate();
   const create = useCreateInquiry();
   const slug = business.slug;
+  // The business must see who wrote, never an anonymous "customer": an account without a name (phone sign-in that
+  // skipped it) gives one here before the first inquiry.
+  const me = useMe();
+  const askName = isSignedIn && Boolean(me.data) && needsName(me.data?.displayName);
+  const [name, setName] = useState("");
 
   // Back from signing in: the form as it was (read once, when the form first shows).
   const [draft] = useState(() => takeDraft(slug));
@@ -111,7 +118,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
   const [urgency, setUrgency] = useState<InquiryUrgency>(draft?.urgency ?? "this_week");
   const [preferredTime, setPreferredTime] = useState(draft?.preferredTime ?? "");
   const [neighbourhood, setNeighbourhood] = useState(draft?.neighbourhood ?? "");
-  const [errors, setErrors] = useState<{ city?: string; description?: string }>({});
+  const [errors, setErrors] = useState<{ city?: string; description?: string; name?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
 
   const submit = async (event: FormEvent) => {
@@ -120,6 +127,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
     const found: typeof errors = {};
     if (!cityId) found.city = "בחרו עיר.";
     if (description.trim().length < 10) found.description = "תארו את העבודה בכמה מילים (לפחות 10 תווים).";
+    if (askName && !name.trim()) found.name = "כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה.";
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -139,7 +147,15 @@ function ContactForm({ business }: { business: PublicBusiness }) {
     }
     try {
       // The first visit after signing up creates the account (POST /session) before anything else.
-      await queryClient.fetchQuery(meQuery(api));
+      const account = await queryClient.fetchQuery(meQuery(api));
+      if (needsName(account.displayName)) {
+        if (!name.trim()) {
+          setErrors({ name: "כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה." });
+          return;
+        }
+        const named = await unwrap(api.PATCH("/api/v1/me", { body: { displayName: name.trim() } }));
+        queryClient.setQueryData(meKey, named);
+      }
       const inquiry = await create.mutateAsync(draft);
       clearDraft(slug);
       void navigate(`/me/inquiries/${inquiry.id}`, { replace: true });
@@ -215,6 +231,11 @@ function ContactForm({ business }: { business: PublicBusiness }) {
             <Input maxLength={80} value={neighbourhood} onChange={(event) => setNeighbourhood(event.target.value)} />
           </Field>
         </div>
+        {askName && (
+          <Field label="איך קוראים לך?" help="השם שבעל המקצוע יראה" required error={errors.name}>
+            <Input value={name} onChange={(event) => setName(event.target.value)} autoComplete="given-name" maxLength={100} />
+          </Field>
+        )}
         <p className="tp-caption tp-muted">עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך.</p>
         <div className={styles.actions}>
           <Button type="submit" block disabled={create.isPending}>
