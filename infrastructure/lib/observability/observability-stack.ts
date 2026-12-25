@@ -12,6 +12,7 @@ import {
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { HttpApi } from "aws-cdk-lib/aws-apigatewayv2";
 import { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
+import { FilterPattern, LogGroup, MetricFilter } from "aws-cdk-lib/aws-logs";
 import { Topic } from "aws-cdk-lib/aws-sns";
 import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -32,6 +33,75 @@ export const NEON_FREE_LIMIT_ALARM_PERCENT = NEON_FREE_LIMIT_TRIPWIRE_PERCENT;
  * `lambda-throttles` alarm fires when it is hit.
  */
 export const LAMBDA_CONCURRENCY_QUOTA = 40;
+
+/** The namespace of the log-event metrics (PERF-1). */
+export const LOG_EVENT_NAMESPACE = "ProMarket/App";
+
+/**
+ * Counts of the business and failure events the API and the worker log (PERF-1, docs/19 section 6): the API's request
+ * line carries `Event` (MarketEvents.cs), the worker's failed message `Event=job.failed` (SqsMessageDispatcher.cs).
+ * Each is a CloudWatch Logs metric filter on quoted terms, which match whether Lambda passes the JSON line through or
+ * wraps it. Metric filters are free; a filter with no default value publishes only when a line matches, so these five
+ * custom metrics (with Neon's one, six of the ten free) cost nothing while nothing happens. `alarm` is used only when
+ * `observability.logEventAlarmsEnabled` is on, which costs $0.10 a month an alarm (owner approval, ADR-0021).
+ */
+export const LOG_EVENT_METRICS = [
+  {
+    id: "ApiServerErrors",
+    source: "api",
+    terms: ["server_error"],
+    label: "API 5xx",
+    alarm: { name: "api-5xx", threshold: 5, minutes: 5, description: "The API answered 5 or more 5xx in five minutes" }
+  },
+  {
+    id: "PhoneSignInFailures",
+    source: "api",
+    terms: [
+      "phone_sign_in.verify.rejected",
+      "phone_sign_in.verify.server_error",
+      "phone_sign_in.start.rejected",
+      "phone_sign_in.start.server_error"
+    ],
+    label: "phone sign-in failures",
+    alarm: {
+      name: "phone-sign-in-failures",
+      threshold: 30,
+      minutes: 15,
+      description: "30 or more phone sign-in failures in fifteen minutes: a guessing run or the code sender is down"
+    }
+  },
+  {
+    id: "BillingWebhookFailures",
+    source: "api",
+    terms: ["billing.webhook.rejected", "billing.webhook.server_error"],
+    label: "billing webhook failures",
+    alarm: {
+      name: "billing-webhook-failures",
+      threshold: 1,
+      minutes: 60,
+      description: "A billing webhook was refused or failed: a payment may be missing"
+    }
+  },
+  {
+    id: "JobFailures",
+    source: "worker",
+    terms: ["job.failed"],
+    label: "failed jobs (daily jobs and messages)",
+    alarm: { name: "job-failures", threshold: 1, minutes: 60, description: "A worker job or message failed" }
+  },
+  {
+    id: "ClientErrors",
+    source: "api",
+    terms: ["client.error.ok"],
+    label: "app errors reported",
+    alarm: undefined
+  }
+] as const;
+
+/** A filter pattern that matches a log event containing any of the quoted terms. */
+export function anyTermPattern(terms: readonly string[]): string {
+  return terms.length === 1 ? `"${terms[0]}"` : terms.map((term) => `?"${term}"`).join(" ");
+}
 
 export interface ObservabilityStackProps extends StackProps {
   readonly config: ProMarketEnvironmentConfig;
@@ -61,13 +131,15 @@ export class ObservabilityStack extends Stack {
     super(scope, id, props);
     const { config } = props;
 
+    const logEventMetrics = this.addLogEventMetrics(config, props);
+
     if (config.observability.alarmsEnabled) {
-      this.addAlarms(config, props);
+      this.addAlarms(config, props, logEventMetrics);
     }
 
     new Dashboard(this, "Dashboard", {
       dashboardName: resourceName(config, "dashboard"),
-      widgets: this.dashboardRows(config, props)
+      widgets: this.dashboardRows(config, props, logEventMetrics)
     });
 
     applyStandardTags(this, config, "observability");
@@ -78,7 +150,32 @@ export class ObservabilityStack extends Stack {
    * Lambda near the concurrency quota, is the queue draining, did the daily
    * jobs and the canary run, how close is Neon to a Free plan limit.
    */
-  private dashboardRows(config: ProMarketEnvironmentConfig, props: ObservabilityStackProps): IWidget[][] {
+  /** The metric filters of LOG_EVENT_METRICS on the API's and the worker's log groups; answers each one's metric. */
+  private addLogEventMetrics(config: ProMarketEnvironmentConfig, props: ObservabilityStackProps): Map<string, Metric> {
+    const groups = {
+      api: LogGroup.fromLogGroupName(this, "ApiLogGroup", `/aws/lambda/${props.apiFunction.functionName}`),
+      worker: LogGroup.fromLogGroupName(this, "WorkerLogGroup", `/aws/lambda/${props.workerFunction.functionName}`)
+    };
+    const metrics = new Map<string, Metric>();
+    for (const event of LOG_EVENT_METRICS) {
+      const filter = new MetricFilter(this, `${event.id}Filter`, {
+        logGroup: groups[event.source],
+        filterName: resourceName(config, `log-${event.id}`),
+        filterPattern: FilterPattern.literal(anyTermPattern(event.terms)),
+        metricNamespace: LOG_EVENT_NAMESPACE,
+        metricName: event.id,
+        metricValue: "1"
+      });
+      metrics.set(event.id, filter.metric({ statistic: "Sum", period: Duration.minutes(5), label: event.label }));
+    }
+    return metrics;
+  }
+
+  private dashboardRows(
+    config: ProMarketEnvironmentConfig,
+    props: ObservabilityStackProps,
+    logEventMetrics: Map<string, Metric>
+  ): IWidget[][] {
     const fiveMinutes = Duration.minutes(5);
     const lambdaByName = (metricName: string, functionName: string, label: string): Metric =>
       new Metric({
@@ -198,6 +295,20 @@ export class ObservabilityStack extends Stack {
           ],
           leftAnnotations: [{ value: NEON_FREE_LIMIT_ALARM_PERCENT, label: "alarm threshold" }]
         })
+      ],
+      [
+        new GraphWidget({
+          title: "Marketplace failures - API 5xx / phone sign-in / billing webhooks / jobs (per 5 min)",
+          width: 12,
+          left: ["ApiServerErrors", "PhoneSignInFailures", "BillingWebhookFailures", "JobFailures"].map((id) =>
+            logEventMetrics.get(id)!
+          )
+        }),
+        new GraphWidget({
+          title: "App errors reported by the apps (per 5 min)",
+          width: 12,
+          left: [logEventMetrics.get("ClientErrors")!]
+        })
       ]
     ];
   }
@@ -209,7 +320,11 @@ export class ObservabilityStack extends Stack {
    * CloudFront's metrics exist only in us-east-1. Every other signal on the
    * ADR-0012 list is watched on the dashboard.
    */
-  private addAlarms(config: ProMarketEnvironmentConfig, props: ObservabilityStackProps): void {
+  private addAlarms(
+    config: ProMarketEnvironmentConfig,
+    props: ObservabilityStackProps,
+    logEventMetrics: Map<string, Metric>
+  ): void {
     const alarmAction = this.buildAlarmAction(config);
     const fiveMinutes = Duration.minutes(5);
 
@@ -274,8 +389,35 @@ export class ObservabilityStack extends Stack {
       SES_COMPLAINT_RATE_THRESHOLD
     );
 
+    // PERF-1: beyond the ten free alarms, so only with the owner's approval (logEventAlarmsEnabled, $0.10 each).
+    const logEventAlarms = config.observability.logEventAlarmsEnabled
+      ? LOG_EVENT_METRICS.flatMap((event) =>
+          event.alarm
+            ? [
+                new Alarm(this, `${event.id}Alarm`, {
+                  alarmName: resourceName(config, event.alarm.name),
+                  alarmDescription: event.alarm.description,
+                  metric: logEventMetrics.get(event.id)!.with({ period: Duration.minutes(event.alarm.minutes) }),
+                  threshold: event.alarm.threshold,
+                  evaluationPeriods: 1,
+                  comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+                  treatMissingData: TreatMissingData.NOT_BREACHING
+                })
+              ]
+            : []
+        )
+      : [];
+
     if (alarmAction) {
-      for (const alarm of [lambdaErrors, lambdaThrottles, apiDuration, neonFreeLimit, sesBounce, sesComplaint]) {
+      for (const alarm of [
+        lambdaErrors,
+        lambdaThrottles,
+        apiDuration,
+        neonFreeLimit,
+        sesBounce,
+        sesComplaint,
+        ...logEventAlarms
+      ]) {
         alarm.addAlarmAction(alarmAction);
       }
     }

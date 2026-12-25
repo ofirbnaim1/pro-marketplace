@@ -18,6 +18,9 @@ public sealed class SqsMessageDispatcher(ILogger logger, IReadOnlyDictionary<str
 {
     public const string MessageTypeAttribute = "MessageType";
 
+    /// <summary>The event a failed message logs; a daily job is a message, so this is also a failed daily job.</summary>
+    public const string JobFailedEvent = "job.failed";
+
     public async Task<SQSBatchResponse> HandleAsync(SQSEvent sqsEvent, ILambdaContext context)
     {
         var failures = new List<SQSBatchResponse.BatchItemFailure>();
@@ -38,11 +41,13 @@ public sealed class SqsMessageDispatcher(ILogger logger, IReadOnlyDictionary<str
             }
             catch (Exception ex)
             {
+                // `Event` job.failed is what the JobFailures metric filter counts (PERF-1, observability-stack.ts).
                 logger.Error(
                     ex,
-                    "Failed to process message {MessageId} of type {MessageType}. CorrelationId={CorrelationId}",
+                    "Failed to process message {MessageId} of type {MessageType}. Event={Event} CorrelationId={CorrelationId}",
                     record.MessageId,
                     messageType,
+                    JobFailedEvent,
                     correlationId);
                 failures.Add(new SQSBatchResponse.BatchItemFailure { ItemIdentifier = record.MessageId });
             }

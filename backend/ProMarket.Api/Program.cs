@@ -41,6 +41,10 @@ try
             // ASP.NET's "Request starting/finished" lines carry the query string, and a search term is a name, a
             // phone or an email (#541). Serilog's request line below logs the path, status and time only.
             .MinimumLevel.Override("Microsoft.AspNetCore.Hosting.Diagnostics", LogEventLevel.Warning)
+            // PERF-1: routing, result and JSON lines ("Executing endpoint", "Setting HTTP status code", "Writing value of
+            // type") were four Information lines a request, about 2 KB, on top of Serilog's one request line: CloudWatch
+            // Logs ingestion is free for 5 GB a month only. Their warnings and errors still come through.
+            .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .Enrich.WithProperty("service", "promarket-api")
             .Enrich.WithProperty("environment", Environment.GetEnvironmentVariable("PROMARKET_ENVIRONMENT") ?? "local")
@@ -94,7 +98,13 @@ try
     // as an error 500 when this sat inside it (SEC-2, docs/security/dast-2026-12.md). Unhandled exceptions are logged
     // with their stack by GlobalExceptionHandler.
     // Without an explicit logger, request events go to the static startup logger.
-    app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
+    // PERF-1: the request line also carries the marketplace's business event (MarketEvents), which the CloudWatch
+    // metric filters count; nothing about a person.
+    app.UseSerilogRequestLogging(options =>
+    {
+        options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
+        options.EnrichDiagnosticContext = MarketEvents.Enrich;
+    });
     app.UseExceptionHandler();
     app.Use(ColdStartMiddleware.MarkBeforeAuthentication);
     app.UseAuthentication();
@@ -117,6 +127,7 @@ try
     app.MapSupportEndpoints();
     app.MapTagsAndNotesEndpoints();
     app.MapMarketplaceEndpoints();
+    app.MapClientErrorEndpoints();
     app.MapReviewEndpoints();
     app.MapInquiryEndpoints();
     app.MapConsentEndpoints();

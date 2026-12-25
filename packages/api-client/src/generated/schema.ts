@@ -414,6 +414,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/directory/slugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every listed business's slug, for the sitemap (anyone)
+         * @description The slugs of the businesses the directory lists (the same live test as the search), in slug order, a page at a time with a keyset cursor: the sitemap of business pages reads two small pages instead of paging the cards fifty at a time (PERF-1, docs/perf/load-test-2026-12.md). `Cache-Control: public, max-age=60`.
+         */
+        get: operations["listDirectorySlugs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/client-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report an uncaught error in an app (anyone)
+         * @description The apps' own error reporter (PERF-1, docs/19 section 6): one uncaught error or unhandled promise rejection. The API scrubs the text (emails, long numbers, tokens, the query strings of addresses) and writes one Warning line to its log with `Event` client.error; nothing is stored and nothing is answered. Limited to 120 a minute and 30 an hour per address; the app sends at most five a page load.
+         */
+        post: operations["reportClientError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/export": {
         parameters: {
             query?: never;
@@ -4894,6 +4934,25 @@ export interface components {
         DirectoryCountList: {
             items: components["schemas"]["DirectoryCount"][];
         };
+        ClientErrorReport: {
+            /** @enum {string} */
+            app: "client-web" | "admin-web";
+            /** @enum {string} */
+            kind: "error" | "unhandledrejection";
+            message?: string | null;
+            /** @description The script's address, without its query. */
+            source?: string | null;
+            line?: number | null;
+            column?: number | null;
+            /** @description The page's path, without its query. */
+            path?: string | null;
+            release?: string | null;
+        };
+        DirectorySlugPage: {
+            items: string[];
+            /** @description The next page's cursor; null on the last page. */
+            nextCursor: string | null;
+        };
         ReviewScores: {
             quality: number;
             price: number;
@@ -5739,6 +5798,57 @@ export interface operations {
                     "application/json": components["schemas"]["DirectoryCountList"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listDirectorySlugs: {
+        parameters: {
+            query?: {
+                /** @description The previous page's `nextCursor`. */
+                cursor?: string;
+                /** @description 1 to 1000; default 1000. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectorySlugPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    reportClientError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientErrorReport"];
+            };
+        };
+        responses: {
+            /** @description Logged, or dropped. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
     };
