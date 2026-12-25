@@ -34,6 +34,36 @@ function promarketPreviewWorker(): Plugin {
   };
 }
 
+// Preloads the faces every first screen asks for anyway (Rubik Hebrew at 400, 500, 700 and 800 and Latin at 400, 700
+// and 800, about 5 KB each) with the HTML instead of after the CSS: loaded late, `font-display: swap` redrew the home greeting in the real
+// font after the fallback had wrapped it onto two lines, and the screen moved under the reader (a layout shift of
+// 0.058 on a phone, task OPS-1).
+function preloadTextFonts(): Plugin {
+  let base = "/";
+  return {
+    name: "promarket-preload-text-fonts",
+    apply: "build",
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, context) {
+        return Object.keys(context.bundle ?? {})
+          .filter((file) =>
+            /(^|\/)rubik-(hebrew-(400|500|700|800)|latin-(400|700|800))-normal-[\w-]+\.woff2$/.test(file),
+          )
+          .sort()
+          .map((file) => ({
+            tag: "link",
+            attrs: { rel: "preload", as: "font", type: "font/woff2", href: base + file, crossorigin: "" },
+            injectTo: "head" as const,
+          }));
+      },
+    },
+  };
+}
+
 // Local runs (tools/local/dev-all.mjs, docs/local-run/README.md): with PROMARKET_API_PROXY set, the dev server passes
 // the API, the local sign-in page and local pictures through to the local API, so the app calls its own origin
 // (VITE_API_URL empty) and needs no CORS.
@@ -57,7 +87,7 @@ const securityHeaders = {
 };
 
 export default defineConfig({
-  plugins: [react(), promarketPreviewWorker()],
+  plugins: [react(), promarketPreviewWorker(), preloadTextFonts()],
   // For the first screen's budget (tools/scripts/bundle-budget.mjs), which deletes it after reading.
   // Fonts stay files (board #686 W-2): a font inlined as data: would need `font-src data:` in the CSP.
   build: { manifest: true, assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined) },

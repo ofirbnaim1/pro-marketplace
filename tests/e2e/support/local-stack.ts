@@ -44,7 +44,10 @@ export async function localStackUp(): Promise<boolean> {
 const tokens = new Map<string, string>();
 
 /** Signs in on the local sign-in page the way tools/local/seed-demo-activity.mjs does and returns an access token. */
-export async function localToken(subject: string, clientId: "local-client-web" | "local-admin-web"): Promise<string> {
+export async function localToken(
+  subject: string,
+  clientId: "local-client-web" | "local-admin-web" | "local-operator-web",
+): Promise<string> {
   const key = `${subject}:${clientId}`;
   const known = tokens.get(key);
   if (known) return known;
@@ -78,10 +81,15 @@ export async function localToken(subject: string, clientId: "local-client-web" |
 
 /** Puts a session for `subject` (or none) into the app's storage, the way the app keeps it after its own sign-in. */
 export async function signInLocally(page: Page, origin: string, subject: string | null): Promise<void> {
-  const app = origin === localAdmin ? "admin-web" : "client-web";
+  // The operator signs in with the operator pool's stand-in, in a session of its own (task OPS-1).
+  const operator = subject === demo.operator;
+  const app = operator ? "admin-web-operator" : origin === localAdmin ? "admin-web" : "client-web";
   const session = subject
     ? JSON.stringify({
-        accessToken: await localToken(subject, `local-${app}`),
+        accessToken: await localToken(
+          subject,
+          operator ? "local-operator-web" : app === "admin-web" ? "local-admin-web" : "local-client-web",
+        ),
         refreshToken: "local",
         expiresAt: Date.now() + 50 * 60_000,
       })

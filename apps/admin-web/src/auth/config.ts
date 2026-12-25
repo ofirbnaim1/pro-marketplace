@@ -44,3 +44,27 @@ export function readAppConfig(env: ImportMetaEnv = import.meta.env, origin = win
           : null,
   };
 }
+
+/**
+ * The ProMarket team's sign-in (task OPS-1): the operator pool (ADR-0023), never the customer pool, so the console's
+ * session and the operator's are two separate sessions. Null when the environment has no operator pool configured;
+ * `/operator/login` then says so. The callback and the sign-out page live under `/operator`, and both must be among
+ * the operator client's exact URLs (`infrastructure/config/<env>.ts`, `cognitoCallbackUrls.platformAdminWeb`).
+ */
+export function readOperatorAuthConfig(
+  env: ImportMetaEnv = import.meta.env,
+  origin = window.location.origin,
+): AuthConfig | null {
+  const cognitoDomain = (env.VITE_OPERATOR_COGNITO_DOMAIN ?? "").replace(/\/+$/, "");
+  const clientId = env.VITE_OPERATOR_COGNITO_CLIENT_ID ?? "";
+  if (!cognitoDomain || !clientId) return null;
+  return {
+    cognitoDomain,
+    clientId,
+    redirectUri: `${origin}/operator/auth/callback`,
+    logoutUri: `${origin}/operator/login`,
+  };
+}
+
+/** The storage name of the operator's session (`promarket.admin-web-operator.session`), apart from the console's. */
+export const operatorAuthApp = "admin-web-operator";

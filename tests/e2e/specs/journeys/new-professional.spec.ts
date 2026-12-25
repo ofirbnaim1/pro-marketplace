@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { adminUrl, clientUrl, runTag } from "../../support/env";
 import {
-  demoOperator,
   expectFitsWidth,
   phoneFor,
-  signInAsDemo,
+  signInAsOperator,
   signInWithPhone,
   widthOf,
   workPicture,
@@ -104,8 +103,8 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
   });
 
   await test.step("the operator approves the verification", async () => {
-    await signInAsDemo(operator, adminUrl, demoOperator);
-    await operator.goto(`${adminUrl}/operator/verifications`);
+    // The team's own sign-in (OPS-1): /operator/login and the operator pool, not the console's.
+    await signInAsOperator(operator, adminUrl, "/operator/verifications");
     await expect(operator.getByRole("heading", { level: 1, name: "אימות עסקים" })).toBeVisible();
     await operator
       .getByRole("listitem")

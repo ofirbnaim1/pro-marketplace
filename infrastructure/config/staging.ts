@@ -79,12 +79,12 @@ const stagingConfig: ProMarketEnvironmentConfig = {
   cognitoCallbackUrls: {
     adminWeb: ["https://staging-admin.promarket.example/auth/callback"],
     clientWeb: ["https://staging-client.promarket.example/auth/callback"],
-    platformAdminWeb: ["https://staging-platform.promarket.example/auth/callback"]
+    platformAdminWeb: ["https://staging-admin.promarket.example/operator/auth/callback"]
   },
   cognitoLogoutUrls: {
     adminWeb: ["https://staging-admin.promarket.example/"],
     clientWeb: ["https://staging-client.promarket.example/"],
-    platformAdminWeb: ["https://staging-platform.promarket.example/"]
+    platformAdminWeb: ["https://staging-admin.promarket.example/operator/login"]
   },
 
   tags: {

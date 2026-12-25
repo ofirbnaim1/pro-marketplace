@@ -243,6 +243,10 @@ if (!args.has("--no-apps")) {
         VITE_PHONE_SIGN_IN: "true",
         // The customer app's "for professionals" page (MKT-1) sends a professional to the console's sign-up.
         VITE_CONSOLE_URL: adminUrl,
+        // The team's sign-in at /operator/login (OPS-1): the local stand-in for the operator pool's client.
+        ...(name === "admin-web"
+          ? { VITE_OPERATOR_COGNITO_DOMAIN: `${url}/local-auth`, VITE_OPERATOR_COGNITO_CLIENT_ID: "local-operator-web" }
+          : {}),
       },
       color,
     );
@@ -256,13 +260,13 @@ console.log(`
 
   Customer app (client-web):  ${clientUrl}
   Console (admin-web):        ${adminUrl}
-  Operator queues:            ${adminUrl}/operator
+  Operator queues:            ${adminUrl}/operator/login  (the team's own sign-in)
   API:                        ${apiUrl}/api/v1/health   (OpenAPI: ${apiUrl}/openapi/v1.json)
 
   Sign in: the "התחברות" button opens a local page; pick a demo person (no password):
     דנה – לקוחה                 dana.demo@example.com     customer: inquiries, reviews
     אבי – בעל מקצוע             avi.demo@example.com      owns "קור השרון מיזוג אוויר" (console)
-    צוות ProMarket – מפעיל      operator.demo@example.com operator queues (/operator in the console)
+    צוות ProMarket – מפעיל      operator.demo@example.com operator queues: sign in at /operator/login
     יוסי – לקוח נוסף            yossi.demo@example.com    a second customer
   ${reviewLink ? `Open review link: ${reviewLink.replace("http://localhost:5174", clientUrl)}  (phone 050-000-0103)` : ""}
 `);
