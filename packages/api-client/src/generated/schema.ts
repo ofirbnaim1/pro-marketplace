@@ -414,6 +414,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a copy of my data (recent sign-in)
+         * @description Task PRIV-1, privacy policy section 8.1 (Privacy Protection Law amendment 13, right of access). One JSON file
+         *     (`Content-Disposition: attachment`, `Cache-Control: no-store`) with `format` `promarket.customer-export` and
+         *     `formatVersion` 1: the account, notification switches and devices, memberships, the business records the
+         *     account is a person of, every inquiry with its whole chat, the reviews written, the reports filed, the review
+         *     links received, the phone sign-in codes sent (times only) and the names of the businesses mentioned. Never a
+         *     hash, token or another person's contact details. The fields are listed in docs/legal/data-inventory.md. Audit
+         *     `account.exported`.
+         */
+        get: operations["exportMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -427,10 +453,13 @@ export interface paths {
         post?: never;
         /**
          * Delete my login (recent sign-in, typed confirmation)
-         * @description docs/32 section 9 (A-1, A-2). In one transaction every membership ends, the account row is removed and each
-         *     studio's person record is detached from the login and kept: its bookings, passes and attendance are the
-         *     studio's record (the person can ask the studio to erase it). Then the sign-in user is deleted. The audit
-         *     records `account.deleted` without the email. While the caller is the only active owner of a studio the
+         * @description docs/32 section 9 (A-1, A-2) and task PRIV-1 (erasure). In one transaction every membership ends, the account
+         *     row is removed and each business's person record is detached from the login; a person record that only an
+         *     inquiry made is anonymized. In every business the account wrote to, the customer's messages lose their words
+         *     and pictures, the inquiry's free text is replaced and an open inquiry is closed; the business's own messages
+         *     stay until the 24-month retention. Reviews stay as "former customer" without the writer's name. The phone
+         *     sign-in codes sent to the account's phone are deleted. Then the sign-in user is deleted. The audit records
+         *     `account.deleted` (and `customer.erased` with counts) without the email. While the caller is the only active owner of a studio the
          *     answer is 409 `account.sole_owner`, with that studio's id in `organizationIds`: transfer ownership first.
          */
         delete: operations["deleteMe"];
@@ -1327,6 +1356,33 @@ export interface paths {
          *     `source = import`; an invalid row never blocks the others. No consent is recorded and nothing is sent.
          */
         post: operations["importPeople"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download a copy of the business's data (`business.export`, owner; recent sign-in)
+         * @description Task PRIV-1. One JSON file (`Content-Disposition: attachment`, `Cache-Control: no-store`) with `format`
+         *     `promarket.business-export` and `formatVersion` 1: the page, trades, cities, price lines and pictures, the
+         *     team, the customers who wrote (name and contact, rule R-6), the inquiries with their chat, reviews and
+         *     replies, the review links sent (label and last four digits) and the reports filed. Registration and licence
+         *     numbers stay encrypted and are only flagged as on file. Allowed while the subscription is restricted. Audit
+         *     `business.exported`.
+         */
+        get: operations["exportBusiness"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5683,6 +5739,31 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    exportMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["StepUpOrUnauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -7425,6 +7506,33 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    exportBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["StepUpOrUnauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
