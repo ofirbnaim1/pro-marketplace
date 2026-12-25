@@ -44,8 +44,8 @@ export function TagsCard() {
         </Button>
       </div>
       <p className="tp-caption tp-muted">
-        תגית מסמנת קבוצה של אנשים, למשל &quot;בוקר&quot; או &quot;ייבוא 17.10&quot;, ואפשר לסנן לפיה את רשימת האנשים. עד
-        100 תגיות בעסק ועד 20 לאדם.
+        תגית מסמנת קבוצה של לקוחות, למשל &quot;בוקר&quot; או &quot;ייבוא 17.10&quot;, ואפשר לסנן לפיה את רשימת הלקוחות.
+        עד 100 תגיות בעסק ועד 20 לאדם.
       </p>
       {tags.isError ? (
         <Banner tone="danger" icon="info">
@@ -86,7 +86,7 @@ export function TagsCard() {
             : deleting.peopleCount === 0
               ? "אף אחד לא מסומן בה."
               : deleting.peopleCount === 1
-                ? "היא מסומנת אצל אדם אחד, ותוסר ממנו."
+                ? "היא מסומנת אצל לקוח אחד, ותוסר ממנו."
                 : `היא מסומנת אצל ${peopleLabel(deleting.peopleCount)}, ותוסר מכולם.`
         }
         actions={

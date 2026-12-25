@@ -143,7 +143,11 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
                     }
                   />
                 )}
-                {message.body && <p className={styles.body}>{message.body}</p>}
+                {message.body && (
+                  <p className={styles.body}>
+                    <bdi>{message.body}</bdi>
+                  </p>
+                )}
                 <time className={styles.time} dateTime={message.createdAt}>
                   {clockText(message.createdAt)}
                 </time>
@@ -163,13 +167,14 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
               הפנייה סגורה. כדי לכתוב ללקוח, שנו את הסטטוס.
             </Banner>
           ) : (
-            <form className={styles.composer} onSubmit={(event) => void submit(event)}>
+            <form className={`tp-composer ${styles.composer}`} onSubmit={(event) => void submit(event)}>
               <label className="tp-sr-only" htmlFor="inquiry-answer">
                 תשובה ללקוח
               </label>
               <Textarea
                 id="inquiry-answer"
-                rows={3}
+                rows={2}
+                growTo={160}
                 maxLength={2000}
                 placeholder="כתבו תשובה ללקוח…"
                 value={text}

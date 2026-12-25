@@ -20,7 +20,7 @@ public sealed class NotificationsSchemaTests(PostgresFixture postgres) : IClassF
     private static readonly string[] TenantTables =
     [
         "notifications.studio_settings", "notifications.preferences", "notifications.quiet_hours",
-        "notifications.reminder_switches", "notifications.preference_versions", "notifications.push_subscriptions",
+        "notifications.preference_versions", "notifications.push_subscriptions",
         "notifications.requests", "notifications.deliveries"
     ];
 
@@ -80,7 +80,7 @@ public sealed class NotificationsSchemaTests(PostgresFixture postgres) : IClassF
         var b = await StudioAsync(db, "studio-b");
         await TemplateAsync(db, null);
         await TemplateAsync(db, b.Id);
-        const string Insert = "INSERT INTO notifications.templates (id, organization_id, kind, locale, channel, version, subject, body, status, created_at) VALUES (gen_random_uuid(), {0}, 'booking.promoted', 'he', 'inbox', 1, 'שלום', 'גוף', 'active', now())";
+        const string Insert = "INSERT INTO notifications.templates (id, organization_id, kind, locale, channel, version, subject, body, status, created_at) VALUES (gen_random_uuid(), {0}, 'inquiry.reply', 'he', 'inbox', 1, 'שלום', 'גוף', 'active', now())";
 
         await AsAppAsync(db, a.Id, async connection =>
         {
@@ -161,7 +161,7 @@ public sealed class NotificationsSchemaTests(PostgresFixture postgres) : IClassF
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var studio = await StudioAsync(db, "studio-a");
 
-        var again = () => RequestAsync(db, studio.Id, studio.Person, "booking.promoted:fixed");
+        var again = () => RequestAsync(db, studio.Id, studio.Person, "inquiry.reply:fixed");
         (await again.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(UniqueViolation);
 
         var twice = () => DeliveryAsync(db, studio.Id, studio.Request, "inbox", "delivered", null);
@@ -207,19 +207,18 @@ public sealed class NotificationsSchemaTests(PostgresFixture postgres) : IClassF
         await db.AsMasterAsync("INSERT INTO organizations.organizations (id, slug, display_name, status, created_by_user_id, created_at, updated_at) VALUES ($1, $2, $2, 'active', $3, now(), now())", org, slug, user);
         await db.AsMasterAsync("INSERT INTO people.people (organization_id, id, display_name, status, source, created_at, updated_at) VALUES ($1, $2, 'Dana', 'active', 'staff_created', now(), now())", org, person);
         await db.AsMasterAsync("INSERT INTO notifications.studio_settings (organization_id, updated_at) VALUES ($1, now())", org);
-        await db.AsMasterAsync("INSERT INTO notifications.preferences (organization_id, person_id, \"group\", channel, enabled, updated_at) VALUES ($1, $2, 'reminders', 'push', false, now())", org, person);
+        await db.AsMasterAsync("INSERT INTO notifications.preferences (organization_id, person_id, \"group\", channel, enabled, updated_at) VALUES ($1, $2, 'studio', 'push', false, now())", org, person);
         await db.AsMasterAsync("INSERT INTO notifications.quiet_hours (organization_id, person_id, starts_local, ends_local, updated_at) VALUES ($1, $2, '23:00', '07:00', now())", org, person);
-        await db.AsMasterAsync("INSERT INTO notifications.reminder_switches (organization_id, person_id, reminder, enabled, updated_at) VALUES ($1, $2, 'class_soon', false, now())", org, person);
         await db.AsMasterAsync("INSERT INTO notifications.preference_versions (organization_id, person_id, updated_at) VALUES ($1, $2, now())", org, person);
         await SubscriptionAsync(db, org, person, "https://push.example.com/1");
-        var request = await RequestAsync(db, org, person, "booking.promoted:fixed");
+        var request = await RequestAsync(db, org, person, "inquiry.reply:fixed");
         await DeliveryAsync(db, org, request, "inbox", "delivered", null);
         return new Studio(org, person, request);
     }
 
     private static Task<object?> TemplateAsync(MigratedDatabase db, Guid? org, int version = 1) =>
         db.AsMasterAsync(
-            "INSERT INTO notifications.templates (id, organization_id, kind, locale, channel, version, subject, body, status, created_at) VALUES ($1, $2, 'booking.promoted', 'he', 'push', $3, 'נכנסת לשיעור', 'התפנה מקום', 'active', now())",
+            "INSERT INTO notifications.templates (id, organization_id, kind, locale, channel, version, subject, body, status, created_at) VALUES ($1, $2, 'inquiry.reply', 'he', 'push', $3, 'נכנסת לשיעור', 'התפנה מקום', 'active', now())",
             Guid.CreateVersion7(), org, version);
 
     private static Task<object?> SubscriptionAsync(MigratedDatabase db, Guid org, Guid person, string endpoint) =>
@@ -231,7 +230,7 @@ public sealed class NotificationsSchemaTests(PostgresFixture postgres) : IClassF
     {
         var id = Guid.CreateVersion7();
         await db.AsMasterAsync(
-            "INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES ($1, $2, 'booking.promoted', $3, 'person', $4, $5, now())",
+            "INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES ($1, $2, 'inquiry.reply', $3, 'person', $4, $5, now())",
             org, id, person, person, dedupeKey);
         return id;
     }

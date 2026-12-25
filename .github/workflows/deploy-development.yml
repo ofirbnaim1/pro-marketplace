@@ -213,8 +213,8 @@ jobs:
       COGNITO_DOMAIN: https://promarket-dev-111111111111.auth.eu-central-1.amazoncognito.com
       # The operator pool's domain, for the console's /operator sign-in (task OPS-1).
       OPERATOR_COGNITO_DOMAIN: https://promarket-dev-ops-111111111111.auth.eu-central-1.amazoncognito.com
-      ADMIN_PROJECT: promarket-studio-console
-      CLIENT_PROJECT: promarket-members
+      ADMIN_PROJECT: promarket-console-placeholder
+      CLIENT_PROJECT: promarket-customer-placeholder
     steps:
       - name: Check the Cloudflare secrets
         id: secrets
@@ -312,8 +312,8 @@ jobs:
           {
             echo "## Web apps"
             echo ""
-            echo "- Studio console: https://$ADMIN_PROJECT.pages.dev"
-            echo "- Members app: https://$CLIENT_PROJECT.pages.dev"
+            echo "- Professional console: https://$ADMIN_PROJECT.pages.dev"
+            echo "- Customer app: https://$CLIENT_PROJECT.pages.dev"
           } >> "$GITHUB_STEP_SUMMARY"
 
       # Both apps stay installable from Chrome on Android: a manifest with an id, a start_url in scope and PNG icons

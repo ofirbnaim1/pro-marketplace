@@ -34,7 +34,6 @@ export function mockedData(now: number) {
     items: [0, 1, 2].map((n) => ({
       id: id(1000 + n),
       kind: "studio.announcement",
-      data: {},
       createdAt: new Date(now - (n + 1) * 60 * minute).toISOString(),
       readAt: n === 0 ? null : new Date(now - n * 30 * minute).toISOString(),
       title: "שעות הפתיחה בחג",
@@ -69,11 +68,9 @@ export function mockedData(now: number) {
         code: "noa1",
         channel: "referral",
         template: null,
-        sessionId: null,
         url: "https://members.promarket.test/j/noa1",
         createdAt: new Date(now - 10 * day).toISOString(),
       },
-      reward: null,
     }),
     "/me/profile": () => profile,
     "/tags": () => ({

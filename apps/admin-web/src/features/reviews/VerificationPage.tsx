@@ -73,10 +73,12 @@ export function VerificationPage() {
   return (
     <>
       <header>
-        <span className="tp-eyebrow">העסק</span>
+        <span className="tp-eyebrow">
+          <bdi>{studio.displayName}</bdi>
+        </span>
         <h1>אימות העסק</h1>
       </header>
-      <Card as="section" aria-label="מצב האימות">
+      <Card as="section" aria-label="מצב האימות" className="tp-stack">
         <div className="tp-row" style={{ justifyContent: "space-between" }}>
           <strong>מצב</strong>
           <Chip tone={status.tone}>{status.text}</Chip>
@@ -107,9 +109,9 @@ export function VerificationPage() {
       </Card>
 
       {canSubmit && (
-        <Card as="section" aria-labelledby="verification-form">
+        <Card as="section" aria-labelledby="verification-form" className="tp-stack">
           <h2 id="verification-form">{v.submittedAt ? "עדכון הפרטים" : "שליחת פרטים לאימות"}</h2>
-          <form className="tp-stack" onSubmit={onSubmit} noValidate>
+          <form className="tp-stack" style={{ gap: 16 }} onSubmit={onSubmit} noValidate>
             <Field
               label="מספר עוסק או ח.פ."
               help="8 או 9 ספרות"
