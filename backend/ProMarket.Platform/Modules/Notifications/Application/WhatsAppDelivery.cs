@@ -108,7 +108,10 @@ public sealed class WhatsAppDelivery(IDataSourceProvider dataSources, TimeProvid
         return (pending.Count, skipped);
     }
 
-    /// <summary>A line a dead worker left in `sending`: it may have gone, so it is closed, never sent again.</summary>
+    /// <summary>
+    /// A line a dead worker left in `sending`: it may have gone, so it is closed, never sent again. Also drops message
+    /// records older than 90 days.
+    /// </summary>
     private async Task CloseStaleAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
@@ -125,6 +128,8 @@ public sealed class WhatsAppDelivery(IDataSourceProvider dataSources, TimeProvid
             """,
             cancellationToken,
             now);
+        // Retention (docs/legal/data-inventory.md): the message records go after 90 days, as the delivery lines do.
+        await ExecuteAsync(unitOfWork, "DELETE FROM notifications.whatsapp_messages WHERE created_at < $1 - interval '90 days'", cancellationToken, now);
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
