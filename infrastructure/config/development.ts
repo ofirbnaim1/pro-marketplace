@@ -3,16 +3,15 @@ import { ProMarketEnvironmentConfig, validateEnvironmentConfig } from "./environ
 /**
  * Development environment configuration.
  *
- * The dev environment runs in the Organization's management account
- * (111111111111). The member account promarket-dev (222222222222) never finished
- * AWS activation, so on 2026-10-13 the user moved dev here (status page
- * decision D1, revised). Root domain and hosted zone are not configured, so
- * featureFlags.enableCustomDomain stays false and the HTTP API uses its
- * default execute-api endpoint.
+ * PLACEHOLDERS (docs/59, task E-1): ProMarket has no AWS account, Neon project or Cloudflare Pages projects yet, so
+ * every value marked "E-1" below is an obvious stand-in that `cdk synth` accepts and no real resource matches. Fill
+ * them in the order docs/59 gives, in the same PR that restores the push trigger of deploy-development.yml.
+ * Root domain and hosted zone are not configured (D-1), so featureFlags.enableCustomDomain stays false and the HTTP
+ * API uses its default execute-api endpoint.
  */
 const developmentConfig: ProMarketEnvironmentConfig = {
   environmentName: "dev",
-  accountId: "111111111111",
+  accountId: "111111111111", // E-1: the 12-digit id of the ProMarket AWS account
   region: "eu-central-1",
 
   apiName: "promarket-dev-http-api",
@@ -22,10 +21,10 @@ const developmentConfig: ProMarketEnvironmentConfig = {
 
   enableDeletionProtection: false,
 
-  // Testing phase (Kris, 2026-10-17): operators sign in with a password; TOTP stays available to whoever sets it up.
+  // Testing phase: operators sign in with a password; TOTP stays available to whoever sets it up.
   operatorMfa: "optional",
 
-  // promarket-dev in Frankfurt, created 2026-10-14 (ADR-0022).
+  // E-1: the ProMarket Neon project in Frankfurt (ADR-0022): its id, and the production branch's pooled host.
   neon: {
     projectId: "promarket-dev-placeholder",
     pooledHost: "ep-placeholder-pooler.eu-central-1.aws.neon.tech",
@@ -55,15 +54,18 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     alarmEmail: undefined
   },
 
-  // ADR-0021: $1 budget that alerts on the first cent; alerts go to the
-  // address chosen for decision D2 on 2026-10-13.
+  // ADR-0021: $1 budget that alerts on the first cent.
   cost: {
     monthlyBudgetUsd: 1,
+    // E-1: an inbox the owner reads (placeholder: example.com is reserved and delivers nowhere).
     alertEmail: "alerts@example.com",
-    // Created by AWS when Cost Explorer was enabled in the management account on 2026-10-13.
+    // E-1: delete this line when the new account has no AWS services anomaly monitor yet (the baseline then creates
+    // one). If AWS created `Default-Services-Monitor` when Cost Explorer was enabled, put its ARN here instead:
+    // an account holds only one such monitor.
     existingAnomalyMonitorArn: "arn:aws:ce::111111111111:anomalymonitor/00000000-0000-0000-0000-000000000000"
   },
 
+  // E-1: read the ids with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` (see GitHubDeploymentConfig).
   github: {
     owner: "ofirbnaim1",
     ownerId: 238946999,
@@ -73,10 +75,8 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     githubEnvironment: undefined
   },
 
-  // The edge stack is off in dev: AWS refused CloudFront for this account on
-  // 2026-10-17 (support case 179198465900800), with no date. The apps live on
-  // Cloudflare Pages instead and call the API on its execute-api URL
-  // (ADR-0027). Turn both flags back on if AWS later allows CloudFront.
+  // The edge stack is off: the apps live on Cloudflare Pages and call the API on its execute-api URL (ADR-0027),
+  // which costs nothing. A CloudFront edge is a later decision (docs/59 section 7).
   featureFlags: {
     enableCustomDomain: false,
     enableFrontendHosting: false,
@@ -86,9 +86,10 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     enableSignUpAllowList: true
   },
 
-  // The Cloudflare Pages sites come first: the API builds invitation and join
-  // links from the first callback of each app (ADR-0027). localhost stays for
-  // developers running the apps on their machines.
+  // E-1: the two Cloudflare Pages sites come first (the professional console, apps/admin-web, and the customer app,
+  // apps/client-web). The API builds invitation and review links from the first callback of each app (ADR-0027).
+  // The `*-placeholder.pages.dev` hosts match no real project: replace both with the Pages project names chosen at
+  // E-1. localhost stays for developers running the apps on their machines.
   // Below the stage's 50 and 100 (board #404, S-A), and both bursts together below the API's reserved concurrency,
   // so anonymous traffic can never take every execution (a 70-request burst gave 50 503s on 2026-10-20). Per-client
   // limits are the API's own counters.
@@ -98,24 +99,24 @@ const developmentConfig: ProMarketEnvironmentConfig = {
   },
 
   corsAllowedOrigins: [
-    "https://promarket-studio-console.pages.dev",
-    "https://promarket-members.pages.dev",
+    "https://promarket-console-placeholder.pages.dev",
+    "https://promarket-customer-placeholder.pages.dev",
     "http://localhost:5173",
     "http://localhost:5174",
     "http://localhost:5175"
   ],
 
-  // The members app's host; a change means members register their passkeys again (docs/36 F-4).
-  passkeyRelyingPartyId: "promarket-members.pages.dev",
+  // E-1: the customer app's host (a callback host below); a change means customers register their passkeys again.
+  passkeyRelyingPartyId: "promarket-customer-placeholder.pages.dev",
 
   cognitoCallbackUrls: {
-    adminWeb: ["https://promarket-studio-console.pages.dev/auth/callback", "http://localhost:5173/auth/callback"],
-    clientWeb: ["https://promarket-members.pages.dev/auth/callback", "http://localhost:5174/auth/callback"],
+    adminWeb: ["https://promarket-console-placeholder.pages.dev/auth/callback", "http://localhost:5173/auth/callback"],
+    clientWeb: ["https://promarket-customer-placeholder.pages.dev/auth/callback", "http://localhost:5174/auth/callback"],
     platformAdminWeb: ["http://localhost:5175/auth/callback"]
   },
   cognitoLogoutUrls: {
-    adminWeb: ["https://promarket-studio-console.pages.dev/", "http://localhost:5173/"],
-    clientWeb: ["https://promarket-members.pages.dev/", "http://localhost:5174/"],
+    adminWeb: ["https://promarket-console-placeholder.pages.dev/", "http://localhost:5173/"],
+    clientWeb: ["https://promarket-customer-placeholder.pages.dev/", "http://localhost:5174/"],
     platformAdminWeb: ["http://localhost:5175/"]
   },
 
