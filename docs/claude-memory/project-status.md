@@ -69,7 +69,7 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   manifest colours (`#f4f2fb`); static board `docs/design/brand/preview.html`. Token names are unchanged (the accent
   id `sage` now holds the navy brand); the backend's studio-manifest colours (`Brand.cs`) still name the old sage.
 - M-9 (2026-12-24, branch feat/m-9-plans-billing, migration 0109): ProMarket plans (trial ₪0/30 days, founders ₪49
-  capped 50 per area, pro ₪69, team ₪129) replace `pilot`; new businesses start `trialing`. Payment adapter
+  capped 50 per area, pro ₪69; team ₪129 retired by 0140) replace `pilot`; new businesses start `trialing`. Payment adapter
   `IPaymentProvider` with `FakePaymentProvider` (console page `/pay/fake/:token`, signed webhooks) and disabled
   Grow/PayPlus shapes; checkout, upgrade now / downgrade at period end, cancel and resume, invoices, credits, webhook
   inbox; daily job `billing.daily` (renewals, retries, R-2 grace, restriction, cancel, lead guarantee); console
@@ -77,7 +77,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - QA polish (2026-12-25, branch fix/qa-polish, migration 0130): customers' notification switches and push devices on
   the account (`/api/v1/me/notification-preferences`, `/api/v1/me/push-subscriptions`); first name after phone
   sign-up, inquiries need a name (`inquiry.name_required`); review links match a verified phone without typing;
-  console menu "הצוות", roles on the Team plan only, duplicates from the people list; prices "250 ₪" in both apps;
+  console menu "הצוות", roles on the Team plan only (undone by 0140), duplicates from the people list; prices "250 ₪" in both apps;
   reply time on the business page; empty uploads 400 `media.empty`; operator sign-out.
+- No seat limits (2026-12-25, branch chore/no-seat-limits, migration 0140, decision P-9): no `staff.max` on any plan,
+  Team plan retired (Team subscriptions move to Pro); invitations and role changes never checked against the plan;
+  console billing shows founders and pro only, and "תפקידים" shows to owners and admins on every plan.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.

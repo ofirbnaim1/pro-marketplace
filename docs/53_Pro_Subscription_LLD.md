@@ -16,7 +16,9 @@ payments are taken by hand (a payment link or Bit) and an operator marks the sub
 | `trial` | 0, 30 days | `directory.listed`, `inquiries`, `reviews`, `review_requests` (20), `report.monthly` |
 | `founders` | 49 | same as `pro`; `price_locked = true`; at most 50 per area (checked when assigned) |
 | `pro` | 69 | `directory.listed`, `inquiries`, `reviews`, `review_requests` (100 a month), `report.monthly` |
-| `team` | 129 | `pro` + `staff` (5) + `areas` (3) |
+
+No plan limits the number of users of a business (owners, admins, staff): there is no `staff.max` and no Team plan
+(decision P-9, 2026-12-25; migration `0140_no_seat_limits.sql`).
 
 ## 3. States and the directory
 
@@ -57,9 +59,12 @@ inquiries, duplicate runs), webhook idempotency and signature failures.
 Decision D-4: the adapter is built with a fake provider now; Grow or PayPlus is connected later.
 
 - **Plans** (migration `0109_plans.sql`): `trial` (0, 30 days, not sold), `founders` (4900 agorot, `price.locked`),
-  `pro` (6900), `team` (12900), monthly, VAT included. Entitlements: `directory.listed`, `inquiries.enabled`,
-  `reviews.enabled`, `review_requests.max` (20 trial, 100 paid), `report.monthly`, `staff.max` (3 = the owner and two
-  helpers; team 6 = the owner and five staff), `areas.max` (1; team 3), `price.locked`. The Tempo `pilot` plan is gone;
+  `pro` (6900), monthly, VAT included. Entitlements: `directory.listed`, `inquiries.enabled`, `reviews.enabled`,
+  `review_requests.max` (20 trial, 100 paid), `report.monthly`, `areas.max` (1), `price.locked`. Migration
+  `0140_no_seat_limits.sql` (P-9, 2026-12-25) removed `staff.max` from every plan and operator override and retired
+  the `team` plan (12900): a Team subscription or a change scheduled to Team moves to `pro`, open Team checkouts are
+  canceled, and the Team version is deleted (or kept hidden when invoices or checkouts refer to it). Invitations and
+  role changes are never limited by the plan; the console shows "תפקידים" to owners and admins on every plan. The Tempo `pilot` plan is gone;
   live pilot subscriptions moved to a 30-day trial. The founders cap (50) counts live and scheduled founders
   subscriptions of businesses sharing a service area (`cities.area_slug`); a business with no city cannot take it.
 - **States.** `grace` is not used: a failed renewal makes `past_due` with `grace_ends_at` = +7 days, retried every

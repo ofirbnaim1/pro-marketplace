@@ -15,6 +15,9 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **P-8 (2026-12-24):** the visual style follows the spirit of the Israeli investing app Blink (owner): navy base,
   sunny yellow accent (fills only, navy text), hot pink and green secondaries, white rounded cards, pill buttons,
   Rubik. An original identity: never Blink's logo, name or artwork (docs/design/brand/README.md).
+- **P-9 (2026-12-25):** no limit on the number of users (owners, admins, staff) per business on any plan, and no Team
+  plan. The plans are `trial` (ILS 0, 30 days), `founders` (ILS 49, price locked, 50 per area) and `pro` (ILS 69).
+  Migration 0140 removes `staff.max` and moves any Team subscription to Pro (docs/53 section 2).
 
 ## Architecture
 
