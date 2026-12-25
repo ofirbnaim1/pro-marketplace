@@ -59,7 +59,6 @@ public sealed class PaymentProviderTests
     [InlineData(null, null, "fake")]
     [InlineData("dev", null, "fake")]
     [InlineData("prod", null, null)]
-    [InlineData("prod", "fake", "fake")]
     [InlineData("dev", "manual", null)]
     [InlineData("dev", "grow", null)]
     [InlineData("dev", "payplus", null)]
@@ -77,6 +76,25 @@ public sealed class PaymentProviderTests
 
         providers.Find("grow").Should().BeNull("Grow is written but disabled until D-4");
         providers.Find("payplus").Should().BeNull("PayPlus is written but disabled until D-4");
+    }
+
+    [Theory]
+    [InlineData("prod", null)]
+    [InlineData("stg", null)]
+    [InlineData(null, "my-function")]
+    public void TheFakeProvider_StopsStartup_OutsideDevelopment(string? environment, string? lambda)
+    {
+        // SEC-1 F-2: the fake hosted page is anonymous, so a checkout link would mark a real subscription paid.
+        var settings = new Dictionary<string, string?>
+        {
+            ["PROMARKET_ENVIRONMENT"] = environment,
+            ["AWS_LAMBDA_FUNCTION_NAME"] = lambda,
+            ["PROMARKET_PAYMENT_PROVIDER"] = "fake"
+        };
+
+        var build = () => PaymentProviders.FromConfiguration(key => settings.GetValueOrDefault(key));
+
+        build.Should().Throw<InvalidOperationException>().WithMessage("*fake*");
     }
 
     [Fact]

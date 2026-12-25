@@ -215,10 +215,17 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
         if (link.Source == "review_request")
         {
             // An account with a verified phone (phone sign-in, M-6) is matched by that phone, so the customer types
-            // nothing; a typed phone still wins, and an email-only account must type it.
-            var phone = ReviewRules.Phone(string.IsNullOrWhiteSpace(submission.Phone)
-                ? await VerifiedPhoneAsync(unitOfWork, accountId, cancellationToken)
-                : submission.Phone);
+            // nothing; a typed phone still wins (the job may have been booked on another number of the household),
+            // and an email-only account must type it. SEC-1 F-3: a typed number that another account has verified by
+            // a code belongs to that account, so a forwarded link opens only for the phone's own account; the answer
+            // is the same as for a wrong number, so it says nothing about who has an account.
+            var typed = !string.IsNullOrWhiteSpace(submission.Phone);
+            var phone = ReviewRules.Phone(typed ? submission.Phone : await VerifiedPhoneAsync(unitOfWork, accountId, cancellationToken));
+            if (typed && await PhoneOwnerAsync(unitOfWork, phone, cancellationToken) is { } owner && owner != accountId)
+            {
+                throw PhoneMismatch();
+            }
+
             if (phoneHash is null || !CryptographicOperations.FixedTimeEquals(phoneHash, ReviewRules.PhoneHash(link.OrganizationId, phone)))
             {
                 throw new DomainRuleViolationException(ViolationKind.Forbidden, "review_request.phone_mismatch", "This link was sent to another phone number.", "phone");
@@ -705,6 +712,16 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
             reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6));
 
     /// <summary>The account's own phone when phone sign-in verified it; null otherwise.</summary>
+    private static DomainRuleViolationException PhoneMismatch() =>
+        new(ViolationKind.Forbidden, "review_request.phone_mismatch", "This link was sent to another phone number.", "phone");
+
+    /// <summary>The account that signs in with this phone (verified by a code), or null; the same answer as a wrong phone.</summary>
+    private static async Task<Guid?> PhoneOwnerAsync(UnitOfWork unitOfWork, string e164, CancellationToken cancellationToken)
+    {
+        await using var command = unitOfWork.Command("SELECT id FROM identity.find_account_by_phone($1)", e164);
+        return await command.ExecuteScalarAsync(cancellationToken) as Guid?;
+    }
+
     private static async Task<string?> VerifiedPhoneAsync(UnitOfWork unitOfWork, Guid accountId, CancellationToken cancellationToken)
     {
         await using var command = unitOfWork.Command(
