@@ -10,7 +10,7 @@ import { App } from "./app/App";
 import { listenForInstall } from "./app/install";
 import { preloadScreen } from "./app/lazyScreen";
 import { routes } from "./app/routes";
-import { readAppConfig } from "./auth/config";
+import { operatorAuthApp, readAppConfig, readOperatorAuthConfig } from "./auth/config";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing from index.html");
@@ -27,10 +27,13 @@ window.addEventListener("vite:preloadError", (event) => {
 // The first page's chunk downloads alongside the entry's work and `POST /session`, not after them (board #511).
 preloadScreen(routes, window.location.pathname);
 const auth = config.auth ? new AuthClient({ config: config.auth, app: "admin-web", phoneApiUrl: config.apiUrl }) : null;
+// The ProMarket team signs in with the operator pool, in a session of its own (task OPS-1).
+const operatorConfig = readOperatorAuthConfig();
+const operatorAuth = operatorConfig ? new AuthClient({ config: operatorConfig, app: operatorAuthApp }) : null;
 
 createRoot(root).render(
   <StrictMode>
-    <App router={createBrowserRouter(routes)} auth={auth} apiUrl={config.apiUrl} />
+    <App router={createBrowserRouter(routes)} auth={auth} operatorAuth={operatorAuth} apiUrl={config.apiUrl} />
   </StrictMode>,
 );
 

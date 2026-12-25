@@ -40,6 +40,8 @@ import { applyStandardTags } from "../constructs/tagging";
  */
 export function appContentSecurityPolicy(config: ProMarketEnvironmentConfig, apiOrigins: readonly string[] = []): string {
   const cognitoDomain = `https://promarket-${config.environmentName}-${config.accountId}.auth.${config.region}.amazoncognito.com`;
+  // The operator pool's domain: the console's /operator sign-in exchanges and revokes its tokens there (task OPS-1).
+  const operatorCognitoDomain = operatorCognitoDomainOf(config);
   const cognitoApi = `https://cognito-idp.${config.region}.amazonaws.com`;
   const mediaBucket = `https://${resourceName(config, `media-${config.accountId}`)}.s3.${config.region}.amazonaws.com`;
   return [
@@ -49,7 +51,7 @@ export function appContentSecurityPolicy(config: ProMarketEnvironmentConfig, api
     "font-src 'self'",
     // A studio's manifest and icons come from the API (docs/35 W-6), cross-origin where the API is.
     [`img-src 'self' data: blob:`, mediaBucket, ...apiOrigins].join(" "),
-    ["connect-src 'self'", ...apiOrigins, cognitoDomain, cognitoApi, mediaBucket].join(" "),
+    ["connect-src 'self'", ...apiOrigins, cognitoDomain, operatorCognitoDomain, cognitoApi, mediaBucket].join(" "),
     `form-action 'self' ${cognitoDomain}`,
     "worker-src 'self'",
     ["manifest-src 'self'", ...apiOrigins].join(" "),
@@ -58,6 +60,11 @@ export function appContentSecurityPolicy(config: ProMarketEnvironmentConfig, api
     "object-src 'none'",
     "upgrade-insecure-requests"
   ].join("; ");
+}
+
+/** The operator pool's Hosted UI domain (identity-stack.ts, `OperatorDomain`). */
+export function operatorCognitoDomainOf(config: ProMarketEnvironmentConfig): string {
+  return `https://promarket-${config.environmentName}-ops-${config.accountId}.auth.${config.region}.amazoncognito.com`;
 }
 
 function cspFunctionSource(policy: string): string {

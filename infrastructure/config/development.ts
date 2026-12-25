@@ -112,12 +112,16 @@ const developmentConfig: ProMarketEnvironmentConfig = {
   cognitoCallbackUrls: {
     adminWeb: ["https://promarket-studio-console.pages.dev/auth/callback", "http://localhost:5173/auth/callback"],
     clientWeb: ["https://promarket-members.pages.dev/auth/callback", "http://localhost:5174/auth/callback"],
-    platformAdminWeb: ["http://localhost:5175/auth/callback"]
+    // The operator pool's client signs the team in to the console's /operator screens (task OPS-1).
+    platformAdminWeb: [
+      "https://promarket-studio-console.pages.dev/operator/auth/callback",
+      "http://localhost:5173/operator/auth/callback"
+    ]
   },
   cognitoLogoutUrls: {
     adminWeb: ["https://promarket-studio-console.pages.dev/", "http://localhost:5173/"],
     clientWeb: ["https://promarket-members.pages.dev/", "http://localhost:5174/"],
-    platformAdminWeb: ["http://localhost:5175/"]
+    platformAdminWeb: ["https://promarket-studio-console.pages.dev/operator/login", "http://localhost:5173/operator/login"]
   },
 
   tags: {

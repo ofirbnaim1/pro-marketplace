@@ -44,9 +44,11 @@ export function App({ router, auth, apiUrl = "", fetch, now, studioSlug = null, 
               <ToastProvider>
                 <SkipLink />
                 {/* The pages outside the member layout (public pages, sign-in, invitation, join) load as chunks too. */}
-                <Suspense fallback={<ScreenSkeleton />}>
-                  <RouterProvider router={router} />
-                </Suspense>
+                <div className="tp-site-body">
+                  <Suspense fallback={<ScreenSkeleton />}>
+                    <RouterProvider router={router} />
+                  </Suspense>
+                </div>
                 <SiteFooter />
               </ToastProvider>
             </StudioPathProvider>
