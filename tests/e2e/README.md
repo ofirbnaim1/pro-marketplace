@@ -23,11 +23,11 @@ starts from a fresh database** with the demo data. It needs a PostgreSQL 18 serv
 `PROMARKET_ADMIN_PORT`, `PROMARKET_CLIENT_PORT`) and its own folder `tests/e2e/.stack/` (pictures, demo state, the
 stack's output), so a running `pnpm dev:all` and its data are left alone. The first run builds the .NET projects.
 
-| Variable | What it does |
-|---|---|
-| `E2E_CHROME=/usr/bin/google-chrome` | Use an installed Chrome where Playwright's Chromium cannot be downloaded |
+| Variable                                       | What it does                                                                                                                                                                        |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `E2E_CHROME=/usr/bin/google-chrome`            | Use an installed Chrome where Playwright's Chromium cannot be downloaded                                                                                                            |
 | `E2E_REUSE_STACK=1` and `E2E_STACK_LOG=<file>` | Use a stack that already runs on the ports above, with its output in `<file>` (quick reruns; the database is then not fresh, and phone sign-in allows 20 codes an hour per address) |
-| `E2E_NO_SERVERS=1` | Start no stack (the `mocked` and `design-system` projects) |
+| `E2E_NO_SERVERS=1`                             | Start no stack (the `mocked` and `design-system` projects)                                                                                                                          |
 
 Other scripts: `e2e:headed` (watch the browser), `e2e:report` (the last HTML report), `lint` (type check and ESLint).
 
