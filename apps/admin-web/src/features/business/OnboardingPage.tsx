@@ -119,9 +119,10 @@ export function OnboardingPage() {
           </ol>
         </Card>
 
-        <section aria-labelledby="onboarding-current" className="tp-stack">
+        {/* Named "step N of M" plus the title: the step's own section inside carries the bare title (axe landmark-unique). */}
+        <section aria-labelledby="onboarding-step onboarding-current" className="tp-stack">
           <div className="tp-stack" style={{ gap: 4 }}>
-            <span className="tp-eyebrow">
+            <span className="tp-eyebrow" id="onboarding-step">
               שלב {index + 1} מתוך {steps.length}
             </span>
             <h2 id="onboarding-current">{current.title}</h2>

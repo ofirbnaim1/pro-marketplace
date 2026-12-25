@@ -29,6 +29,7 @@ import {
   type InquiryUrgency,
 } from "./inquiries";
 import styles from "./inquiries.module.css";
+import { focusFirstInvalid } from "../../shared/design-system/focus";
 
 const urgencies: InquiryUrgency[] = ["today", "this_week", "flexible"];
 
@@ -129,7 +130,10 @@ function ContactForm({ business }: { business: PublicBusiness }) {
     if (description.trim().length < 10) found.description = "תארו את העבודה בכמה מילים (לפחות 10 תווים).";
     if (askName && !name.trim()) found.name = "כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה.";
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      focusFirstInvalid(event.currentTarget as HTMLElement);
+      return;
+    }
 
     const draft = {
       businessSlug: slug,

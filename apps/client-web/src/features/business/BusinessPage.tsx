@@ -111,12 +111,13 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
                     <figure className={styles.picture}>
                       <img
                         src={picture.url}
-                        alt={picture.caption ?? `עבודה ${index + 1} של ${business.displayName}`}
+                        alt={picture.caption?.trim() || `עבודה ${index + 1} של ${business.displayName}`}
                         loading="lazy"
                         decoding="async"
                       />
-                      {picture.caption && (
-                        <figcaption className="tp-muted">
+                      {/* The caption is already the picture's alt text: a screen reader reads it once. */}
+                      {picture.caption?.trim() && (
+                        <figcaption className="tp-muted" aria-hidden="true">
                           <bdi>{picture.caption}</bdi>
                         </figcaption>
                       )}
