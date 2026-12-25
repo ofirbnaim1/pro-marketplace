@@ -40,6 +40,7 @@ const emptyPage: Schemas["BusinessPage"] = {
   pictureCount: 0,
   version: "0",
   published: true,
+  pausedAt: null,
 };
 
 const fullPage: Schemas["BusinessPage"] = {
@@ -403,6 +404,30 @@ describe("onboarding (M-2 console)", () => {
       "/o/neshima/start?step=pictures",
     );
   });
+
+  it.each([360, 1280])(
+    "shows rule R-7's pause on the dashboard and puts the business back, at %i px",
+    async (width) => {
+      const paused = {
+        ...fullPage,
+        pausedAt: "2026-12-25T03:00:00Z",
+        listing: { listed: false, missing: ["paused" as const] },
+      };
+      const { api } = renderAt(
+        "/o/neshima/today",
+        {
+          [`GET ${base}/business/page`]: paused,
+          [`POST ${base}/business/resume`]: fullPage,
+        },
+        width,
+      );
+      const status = await screen.findByRole("region", { name: "מצב העמוד" });
+      expect(within(status).getByText("העסק הושהה בחיפוש")).toBeInTheDocument();
+      await userEvent.click(within(status).getByRole("button", { name: "חזרה לחיפוש" }));
+      expect(await within(status).findByText("מופיע בחיפוש")).toBeInTheDocument();
+      expect(api.requests.some((r) => r.method === "POST" && r.url.endsWith("/business/resume"))).toBe(true);
+    },
+  );
 
   it("shows the listing status on the dashboard once listed", async () => {
     renderAt("/o/neshima/today", {

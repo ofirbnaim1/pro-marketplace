@@ -62,7 +62,7 @@ export function useRemovePicture() {
  * S3 itself refuses a file over the ticket's size. Its XML refusal becomes a Problem (`media.too_large`, or
  * `media.storage_refused`), so the screen reads it like any other API error.
  */
-async function sendToStorage(form: Schemas["MediaUploadForm"], file: File): Promise<void> {
+export async function sendToStorage(form: Schemas["MediaUploadForm"], file: File): Promise<void> {
   const body = new FormData();
   for (const [name, value] of Object.entries(form.fields)) body.append(name, value);
   body.append("file", file);

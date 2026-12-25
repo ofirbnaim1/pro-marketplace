@@ -98,10 +98,24 @@ with `PROMARKET_DB_ROLE_PASSWORD`, letters and digits only). Other settings: `PR
   unchanged: their `VITE_COGNITO_DOMAIN` points at `/local-auth`.
 - **Pictures:** `MEDIA_LOCAL_DIRECTORY` keeps uploads in `.local/media` (served at `/local-media`); a demo picture
   with no file shows a generated placeholder.
-- **Guard:** both switches work only with `PROMARKET_ENVIRONMENT=local` outside Lambda; set anywhere else, the API
-  refuses to start (`LocalDevelopmentModeTests`).
-- **Worker:** not started. It is an SQS-driven Lambda (notification delivery, retention, tripwires); the screens do
-  not need it locally, and the directory is refreshed in the owner's own transaction.
+- **Daily run:** `PROMARKET_LOCAL_DAILY_RUN=true` (set by `pnpm dev:all`) maps `POST /local-dev/daily-run` on the
+  API, which runs the Worker's daily `retention.daily` work (retention, privacy retention, the local picture sweep,
+  review requests after won inquiries, rule R-7's pause for unanswered inquiries, the directory rebuild) and then
+  `billing.daily`, in the API process, and answers the counts. Run it with:
+
+  ```bash
+  pnpm dev:daily        # the stack of pnpm dev:all must be up; PROMARKET_API_PORT if you changed the port
+  ```
+
+  The route answers only the loopback address and exists only with the switch. To see a time-based rule fire,
+  backdate rows first, for example `UPDATE marketplace.inquiries SET created_at = created_at - interval '2 days'`
+  (R-7 needs three inquiries past their 24 hours) or `done_at = now() - interval '8 days'` (review request), then
+  run `pnpm dev:daily`.
+- **Guard:** every switch above works only with `PROMARKET_ENVIRONMENT=local` outside Lambda; set anywhere else, the
+  API refuses to start (`LocalDevelopmentModeTests`).
+- **Worker:** not started. It is an SQS-driven Lambda (notification delivery, retention, tripwires); its daily jobs
+  run on demand with `pnpm dev:daily` (above). Push delivery is not run locally; the in-app inbox shows every
+  notice.
 - **End-to-end tests:** `pnpm e2e --project=journeys-360 --project=journeys-1280` starts its own stack on a fresh
   database (`promarket_e2e`, other ports, `tests/e2e/.stack`) and runs the journeys of `screenshots/journeys/` at both widths; see
   tests/e2e/README.md. It leaves the stack of `pnpm dev:all` alone.

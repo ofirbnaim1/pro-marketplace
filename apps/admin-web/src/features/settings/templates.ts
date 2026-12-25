@@ -26,6 +26,7 @@ const kindLabels: Record<string, string> = {
   "reminder.event_week": "תזכורת שבוע לפני אירוע",
   "member.milestone": "אבן דרך במספר השיעורים",
   "member.referral_rewarded": "פרס על חבר.ה שהגיע.ה בפעם הראשונה",
+  "business.paused": "העסק הושהה בחיפוש (פניות שלא נענו)",
 };
 
 export const kindLabel = (kind: string) => kindLabels[kind] ?? kind;

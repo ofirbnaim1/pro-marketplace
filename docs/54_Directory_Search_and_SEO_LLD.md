@@ -62,7 +62,11 @@ production).
   the entries (slug, name, summary, signed cover URL, rating, years, verified, starting price, response minutes,
   trades, cities) and `nextCursor`. Never the organization id.
 - `GET /api/v1/public/directory/counts` lists every trade and city pair with at least one listed business, for the home
-  page's tiles, the landing pages and the sitemap (M-4).
+  page's tiles, the landing pages and the sitemap (M-4). It groups the membership rows by id before naming the pairs
+  (PERF-1: 56 ms instead of 88 ms at 20,000 businesses).
+- `GET /api/v1/public/directory/slugs?cursor=&limit=` lists the listed businesses' slugs only, in slug order, up to
+  1,000 a page (default 1,000) with a keyset cursor (the last slug, base64url): the sitemap's list (PERF-1). Same live
+  test as the search.
 - Cache: `public, max-age=60`. Rate limits as Tempo D24.
 
 ## 4. Ranking (v1, simple and explainable)
@@ -109,8 +113,9 @@ pages and business pages are rendered on the edge by the Cloudflare Pages worker
 - `GET /pros`, the professionals' landing page (MKT-1, docs/61 section 3), is pre-rendered from constant text with no
   API read. `GET /<key>.txt` answers the IndexNow key when client-web is built with `VITE_INDEXNOW_KEY`.
 - `GET /sitemap.xml` is a sitemap index of `/sitemaps/places.xml` (home, `/pros`, and each trade and city pair from
-  `/directory/counts` with at least 3 businesses, each such trade's landing page first) and `/sitemaps/businesses.xml` (every `/p/<slug>`, paging the directory 50 at
-  a time, at most 40 pages, so 2,000 businesses, inside the free plan's 50 subrequests). `robots.txt` allows the public
+  `/directory/counts` with at least 3 businesses, each such trade's landing page first) and `/sitemaps/businesses.xml` (every `/p/<slug>`, paging
+  `/directory/slugs` 1,000 at a time, at most 40 pages, so 40,000 businesses, inside the free plan's 50 subrequests;
+  until PERF-1 it paged the directory's cards 50 at a time, which used the Free plan's 10 ms of CPU at 1,500 businesses). `robots.txt` allows the public
   pages, disallows `/me`, `/inbox`, `/login`, `/auth/`, `/invite`, `/join`, `/r`, `/search` and `/p/*/contact`, and
   names the sitemap. The console is a separate origin.
 - Edge cache (Cache API, `caches.default`, free): API reads for 120 s (directory), 600 s (counts), 3600 s (cities),

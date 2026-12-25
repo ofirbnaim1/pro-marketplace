@@ -35,6 +35,9 @@ public sealed record DirectoryPageView(
     IReadOnlyList<DirectoryEntryView> Items,
     string? NextCursor);
 
+/// <summary>A page of listed businesses' slugs in slug order, for the sitemap; the next page's cursor or null.</summary>
+public sealed record DirectorySlugPageView(IReadOnlyList<string> Slugs, string? NextCursor);
+
 /// <summary>How many businesses serve one trade in one city, for the home page and the landing pages.</summary>
 public sealed record DirectoryCountView(string Trade, string City, int Businesses);
 
@@ -51,6 +54,12 @@ public interface IPublicDirectory
 
     /// <summary>Every trade and city pair with at least one business.</summary>
     Task<IReadOnlyList<DirectoryCountView>> CountsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Every listed business's slug, a page at a time in slug order (keyset on the slug, the cursor is the last slug
+    /// base64url): the sitemap's list without the cards' fields (PERF-1). Throws validation for a bad cursor or limit.
+    /// </summary>
+    Task<DirectorySlugPageView> SlugsAsync(string? cursor, int limit, CancellationToken cancellationToken);
 }
 
 public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplaceReferenceData reference) : IPublicDirectory
@@ -58,6 +67,7 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
     public const int MaxTextLength = 60;
+    public const int MaxSlugLimit = 1000;
 
     /// <summary>The live test, the same as the public business page's (M-2).</summary>
     private const string Live =
@@ -85,16 +95,38 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
         LIMIT $7
         """;
 
+    /// <summary>
+    /// Counts by id first, then names the pairs (PERF-1, docs/perf/load-test-2026-12.md): the live test runs once per
+    /// membership row as three semi-joins, and the text columns join only the few grouped rows. A pairs row always has
+    /// its entry (on delete cascade), so the entry itself is not joined. 88 ms before, 56 ms after on 20,000 businesses.
+    /// </summary>
     private const string CountsSql =
-        $"""
-        SELECT t.slug, c.slug, count(*)::int
-        FROM marketplace.directory_entries e
-        JOIN marketplace.directory_trade_city tc ON tc.organization_id = e.organization_id
-        JOIN marketplace.trades t ON t.id = tc.trade_id AND t.active
-        JOIN marketplace.cities c ON c.id = tc.city_id AND c.active
-        {Live}
-        GROUP BY t.slug, t.position, c.slug, c.position
+        """
+        WITH pairs AS (
+            SELECT tc.trade_id, tc.city_id, count(*)::int AS businesses
+            FROM marketplace.directory_trade_city tc
+            WHERE EXISTS (SELECT 1 FROM organizations.organizations o WHERE o.id = tc.organization_id AND o.status = 'active')
+              AND EXISTS (SELECT 1 FROM marketplace.businesses b
+                          WHERE b.organization_id = tc.organization_id AND b.listed AND b.verification_status = 'approved')
+              AND EXISTS (SELECT 1 FROM billing.subscriptions s
+                          WHERE s.organization_id = tc.organization_id AND s.state IN ('trialing', 'active', 'past_due', 'grace'))
+            GROUP BY tc.trade_id, tc.city_id)
+        SELECT t.slug, c.slug, p.businesses
+        FROM pairs p
+        JOIN marketplace.trades t ON t.id = p.trade_id AND t.active
+        JOIN marketplace.cities c ON c.id = p.city_id AND c.active
         ORDER BY t.position, c.position
+        """;
+
+    /// <summary>The live entries' slugs after $1 (null: from the start), in slug order, at most $2; the slug's unique index serves it.</summary>
+    private const string SlugsSql =
+        $"""
+        SELECT e.slug
+        FROM marketplace.directory_entries e
+        {Live}
+          AND ($1::text IS NULL OR e.slug > $1)
+        ORDER BY e.slug
+        LIMIT $2
         """;
 
     public async Task<DirectoryPageView> SearchAsync(DirectoryQuery query, CancellationToken cancellationToken)
@@ -185,6 +217,28 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
         return new DirectoryPageView(trade, city, items, next);
     }
 
+    public async Task<DirectorySlugPageView> SlugsAsync(string? cursor, int limit, CancellationToken cancellationToken)
+    {
+        if (limit is < 1 or > MaxSlugLimit)
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "directory.limit_invalid", $"limit is 1 to {MaxSlugLimit}.", "limit");
+        }
+
+        var after = cursor is null ? null : DirectoryCursor.DecodeSlug(cursor);
+        await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Platform, null, null, cancellationToken);
+        await using var read = unitOfWork.Command(SlugsSql, after, limit + 1);
+        await using var reader = await read.ExecuteReaderAsync(cancellationToken);
+        var slugs = new List<string>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            slugs.Add(reader.GetString(0));
+        }
+
+        var more = slugs.Count > limit;
+        var page = slugs.Take(limit).ToList();
+        return new DirectorySlugPageView(page, more ? DirectoryCursor.EncodeSlug(page[^1]) : null);
+    }
+
     public async Task<IReadOnlyList<DirectoryCountView>> CountsAsync(CancellationToken cancellationToken)
     {
         await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Platform, null, null, cancellationToken);
@@ -266,6 +320,27 @@ public static class DirectoryCursor
             if (bar > 0 && decimal.TryParse(text.AsSpan(0, bar), NumberStyles.Number, CultureInfo.InvariantCulture, out var score) && bar < text.Length - 1)
             {
                 return (score, text[(bar + 1)..]);
+            }
+        }
+        catch (FormatException)
+        {
+            // Not base64url: the same answer as any other malformed cursor, below.
+        }
+
+        throw new DomainRuleViolationException(ViolationKind.Validation, "directory.cursor_invalid", "The cursor is not valid. Start from the first page.", "cursor");
+    }
+
+    /// <summary>The slug list's cursor: the last slug, base64url (public, like the slug itself).</summary>
+    public static string EncodeSlug(string slug) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(slug));
+
+    public static string DecodeSlug(string cursor)
+    {
+        try
+        {
+            var text = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(cursor));
+            if (text.Length is > 0 and <= 64)
+            {
+                return text;
             }
         }
         catch (FormatException)

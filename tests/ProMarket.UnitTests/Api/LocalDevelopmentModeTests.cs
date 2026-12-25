@@ -40,6 +40,8 @@ public sealed class LocalDevelopmentModeTests
 
         FluentActions.Invoking(() => LocalDevelopmentMode.SignInEnabled(configuration)).Should().Throw<InvalidOperationException>();
         FluentActions.Invoking(() => LocalDevelopmentMode.MediaDirectoryOf(configuration)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => LocalDevelopmentMode.DailyRunEnabled(Configuration(environment, lambda, ("PROMARKET_LOCAL_DAILY_RUN", "true"))))
+            .Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
@@ -47,6 +49,30 @@ public sealed class LocalDevelopmentModeTests
     {
         LocalDevelopmentMode.SignInEnabled(Configuration("prod", "promarket-prod-api")).Should().BeFalse();
         LocalDevelopmentMode.MediaDirectoryOf(Configuration("prod", "promarket-prod-api")).Should().BeNull();
+        LocalDevelopmentMode.DailyRunEnabled(Configuration("prod", "promarket-prod-api")).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("dev")]
+    [InlineData("prod")]
+    [InlineData("staging")]
+    public void TheApi_RefusesToStart_WithTheLocalDailyRun_InADeployedEnvironment(string environment)
+    {
+        using var factory = Host(("PROMARKET_ENVIRONMENT", environment), ("PROMARKET_LOCAL_DAILY_RUN", "true"));
+
+        FluentActions.Invoking(() => factory.CreateClient()).Should().Throw<InvalidOperationException>().WithMessage("*PROMARKET_LOCAL_DAILY_RUN*local development only*");
+    }
+
+    [Fact]
+    public async Task WithoutTheSwitch_TheDailyRunRoute_DoesNotExist()
+    {
+        using var factory = Host(("PROMARKET_ENVIRONMENT", "local"));
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsync("/local-dev/daily-run", null);
+
+        // Not mapped: the fallback policy answers for an unknown route.
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

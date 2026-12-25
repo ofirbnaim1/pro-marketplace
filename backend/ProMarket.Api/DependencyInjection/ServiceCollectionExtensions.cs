@@ -15,6 +15,7 @@ using ProMarket.Platform.Modules.Organizations.Application;
 using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Billing.Providers;
 using ProMarket.Platform.Modules.Marketplace.Application;
+using ProMarket.Platform.Modules.Marketplace.Domain;
 using ProMarket.Platform.Modules.Marketplace.Infrastructure;
 using ProMarket.Platform.Modules.Media;
 using ProMarket.Platform.Modules.People.Application;
@@ -62,6 +63,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IVerificationService>(sp => new VerificationService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>()));
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();
         services.AddSingleton<IPublicDirectory, PublicDirectory>();
+        // Photos in the chat (task INQ-2): INQUIRY_PHOTOS_PER_MESSAGE, default 5.
+        services.AddSingleton(sp => InquiryPhotoLimits.From(key => sp.GetRequiredService<IConfiguration>()[key]));
+        services.AddSingleton<IInquiryPhotoService, InquiryPhotoService>();
         services.AddSingleton<InquiryService>();
         services.AddSingleton<IInquiryService>(sp => sp.GetRequiredService<InquiryService>());
         services.AddSingleton<IInquiryFacts>(sp => sp.GetRequiredService<InquiryService>());

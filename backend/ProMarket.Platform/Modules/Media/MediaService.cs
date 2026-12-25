@@ -37,6 +37,15 @@ public sealed class MediaService(IDataSourceProvider dataSources, IMediaStore st
 
     /// <summary>A picture of work on the business page; removed and arranged through the marketplace routes.</summary>
     public const string BusinessPicture = "business_picture";
+
+    /// <summary>
+    /// A photo in an inquiry's chat (task INQ-2, docs/56 section 1.2), owned by the inquiry inside the business's tenant.
+    /// Uploaded and finalized through the inquiry routes only (<see cref="Marketplace.Application.InquiryPhotoService"/>),
+    /// never through `/media/uploads`, since a customer has no membership.
+    /// </summary>
+    public const string InquiryPhoto = "inquiry_photo";
+
+    public static readonly IReadOnlyList<string> AcceptedContentTypes = ["image/jpeg", "image/png", "image/webp"];
     private static readonly string[] ContentTypes = ["image/jpeg", "image/png", "image/webp"];
 
     public async Task<UploadTicketView> StartUploadAsync(TenantContext tenant, string? purpose, Guid? ownerId, string? contentType, int? bytes, CancellationToken cancellationToken)

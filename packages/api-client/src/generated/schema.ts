@@ -248,6 +248,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/directory/slugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every listed business's slug, for the sitemap (anyone)
+         * @description The slugs of the businesses the directory lists (the same live test as the search), in slug order, a page at a time with a keyset cursor: the sitemap of business pages reads two small pages instead of paging the cards fifty at a time (PERF-1, docs/perf/load-test-2026-12.md). `Cache-Control: public, max-age=60`.
+         */
+        get: operations["listDirectorySlugs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/client-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report an uncaught error in an app (anyone)
+         * @description The apps' own error reporter (PERF-1, docs/19 section 6): one uncaught error or unhandled promise rejection. The API scrubs the text (emails, long numbers, tokens, the query strings of addresses) and writes one Warning line to its log with `Event` client.error; nothing is stored and nothing is answered. Limited to 120 a minute and 30 an hour per address; the app sends at most five a page load.
+         */
+        post: operations["reportClientError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/export": {
         parameters: {
             query?: never;
@@ -1187,6 +1227,28 @@ export interface paths {
          */
         put: operations["setBusinessPublication"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Back in the directory after rule R-7's pause (`marketplace.page.edit`)
+         * @description Rule R-7 (docs/51 section 4, docs/56 section 1.3, task INQ-2): the Worker's daily run pauses a listed business whose last three inquiries, each past its 24 hours, went unanswered within them (`listing.missing` ends with `paused`, `pausedAt` is set; the owners get `business.paused`). This lifts the pause and restarts the count, so only inquiries after now count; answering any inquiry does the same. Nothing to lift is fine. Audit `business.resumed` (`by: owner`) and `business.listing.changed` when R-1's result changes.
+         */
+        post: operations["resumeBusinessListing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2302,9 +2364,54 @@ export interface paths {
         put?: never;
         /**
          * Write to the business in the inquiry's chat
-         * @description 400 `message.body_required`, `message.body_too_long` (over 2000); 404 `inquiry.not_found`; 409 `inquiry.closed`; 429 `rate_limited` (120 messages an hour per account). The staff get `inquiry.message` for the first message they have not read yet.
+         * @description 400 `message.body_required`, `message.body_too_long` (over 2000); 404 `inquiry.not_found`; 409 `inquiry.closed`; 429 `rate_limited` (120 messages an hour per account). The staff get `inquiry.message` for the first message they have not read yet. Photos (task INQ-2, docs/56 section 1.2): `mediaIds` names up to `maxPhotosPerMessage` (default 5) finished uploads of the caller for this inquiry (`startMyInquiryPhotoUpload`, then the file to storage, then `finalizeMyInquiryPhotoUpload`), each sent once; each photo becomes its own message, in order, and the text goes on the last one (text is then optional). The answer is the last message written. 400 `message.too_many_photos`, `message.photo_invalid` (not ready, not the caller's, not this inquiry's, or already sent).
          */
         post: operations["sendMyInquiryMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A photo for the inquiry's chat: an upload ticket
+         * @description Task INQ-2, docs/56 section 1.2. The media pipeline of docs/33 section 6 with purpose `inquiry_photo`, owned by the inquiry inside the business's tenant: POST the file to `uploadForm` (every field as given, the file last as `file`; storage refuses another type or over 8 MB), then `finalizeMyInquiryPhotoUpload`. The inquiry must take messages (409 `inquiry.closed`). 400 `media.type` (JPEG, PNG or WebP), `media.empty`, `media.too_large`, `inquiry.too_many_photos` (30 per side per inquiry, unsent uploads included); 404 `inquiry.not_found`; 429 `rate_limited` (20 uploads an hour per uploader); 503 `media.unavailable`.
+         */
+        post: operations["startMyInquiryPhotoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/inquiries/{inquiryId}/photos/{mediaId}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a chat photo: checked by its bytes and re-encoded
+         * @description The API reads the upload back, accepts JPEG, PNG or WebP by their magic bytes only, and writes it again as WebP at two sizes, which drops EXIF, location and anything else the file carried. The photo is then ready to send (`mediaIds` of a message) by the same uploader, once; an unsent photo is removed after a day. 400 `media.not_an_image`, `media.empty`; 404 `media.not_found` (not this uploader's, not this inquiry's) or `inquiry.not_found`; 409 `media.not_uploaded`, `media.not_pending`; 503 `media.unavailable`. Audit `media.uploaded`.
+         */
+        post: operations["finalizeMyInquiryPhotoUpload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2430,9 +2537,56 @@ export interface paths {
         put?: never;
         /**
          * Answer the customer (`inquiries.manage`)
-         * @description The first answer moves a `new` inquiry to `contacted` and records the reply time. The customer gets `inquiry.reply` for the first answer they have not read yet. 400 `message.body_required`, `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account).
+         * @description The first answer moves a `new` inquiry to `contacted` and records the reply time. The customer gets `inquiry.reply` for the first answer they have not read yet. 400 `message.body_required`, `message.body_too_long`; 409 `inquiry.closed`; 429 `rate_limited` (120 an hour per account). Any answer also lifts rule R-7's pause (docs/56 section 1.3; audit `business.resumed` with `by: reply`). Photos (task INQ-2, docs/56 section 1.2): `mediaIds` names up to `maxPhotosPerMessage` (default 5) finished uploads of the caller for this inquiry (`startBusinessInquiryPhotoUpload`, then the file to storage, then `finalizeBusinessInquiryPhotoUpload`), each sent once; each photo becomes its own message, in order, and the text goes on the last one (text is then optional). The answer is the last message written. 400 `message.too_many_photos`, `message.photo_invalid` (not ready, not the caller's, not this inquiry's, or already sent).
          */
         post: operations["sendBusinessInquiryMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A photo for the inquiry's chat: an upload ticket (`inquiries.manage`)
+         * @description Task INQ-2, docs/56 section 1.2. The media pipeline of docs/33 section 6 with purpose `inquiry_photo`, owned by the inquiry inside the business's tenant: POST the file to `uploadForm` (every field as given, the file last as `file`; storage refuses another type or over 8 MB), then `finalizeBusinessInquiryPhotoUpload`. The inquiry must take messages (409 `inquiry.closed`). 400 `media.type` (JPEG, PNG or WebP), `media.empty`, `media.too_large`, `inquiry.too_many_photos` (30 per side per inquiry, unsent uploads included); 404 `inquiry.not_found`; 429 `rate_limited` (20 uploads an hour per uploader); 503 `media.unavailable`.
+         */
+        post: operations["startBusinessInquiryPhotoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/inquiries/{inquiryId}/photos/{mediaId}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a chat photo: checked by its bytes and re-encoded (`inquiries.manage`)
+         * @description The API reads the upload back, accepts JPEG, PNG or WebP by their magic bytes only, and writes it again as WebP at two sizes, which drops EXIF, location and anything else the file carried. The photo is then ready to send (`mediaIds` of a message) by the same uploader, once; an unsent photo is removed after a day. 400 `media.not_an_image`, `media.empty`; 404 `media.not_found` (not this uploader's, not this inquiry's) or `inquiry.not_found`; 409 `media.not_uploaded`, `media.not_pending`; 503 `media.unavailable`. Audit `media.uploaded`.
+         */
+        post: operations["finalizeBusinessInquiryPhotoUpload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4176,8 +4330,8 @@ export interface components {
         BusinessListing: {
             /** @description Rule R-1 (docs/51 section 4) now. */
             listed: boolean;
-            /** @description What keeps the business out of the directory, in this order; empty when listed. */
-            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture" | "published")[];
+            /** @description What keeps the business out of the directory, in this order; empty when listed. `paused`: rule R-7, three inquiries in a row unanswered for 24 hours (`resumeBusinessListing`, or answering, lifts it). */
+            missing: ("verification" | "subscription" | "name" | "trade" | "city" | "picture" | "published" | "paused")[];
         };
         BusinessPage: {
             /** @description The organization's slug; the public page is /p/<slug>. */
@@ -4197,6 +4351,11 @@ export interface components {
             version: string;
             /** @description The owner's switch (`setBusinessPublication`); a page starts published. */
             published: boolean;
+            /**
+             * Format: date-time
+             * @description When rule R-7 paused the business for unanswered inquiries; null when not paused.
+             */
+            pausedAt: string | null;
         };
         SetBusinessPublicationRequest: {
             published: boolean;
@@ -4296,8 +4455,36 @@ export interface components {
             /** @description The form's "tell me on WhatsApp" box (docs/56 section 2.1): recorded as the account's WhatsApp consent when it has a verified phone, ignored otherwise. */
             whatsAppOptIn?: boolean | null;
         };
+        /** @description Text, photos or both (task INQ-2). */
         InquiryMessageRequest: {
-            body: string;
+            /** @description Required when no photo is sent. */
+            body?: string | null;
+            /** @description Finished uploads of the caller for this inquiry, each once; at most `maxPhotosPerMessage`. */
+            mediaIds?: string[] | null;
+        };
+        InquiryPhotoUploadRequest: {
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png" | "image/webp";
+            bytes: number;
+        };
+        InquiryPhoto: {
+            /**
+             * Format: uuid
+             * @description Send it in `mediaIds`.
+             */
+            mediaId: string;
+            /**
+             * Format: uri
+             * @description The 1600 px WebP; signed, lives six hours.
+             */
+            url: string | null;
+            /**
+             * Format: uri
+             * @description The 400 px WebP; signed, lives six hours.
+             */
+            thumbnailUrl: string | null;
+            width: number;
+            height: number;
         };
         InquiryStatusRequest: {
             /** @enum {string} */
@@ -4321,9 +4508,14 @@ export interface components {
             body: string | null;
             /**
              * Format: uri
-             * @description A signed URL that lives an hour.
+             * @description The photo (1600 px WebP), signed, lives six hours; only the inquiry's customer and business receive it.
              */
             photoUrl: string | null;
+            /**
+             * Format: uri
+             * @description The same photo at 400 px, for the thread.
+             */
+            photoThumbnailUrl: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -4382,6 +4574,8 @@ export interface components {
             customer: components["schemas"]["InquiryCustomer"] | null;
             /** @description For the customer: a review link for this inquiry waits (docs/55 section 3.1, 7 days after the business marked it won or 14 days after an unmarked inquiry). Open it with `POST /me/inquiries/{inquiryId}/review-link`. Always false for the business. */
             reviewAvailable: boolean;
+            /** @description How many photos one send takes (`INQUIRY_PHOTOS_PER_MESSAGE`, default 5; task INQ-2). */
+            maxPhotosPerMessage: number;
         };
         InquiryReviewLink: {
             /** @description The fragment of `<client app>/r#<token>`; a fresh single-use token each call. */
@@ -4429,6 +4623,25 @@ export interface components {
         };
         DirectoryCountList: {
             items: components["schemas"]["DirectoryCount"][];
+        };
+        ClientErrorReport: {
+            /** @enum {string} */
+            app: "client-web" | "admin-web";
+            /** @enum {string} */
+            kind: "error" | "unhandledrejection";
+            message?: string | null;
+            /** @description The script's address, without its query. */
+            source?: string | null;
+            line?: number | null;
+            column?: number | null;
+            /** @description The page's path, without its query. */
+            path?: string | null;
+            release?: string | null;
+        };
+        DirectorySlugPage: {
+            items: string[];
+            /** @description The next page's cursor; null on the last page. */
+            nextCursor: string | null;
         };
         ReviewScores: {
             quality: number;
@@ -5088,6 +5301,57 @@ export interface operations {
                     "application/json": components["schemas"]["DirectoryCountList"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listDirectorySlugs: {
+        parameters: {
+            query?: {
+                /** @description The previous page's `nextCursor`. */
+                cursor?: string;
+                /** @description 1 to 1000; default 1000. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectorySlugPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    reportClientError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientErrorReport"];
+            };
+        };
+        responses: {
+            /** @description Logged, or dropped. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -6797,6 +7061,32 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    resumeBusinessListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The business page now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPage"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];
@@ -8695,6 +8985,66 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    startMyInquiryPhotoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryPhotoUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description The ticket. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaUploadTicket"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    finalizeMyInquiryPhotoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inquiryId: components["parameters"]["InquiryId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryPhoto"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     markMyInquiryRead: {
         parameters: {
             query?: never;
@@ -8851,6 +9201,70 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    startBusinessInquiryPhotoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryPhotoUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description The ticket. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaUploadTicket"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    finalizeBusinessInquiryPhotoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                inquiryId: components["parameters"]["InquiryId"];
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryPhoto"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     markBusinessInquiryRead: {

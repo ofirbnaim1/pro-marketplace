@@ -6,6 +6,28 @@ namespace ProMarket.Platform.Modules.Marketplace.Domain;
 public sealed record CleanInquiry(Guid TradeId, Guid CityId, string Description, string Urgency, string? PreferredTime, string? Neighbourhood);
 
 /// <summary>
+/// How many photos the chat takes (task INQ-2, docs/56 section 1.2): <see cref="PerMessage"/> in one send (the contact
+/// form's photos, or one chat message), <see cref="PerInquiryPerSide"/> over the whole inquiry from each side (finished
+/// or not). `INQUIRY_PHOTOS_PER_MESSAGE` sets the first (1 to 10, default 5).
+/// </summary>
+public sealed record InquiryPhotoLimits(int PerMessage, int PerInquiryPerSide)
+{
+    public const int DefaultPerMessage = 5;
+    public const int MaxPerMessage = 10;
+
+    public static InquiryPhotoLimits Default { get; } = new(DefaultPerMessage, 30);
+
+    public static InquiryPhotoLimits From(Func<string, string?> setting) =>
+        int.TryParse(setting("INQUIRY_PHOTOS_PER_MESSAGE"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var perMessage)
+            && perMessage is >= 1 and <= MaxPerMessage
+            ? Default with { PerMessage = perMessage }
+            : Default;
+}
+
+/// <summary>What one send writes: the photos, one message each, in order, and the text on the last message (or alone).</summary>
+public sealed record CleanMessage(string? Body, IReadOnlyList<Guid> MediaIds);
+
+/// <summary>
 /// The rules of an inquiry and its chat (docs/56 section 1, docs/51 rules R-3 to R-7), as pure functions: field limits,
 /// the statuses each side may set, and the abuse limits the service counts against.
 /// </summary>
@@ -76,6 +98,34 @@ public static class InquiryRules
         }
 
         return text;
+    }
+
+    /// <summary>A send: text, photos or both; at most <paramref name="perMessage"/> photos, each once.</summary>
+    public static CleanMessage Message(string? body, IReadOnlyList<Guid>? mediaIds, int perMessage)
+    {
+        var photos = (mediaIds ?? []).ToList();
+        if (photos.Count == 0)
+        {
+            return new CleanMessage(Message(body), []);
+        }
+
+        if (photos.Count > perMessage)
+        {
+            throw Invalid("message.too_many_photos", $"Send at most {perMessage} photos at once.", "mediaIds");
+        }
+
+        if (photos.Distinct().Count() != photos.Count || photos.Contains(Guid.Empty))
+        {
+            throw Invalid("message.photo_invalid", "Send each photo once.", "mediaIds");
+        }
+
+        var text = body?.Trim();
+        if (text is { Length: > MessageMax })
+        {
+            throw Invalid("message.body_too_long", "A message is at most 2000 characters.", "body");
+        }
+
+        return new CleanMessage(string.IsNullOrEmpty(text) ? null : text, photos);
     }
 
     public static string BusinessStatus(string? status) =>

@@ -3,6 +3,7 @@ import "@promarket/design-system/base.css";
 import "@promarket/design-system/components.css";
 
 import { AuthClient } from "@promarket/api-client/auth";
+import { installClientErrorReporter } from "@promarket/api-client/client-errors";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
@@ -18,6 +19,8 @@ if (!root) throw new Error("#root is missing from index.html");
 // Before the first render: Chrome may offer the install before any screen mounts (board #347, P-3).
 listenForInstall();
 const config = readAppConfig();
+// Uncaught errors go to the API's log, scrubbed, at most five a page load (PERF-1, docs/19 section 6). Not in dev.
+if (import.meta.env.PROD) installClientErrorReporter({ apiUrl: config.apiUrl, app: "admin-web" });
 // A tab left open across a deploy asks for chunks the new deploy no longer has: load the new version once.
 window.addEventListener("vite:preloadError", (event) => {
   if (reloadedForChunks()) return;

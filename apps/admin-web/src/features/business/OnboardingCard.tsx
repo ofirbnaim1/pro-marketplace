@@ -5,7 +5,8 @@ import { ListingStatus } from "./sections";
 
 /**
  * The dashboard's guide for the owner (task M-2 console): until the page is in the directory, the onboarding steps
- * with what is left first, each opening that step of `/o/:slug/start`; once listed, the page's status. Only for
+ * with what is left first, each opening that step of `/o/:slug/start`; once listed (or paused for unanswered
+ * inquiries), the page's status. Only for
  * whoever edits the page, and out of the way when a read fails: it is a guide, not a gate.
  */
 export function OnboardingCard() {
@@ -20,7 +21,8 @@ function Steps() {
   const verification = useVerification();
   if (page.isError || !page.data) return null;
 
-  if (page.data.listing.listed) return <ListingStatus page={page.data} />;
+  // Listed, or paused by rule R-7 (docs/56 section 1.3): the status, with the way back, comes first.
+  if (page.data.listing.listed || page.data.pausedAt) return <ListingStatus page={page.data} />;
 
   const steps = onboardingSteps(page.data, verification.data);
   const doneCount = steps.filter((step) => step.done).length;

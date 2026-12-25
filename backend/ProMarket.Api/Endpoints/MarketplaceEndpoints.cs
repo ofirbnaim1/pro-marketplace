@@ -33,6 +33,7 @@ public static class MarketplaceEndpoints
         anyone.MapGet("/businesses/{slug}", PublicBusinessAsync).AllowAnonymous().WithName("getPublicBusiness").Produces<PublicBusinessResponse>();
         anyone.MapGet("/directory", DirectoryAsync).AllowAnonymous().WithName("searchDirectory").Produces<DirectoryPageResponse>();
         anyone.MapGet("/directory/counts", DirectoryCountsAsync).AllowAnonymous().WithName("listDirectoryCounts").Produces<DirectoryCountListResponse>();
+        anyone.MapGet("/directory/slugs", DirectorySlugsAsync).AllowAnonymous().WithName("listDirectorySlugs").Produces<DirectorySlugPageResponse>();
 
         var tenant = endpoints.MapTenantGroup();
         tenant.MapGet("/business/page", GetPageAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("getBusinessPage").Produces<BusinessPageResponse>();
@@ -41,6 +42,8 @@ public static class MarketplaceEndpoints
         tenant.MapPut("/business/cities", SetCitiesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessCities").Produces<BusinessPageResponse>();
         // The console's page editor (task M-2): the owner's publish switch and the pictures of work.
         tenant.MapPut("/business/publication", SetPublicationAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessPublication").Produces<BusinessPageResponse>();
+        // Rule R-7 (task INQ-2): the owner lifts a pause for unanswered inquiries.
+        tenant.MapPost("/business/resume", ResumeAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("resumeBusinessListing").Produces<BusinessPageResponse>();
         tenant.MapGet("/business/pictures", ListPicturesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("listBusinessPictures").Produces<BusinessPictureListResponse>();
         tenant.MapPut("/business/pictures", ArrangePicturesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("arrangeBusinessPictures").Produces<BusinessPictureListResponse>();
         tenant.MapDelete("/business/pictures/{mediaId:guid}", RemovePictureAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("removeBusinessPicture").Produces(StatusCodes.Status204NoContent);
@@ -133,6 +136,13 @@ public static class MarketplaceEndpoints
         return Results.Ok(new DirectoryCountListResponse([.. counts.Select(c => new DirectoryCountResponse(c.Trade, c.City, c.Businesses))]));
     }
 
+    private static async Task<IResult> DirectorySlugsAsync(HttpContext httpContext, IPublicDirectory directory, string? cursor, int? limit)
+    {
+        var page = await directory.SlugsAsync(string.IsNullOrEmpty(cursor) ? null : cursor, limit ?? PublicDirectory.MaxSlugLimit, httpContext.RequestAborted);
+        httpContext.Response.Headers.CacheControl = DirectoryCaching;
+        return Results.Ok(new DirectorySlugPageResponse(page.Slugs, page.NextCursor));
+    }
+
     private static async Task<IResult> GetPageAsync(HttpContext httpContext, IMarketplaceService marketplace) =>
         Results.Ok(ToResponse(await marketplace.GetPageAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted)));
 
@@ -162,6 +172,9 @@ public static class MarketplaceEndpoints
             ?? throw new DomainRuleViolationException(ViolationKind.Validation, "published.required", "Say whether the page is published.", "published");
         return Results.Ok(ToResponse(await marketplace.SetPublishedAsync(TenantRouteFilter.Current(httpContext), published, httpContext.RequestAborted)));
     }
+
+    private static async Task<IResult> ResumeAsync(HttpContext httpContext, IMarketplaceService marketplace) =>
+        Results.Ok(ToResponse(await marketplace.ResumeAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted)));
 
     private static async Task<IResult> ListPicturesAsync(HttpContext httpContext, IMarketplaceService marketplace) =>
         Results.Ok(ToResponse(await marketplace.ListPicturesAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted)));
@@ -200,5 +213,6 @@ public static class MarketplaceEndpoints
             [.. p.PriceLines.Select(l => new PriceLineResponse(l.Id, l.Label, l.PriceFromIls, l.PriceToIls))],
             p.PictureCount,
             p.Version.ToString(CultureInfo.InvariantCulture),
-            p.Published);
+            p.Published,
+            p.PausedAt);
 }
