@@ -8,7 +8,7 @@
  *
  *   node tools/security/zap-baseline.mjs [--api http://localhost:5080] [--client http://localhost:5174]
  *        [--admin http://localhost:5173] [--active] [--minutes 20] [--zap /opt/zap/zap.sh] [--out .local/security]
- *        [--fail-on high|medium|low|none]
+ *        [--fail-on high|medium|low|none] [--zap-heap 1g] [--zap-port 5390]
  *
  * Authentication: a throwaway scanner account (zap.scanner@example.com, created by the local sign-in page on first
  * use) gets a token and its own business, so the active scan's PUT, POST and DELETE requests land on the scanner's
@@ -226,14 +226,12 @@ function plan({ token, organizationId, outDir, specFile }) {
 
 function runZap(planFile, outDir) {
   if (zapScript && existsSync(zapScript)) {
-    return spawnSync(
-      zapScript,
-      ["-cmd", "-autorun", planFile, "-port", option("--zap-port", "5390"), "-config", "api.disablekey=true"],
-      {
-        stdio: "inherit",
-        env: { ...process.env, JAVA_OPTS: process.env.JAVA_OPTS ?? "-Xmx1g" },
-      },
-    ).status;
+    // zap.sh takes the heap as an argument (default: a quarter of the machine's memory); 1 GB is plenty here.
+    const heap = `-Xmx${option("--zap-heap", "1g")}`;
+    const port = option("--zap-port", "5390");
+    return spawnSync(zapScript, [heap, "-cmd", "-autorun", planFile, "-port", port, "-config", "api.disablekey=true"], {
+      stdio: "inherit",
+    }).status;
   }
   const docker = spawnSync("docker", ["info"], { stdio: "ignore" });
   if (docker.status !== 0) {
