@@ -70,7 +70,7 @@ public static class MonthlyReportNotices
             };
             var written = await NotificationRequests.WriteAsync(
                 unitOfWork,
-                new NotificationRequest(organization, person, "report.monthly", "person", person, new Dictionary<string, Guid> { ["organizationId"] = organization }, month.Key, values),
+                new NotificationRequest(organization, person, "report.monthly", "person", person, new Dictionary<string, Guid> { ["organizationId"] = organization }, month.Key, Values: values),
                 cancellationToken);
             told += written is null ? 0 : 1;
         }
