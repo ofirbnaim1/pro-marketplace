@@ -1617,13 +1617,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The caller's notification channels, reminder switches and quiet hours in this studio (self)
-         * @description Defaults apply when the member never saved (docs/30 sections 5 and 7): inbox and push on for every group, every reminder the studio offers on, quiet hours null (the studio's window applies).
+         * The caller's notification channels and quiet hours in this business (self)
+         * @description Defaults apply when the member never saved (docs/30 sections 5 and 7): inbox and push on for every group, quiet hours null (the business's window applies).
          */
         get: operations["getMyNotificationPreferences"];
         /**
          * Save the caller's notification preferences in this studio (self)
-         * @description The inbox cannot be switched off, and the `bookings` group (service notices about the member's own bookings) keeps at least the inbox: `inbox: false` answers 400 `preferences.inbox_required`. Quiet hours are two local times in the studio's time zone; equal times answer 400 `quietHours.invalid`.
+         * @description The inbox cannot be switched off, and the `bookings` group (service notices about the person's own inquiries and reviews) keeps at least the inbox: `inbox: false` answers 400 `preferences.inbox_required`. Quiet hours are two local times in the studio's time zone; equal times answer 400 `quietHours.invalid`.
          */
         put: operations["updateMyNotificationPreferences"];
         post?: never;
@@ -1791,13 +1791,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The studio's quiet hours and reminder timing (`organization.view`)
-         * @description Defaults until the studio saves (docs/30 D-4, D-5).
+         * The business's quiet hours (`organization.view`)
+         * @description Defaults until the business saves (docs/30 D-4).
          */
         get: operations["getNotificationSettings"];
         /**
-         * Change the studio's quiet hours and reminder timing (`organization.settings.manage`)
-         * @description A reminder switched off here is off for every member; one switched on is on for members who did not switch it off. Out-of-range values answer 400 with the field in `errors`. Equal quiet-hour times answer 400 `quietHours.invalid`.
+         * Change the business's quiet hours (`organization.settings.manage`)
+         * @description Equal quiet-hour times answer 400 `quietHours.invalid`.
          */
         put: operations["updateNotificationSettings"];
         post?: never;
@@ -1818,7 +1818,7 @@ export interface paths {
         };
         /**
          * Every kind a studio can word, by group, and whether it has its own words (`organization.settings.manage`)
-         * @description One row per templated kind of docs/30 section 5. `session.message` and `studio.announcement` carry the staff's own text and have no template.
+         * @description One row per templated kind of docs/30 section 5. `studio.announcement` carries the business's own text and has no template.
          */
         get: operations["listNotificationTemplates"];
         put?: never;
@@ -1835,7 +1835,7 @@ export interface paths {
             header?: never;
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;
@@ -2987,11 +2987,6 @@ export interface components {
                 code: string;
                 message?: string;
             }[];
-            /**
-             * Format: date
-             * @description On `booking.no_valid_pass` only, when the person's membership is frozen on that day (docs/29 section 16.4).
-             */
-            frozenUntil?: string;
             /** @description On `account.sole_owner` only, the studios where the caller is the only owner (docs/32 section 9). */
             organizationIds?: string[];
             /**
@@ -3796,54 +3791,21 @@ export interface components {
             id: string;
             /**
              * @description Clients must ignore kinds they do not know.
-             * @example booking.promoted
-             * @example booking.promotion_failed
-             * @example booking.moved
-             * @example session.message
-             * @example session.cancelled
-             * @example waitlist.expired
-             * @example pass.frozen
-             * @example reminder.class_tomorrow
-             * @example reminder.class_soon
-             * @example reminder.pass_ending
-             * @example reminder.entries_low
+             * @example studio.announcement
+             * @example inquiry.reply
+             * @example review.request
              */
             kind: string;
-            /** @description Ids only, and only the ones the kind carries; a key that does not apply is left out. Class kinds carry `sessionId` (and `bookingId` for a place); `pass.frozen`, `reminder.pass_ending` and `reminder.entries_low` carry `passId`. */
-            data: {
-                /** Format: uuid */
-                sessionId?: string;
-                /** Format: uuid */
-                bookingId?: string;
-                /** Format: uuid */
-                passId?: string;
-            };
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             readAt?: string | null;
-            /** @description For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other kind. */
+            /** @description For `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other kind. */
             text?: string | null;
-            /** @description The subject rendered from the studio's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement`. Absent or null on older items and on `session.message`: show the app's own text for the kind. */
+            /** @description The subject rendered from the business's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement`. Absent or null on older items: show the app's own text for the kind. */
             title?: string | null;
-            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on `session.message` / `studio.announcement` (see `text`). */
+            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/profile/notifications`). Absent or null on older items and on `studio.announcement` (see `text`). */
             body?: string | null;
-            /** @description The class the notice is about, so a list needs no request per item (S-1, board #511); null when it has none, or when the class is no longer there. It shows only what `GET /sessions/{sessionId}` would show the same caller. */
-            session?: {
-                /** Format: uuid */
-                id: string;
-                /** Format: date-time */
-                startsAt: string;
-                classTypeName: string;
-                /**
-                 * Format: date
-                 * @description The class's day on the studio's clock.
-                 */
-                localDate: string;
-                status: components["schemas"]["SessionStatus"];
-                roomName: string | null;
-                instructorDisplayName: string | null;
-            } | null;
         };
         InboxPage: {
             items: components["schemas"]["InboxItem"][];
@@ -3851,7 +3813,7 @@ export interface components {
             /** Format: uuid */
             nextBefore?: string | null;
         };
-        /** @description A window that may cross midnight (22:00 to 08:00). Reminders and studio messages wait until it ends; a notice about the member's own booking for a class that starts inside the window still goes out (D-4). */
+        /** @description A window that may cross midnight (22:00 to 08:00). Push notifications wait until it ends. */
         QuietHours: {
             startsLocal: components["schemas"]["LocalTime"];
             endsLocal: components["schemas"]["LocalTime"];
@@ -3864,36 +3826,25 @@ export interface components {
         };
         NotificationGroupPreference: {
             /**
-             * @description `bookings` are service notices about the member's own bookings (docs/30 section 5). `celebrations` (docs/37 stage B): milestones and bring-a-friend rewards, on by default.
+             * @description `bookings` are service notices about the person's own inquiries and reviews (docs/30 section 5); `studio` is what the business announces.
              * @enum {string}
              */
-            group: "bookings" | "reminders" | "studio" | "celebrations";
+            group: "bookings" | "studio";
             channels: components["schemas"]["NotificationChannels"];
         };
-        /** @description The member's own switch per reminder; a reminder the studio switched off never fires. */
-        ReminderSwitches: {
-            classTomorrow: boolean;
-            classSoon: boolean;
-            passEnding: boolean;
-            entriesLow: boolean;
-        };
         NotificationPreferences: {
-            /** @description One row per group, always all three, in the order bookings, reminders, studio. */
+            /** @description One row per group, always both, in the order bookings, studio. */
             groups: components["schemas"]["NotificationGroupPreference"][];
-            reminders: components["schemas"]["ReminderSwitches"];
-            /** @description The member's own window; null means the studio's window applies. */
+            /** @description The person's own window; null means the business's window applies. */
             quietHours: components["schemas"]["QuietHours"] | null;
             studioQuietHours: components["schemas"]["QuietHours"];
-            /** @description Which reminders the studio offers at all, so the settings page can hide the others. */
-            studioReminders: components["schemas"]["ReminderSwitches"];
-            /** @description The studio's IANA time zone, e.g. Asia/Jerusalem. */
+            /** @description The business's IANA time zone, e.g. Asia/Jerusalem. */
             timeZone: string;
             version: string;
         };
         NotificationPreferencesInput: {
             /** @description Groups left out keep their current channels. */
             groups: components["schemas"]["NotificationGroupPreference"][];
-            reminders: components["schemas"]["ReminderSwitches"];
             quietHours: components["schemas"]["QuietHours"] | null;
         };
         /** @description The endpoint and keys are never returned. */
@@ -3925,46 +3876,19 @@ export interface components {
             /** @description Base64url, uncompressed P-256 point (the `applicationServerKey`). */
             publicKey: string;
         };
-        ReminderTiming: {
-            /** @description The evening before the class (D-5 default 18:00). */
-            classTomorrow: {
-                enabled: boolean;
-                sendAtLocal: components["schemas"]["LocalTime"];
-            };
-            /** @description Before the class starts (D-5 default 2 hours). */
-            classSoon: {
-                enabled: boolean;
-                hoursBefore: number;
-            };
-            /** @description Before a pass's last day (D-5 default 7 days). */
-            passEnding: {
-                enabled: boolean;
-                daysBefore: number;
-            };
-            /** @description When a punch card reaches this many entries left (D-5 default 1). */
-            entriesLow: {
-                enabled: boolean;
-                entriesLeft: number;
-            };
-        };
         NotificationSettings: {
             quietHours: components["schemas"]["QuietHours"];
-            reminders: components["schemas"]["ReminderTiming"];
             timeZone: string;
             version: string;
         };
         NotificationSettingsInput: {
             quietHours: components["schemas"]["QuietHours"];
-            reminders: components["schemas"]["ReminderTiming"];
         };
-        /**
-         * @description `celebrations` (docs/37 stage B): a member's milestones and bring-a-friend rewards; on by default.
-         * @enum {string}
-         */
-        NotificationGroup: "bookings" | "reminders" | "studio" | "celebrations";
+        /** @enum {string} */
+        NotificationGroup: "bookings" | "studio";
         NotificationTemplateList: {
             items: {
-                /** @example booking.promoted */
+                /** @example inquiry.reply */
                 kind: string;
                 group: components["schemas"]["NotificationGroup"];
                 /** @description The channels (in the default locale) where the studio has its own words. */
@@ -3976,7 +3900,7 @@ export interface components {
         TemplateText: {
             /** @description The inbox subject; the push title. */
             subject: string;
-            /** @description Markdown-light (paragraphs split by a blank line, `**bold**`, `[text](link)`) with variables written `{{person.firstName}}`; `{{link.session}}` and `{{link.preferences}}` are app paths. Push shows the first paragraph without markup, cut at 120 characters. */
+            /** @description Markdown-light (paragraphs split by a blank line, `**bold**`, `[text](link)`) with variables written `{{person.firstName}}`; `{{link.preferences}}` is an app path. Push shows the first paragraph without markup, cut at 120 characters. */
             body: string;
             /** @enum {string} */
             source: "default" | "studio";
@@ -8139,7 +8063,7 @@ export interface operations {
             header?: never;
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;
@@ -8169,7 +8093,7 @@ export interface operations {
             };
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;
