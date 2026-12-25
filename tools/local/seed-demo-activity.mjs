@@ -143,7 +143,7 @@ export async function seedDemoActivity(api = "http://localhost:5080", log = cons
   if (verification.json?.status === "pending" && !verification.json?.submittedAt) {
     log("Demo activity: a verification request for the operator's queue…");
     await call(api, tokens[demo.pro2], "POST", `/api/v1/organizations/${demo.business2.id}/business/verification`, {
-      registrationNumber: "514000123",
+      registrationNumber: "514000124",
       licenceNumber: "123456",
     });
   }

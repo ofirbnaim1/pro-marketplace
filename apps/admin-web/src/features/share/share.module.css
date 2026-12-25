@@ -1,0 +1,57 @@
+/* The share kit (task OPS-2). Colors and controls come from the design system; this file only places them.
+   One column on a phone (360 px); on a computer the same column at a reading width (D15). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+  width: 100%;
+}
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cardTitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.qrRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+.qrText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.qrText p {
+  margin: 0;
+  line-height: 1.6;
+}
+.badge {
+  align-self: flex-start;
+  margin: 0;
+  padding: 8px 14px;
+  border: var(--border-thin) solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.code {
+  width: 100%;
+  min-height: 96px;
+  font-size: 13px;
+  resize: vertical;
+}

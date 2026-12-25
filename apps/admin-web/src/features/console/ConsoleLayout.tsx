@@ -52,6 +52,8 @@ const sections: Section[] = [
   // Reviews and verification (docs/55, task M-8): the owner's.
   { to: "reviews", label: "ביקורות", icon: "star", permission: "marketplace.reviews.reply", quick: "ביקורות" },
   { to: "verification", label: "אימות העסק", icon: "shield", permission: "marketplace.page.edit" },
+  // The page's link, QR code and badge for the professional's own marketing (task OPS-2): the owner's.
+  { to: "share", label: "שיתוף הדף", icon: "share", permission: "marketplace.page.edit" },
   // Merging duplicate people opens from the people list (a studio tool a service business rarely needs on its own).
   { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
   // Owners and admins, on every plan: no plan limits the team (decision P-9, 2026-12-25).

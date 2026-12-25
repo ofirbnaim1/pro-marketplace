@@ -12,6 +12,8 @@ const messages: Record<string, string> = {
   "organization.slug_taken": "הכתובת הזו כבר תפוסה. נסו כתובת אחרת.",
   "organization.creation_limit": "אפשר לפתוח עד 3 עסקים לחשבון.",
   "organization.not_found": "העסק לא נמצא, או שאין לך גישה אליו.",
+  "verification.registration_check_digit":
+    "ספרת הביקורת של המספר לא תקינה. בדקו שהקלדתם את כל הספרות נכון, כולל האפסים בהתחלה.",
   "permission.denied": "אין לך הרשאה לפעולה הזו.",
   "introProductId.invalid": "המוצר שנבחר להצעה כבר לא פעיל. בחרו מוצר אחר.",
   "suggestWeeklyAt.invalid": "בחרו יום ושעה להצעה השבועית.",

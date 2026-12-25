@@ -21,6 +21,9 @@ export function TodayPage() {
           <ButtonLink to={`/o/${studio.slug}/business`} icon="edit" variant="secondary">
             עריכת דף העסק
           </ButtonLink>
+          <ButtonLink to={`/o/${studio.slug}/share`} icon="share" variant="secondary">
+            שיתוף הדף
+          </ButtonLink>
         </div>
       ) : (
         <EmptyState title="ברוכים הבאים" icon="home">

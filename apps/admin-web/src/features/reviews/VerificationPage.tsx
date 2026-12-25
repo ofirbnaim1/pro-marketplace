@@ -159,6 +159,8 @@ function fieldError(error: unknown, field: "registration" | "licence"): string |
     hasCode(error, "verification.registration_invalid", "verification.registration_required")
   )
     return "כתבו 8 או 9 ספרות.";
+  if (field === "registration" && hasCode(error, "verification.registration_check_digit"))
+    return "המספר לא תקין. בדקו אותו מול תעודת העוסק או הרישום שלכם.";
   if (field === "licence" && hasCode(error, "verification.licence_required")) return "לתחום שלכם צריך מספר רישיון.";
   if (field === "licence" && hasCode(error, "verification.licence_invalid")) return "כתבו 4 עד 12 ספרות.";
   return undefined;

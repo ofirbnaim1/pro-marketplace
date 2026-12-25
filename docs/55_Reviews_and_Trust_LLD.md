@@ -106,3 +106,21 @@ them, the right to reply, and removal requests. A lawyer reviews the wording bef
   `VERIFICATION_DATA_KEY_V{n}` (base64) or an SSM SecureString under `VERIFICATION_DATA_KEY_PARAMETER_PREFIX`; a local
   run with neither uses a fixed development key, and any other environment fails closed (503). Opening a case is
   audited. Approval recomputes rule R-1 at once; rejection and suspension need a reason.
+- **Pre-screening (task OPS-2, 2026-12-25, no migration).** The owner's registration number must pass the Israeli
+  check digit (`IsraeliIdNumber`, ת.ז / ע.מ / ח.פ, 8 digits padded to 9) or `POST .../business/verification` is 400
+  `verification.registration_check_digit` and nothing reaches the operator. A review whose text holds a link, an
+  e-mail address, an Israeli phone number or a word of the short Hebrew and English blocklist (`ReviewTextScreen`, in
+  code) is written as `held` instead of `published`, audited as `review.held_by_screen` (reason only, never the text);
+  it stays out of the public page and the rating until the operator publishes or hides it. The moderation queue
+  (`GET /platform/marketplace/review-reports`) lists held reviews without a report too. The customer's response does
+  not say the review is held (open item).
+- **The operator's queue (OPS-2).** `GET /api/v1/platform/queue` returns one entry per kind, always all six, with a
+  count and the oldest item's age: `verifications` (pending with numbers), `reviews` (held or with an open report),
+  `ideas` (new), `subscriptions` (`past_due` or `restricted`), `webhooks` (inbox rows with an error, or unprocessed for
+  over 10 minutes) and `unlisted` (active businesses 7 days old or more that are not listed). admin-web's
+  `/operator/queue` ("ממתין לטיפול") is the landing tab and each row opens the screen that handles it; "הכל טופל"
+  when nothing waits. Counts and ages only, no personal data.
+- **Share kit (OPS-2).** Console `/o/<slug>/share` ("שיתוף הדף", owner): the public page link (`VITE_CLIENT_URL`),
+  copy, WhatsApp with a Hebrew text, a QR code downloadable as PNG, a "rated on ProMarket" badge (HTML snippet with the
+  current rating) and a shortcut to review requests (`/reviews?tab=requests`). No source parameter: the public page
+  does not read one yet.

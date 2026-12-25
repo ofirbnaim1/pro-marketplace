@@ -23,6 +23,9 @@ export function OperatorLayout() {
           </Button>
         </div>
         <nav aria-label="תפעול" className="tp-row" style={{ gap: 16 }}>
+          <NavLink to="/operator/queue" style={navLink}>
+            ממתין לטיפול
+          </NavLink>
           <NavLink to="/operator/verifications" style={navLink}>
             אימות עסקים
           </NavLink>

@@ -240,7 +240,7 @@ describe("the operator's queues (M-8)", () => {
     "opens a case, shows the numbers and approves, at %i px",
     async (width) => {
       const { api } = renderAt(
-        "/operator",
+        "/operator/verifications",
         {
           "GET /api/v1/platform/marketplace/verifications": { items: [item] },
           [`GET /api/v1/platform/marketplace/verifications/${item.organizationId}`]: {

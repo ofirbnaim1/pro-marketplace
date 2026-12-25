@@ -263,25 +263,27 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         before.GetProperty("registrationNumberMasked").ValueKind.Should().Be(JsonValueKind.Null);
 
         // A licensed trade needs the licence; bad numbers are 400.
-        await ProblemAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "123456789" }, HttpStatusCode.BadRequest, "verification.licence_required");
+        await ProblemAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "123456782" }, HttpStatusCode.BadRequest, "verification.licence_required");
         await ProblemAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "12a" }, HttpStatusCode.BadRequest, "verification.registration_invalid");
-        var submitted = await SendAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "51-234567-8", licenceNumber = "40123" });
+        // A typing mistake (wrong check digit) is refused with a stable code and never reaches the operator's queue.
+        await ProblemAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "123456789", licenceNumber = "40123" }, HttpStatusCode.BadRequest, "verification.registration_check_digit");
+        var submitted = await SendAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "51-234567-9", licenceNumber = "40123" });
         submitted.GetProperty("registrationNumberMasked").GetString().Should().Be("•••••");
         submitted.GetProperty("submittedAt").ValueKind.Should().NotBe(JsonValueKind.Null);
-        submitted.ToString().Should().NotContain("512345678");
+        submitted.ToString().Should().NotContain("512345679");
 
         // Encrypted at rest: no plain number in the row.
         var stored = (byte[])(await db.AsMasterAsync("SELECT registration_number_enc FROM marketplace.businesses WHERE organization_id = $1", businessId))!;
-        System.Text.Encoding.UTF8.GetString(stored).Should().NotContain("512345678");
+        System.Text.Encoding.UTF8.GetString(stored).Should().NotContain("512345679");
 
         // The operator's queue lists it without numbers; opening the case shows them and is audited.
         var queue = await SendAsync(client, HttpMethod.Get, "/api/v1/platform/marketplace/verifications", Operator("kris"));
         var queued = queue.GetProperty("items").EnumerateArray().Single();
         queued.GetProperty("slug").GetString().Should().Be(slug);
         queued.GetProperty("licenceRequired").GetBoolean().Should().BeTrue();
-        queued.ToString().Should().NotContain("512345678");
+        queued.ToString().Should().NotContain("512345679");
         var opened = await SendAsync(client, HttpMethod.Get, $"/api/v1/platform/marketplace/verifications/{businessId}", Operator("kris"));
-        opened.GetProperty("registrationNumber").GetString().Should().Be("512345678");
+        opened.GetProperty("registrationNumber").GetString().Should().Be("512345679");
         opened.GetProperty("licenceNumber").GetString().Should().Be("40123");
         (await db.AsMasterAsync("SELECT count(*) FROM audit.audit_events WHERE action = 'business.verification.viewed_by_operator' AND actor_type = 'operator'")).Should().Be(1L);
 
@@ -292,7 +294,7 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         (await db.AsMasterAsync("SELECT listed FROM marketplace.businesses WHERE organization_id = $1", businessId)).Should().Be(true);
         (await db.AsMasterAsync("SELECT count(*) FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(1L, "the directory follows the approval at once");
         (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}", token: null)).StatusCode.Should().Be(HttpStatusCode.OK);
-        await ProblemAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "512345678", licenceNumber = "40123" }, HttpStatusCode.Conflict, "verification.already_approved");
+        await ProblemAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "512345679", licenceNumber = "40123" }, HttpStatusCode.Conflict, "verification.already_approved");
 
         await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/decision", Operator("kris"), new { decision = "suspend", reason = "תלונות חוזרות של לקוחות" });
         (await db.AsMasterAsync("SELECT listed FROM marketplace.businesses WHERE organization_id = $1", businessId)).Should().Be(false);
@@ -301,6 +303,87 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         var after = await SendAsync(client, HttpMethod.Get, $"{business}/business/verification", Customer("owner"));
         after.GetProperty("status").GetString().Should().Be("suspended");
         after.GetProperty("note").GetString().Should().Be("תלונות חוזרות של לקוחות");
+    }
+
+    [Fact]
+    public async Task AReviewWithAPhoneNumberOrALink_IsHeldForTheOperator_NotPublished()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (business, businessId, slug) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        await RegisterOperatorAsync(db, "kris");
+
+        // A clean review is published at once; the pre-screen leaves it alone.
+        var clean = await ReviewAsync(client, business, "owner", "dana", "דנה כהן");
+        (await db.AsMasterAsync("SELECT status FROM marketplace.reviews WHERE id = $1", clean)).Should().Be("published");
+        (await SendAsync(client, HttpMethod.Get, "/api/v1/platform/queue", Operator("kris"))).GetProperty("total").GetInt32().Should().Be(0);
+
+        // A review that leaves a phone number is held: out of the public page and the rating, in the operator's queue.
+        var created = await SendAsync(client, HttpMethod.Post, $"{business}/business/review-requests", Customer("owner"), new { phone = "050-222-3344" }, HttpStatusCode.Created);
+        var token = created.GetProperty("link").GetString()!.Split('#')[^1];
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("yossi"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("yossi"), new { displayName = "יוסי לוי" });
+        var written = await SendAsync(
+            client, HttpMethod.Post, "/api/v1/reviews", Customer("yossi"),
+            new { token, phone = "050-222-3344", scoreQuality = 1, scorePrice = 1, scoreTime = 1, scoreAttitude = 1, text = "תתקשרו אלי 054-555-6677 ואספר" },
+            HttpStatusCode.Created);
+        var heldId = written.GetProperty("reviewId").GetGuid();
+        (await db.AsMasterAsync("SELECT status FROM marketplace.reviews WHERE id = $1", heldId)).Should().Be("held");
+        (await SendAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}/reviews", token: null)).GetProperty("rating").GetProperty("count").GetInt32().Should().Be(1);
+        (await db.AsMasterAsync("SELECT count(*) FROM audit.audit_events WHERE action = 'review.held_by_screen' AND organization_id = $1", businessId)).Should().Be(1L);
+        (await db.AsMasterAsync("SELECT data::text FROM audit.audit_events WHERE action = 'review.held_by_screen' AND organization_id = $1", businessId)).Should().NotBeNull().And.Subject.As<string>().Should().NotContain("054");
+
+        var queue = await SendAsync(client, HttpMethod.Get, "/api/v1/platform/queue", Operator("kris"));
+        queue.GetProperty("total").GetInt32().Should().Be(1);
+        var reviews = queue.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("key").GetString() == "reviews");
+        reviews.GetProperty("count").GetInt32().Should().Be(1);
+        reviews.GetProperty("oldestAt").ValueKind.Should().NotBe(JsonValueKind.Null);
+
+        // The moderation screen lists it without any report, and the decision publishes it.
+        var held = (await SendAsync(client, HttpMethod.Get, "/api/v1/platform/marketplace/review-reports", Operator("kris"))).GetProperty("items").EnumerateArray().Single();
+        held.GetProperty("reviewId").GetGuid().Should().Be(heldId);
+        held.GetProperty("reports").GetArrayLength().Should().Be(0);
+        await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/reviews/{heldId}/decision", Operator("kris"), new { decision = "publish" });
+        (await SendAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}/reviews", token: null)).GetProperty("rating").GetProperty("count").GetInt32().Should().Be(2);
+        (await SendAsync(client, HttpMethod.Get, "/api/v1/platform/queue", Operator("kris"))).GetProperty("total").GetInt32().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheOperatorQueue_CountsEverythingWaitingOnAHuman_AndIsOperatorOnly()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (business, businessId, _) = await PublishedBusinessAsync(db, client, "owner", "חשמל השרון", approved: false);
+        await RegisterOperatorAsync(db, "kris");
+
+        // Nothing waits yet (the business is new, not seven days old); every kind is present with a zero.
+        var empty = await SendAsync(client, HttpMethod.Get, "/api/v1/platform/queue", Operator("kris"));
+        empty.GetProperty("total").GetInt32().Should().Be(0);
+        empty.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("key").GetString())
+            .Should().Equal("verifications", "reviews", "ideas", "subscriptions", "webhooks", "unlisted");
+        (await RawAsync(client, HttpMethod.Get, "/api/v1/platform/queue", Customer("owner"))).StatusCode.Should().NotBe(HttpStatusCode.OK, "customer tokens never read the operator's queue");
+        (await RawAsync(client, HttpMethod.Get, "/api/v1/platform/queue", token: null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // One of each: a verification, an idea, a past-due subscription, a failed webhook, a business unlisted for 8 days.
+        await SendAsync(client, HttpMethod.Post, $"{business}/business/verification", Customer("owner"), new { registrationNumber = "123456782" });
+        await SendAsync(client, HttpMethod.Post, "/api/v1/me/feature-ideas", Customer("owner"), new { app = "console", kind = "new", title = "רעיון טוב לבדיקה" }, HttpStatusCode.Created);
+        await db.AsMasterAsync("UPDATE billing.subscriptions SET state = 'past_due' WHERE organization_id = $1", businessId);
+        await db.AsMasterAsync(
+            "INSERT INTO billing.webhook_inbox (id, provider, provider_event_id, event_type, received_at, payload, processed_at, error) VALUES ($1, 'fake', 'evt-1', 'payment_failed', now(), '{}'::jsonb, now(), 'no such business')",
+            Guid.CreateVersion7());
+        await db.AsMasterAsync("UPDATE organizations.organizations SET created_at = now() - interval '8 days' WHERE id = $1", businessId);
+
+        var queue = await SendAsync(client, HttpMethod.Get, "/api/v1/platform/queue", Operator("kris"));
+        var counts = queue.GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("key").GetString()!, i => i.GetProperty("count").GetInt32());
+        counts.Should().Equal(new Dictionary<string, int>
+        {
+            ["verifications"] = 1, ["reviews"] = 0, ["ideas"] = 1, ["subscriptions"] = 1, ["webhooks"] = 1, ["unlisted"] = 1
+        });
+        queue.GetProperty("total").GetInt32().Should().Be(5);
+        queue.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("key").GetString() == "unlisted").GetProperty("oldestAt").ValueKind.Should().NotBe(JsonValueKind.Null);
+        queue.ToString().Should().NotContain("123456782");
     }
 
     [Fact]

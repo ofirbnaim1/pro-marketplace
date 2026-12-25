@@ -127,10 +127,17 @@ public static class ReviewRules
 
     public static string LastFour(string e164) => e164[^4..];
 
-    /// <summary>A business registration number (osek patur, osek murshe or company): 8 or 9 digits.</summary>
-    public static string RegistrationNumber(string? number) =>
-        Digits(number, 8, 9, "verification.registration_invalid", "registrationNumber")
-        ?? throw new DomainRuleViolationException(ViolationKind.Validation, "verification.registration_required", "Enter the business registration number.", "registrationNumber");
+    /// <summary>A business registration number (osek patur, osek murshe or company): 8 or 9 digits with a valid check digit.</summary>
+    public static string RegistrationNumber(string? number)
+    {
+        var digits = Digits(number, 8, 9, "verification.registration_invalid", "registrationNumber")
+            ?? throw new DomainRuleViolationException(ViolationKind.Validation, "verification.registration_required", "Enter the business registration number.", "registrationNumber");
+
+        // A typing mistake is refused here, before the number reaches the operator's queue.
+        return IsraeliIdNumber.IsValid(digits)
+            ? digits
+            : throw new DomainRuleViolationException(ViolationKind.Validation, "verification.registration_check_digit", "The registration number's check digit is wrong; check it and try again.", "registrationNumber");
+    }
 
     /// <summary>A trade licence number: 4 to 12 digits; required only for a licensed trade.</summary>
     public static string? LicenceNumber(string? number) => Digits(number, 4, 12, "verification.licence_invalid", "licenceNumber");

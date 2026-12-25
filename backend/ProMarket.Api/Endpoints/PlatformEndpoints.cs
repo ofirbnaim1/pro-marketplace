@@ -23,11 +23,18 @@ public static class PlatformEndpoints
         platform.MapPost("/organizations/{organizationId:guid}/suspend", SuspendAsync).WithName("platformSuspendOrganization").Produces<PlatformOrganizationResponse>();
         platform.MapPost("/organizations/{organizationId:guid}/reactivate", ReactivateAsync).WithName("platformReactivateOrganization").Produces<PlatformOrganizationResponse>();
         platform.MapPost("/organizations/{organizationId:guid}/force-owner-transfer", ForceOwnerTransferAsync).WithName("platformForceOwnerTransfer").Produces<PlatformOrganizationResponse>();
+        platform.MapGet("/queue", QueueAsync).WithName("platformGetQueue").Produces<OperatorQueueResponse>();
         platform.MapGet("/stats", StatsAsync).WithName("platformGetStats").Produces<PlatformStatsResponse>();
 
         endpoints.MapTenantGroup().MapGet("/audit-events", ListAuditEventsAsync).RequirePermission(Permissions.AuditView).WithName("listAuditEvents").Produces<AuditEventPageResponse>();
 
         return endpoints;
+    }
+
+    private static async Task<IResult> QueueAsync(HttpContext httpContext, IOperatorQueueService queue)
+    {
+        var result = await queue.GetAsync(httpContext.RequestAborted);
+        return Results.Ok(new OperatorQueueResponse([.. result.Entries.Select(e => new OperatorQueueEntryResponse(e.Key, e.Count, e.OldestAt))], result.Total));
     }
 
     private static async Task<IResult> ListAsync(HttpContext httpContext, string? status, Guid? before, int? limit, IPlatformService platform)

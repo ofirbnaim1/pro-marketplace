@@ -19,7 +19,9 @@ export const routes: RouteObject[] = [
         path: "/operator",
         ...lazyScreen(() => import("../features/operator/OperatorLayout"), "OperatorLayout"),
         children: [
-          { index: true, element: <Navigate to="/operator/verifications" replace /> },
+          { index: true, element: <Navigate to="/operator/queue" replace /> },
+          // Everything waiting for a human, the operator's landing tab (task OPS-2).
+          { path: "queue", ...lazyScreen(() => import("../features/operator/OperatorQueuePage"), "OperatorQueuePage") },
           {
             path: "verifications",
             ...lazyScreen(() => import("../features/operator/OperatorVerificationsPage"), "OperatorVerificationsPage"),
@@ -97,6 +99,8 @@ export const routes: RouteObject[] = [
               { path: "billing", ...lazyScreen(() => import("../features/billing/BillingPage"), "BillingPage") },
               // Reviews, review requests and verification (docs/55, task M-8).
               { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
+              // The page's link, QR code, WhatsApp text and badge for the professional's own marketing (task OPS-2).
+              { path: "share", ...lazyScreen(() => import("../features/share/ShareKitPage"), "ShareKitPage") },
               {
                 path: "verification",
                 ...lazyScreen(() => import("../features/reviews/VerificationPage"), "VerificationPage"),

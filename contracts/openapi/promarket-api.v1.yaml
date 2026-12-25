@@ -1322,6 +1322,27 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/platform/queue:
+    get:
+      tags: [Platform]
+      operationId: platformGetQueue
+      summary: Everything waiting on a human, one count and oldest age per kind (operator)
+      description: >-
+        Task OPS-2. Kinds, in order: `verifications` (pending with numbers submitted), `reviews` (held by the
+        pre-screen or reported), `ideas` (new), `subscriptions` (past_due or restricted), `webhooks` (billing events
+        that failed or are stuck), `unlisted` (active businesses 7 days old or more that are not listed). Every kind is
+        always present; `total` 0 means all is handled.
+      security:
+        - operatorToken: []
+      responses:
+        "200":
+          description: The queue.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperatorQueue" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/organizations/{organizationId}/me/profile:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -3885,7 +3906,7 @@ paths:
       description: >-
         docs/55 section 5. The numbers are encrypted in the application and sent to the operators' queue; the status
         goes back to `pending`. 400 `verification.registration_required`, `verification.registration_invalid` (8 or 9
-        digits), `verification.licence_invalid` (4 to 12 digits), `verification.licence_required`; 409
+        digits), `verification.registration_check_digit` (the Israeli ID check digit is wrong), `verification.licence_invalid` (4 to 12 digits), `verification.licence_required`; 409
         `verification.already_approved` or `verification.already_suspended`; 503 `verification.key_unavailable`.
       requestBody:
         required: true
@@ -6911,6 +6932,21 @@ components:
         idea: { $ref: "#/components/schemas/FeatureIdea" }
         authorName: { type: [string, "null"] }
         authorContact: { type: [string, "null"], description: "The account's email; its phone when it has no email." }
+
+    OperatorQueueEntry:
+      type: object
+      required: [key, count, oldestAt]
+      properties:
+        key: { type: string, enum: [verifications, reviews, ideas, subscriptions, webhooks, unlisted] }
+        count: { type: integer }
+        oldestAt: { type: [string, "null"], format: date-time, description: When the oldest waiting item started waiting; null when none. }
+
+    OperatorQueue:
+      type: object
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/OperatorQueueEntry" } }
+        total: { type: integer }
 
     FeatureIdeaCounts:
       type: object

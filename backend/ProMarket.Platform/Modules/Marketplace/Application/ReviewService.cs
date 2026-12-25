@@ -266,11 +266,15 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
         }
 
         var reviewId = Guid.CreateVersion7();
+
+        // The pre-screen (docs/55 section 6): a link, an e-mail, a phone number or a blocklisted word holds the review
+        // for the operator's queue instead of publishing it. Held reviews stay out of the public page and the rating.
+        var holdReason = ReviewTextScreen.HoldReason(text);
         await using (var insert = unitOfWork.Command(
             """
             INSERT INTO marketplace.reviews (organization_id, id, customer_account_id, reviewer_name, source, request_id, inquiry_id,
-                score_quality, score_price, score_time, score_attitude, text, created_at, created_on, updated_at)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, ($13 AT TIME ZONE 'UTC')::date, $13)
+                score_quality, score_price, score_time, score_attitude, text, created_at, created_on, updated_at, status)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, ($13 AT TIME ZONE 'UTC')::date, $13, $14)
             """,
             link.OrganizationId,
             reviewId,
@@ -284,7 +288,8 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
             (short)scores.Time,
             (short)scores.Attitude,
             text,
-            now))
+            now,
+            holdReason is null ? "published" : "held"))
         {
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -300,7 +305,7 @@ public sealed class ReviewService(IDataSourceProvider dataSources, TimeProvider?
 
         await AuditWriter.WriteAsync(
             unitOfWork,
-            new AuditEvent(link.OrganizationId, "user", accountId, "review.published", "review", reviewId, correlationId, new { source = link.Source, overall = scores.Overall, withText = text is not null }),
+            new AuditEvent(link.OrganizationId, "user", accountId, holdReason is null ? "review.published" : "review.held_by_screen", "review", reviewId, correlationId, new { source = link.Source, overall = scores.Overall, withText = text is not null, holdReason }),
             cancellationToken);
 
         // The directory's rating and rank follow the new review at once (docs/54 section 4).

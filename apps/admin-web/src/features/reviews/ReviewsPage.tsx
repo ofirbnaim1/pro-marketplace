@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
 import {
@@ -40,7 +41,9 @@ const reviewsKey = (organizationId: string) => ["business-reviews", organization
  * publicly, report one to the operators (rule R-5: never edit or delete); and the review requests to past customers.
  */
 export function ReviewsPage() {
-  const [tab, setTab] = useState<"reviews" | "requests">("reviews");
+  // The share kit links here with `?tab=requests`.
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<"reviews" | "requests">(params.get("tab") === "requests" ? "requests" : "reviews");
   return (
     <>
       <header className="tp-row" style={{ justifyContent: "space-between" }}>

@@ -75,9 +75,10 @@ public sealed class ReviewRulesTests
     [Fact]
     public void VerificationNumbers_AreDigitsOnly()
     {
-        ReviewRules.RegistrationNumber("51-234567-8").Should().Be("512345678");
+        ReviewRules.RegistrationNumber("51-234567-9").Should().Be("512345679");
         ((Action)(() => ReviewRules.RegistrationNumber(""))).Should().Throw<DomainRuleViolationException>().Which.Code.Should().Be("verification.registration_required");
         ((Action)(() => ReviewRules.RegistrationNumber("1234"))).Should().Throw<DomainRuleViolationException>().Which.Code.Should().Be("verification.registration_invalid");
+        ((Action)(() => ReviewRules.RegistrationNumber("123456789"))).Should().Throw<DomainRuleViolationException>().Which.Code.Should().Be("verification.registration_check_digit");
         ReviewRules.LicenceNumber(null).Should().BeNull();
         ReviewRules.LicenceNumber("40123").Should().Be("40123");
     }
@@ -87,9 +88,9 @@ public sealed class ReviewRulesTests
     {
         var key = RandomNumberGenerator.GetBytes(32);
         var business = Guid.CreateVersion7();
-        var stored = VerificationCipher.Encrypt(key, "512345678", business, "registration_number_enc", 1);
+        var stored = VerificationCipher.Encrypt(key, "512345679", business, "registration_number_enc", 1);
 
-        VerificationCipher.Decrypt(key, stored, business, "registration_number_enc", 1).Should().Be("512345678");
+        VerificationCipher.Decrypt(key, stored, business, "registration_number_enc", 1).Should().Be("512345679");
         foreach (var open in new Func<string>[]
         {
             () => VerificationCipher.Decrypt(key, stored, Guid.CreateVersion7(), "registration_number_enc", 1),

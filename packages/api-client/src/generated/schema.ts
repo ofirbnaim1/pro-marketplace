@@ -933,6 +933,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything waiting on a human, one count and oldest age per kind (operator)
+         * @description Task OPS-2. Kinds, in order: `verifications` (pending with numbers submitted), `reviews` (held by the pre-screen or reported), `ideas` (new), `subscriptions` (past_due or restricted), `webhooks` (billing events that failed or are stuck), `unlisted` (active businesses 7 days old or more that are not listed). Every kind is always present; `total` 0 means all is handled.
+         */
+        get: operations["platformGetQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/me/profile": {
         parameters: {
             query?: never;
@@ -2904,7 +2924,7 @@ export interface paths {
         put?: never;
         /**
          * Submit the registration number and, for a licensed trade, the licence number (`marketplace.page.edit`)
-         * @description docs/55 section 5. The numbers are encrypted in the application and sent to the operators' queue; the status goes back to `pending`. 400 `verification.registration_required`, `verification.registration_invalid` (8 or 9 digits), `verification.licence_invalid` (4 to 12 digits), `verification.licence_required`; 409 `verification.already_approved` or `verification.already_suspended`; 503 `verification.key_unavailable`.
+         * @description docs/55 section 5. The numbers are encrypted in the application and sent to the operators' queue; the status goes back to `pending`. 400 `verification.registration_required`, `verification.registration_invalid` (8 or 9 digits), `verification.registration_check_digit` (the Israeli ID check digit is wrong), `verification.licence_invalid` (4 to 12 digits), `verification.licence_required`; 409 `verification.already_approved` or `verification.already_suspended`; 503 `verification.key_unavailable`.
          */
         post: operations["submitBusinessVerification"];
         delete?: never;
@@ -5215,6 +5235,20 @@ export interface components {
             /** @description The account's email; its phone when it has no email. */
             authorContact: string | null;
         };
+        OperatorQueueEntry: {
+            /** @enum {string} */
+            key: "verifications" | "reviews" | "ideas" | "subscriptions" | "webhooks" | "unlisted";
+            count: number;
+            /**
+             * Format: date-time
+             * @description When the oldest waiting item started waiting; null when none.
+             */
+            oldestAt: string | null;
+        };
+        OperatorQueue: {
+            items: components["schemas"]["OperatorQueueEntry"][];
+            total: number;
+        };
         FeatureIdeaCounts: {
             new: number;
             reviewing: number;
@@ -6855,6 +6889,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformStats"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformGetQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The queue. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorQueue"];
                 };
             };
             401: components["responses"]["Unauthorized"];

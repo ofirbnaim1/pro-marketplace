@@ -40,3 +40,9 @@ public sealed record ForceOwnerTransferRequest(Guid ToMembershipId, string? Reas
 
 /// <summary>`DeleteOrganizationRequest` (docs/32 section 10): the studio's name, typed by the operator.</summary>
 public sealed record DeleteOrganizationRequest(string? ConfirmName);
+
+/// <summary>`OperatorQueueEntry`: one kind of work waiting for a human, with the age of the oldest item.</summary>
+public sealed record OperatorQueueEntryResponse(string Key, int Count, DateTimeOffset? OldestAt);
+
+/// <summary>`OperatorQueue`: everything waiting on the operator; `total` 0 means all is handled.</summary>
+public sealed record OperatorQueueResponse(IReadOnlyList<OperatorQueueEntryResponse> Items, int Total);

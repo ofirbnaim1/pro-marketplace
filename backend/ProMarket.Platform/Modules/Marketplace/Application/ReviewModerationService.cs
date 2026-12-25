@@ -105,7 +105,7 @@ public sealed class ReviewModerationService(IDataSourceProvider dataSources, Tim
         return item;
     }
 
-    /// <summary>Reviews with an open report (the queue), or the one review just decided.</summary>
+    /// <summary>Reviews with an open report or held by the pre-screen (the queue), or the one review just decided.</summary>
     private static async Task<List<ModerationItem>> ReadAsync(UnitOfWork unitOfWork, Guid? reviewId, CancellationToken cancellationToken)
     {
         var items = new List<ModerationItem>();
@@ -116,10 +116,10 @@ public sealed class ReviewModerationService(IDataSourceProvider dataSources, Tim
             FROM marketplace.reviews r
             JOIN organizations.organizations o ON o.id = r.organization_id
             WHERE ($1::uuid IS NOT NULL AND r.id = $1)
-               OR ($1::uuid IS NULL AND EXISTS (
-                   SELECT 1 FROM marketplace.review_reports p WHERE p.organization_id = r.organization_id AND p.review_id = r.id AND p.decided_at IS NULL))
-            ORDER BY (SELECT min(p.created_at) FROM marketplace.review_reports p
-                      WHERE p.organization_id = r.organization_id AND p.review_id = r.id AND p.decided_at IS NULL) NULLS LAST, r.id
+               OR ($1::uuid IS NULL AND (r.status = 'held' OR EXISTS (
+                   SELECT 1 FROM marketplace.review_reports p WHERE p.organization_id = r.organization_id AND p.review_id = r.id AND p.decided_at IS NULL)))
+            ORDER BY coalesce((SELECT min(p.created_at) FROM marketplace.review_reports p
+                               WHERE p.organization_id = r.organization_id AND p.review_id = r.id AND p.decided_at IS NULL), r.created_at), r.id
             LIMIT 200
             """,
             reviewId))

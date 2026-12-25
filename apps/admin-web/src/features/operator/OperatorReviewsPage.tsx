@@ -65,7 +65,8 @@ function ReportedReview({ item }: { item: Item }) {
     },
   });
   const status = reviewStatus[item.status] ?? { text: item.status, tone: "neutral" as const };
-  const oldest = item.reports[0]?.createdAt;
+  // A review held by the automatic pre-screen has no report yet: it waits since it was written.
+  const oldest = item.reports[0]?.createdAt ?? item.createdAt;
   const waited = oldest ? daysSince(oldest) : 0;
 
   return (
@@ -91,6 +92,9 @@ function ReportedReview({ item }: { item: Item }) {
         <p className="tp-muted">
           תגובת העסק: <bdi>{item.reply}</bdi>
         </p>
+      )}
+      {item.reports.length === 0 && item.status === "held" && (
+        <p className="tp-muted">נעצרה אוטומטית לפני פרסום: הטקסט כולל קישור, מספר טלפון, כתובת מייל או ניסוח חריף.</p>
       )}
       <ul style={{ margin: "8px 0", paddingInlineStart: 18 }}>
         {item.reports.map((report) => (
