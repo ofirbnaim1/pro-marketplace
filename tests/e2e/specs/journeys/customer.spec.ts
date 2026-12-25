@@ -98,11 +98,14 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
   });
 
   await test.step("the professional marks the job won", async () => {
-    await pro.getByRole("combobox", { name: "מה המצב של הפנייה?" }).selectOption({ label: "העבודה בוצעה" });
-    await expect(pro.getByRole("combobox", { name: "מה המצב של הפנייה?" })).toHaveValue(/.+/);
-    await expect(pro.getByRole("banner").filter({ has: pro.getByRole("heading", { name: firstName }) })).toContainText(
-      "העבודה בוצעה",
-    );
+    const status = pro.getByRole("combobox", { name: "מה המצב של הפנייה?" });
+    await status.selectOption({ label: "העבודה בוצעה" });
+    await expect(status.locator("option:checked")).toHaveText("העבודה בוצעה");
+    // Saved: still won after a reload.
+    await expect(async () => {
+      await pro.reload();
+      await expect(status.locator("option:checked")).toHaveText("העבודה בוצעה", { timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
   });
 
   await test.step("the customer sees the reply in the chat and the inquiry in their list", async () => {

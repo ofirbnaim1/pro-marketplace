@@ -20,7 +20,14 @@ const journeysOnly = !process.env.E2E_NO_SERVERS;
 // The journeys' stack (support/env.ts): dev-all on a fresh database, its whole output in the stack log, where the
 // specs read the phone sign-in codes. E2E_REUSE_STACK=1 uses a stack that already runs (with E2E_STACK_LOG).
 const reuseStack = process.env.E2E_REUSE_STACK === "1";
-if (journeysOnly && !reuseStack) mkdirSync(stackDir, { recursive: true });
+if (journeysOnly && !reuseStack) {
+  mkdirSync(stackDir, { recursive: true });
+  // The a11y specs (support/local-stack.ts) then use this stack: its ports and its demo state.
+  process.env.PROMARKET_LOCAL_DIR = stackDir;
+  process.env.PROMARKET_API_PORT = String(apiPort);
+  process.env.PROMARKET_ADMIN_PORT = String(adminPort);
+  process.env.PROMARKET_CLIENT_PORT = String(clientPort);
+}
 const stackEnv: Record<string, string> = {
   PROMARKET_API_PORT: String(apiPort),
   PROMARKET_ADMIN_PORT: String(adminPort),
