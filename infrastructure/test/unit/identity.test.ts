@@ -96,7 +96,7 @@ describe.each([
       UserPoolName: `promarket-${env}-users`,
       UserPoolTier: "ESSENTIALS",
       Policies: Match.objectLike({ SignInPolicy: { AllowedFirstAuthFactors: ["PASSWORD", "WEB_AUTHN"] } }),
-      WebAuthnRelyingPartyID: env === "dev" ? "promarket-members.pages.dev" : "client.promarket.example",
+      WebAuthnRelyingPartyID: env === "dev" ? "promarket-customer-placeholder.pages.dev" : "client.promarket.example",
       WebAuthnUserVerification: "preferred"
     });
   });
