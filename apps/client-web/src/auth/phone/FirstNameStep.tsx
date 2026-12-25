@@ -35,7 +35,6 @@ export function FirstNameStep({ onDone }: { onDone: () => void }) {
               onChange={(event) => setName(event.target.value)}
               autoComplete="given-name"
               maxLength={100}
-              autoFocus
             />
           </Field>
           {update.isError && (

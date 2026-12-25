@@ -21,7 +21,7 @@ function renderAt(url: string, auth: AuthClient = signedInAuth()) {
 describe("client-web routes", () => {
   it("renders the member home at /", async () => {
     renderAt("/");
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/(בוקר טוב|צהריים טובים|ערב טוב), נגה/);
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/(לילה טוב|בוקר טוב|צהריים טובים|ערב טוב), נגה/);
   });
 
   it.each([
