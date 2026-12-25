@@ -9,7 +9,11 @@ using ProMarket.Platform.Modules.Notifications.Application;
 
 namespace ProMarket.Platform.Modules.Marketplace.Application;
 
-/// <summary>What a customer sends from `/p/&lt;slug&gt;/contact`.</summary>
+/// <summary>
+/// What a customer sends from `/p/&lt;slug&gt;/contact`. <see cref="WhatsAppOptIn"/>: the form's "tell me on WhatsApp"
+/// box (docs/56 section 2.1); recorded as the account's WhatsApp consent when the account has a verified phone,
+/// ignored otherwise (the inquiry never fails for it).
+/// </summary>
 public sealed record InquiryDraft(
     string? BusinessSlug,
     Guid? TradeId,
@@ -17,7 +21,8 @@ public sealed record InquiryDraft(
     string? Description,
     string? Urgency,
     string? PreferredTime,
-    string? Neighbourhood);
+    string? Neighbourhood,
+    bool WhatsAppOptIn = false);
 
 /// <summary>The other side of a conversation as the customer sees it: the business's public name and page.</summary>
 public sealed record InquiryBusinessView(string Slug, string DisplayName);
@@ -204,6 +209,11 @@ public sealed class InquiryService(IDataSourceProvider dataSources, IPublicBusin
         // The description opens the chat, so both sides read one thread from its first line.
         await InsertMessageAsync(unitOfWork, organizationId, id, "customer", me, clean.Description, cancellationToken);
         await NotifyStaffAsync(unitOfWork, organizationId, id, "inquiry.new", cancellationToken);
+        if (draft.WhatsAppOptIn)
+        {
+            await WhatsAppConsents.GrantAsync(unitOfWork, me, "contact_form", DateTimeOffset.UtcNow, cancellationToken);
+        }
+
         await AuditWriter.WriteAsync(
             unitOfWork,
             new AuditEvent(organizationId, "user", me, "inquiry.created", "inquiry", id, correlationId, new { tradeId = clean.TradeId, cityId = clean.CityId, urgency = clean.Urgency }),

@@ -28,7 +28,9 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
         "notifications.quiet_hours", // delivery
         "notifications.requests", // delivery, retention
         "notifications.studio_settings", // delivery
-        "notifications.templates" // notification texts
+        "notifications.templates", // notification texts
+        "notifications.whatsapp_consents", // WhatsApp delivery and the STOP answer (migration 0163)
+        "notifications.whatsapp_messages" // WhatsApp delivery, its caps and the status webhook (migration 0163)
     ];
 
     // Tables the platform role reads only some columns of.
