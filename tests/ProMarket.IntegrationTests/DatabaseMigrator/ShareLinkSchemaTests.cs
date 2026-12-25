@@ -6,7 +6,7 @@ using Xunit;
 namespace ProMarket.IntegrationTests.DatabaseMigrator;
 
 /// <summary>
-/// Share links on PostgreSQL 18 (board #404, SL-1, SL-8): a link leads to the page or the prices and nothing else (the
+/// Share links on PostgreSQL 18 (board #404, SL-1, SL-8): a link leads to the page and nothing else (the
 /// class and offer targets went with the scheduling module, docs/57 SR-6), and a member may switch only her name on her
 /// own link.
 /// </summary>
@@ -16,16 +16,16 @@ public sealed class ShareLinkSchemaTests(PostgresFixture postgres) : IClassFixtu
     private const string InsufficientPrivilege = "42501";
 
     [Fact]
-    public async Task ALink_LeadsToThePageOrThePrices()
+    public async Task ALink_LeadsToThePage()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var a = await StudioAsync(db, "studio-a");
 
         await LinkAsync(db, a, "schedule");
-        await LinkAsync(db, a, "prices");
 
         (await FailsAsync(() => LinkAsync(db, a, "session"))).Should().Be(CheckViolation, "classes are gone");
         (await FailsAsync(() => LinkAsync(db, a, "offer"))).Should().Be(CheckViolation, "products are gone");
+        (await FailsAsync(() => LinkAsync(db, a, "prices"))).Should().Be(CheckViolation, "the prices page is gone");
         (await FailsAsync(() => LinkAsync(db, a, "everything"))).Should().Be(CheckViolation);
     }
 
@@ -43,7 +43,7 @@ public sealed class ShareLinkSchemaTests(PostgresFixture postgres) : IClassFixtu
         });
         (await db.AsMasterAsync("SELECT show_name FROM marketing.links WHERE id = $1", link)).Should().Be(false);
 
-        var retarget = () => AsAppAsync(db, a.Id, connection => ExecuteAsync(connection, $"UPDATE marketing.links SET target_kind = 'prices' WHERE id = '{link}'"));
+        var retarget = () => AsAppAsync(db, a.Id, connection => ExecuteAsync(connection, $"UPDATE marketing.links SET target_kind = 'schedule' WHERE id = '{link}'"));
         (await retarget.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(InsufficientPrivilege, "a link's target never changes");
     }
 

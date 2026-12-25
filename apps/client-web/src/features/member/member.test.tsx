@@ -25,7 +25,6 @@ function renderAt(url: string, { auth = signedInAuth(), ...options }: StudioOpti
 const announcement = (id: string, extra: Partial<Schemas["InboxItem"]> = {}): Schemas["InboxItem"] => ({
   id,
   kind: "studio.announcement",
-  data: {},
   createdAt: "2026-10-13T08:30:00Z",
   readAt: null,
   title: "שעות פתיחה חדשות",

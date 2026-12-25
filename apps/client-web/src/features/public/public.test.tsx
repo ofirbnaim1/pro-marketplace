@@ -22,7 +22,6 @@ const publicStudio: Schemas["PublicStudio"] = {
   logoUrl: null,
   coverUrl: null,
   timeZone: "Asia/Jerusalem",
-  introOffer: null,
   openJoin: true,
 };
 

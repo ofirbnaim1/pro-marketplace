@@ -12,14 +12,10 @@ const preferencesRoute = `/api/v1/organizations/${sampleMe.memberships[0]!.organ
 const defaults = {
   groups: [
     { group: "bookings", channels: { inbox: true, push: true } },
-    { group: "reminders", channels: { inbox: true, push: true } },
     { group: "studio", channels: { inbox: true, push: true } },
-    { group: "celebrations", channels: { inbox: true, push: true } },
   ],
-  reminders: { classTomorrow: true, classSoon: true, passEnding: true, entriesLow: true },
   quietHours: null,
   studioQuietHours: { startsLocal: "22:00", endsLocal: "08:00" },
-  studioReminders: { classTomorrow: true, classSoon: true, passEnding: true, entriesLow: false },
   timeZone: "Asia/Jerusalem",
   version: "3",
 };
@@ -44,7 +40,7 @@ describe("notification preferences", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "העדפות התראות" })).toBeInTheDocument();
   });
 
-  it("shows push per group without the studio groups and reminders, and the business's quiet hours", async () => {
+  it("shows push per group and the business's quiet hours", async () => {
     renderAt("/me/notifications");
     expect(await screen.findByRole("switch", { name: "הפניות שלי: התראה בטלפון" })).toBeChecked();
     // The row's hint is the switch's description, so a screen reader hears it once, with the switch.
@@ -52,8 +48,8 @@ describe("notification preferences", () => {
       "תשובות ועדכונים על פניות ששלחת לבעלי מקצוע",
     );
     expect(screen.getByRole("switch", { name: "הודעות מהעסק: התראה בטלפון" })).toBeChecked();
-    // Three groups only: no celebrations and no class or pass reminders (docs/57, C-4).
-    expect(screen.getAllByRole("switch")).toHaveLength(3);
+    // Two groups only: the person's inquiries and the business's messages.
+    expect(screen.getAllByRole("switch")).toHaveLength(2);
     expect(document.body).not.toHaveTextContent(/שיעור|כרטיסייה/);
     expect(screen.getByRole("radio", { name: /כמו שהעסק קבע/ })).toBeChecked();
     expect(screen.getByText("22:00–08:00")).toBeInTheDocument();
@@ -78,11 +74,8 @@ describe("notification preferences", () => {
     expect(api.bodies[put]).toEqual({
       groups: [
         { group: "bookings", channels: { inbox: true, push: true } },
-        { group: "reminders", channels: { inbox: true, push: true } },
         { group: "studio", channels: { inbox: true, push: false } },
-        { group: "celebrations", channels: { inbox: true, push: true } },
       ],
-      reminders: { classTomorrow: true, classSoon: true, passEnding: true, entriesLow: true },
       quietHours: { startsLocal: "22:00", endsLocal: "08:00" },
     });
   });
@@ -99,7 +92,7 @@ describe("notification preferences", () => {
 
   it("explains a stale version", async () => {
     renderAt("/me/notifications", { [`PUT ${preferencesRoute}`]: problem(409, "concurrency.conflict") });
-    await userEvent.click(await screen.findByRole("switch", { name: "תזכורות: התראה בטלפון" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "הודעות מהעסק: התראה בטלפון" }));
     await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
     expect(await screen.findByText(/ההעדפות השתנו במכשיר אחר/)).toBeInTheDocument();
   });

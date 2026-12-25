@@ -10,6 +10,7 @@
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="Npgsql" />
+    <PackageReference Include="TimeZoneConverter" />
     <PackageReference Include="libphonenumber-csharp" />
   </ItemGroup>
 

@@ -66,7 +66,7 @@ export function PersonPage() {
             : errorMessage(person.error, "לא הצלחנו לטעון את הפרטים. נסו שוב.")}
         </Banner>
         <ButtonLink to=".." relative="path" variant="secondary">
-          לרשימת האנשים
+          לרשימת הלקוחות
         </ButtonLink>
       </div>
     );
@@ -115,7 +115,7 @@ function PersonCard({ person }: { person: PersonDetail }) {
     <>
       <header className="tp-stack" style={{ gap: 6 }}>
         <ButtonLink to=".." relative="path" variant="ghost" size="sm" icon="chevron-right">
-          אנשים
+          לקוחות
         </ButtonLink>
         <div className="tp-row">
           <h1>{person.displayName}</h1>

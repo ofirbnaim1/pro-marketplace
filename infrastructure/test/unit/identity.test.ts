@@ -96,7 +96,7 @@ describe.each([
       UserPoolName: `promarket-${env}-users`,
       UserPoolTier: "ESSENTIALS",
       Policies: Match.objectLike({ SignInPolicy: { AllowedFirstAuthFactors: ["PASSWORD", "WEB_AUTHN"] } }),
-      WebAuthnRelyingPartyID: env === "dev" ? "promarket-members.pages.dev" : "client.promarket.example",
+      WebAuthnRelyingPartyID: env === "dev" ? "promarket-customer-placeholder.pages.dev" : "client.promarket.example",
       WebAuthnUserVerification: "preferred"
     });
   });
@@ -153,11 +153,11 @@ describe("operator sign-in in the console (OPS-1)", () => {
     template.hasResourceProperties("AWS::Cognito::UserPoolClient", {
       ClientName: "promarket-dev-operators-platform-admin-web",
       CallbackURLs: Match.arrayEquals([
-        "https://promarket-studio-console.pages.dev/operator/auth/callback",
+        "https://promarket-console-placeholder.pages.dev/operator/auth/callback",
         "http://localhost:5173/operator/auth/callback"
       ]),
       LogoutURLs: Match.arrayEquals([
-        "https://promarket-studio-console.pages.dev/operator/login",
+        "https://promarket-console-placeholder.pages.dev/operator/login",
         "http://localhost:5173/operator/login"
       ])
     });

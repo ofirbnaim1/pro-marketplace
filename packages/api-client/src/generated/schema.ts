@@ -78,7 +78,7 @@ export interface paths {
         };
         /**
          * Where one of a public studio's links leads, and the inviter's first name for a member's invite (anyone)
-         * @description SL-1, SL-8, SK4. Under the studio's slug because a code is unique within one studio only. 404 `link.not_found` for an unknown code. `inviterFirstName` only for a member's own link (`member_card`, `referral`) while its `showName` is on, and never a name the studio made from the member's email; nothing else about the member. `reward` (R-1) only on a member's `referral` link while the studio has an active bring-a-friend product (M-17): its name, granted to the member when the friend's first class is attended. `public, max-age=60`.
+         * @description SL-1, SL-8, SK4. Under the studio's slug because a code is unique within one studio only. 404 `link.not_found` for an unknown code. `inviterFirstName` only for a member's own link (`member_card`, `referral`) while its `showName` is on, and never a name the studio made from the member's email; nothing else about the member. `public, max-age=60`.
          */
         get: operations["getPublicLink"];
         put?: never;
@@ -631,13 +631,13 @@ export interface paths {
         };
         /**
          * The caller's own referral link, if made (`organization.view`)
-         * @description Board #530 (K2, U-2): the profile's referral card reads what it shows without minting. Read-only: `link` is the caller's own `referral` link (null until the first `POST`), never another member's or the studio's. `reward` is always null: the bring-a-friend reward was a pass and went with the scheduling module (docs/57 SR-6). Not counted against the link limit (S-A); only a `POST` that makes a link is.
+         * @description Board #530 (K2, U-2): the profile's referral card reads what it shows without minting. Read-only: `link` is the caller's own `referral` link (null until the first `POST`), never another member's or the studio's. Not counted against the link limit (S-A); only a `POST` that makes a link is.
          */
         get: operations["readMyShareLink"];
         put?: never;
         /**
          * The caller's own link for a member card or for bringing a friend (`organization.view`)
-         * @description docs/37 section 8.5 (MK8). One link per member and channel, made on first use and then reused; `url` points at the studio's public page. A `sessionId` answers 404 `session.not_found`: classes went with the scheduling module (docs/57 SR-6). Counts against the caller's link limit (S-A, 429 `rate_limited`).
+         * @description docs/37 section 8.5 (MK8). One link per member and channel, made on first use and then reused; `url` points at the studio's public page. Counts against the caller's link limit (S-A, 429 `rate_limited`).
          */
         post: operations["getMyShareLink"];
         delete?: never;
@@ -657,12 +657,12 @@ export interface paths {
         };
         /**
          * The studio's public page settings (`organization.view`)
-         * @description docs/37 section 4.4 (MK1). Defaults until the first save: off, open join on, no intro product, no weekly suggestion, version `0`. The page's address is `<members app>/s/<slug>/`.
+         * @description docs/37 section 4.4 (MK1). Defaults until the first save: off, open join on, version `0`. The page's address is `<members app>/s/<slug>/`.
          */
         get: operations["getPublicPage"];
         /**
-         * Turn the public page and open join on or off, pick the intro product and the weekly suggestion (`organization.settings.manage`)
-         * @description 400 `enabled.required`, `openJoin.required`, `introProductId.invalid` (not an active product of this studio) or `suggestWeeklyAt.invalid` (`sun 09:00` style, studio time); 409 `concurrency.conflict`. Audit `public_page.updated` with field names only.
+         * Turn the public page and open join on or off, and set its Instagram handle (`organization.settings.manage`)
+         * @description 400 `enabled.required`, `openJoin.required` or `instagramHandle.invalid`; 409 `concurrency.conflict`. Audit `public_page.updated` with field names only.
          */
         put: operations["updatePublicPage"];
         post?: never;
@@ -685,7 +685,7 @@ export interface paths {
         put?: never;
         /**
          * A new link with its own source code, for one share (`marketing.publish`)
-         * @description docs/37 section 6 (MK4), SL-1 (SK4). `url` follows the target: `/s/<slug>/` or `/s/<slug>/prices` on the members app, each with `?src=<code>`. Without `target` the link leads to the page. A `session` or `offer` target, a target id or a `sessionId` is 400 `target.invalid`: classes and products went with the scheduling module (docs/57 SR-6). 400 `channel.invalid` for `member_card` and `referral`, which are a member's own links (`me/share-link`). Audit `marketing.link.created` (channel, template). Counts against the caller's link limit (S-A, `RateLimits:LinksPerUserPerHour`; 429 `rate_limited` with `Retry-After`).
+         * @description docs/37 section 6 (MK4), SL-1 (SK4). `url` is `/s/<slug>/` on the customer app with `?src=<code>`. Without `target` the link leads to the page; any other target kind is 400 `target.invalid`. 400 `channel.invalid` for `member_card` and `referral`, which are a member's own links (`me/share-link`). Audit `marketing.link.created` (channel, template). Counts against the caller's link limit (S-A, `RateLimits:LinksPerUserPerHour`; 429 `rate_limited` with `Retry-After`).
          */
         post: operations["createMarketingLink"];
         delete?: never;
@@ -704,7 +704,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Where sign-ups came from: new members, bookings and attended bookings per channel and per link (`reports.view`)
+         * Where sign-ups came from: new members per channel and per link (`reports.view`)
          * @description docs/37 section 6 (MK4, "מאיפה הגיעו ההרשמות"). A live query, the last 7 or 30 days.
          */
         get: operations["getSourceReport"];
@@ -1905,13 +1905,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The caller's notification channels, reminder switches and quiet hours in this studio (self)
-         * @description Defaults apply when the member never saved (docs/30 sections 5 and 7): inbox and push on for every group, every reminder the studio offers on, quiet hours null (the studio's window applies).
+         * The caller's notification channels and quiet hours in this business (self)
+         * @description Defaults apply when the member never saved (docs/30 sections 5 and 7): inbox and push on for every group, quiet hours null (the business's window applies).
          */
         get: operations["getMyNotificationPreferences"];
         /**
          * Save the caller's notification preferences in this studio (self)
-         * @description The inbox cannot be switched off, and the `bookings` group (service notices about the member's own bookings) keeps at least the inbox: `inbox: false` answers 400 `preferences.inbox_required`. Quiet hours are two local times in the studio's time zone; equal times answer 400 `quietHours.invalid`.
+         * @description The inbox cannot be switched off, and the `bookings` group (service notices about the person's own inquiries and reviews) keeps at least the inbox: `inbox: false` answers 400 `preferences.inbox_required`. Quiet hours are two local times in the studio's time zone; equal times answer 400 `quietHours.invalid`.
          */
         put: operations["updateMyNotificationPreferences"];
         post?: never;
@@ -2079,13 +2079,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The studio's quiet hours and reminder timing (`organization.view`)
-         * @description Defaults until the studio saves (docs/30 D-4, D-5).
+         * The business's quiet hours (`organization.view`)
+         * @description Defaults until the business saves (docs/30 D-4).
          */
         get: operations["getNotificationSettings"];
         /**
-         * Change the studio's quiet hours and reminder timing (`organization.settings.manage`)
-         * @description A reminder switched off here is off for every member; one switched on is on for members who did not switch it off. Out-of-range values answer 400 with the field in `errors`. Equal quiet-hour times answer 400 `quietHours.invalid`.
+         * Change the business's quiet hours (`organization.settings.manage`)
+         * @description Equal quiet-hour times answer 400 `quietHours.invalid`.
          */
         put: operations["updateNotificationSettings"];
         post?: never;
@@ -2106,7 +2106,7 @@ export interface paths {
         };
         /**
          * Every kind a studio can word, by group, and whether it has its own words (`organization.settings.manage`)
-         * @description One row per templated kind of docs/30 section 5. `session.message` and `studio.announcement` carry the staff's own text and have no template.
+         * @description One row per templated kind of docs/30 section 5. `studio.announcement` carries the business's own text and has no template.
          */
         get: operations["listNotificationTemplates"];
         put?: never;
@@ -2123,7 +2123,7 @@ export interface paths {
             header?: never;
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;
@@ -3275,11 +3275,6 @@ export interface components {
                 code: string;
                 message?: string;
             }[];
-            /**
-             * Format: date
-             * @description On `booking.no_valid_pass` only, when the person's membership is frozen on that day (docs/29 section 16.4).
-             */
-            frozenUntil?: string;
             /** @description On `account.sole_owner` only, the studios where the caller is the only owner (docs/32 section 9). */
             organizationIds?: string[];
             /**
@@ -4026,77 +4021,30 @@ export interface components {
          * @example 17:30
          */
         LocalTime: string;
-        /** @enum {string} */
-        SessionStatus: "scheduled" | "cancelled";
         ShareLinkInput: {
             /** @enum {string} */
             channel: "member_card" | "referral";
-            /**
-             * Format: uuid
-             * @description `member_card` only: the class the card is about.
-             */
-            sessionId?: string | null;
             /** @description SL-8 (SK4): show the caller's first name on the invite. Left out keeps it (default on). */
             showName?: boolean;
         };
         MyShareLink: {
             link: components["schemas"]["MarketingLink"] | null;
-            reward: components["schemas"]["PublicLinkReward"] | null;
         };
         PublicPage: {
             /** @description Strangers see the page (M-7). */
             enabled: boolean;
             /** @description Anyone signed in may join from the page, no code (M-9). */
             openJoin: boolean;
-            /**
-             * Format: uuid
-             * @description Granted once to a newcomer, to pay at the studio (M-8).
-             */
-            introProductId: string | null;
-            /** @description Studio time; null means off (M-13). */
-            suggestWeeklyAt: string | null;
             version: string;
             /** @description The studio's handle on member cards (M-15); null shows none. */
             instagramHandle: string | null;
-            /**
-             * Format: uuid
-             * @description One pass of it per friend's first attended class (M-17); null means no reward.
-             */
-            referralRewardProductId: string | null;
-            /** @description SL-4, SL-5: the products shown on the prices page, in this order. */
-            listedProducts: components["schemas"]["ListedProduct"][];
         };
-        ListedProduct: {
-            /**
-             * Format: uuid
-             * @description An active product of this studio.
-             */
-            productId: string;
-            /** @description An offer: granted once per person and studio (SL-4). */
-            newcomersOnly: boolean;
-            /**
-             * Format: date
-             * @description Its last listed day, in the studio's time zone.
-             */
-            publicUntil: string | null;
-            blurb: string | null;
-        };
-        /** @description `enabled` and `openJoin` are required. Any other field left out keeps its value; sent as null, it is cleared. */
+        /** @description `enabled` and `openJoin` are required. The handle left out keeps its value; sent as null, it is cleared. */
         PublicPageInput: {
             enabled: boolean;
             openJoin: boolean;
-            /** Format: uuid */
-            introProductId?: string | null;
-            suggestWeeklyAt?: string | null;
             /** @description A handle, @handle or an instagram.com link; 400 `instagramHandle.invalid`. */
             instagramHandle?: string | null;
-            /**
-             * Format: uuid
-             * @description 400 `referralRewardProductId.invalid` unless an active product of this studio.
-             */
-            referralRewardProductId?: string | null;
-            /** @description SK2: when sent, replaces the listed set; the array order is the public order. 400 `listedProducts.invalid` for another studio's or an archived product, or one listed twice. Audit `public_page.updated` names `listedProducts`. */
-            listedProducts?: components["schemas"]["ListedProduct"][];
         };
         PublicStudio: {
             slug: string;
@@ -4114,22 +4062,12 @@ export interface components {
              */
             coverUrl: string | null;
             timeZone: string;
-            introOffer: {
-                name: string;
-                priceAgorot: number | null;
-            } | null;
             openJoin: boolean;
         };
         PublicLinkTarget: {
             target: components["schemas"]["MarketingTarget"];
             /** @description SL-8: a member's invite with `showName` on; never a surname. */
             inviterFirstName: string | null;
-            /** @description R-1: the studio's bring-a-friend reward on a member's referral link, else null. */
-            reward: components["schemas"]["PublicLinkReward"] | null;
-        };
-        PublicLinkReward: {
-            /** @description The pass the member gets when the friend's first class is attended (M-17). */
-            productName: string;
         };
         PublicBrand: {
             slug: string;
@@ -4157,29 +4095,19 @@ export interface components {
         };
         /** @enum {string} */
         MarketingChannel: "story" | "whatsapp" | "bio" | "poster" | "member_card" | "referral" | "other";
-        /** @description SL-1: where a link leads. `id` is a session for `session`, a listed product for `offer`, null otherwise. */
+        /** @description SL-1: where a link leads. `schedule` is the business's public page, the only target. */
         MarketingTarget: {
             /** @enum {string} */
-            kind: "session" | "schedule" | "offer" | "prices";
-            /** Format: uuid */
-            id: string | null;
+            kind: "schedule";
         };
         MarketingLinkInput: {
             channel: components["schemas"]["MarketingChannel"];
             /**
-             * @example week
-             * @example today
-             * @example spot_opened
-             * @example change
-             * @example offer
+             * @example page
+             * @example poster
              */
             template?: string | null;
-            /**
-             * Format: uuid
-             * @description Kept for one release; use `target`.
-             */
-            sessionId?: string | null;
-            /** @description SK4: 400 `target.invalid` for a session or product of another studio, or an unlisted product. */
+            /** @description SK4: 400 `target.invalid` for a kind other than `schedule`. */
             target?: components["schemas"]["MarketingTarget"] | null;
         };
         MarketingLink: {
@@ -4188,8 +4116,6 @@ export interface components {
             code: string;
             channel: components["schemas"]["MarketingChannel"];
             template: string | null;
-            /** Format: uuid */
-            sessionId: string | null;
             target?: components["schemas"]["MarketingTarget"];
             /** @description A member's own link only (SL-8); null on the studio's links. */
             showName?: boolean | null;
@@ -4202,10 +4128,6 @@ export interface components {
             channel: components["schemas"]["MarketingChannel"];
             /** @description New memberships whose first touch is this source. */
             members: number;
-            /** @description Bookings whose last touch is this source. */
-            bookings: number;
-            /** @description Of those bookings, how many were attended. */
-            attended: number;
         };
         LinkSource: {
             /** Format: uuid */
@@ -4213,27 +4135,21 @@ export interface components {
             code: string;
             channel: components["schemas"]["MarketingChannel"];
             template: string | null;
-            /** Format: uuid */
-            sessionId: string | null;
             target?: components["schemas"]["MarketingTarget"];
             /** Format: date-time */
             createdAt: string;
             members: number;
-            bookings: number;
-            attended: number;
         };
         SourceReport: {
             days: number;
             byChannel: components["schemas"]["ChannelSource"][];
-            /** @description Links with sign-ups or bookings in the window, and links made in it; at most 200. */
+            /** @description Links with sign-ups in the window, and links made in it; at most 200. */
             byLink: components["schemas"]["LinkSource"][];
-            /** @description The same counts per target kind (SL-1). Always sent; optional in the schema so older fixtures stay valid. */
-            byTarget?: {
+            /** @description The same counts per target kind (SL-1). */
+            byTarget: {
                 /** @enum {string} */
-                kind: "session" | "schedule" | "offer" | "prices";
+                kind: "schedule";
                 members: number;
-                bookings: number;
-                attended: number;
             }[];
         };
         /** @description A W3C web app manifest for one studio, so its member names are the standard's own (snake_case): `id`, `name`, `short_name` (the brand's app name), `lang` `he`, `dir` `rtl`, `start_url`, `scope`, `display` `standalone`, `orientation`, `background_color`, `theme_color` (the accent) and `icons` (`src`, `sizes`, `type` `image/png`, `purpose` `any` or `maskable`). */
@@ -4332,54 +4248,21 @@ export interface components {
             id: string;
             /**
              * @description Clients must ignore kinds they do not know.
-             * @example booking.promoted
-             * @example booking.promotion_failed
-             * @example booking.moved
-             * @example session.message
-             * @example session.cancelled
-             * @example waitlist.expired
-             * @example pass.frozen
-             * @example reminder.class_tomorrow
-             * @example reminder.class_soon
-             * @example reminder.pass_ending
-             * @example reminder.entries_low
+             * @example studio.announcement
+             * @example inquiry.reply
+             * @example review.request
              */
             kind: string;
-            /** @description Ids only, and only the ones the kind carries; a key that does not apply is left out. Class kinds carry `sessionId` (and `bookingId` for a place); `pass.frozen`, `reminder.pass_ending` and `reminder.entries_low` carry `passId`. */
-            data: {
-                /** Format: uuid */
-                sessionId?: string;
-                /** Format: uuid */
-                bookingId?: string;
-                /** Format: uuid */
-                passId?: string;
-            };
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             readAt?: string | null;
-            /** @description For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other kind. */
+            /** @description For `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other kind. */
             text?: string | null;
-            /** @description The subject rendered from the studio's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement`. Absent or null on older items and on `session.message`: show the app's own text for the kind. */
+            /** @description The subject rendered from the business's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement`. Absent or null on older items: show the app's own text for the kind. */
             title?: string | null;
-            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on `session.message` / `studio.announcement` (see `text`). */
+            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/profile/notifications`). Absent or null on older items and on `studio.announcement` (see `text`). */
             body?: string | null;
-            /** @description The class the notice is about, so a list needs no request per item (S-1, board #511); null when it has none, or when the class is no longer there. It shows only what `GET /sessions/{sessionId}` would show the same caller. */
-            session?: {
-                /** Format: uuid */
-                id: string;
-                /** Format: date-time */
-                startsAt: string;
-                classTypeName: string;
-                /**
-                 * Format: date
-                 * @description The class's day on the studio's clock.
-                 */
-                localDate: string;
-                status: components["schemas"]["SessionStatus"];
-                roomName: string | null;
-                instructorDisplayName: string | null;
-            } | null;
         };
         InboxPage: {
             items: components["schemas"]["InboxItem"][];
@@ -4387,7 +4270,7 @@ export interface components {
             /** Format: uuid */
             nextBefore?: string | null;
         };
-        /** @description A window that may cross midnight (22:00 to 08:00). Reminders and studio messages wait until it ends; a notice about the member's own booking for a class that starts inside the window still goes out (D-4). */
+        /** @description A window that may cross midnight (22:00 to 08:00). Push notifications wait until it ends. */
         QuietHours: {
             startsLocal: components["schemas"]["LocalTime"];
             endsLocal: components["schemas"]["LocalTime"];
@@ -4400,36 +4283,25 @@ export interface components {
         };
         NotificationGroupPreference: {
             /**
-             * @description `bookings` are service notices about the member's own bookings (docs/30 section 5). `celebrations` (docs/37 stage B): milestones and bring-a-friend rewards, on by default.
+             * @description `bookings` are service notices about the person's own inquiries and reviews (docs/30 section 5); `studio` is what the business announces.
              * @enum {string}
              */
-            group: "bookings" | "reminders" | "studio" | "celebrations";
+            group: "bookings" | "studio";
             channels: components["schemas"]["NotificationChannels"];
         };
-        /** @description The member's own switch per reminder; a reminder the studio switched off never fires. */
-        ReminderSwitches: {
-            classTomorrow: boolean;
-            classSoon: boolean;
-            passEnding: boolean;
-            entriesLow: boolean;
-        };
         NotificationPreferences: {
-            /** @description One row per group, always all three, in the order bookings, reminders, studio. */
+            /** @description One row per group, always both, in the order bookings, studio. */
             groups: components["schemas"]["NotificationGroupPreference"][];
-            reminders: components["schemas"]["ReminderSwitches"];
-            /** @description The member's own window; null means the studio's window applies. */
+            /** @description The person's own window; null means the business's window applies. */
             quietHours: components["schemas"]["QuietHours"] | null;
             studioQuietHours: components["schemas"]["QuietHours"];
-            /** @description Which reminders the studio offers at all, so the settings page can hide the others. */
-            studioReminders: components["schemas"]["ReminderSwitches"];
-            /** @description The studio's IANA time zone, e.g. Asia/Jerusalem. */
+            /** @description The business's IANA time zone, e.g. Asia/Jerusalem. */
             timeZone: string;
             version: string;
         };
         NotificationPreferencesInput: {
             /** @description Groups left out keep their current channels. */
             groups: components["schemas"]["NotificationGroupPreference"][];
-            reminders: components["schemas"]["ReminderSwitches"];
             quietHours: components["schemas"]["QuietHours"] | null;
         };
         /** @description The endpoint and keys are never returned. */
@@ -4461,46 +4333,19 @@ export interface components {
             /** @description Base64url, uncompressed P-256 point (the `applicationServerKey`). */
             publicKey: string;
         };
-        ReminderTiming: {
-            /** @description The evening before the class (D-5 default 18:00). */
-            classTomorrow: {
-                enabled: boolean;
-                sendAtLocal: components["schemas"]["LocalTime"];
-            };
-            /** @description Before the class starts (D-5 default 2 hours). */
-            classSoon: {
-                enabled: boolean;
-                hoursBefore: number;
-            };
-            /** @description Before a pass's last day (D-5 default 7 days). */
-            passEnding: {
-                enabled: boolean;
-                daysBefore: number;
-            };
-            /** @description When a punch card reaches this many entries left (D-5 default 1). */
-            entriesLow: {
-                enabled: boolean;
-                entriesLeft: number;
-            };
-        };
         NotificationSettings: {
             quietHours: components["schemas"]["QuietHours"];
-            reminders: components["schemas"]["ReminderTiming"];
             timeZone: string;
             version: string;
         };
         NotificationSettingsInput: {
             quietHours: components["schemas"]["QuietHours"];
-            reminders: components["schemas"]["ReminderTiming"];
         };
-        /**
-         * @description `celebrations` (docs/37 stage B): a member's milestones and bring-a-friend rewards; on by default.
-         * @enum {string}
-         */
-        NotificationGroup: "bookings" | "reminders" | "studio" | "celebrations";
+        /** @enum {string} */
+        NotificationGroup: "bookings" | "studio";
         NotificationTemplateList: {
             items: {
-                /** @example booking.promoted */
+                /** @example inquiry.reply */
                 kind: string;
                 group: components["schemas"]["NotificationGroup"];
                 /** @description The channels (in the default locale) where the studio has its own words. */
@@ -4512,7 +4357,7 @@ export interface components {
         TemplateText: {
             /** @description The inbox subject; the push title. */
             subject: string;
-            /** @description Markdown-light (paragraphs split by a blank line, `**bold**`, `[text](link)`) with variables written `{{person.firstName}}`; `{{link.session}}` and `{{link.preferences}}` are app paths. Push shows the first paragraph without markup, cut at 120 characters. */
+            /** @description Markdown-light (paragraphs split by a blank line, `**bold**`, `[text](link)`) with variables written `{{person.firstName}}`; `{{link.preferences}}` is an app path. Push shows the first paragraph without markup, cut at 120 characters. */
             body: string;
             /** @enum {string} */
             source: "default" | "studio";
@@ -9101,7 +8946,7 @@ export interface operations {
             header?: never;
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;
@@ -9131,7 +8976,7 @@ export interface operations {
             };
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;

@@ -5,6 +5,12 @@
 > members of a studio) and decisions credited to Tempo's team (for example Kris) do not: the studio vertical is being
 > removed ([docs/57](57_Studio_Removal_Plan.md)) and the ProMarket owner decides (CLAUDE.md). For ProMarket see
 > [docs/50](50_ProMarket_Overview.md) and docs/51 to 58.
+>
+> **As built in ProMarket (2026-12-25, SR-7).** The catalog is `inquiry.new`, `inquiry.message`, `inquiry.reply` and
+> `review.request`, plus `studio.announcement` (the business's own text, no template). The preference groups are
+> `bookings` (service notices about inquiries and reviews) and `studio`. The class and pass reminders, their switches
+> and timing, and the `celebrations` group are gone; the business keeps its quiet hours (`notifications.studio_settings`).
+> The tables below describe the Tempo design.
 
 > **Status:** Proposed (night board #136, B7). On 2026-10-16 Kris approved building steps 1 to 4 and 6 of section
 > 13 with D-3, D-4, D-5, D-6, D-8 and D-9 as provisional defaults (day board #176). D-1, D-2 and D-7 wait for Kris,

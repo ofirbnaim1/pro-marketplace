@@ -9,6 +9,7 @@ import { apiStub, json, problem } from "../../test/api";
 import { signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
 import { priceFromText, priceSummaryLine, ratingText, responseText, resultsTitle, searchPath } from "./directory";
+import { chooseOption } from "../../test/select";
 
 const airConditioning = {
   id: "00000000-0000-7000-8000-00000000c001",
@@ -102,8 +103,8 @@ describe("the search home / (M-3)", () => {
 
     const user = userEvent.setup();
     const form = screen.getByRole("search", { name: "חיפוש בעל מקצוע" });
-    await user.selectOptions(await within(form).findByRole("combobox", { name: "תחום" }), "mizug-avir");
-    await user.selectOptions(within(form).getByRole("combobox", { name: "עיר" }), "raanana");
+    await chooseOption(user, await within(form).findByRole("combobox", { name: "תחום" }), "mizug-avir");
+    await chooseOption(user, within(form).getByRole("combobox", { name: "עיר" }), "raanana");
     await user.type(within(form).getByRole("searchbox", { name: "מילת חיפוש (לא חובה)" }), "מזגן");
     await user.click(within(form).getByRole("button", { name: "חיפוש" }));
 

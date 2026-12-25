@@ -8,40 +8,32 @@ using ProMarket.Platform.Modules.Audit;
 
 namespace ProMarket.Platform.Modules.Marketing;
 
-/// <summary>
-/// A new link: where it leads (SL-1) is `TargetKind`. The class and offer targets (`SessionId`, `TargetId`) went with the
-/// scheduling module (docs/57 SR-6) and are refused; the contract drops them in SR-7.
-/// </summary>
-public sealed record NewMarketingLink(string? Channel, string? Template, Guid? SessionId, string? TargetKind = null, Guid? TargetId = null);
+/// <summary>A new link: where it leads (SL-1) is `TargetKind`.</summary>
+public sealed record NewMarketingLink(string? Channel, string? Template, string? TargetKind = null);
 
-/// <summary>A link with its source code; <paramref name="Slug"/> lets the API write the members-app URL.</summary>
+/// <summary>A link with its source code; <paramref name="Slug"/> lets the API write the customer-app URL.</summary>
 public sealed record MarketingLinkView(
     Guid Id,
     string Code,
     string Channel,
     string? Template,
-    Guid? SessionId,
     string Slug,
     DateTimeOffset CreatedAt,
     string TargetKind = "schedule",
-    Guid? TargetId = null,
     bool? ShowName = null);
 
-public sealed record SourceCountsView(int Members, int Bookings, int Attended);
+public sealed record ChannelSourceView(string Channel, int Members);
 
-public sealed record ChannelSourceView(string Channel, SourceCountsView Counts);
+public sealed record LinkSourceView(Guid LinkId, string Code, string Channel, string? Template, DateTimeOffset CreatedAt, int Members, string TargetKind = "schedule");
 
-public sealed record LinkSourceView(Guid LinkId, string Code, string Channel, string? Template, Guid? SessionId, DateTimeOffset CreatedAt, SourceCountsView Counts, string TargetKind = "schedule", Guid? TargetId = null);
+public sealed record TargetSourceView(string Kind, int Members);
 
-public sealed record TargetSourceView(string Kind, SourceCountsView Counts);
-
-public sealed record SourceReportView(int Days, IReadOnlyList<ChannelSourceView> ByChannel, IReadOnlyList<LinkSourceView> ByLink, IReadOnlyList<TargetSourceView>? ByTarget = null);
+public sealed record SourceReportView(int Days, IReadOnlyList<ChannelSourceView> ByChannel, IReadOnlyList<LinkSourceView> ByLink, IReadOnlyList<TargetSourceView> ByTarget);
 
 /// <summary>
 /// Links that count (docs/37 section 6, MK4): every share gets its own code, and the report "מאיפה הגיעו ההרשמות"
 /// counts new members (first touch) per channel and per link, live under RLS. Owners and admins make links
-/// (`marketing.publish`). The booking counts and an instructor's links for their own classes (`marketing.publish.own`)
-/// went with the scheduling module (docs/57 SR-6): bookings and attended are always 0 until the contract drops them.
+/// (`marketing.publish`).
 /// </summary>
 public interface IMarketingLinkService
 {
@@ -122,15 +114,15 @@ public sealed partial class MarketingLinkService(IDataSourceProvider dataSources
             new AuditEvent(tenant.OrganizationId, "user", tenant.UserAccountId, "marketing.link.created", "marketing_link", id, tenant.CorrelationId, new { channel, template, target = kind }),
             cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
-        return new MarketingLinkView(id, code, channel, template, null, slug, createdAt, kind);
+        return new MarketingLinkView(id, code, channel, template, slug, createdAt, kind);
     }
 
-    public static readonly IReadOnlyList<string> TargetKinds = ["schedule", "prices"];
+    /// <summary>SL-1: a link leads to the business's public page (`schedule`); nothing means the page.</summary>
+    public static readonly IReadOnlyList<string> TargetKinds = ["schedule"];
 
-    /// <summary>SL-1: the page or the prices, neither with an id; nothing means the page.</summary>
     private static string Target(NewMarketingLink link)
     {
-        if (link.SessionId is not null || link.TargetId is not null || (link.TargetKind is { } kind && !TargetKinds.Contains(kind)))
+        if (link.TargetKind is { } kind && !TargetKinds.Contains(kind))
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "target.invalid", "Choose where the link leads.", "target");
         }
@@ -174,23 +166,22 @@ public sealed partial class MarketingLinkService(IDataSourceProvider dataSources
                     reader.GetString(1),
                     reader.GetString(2),
                     template,
-                    null,
                     reader.GetFieldValue<DateTimeOffset>(4),
-                    new SourceCountsView((int)reader.GetInt64(5), 0, 0),
+                    (int)reader.GetInt64(5),
                     reader.GetString(6)));
             }
         }
 
         var channels = links
             .GroupBy(l => l.Channel)
-            .Select(g => new ChannelSourceView(g.Key, new SourceCountsView(g.Sum(l => l.Counts.Members), g.Sum(l => l.Counts.Bookings), g.Sum(l => l.Counts.Attended))))
-            .OrderByDescending(c => c.Counts.Members + c.Counts.Bookings)
+            .Select(g => new ChannelSourceView(g.Key, g.Sum(l => l.Members)))
+            .OrderByDescending(c => c.Members)
             .ThenBy(c => c.Channel, StringComparer.Ordinal)
             .ToList();
         var targets = links
             .GroupBy(l => l.TargetKind)
-            .Select(g => new TargetSourceView(g.Key, new SourceCountsView(g.Sum(l => l.Counts.Members), g.Sum(l => l.Counts.Bookings), g.Sum(l => l.Counts.Attended))))
-            .OrderByDescending(t => t.Counts.Members + t.Counts.Bookings)
+            .Select(g => new TargetSourceView(g.Key, g.Sum(l => l.Members)))
+            .OrderByDescending(t => t.Members)
             .ThenBy(t => t.Kind, StringComparer.Ordinal)
             .ToList();
         return new SourceReportView(days, channels, links, targets);

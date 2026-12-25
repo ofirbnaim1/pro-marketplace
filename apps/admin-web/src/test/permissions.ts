@@ -1,12 +1,7 @@
 /**
- * What GET /me sends for the system roles (docs/27 section 3.1 and docs/29 section 8), for test fixtures: the apps
+ * What GET /me sends for the system roles (docs/27 section 3.1), for test fixtures: the apps
  * read permissions only from the API.
  */
-const scheduling = {
-  staff: ["schedule.view", "bookings.manage", "attendance.mark", "passes.view"],
-  manager: ["schedule.view", "schedule.manage", "bookings.manage", "attendance.mark", "passes.view", "passes.manage"],
-};
-
 export const permissionsFor = {
   owner: [
     "organization.view",
@@ -28,11 +23,9 @@ export const permissionsFor = {
     "people.notes.manage",
     "people.notes.moderate",
     "consent.manage",
-    "health.view",
     "ownership.transfer",
     "billing.view",
     "billing.manage",
-    ...scheduling.manager,
   ],
   staff: [
     "organization.view",
@@ -41,6 +34,5 @@ export const permissionsFor = {
     "people.manage",
     "people.notes.view",
     "people.notes.manage",
-    ...scheduling.staff,
   ],
 };
