@@ -107,7 +107,7 @@ describe("handler", () => {
     const res = await call("/s/demo/");
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(res.headers.get("cache-control")).toBe("public, max-age=300");
-    expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; img-src https:");
+    expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; img-src https:; frame-ancestors 'none'; base-uri 'none'");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("strict-transport-security")).toBe("max-age=31536000");
     expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");

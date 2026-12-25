@@ -41,7 +41,8 @@ describe("Cloudflare Pages headers (ADR-0027)", () => {
   it("carries the headers of CloudFront's managed SecurityHeadersPolicy", () => {
     expect(file).toContain("Strict-Transport-Security: max-age=31536000");
     expect(file).toContain("X-Content-Type-Options: nosniff");
-    expect(file).toContain("X-Frame-Options: SAMEORIGIN");
+    expect(file).toContain("X-Frame-Options: DENY");
+    expect(file).toContain("Cross-Origin-Opener-Policy: same-origin");
     expect(file).toContain("Referrer-Policy: strict-origin-when-cross-origin");
   });
 
@@ -53,9 +54,9 @@ describe("Cloudflare Pages headers (ADR-0027)", () => {
     expect(lines.filter((line) => line.includes("Cache-Control"))).toHaveLength(1);
   });
 
-  it("allows the camera to the site itself (the door scan in LiveRoom) and nothing else it doesn't use (#541 SR-35)", () => {
+  it("turns off the camera and every other device API ProMarket doesn't use (#541 SR-35, SEC-2)", () => {
     expect(file).toContain(
-      "  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"
+      "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"
     );
   });
 
