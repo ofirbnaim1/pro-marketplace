@@ -104,7 +104,7 @@ public sealed class PushSubscriptionService(IDataSourceProvider dataSources) : I
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    private static bool KeysValid(string p256dh, string auth)
+    internal static bool KeysValid(string p256dh, string auth)
     {
         try
         {

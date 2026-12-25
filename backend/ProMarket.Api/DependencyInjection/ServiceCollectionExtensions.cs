@@ -82,6 +82,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMediaService, MediaService>();
         services.AddSingleton<IInboxService, InboxService>();
         services.AddSingleton<INotificationPreferencesService, NotificationPreferencesService>();
+        services.AddSingleton<IAccountNotificationService, AccountNotificationService>();
         services.AddSingleton<INotificationTemplateService, NotificationTemplateService>();
         services.AddSingleton<IAnnouncementService, AnnouncementService>();
         services.AddSingleton<IDeliveryLogService, DeliveryLogService>();

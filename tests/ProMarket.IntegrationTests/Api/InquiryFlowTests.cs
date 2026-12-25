@@ -20,6 +20,8 @@ using ProMarket.IntegrationTests.DatabaseMigrator;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Identity.Application;
 using ProMarket.Platform.Modules.Marketplace.Application;
+using ProMarket.Platform.Modules.Notifications.Application;
+using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using Xunit;
 
 namespace ProMarket.IntegrationTests.Api;
@@ -126,6 +128,62 @@ public sealed class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<P
         var noa = (Guid)(await db.AsMasterAsync("SELECT customer_account_id FROM marketplace.inquiries WHERE organization_id = $1", businessId))!;
         (await facts.HasInquiredAsync(businessId, noa, CancellationToken.None)).Should().BeTrue();
         (await facts.HasInquiredAsync(businessId, Guid.CreateVersion7(), CancellationToken.None)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ACustomer_KeepsNotificationSwitchesAndDevicesOnTheAccount_WithoutJoiningABusiness()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (business, businessId, slug) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("noa"));
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("dana"));
+
+        // 1. Defaults: both switches on, never saved; a stale version is refused.
+        var start = await SendAsync(client, HttpMethod.Get, "/api/v1/me/notification-preferences", Customer("noa"));
+        start.GetProperty("inquiryRepliesPush").GetBoolean().Should().BeTrue();
+        start.GetProperty("reviewRequestsPush").GetBoolean().Should().BeTrue();
+        start.GetProperty("version").GetString().Should().Be("0");
+        var saved = await SendAsync(client, HttpMethod.Put, "/api/v1/me/notification-preferences", Customer("noa"), new { inquiryRepliesPush = true, reviewRequestsPush = false }, ifMatch: "\"0\"");
+        saved.GetProperty("reviewRequestsPush").GetBoolean().Should().BeFalse();
+        saved.GetProperty("version").GetString().Should().Be("1");
+        (await RawAsync(client, HttpMethod.Put, "/api/v1/me/notification-preferences", Customer("noa"), new { inquiryRepliesPush = false, reviewRequestsPush = false }, "\"0\""))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await SendAsync(client, HttpMethod.Get, "/api/v1/me/notification-preferences", Customer("dana"))).GetProperty("version").GetString().Should().Be("0", "each account has its own");
+
+        // 2. A device on the account, once per endpoint; a made-up address is refused.
+        var phone = new { endpoint = "https://fcm.googleapis.com/fcm/send/noa-phone", keys = new { p256dh = BrowserKey, auth = BrowserAuth }, deviceLabel = "Chrome, Android" };
+        var device = await SendAsync(client, HttpMethod.Post, "/api/v1/me/push-subscriptions", Customer("noa"), phone, HttpStatusCode.Created);
+        await SendAsync(client, HttpMethod.Post, "/api/v1/me/push-subscriptions", Customer("noa"), phone);
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/me/push-subscriptions", Customer("noa"), new { endpoint = "https://push.example.com/x", phone.keys, phone.deviceLabel }, HttpStatusCode.BadRequest, "push.endpoint_invalid");
+        (await SendAsync(client, HttpMethod.Get, "/api/v1/me/push-subscriptions", Customer("noa"))).GetProperty("items").GetArrayLength().Should().Be(1);
+        (await SendAsync(client, HttpMethod.Get, "/api/v1/me/push-subscriptions", Customer("dana"))).GetProperty("items").GetArrayLength().Should().Be(0);
+
+        // 3. The business answers: the reply reaches the account's phone. Noon UTC is 14:00 in Israel, outside quiet hours.
+        var id = (await SendAsync(client, HttpMethod.Post, "/api/v1/me/inquiries", Customer("noa"), Draft(slug), HttpStatusCode.Created)).GetProperty("id").GetString();
+        await SendAsync(client, HttpMethod.Post, $"{business}/inquiries/{id}/messages", Customer("owner"), new { body = "אפשר להגיע מחר בבוקר" }, HttpStatusCode.Created);
+        var noon = new FixedClock(new DateTimeOffset(DateTime.SpecifyKind(DateTime.UtcNow.Date.AddHours(10), DateTimeKind.Utc)));
+        var push = new ScriptedPush(PushOutcome.Accepted);
+        await new NotificationDeliveryJob(db, noon, _ => Task.FromResult<IPushSender?>(push)).RunAsync(CancellationToken.None);
+        push.Sent.Select(m => m.Target.Endpoint).Should().Equal("https://fcm.googleapis.com/fcm/send/noa-phone");
+        JsonSerializer.Deserialize<JsonElement>(push.Sent[0].Payload).GetProperty("kind").GetString().Should().Be("inquiry.reply");
+        (await SendAsync(client, HttpMethod.Get, "/api/v1/me/push-subscriptions", Customer("noa"))).GetProperty("items")[0].GetProperty("lastSuccessAt").ValueKind.Should().Be(JsonValueKind.String);
+
+        // 4. Replies switched off: the next one stays in the app (the chat) and its push line says why.
+        await SendAsync(client, HttpMethod.Put, "/api/v1/me/notification-preferences", Customer("noa"), new { inquiryRepliesPush = false, reviewRequestsPush = false }, ifMatch: "\"1\"");
+        await SendAsync(client, HttpMethod.Post, $"/api/v1/me/inquiries/{id}/read", Customer("noa"), expected: HttpStatusCode.NoContent);
+        await SendAsync(client, HttpMethod.Post, $"{business}/inquiries/{id}/messages", Customer("owner"), new { body = "או ביום ראשון" }, HttpStatusCode.Created);
+        var quiet = new ScriptedPush(PushOutcome.Accepted);
+        await new NotificationDeliveryJob(db, noon, _ => Task.FromResult<IPushSender?>(quiet)).RunAsync(CancellationToken.None);
+        quiet.Sent.Should().BeEmpty();
+        (await db.AsMasterAsync(
+            "SELECT string_agg(d.skip_reason, ',') FROM notifications.deliveries d JOIN notifications.requests r ON r.organization_id = d.organization_id AND r.id = d.request_id WHERE r.organization_id = $1 AND r.kind = 'inquiry.reply' AND d.channel = 'push' AND d.status = 'skipped'",
+            businessId)).Should().Be("preference_off");
+
+        // 5. The device goes.
+        await SendAsync(client, HttpMethod.Delete, $"/api/v1/me/push-subscriptions/{device.GetProperty("id").GetString()}", Customer("noa"), expected: HttpStatusCode.NoContent);
+        await ProblemAsync(client, HttpMethod.Delete, $"/api/v1/me/push-subscriptions/{device.GetProperty("id").GetString()}", Customer("noa"), null, HttpStatusCode.NotFound, "push_subscription.not_found");
     }
 
     [Fact]
@@ -403,6 +461,14 @@ public sealed class InquiryFlowTests(PostgresFixture postgres) : IClassFixture<P
         var text = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(expected, $"{method} {path} answered {text}");
         return text.Length == 0 ? default : JsonSerializer.Deserialize<JsonElement>(text);
+    }
+
+    private const string BrowserKey = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
+    private const string BrowserAuth = "BTBZMqHH6r4Tts7J_aSIgg";
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private sealed class FakeCognito : ICognitoUserReader

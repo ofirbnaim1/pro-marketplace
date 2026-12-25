@@ -2544,6 +2544,103 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/me/notification-preferences:
+    get:
+      tags: [Notifications]
+      operationId: getMyAccountNotificationPreferences
+      summary: "A marketplace customer's push switches, for every business at once (self)"
+      description: >-
+        Needs no membership. The in-app inbox (the inquiry chat) is always on; push for replies to the customer's
+        inquiries (`inquiry.reply`) and for review requests (`review.request`) follows these switches. Both are on
+        until the account saves; version "0" means never saved.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountNotificationPreferences" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Notifications]
+      operationId: updateMyAccountNotificationPreferences
+      summary: "Save a marketplace customer's push switches (self)"
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountNotificationPreferencesInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountNotificationPreferences" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/me/push-subscriptions:
+    get:
+      tags: [Notifications]
+      operationId: listMyAccountPushSubscriptions
+      summary: "The account's own devices, which receive a customer's push from every business (self)"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushSubscriptionList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Notifications]
+      operationId: createMyAccountPushSubscription
+      summary: "Register this browser's push subscription on the account (self)"
+      description: >-
+        The same body and rules as the per-studio route: 200 with the existing device for an endpoint already
+        registered, 400 `push.endpoint_invalid` or `push.keys_invalid`, at most 10 devices (the oldest goes).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePushSubscriptionRequest" }
+      responses:
+        "200":
+          description: Already registered.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushSubscription" }
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushSubscription" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/push-subscriptions/{subscriptionId}:
+    parameters:
+      - $ref: "#/components/parameters/SubscriptionId"
+    delete:
+      tags: [Notifications]
+      operationId: deleteMyAccountPushSubscription
+      summary: "Stop push to one of the account's devices (self)"
+      responses:
+        "204":
+          description: Deleted.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/push/vapid-public-key:
     get:
       tags: [Notifications]
@@ -4166,6 +4263,20 @@ components:
         memberships:
           type: array
           items: { $ref: "#/components/schemas/MyMembership" }
+
+    AccountNotificationPreferences:
+      type: object
+      required: [inquiryRepliesPush, reviewRequestsPush, version]
+      properties:
+        inquiryRepliesPush: { type: boolean, description: Push when a business answers one of the customer's inquiries. }
+        reviewRequestsPush: { type: boolean, description: Push when a business asks for a review. }
+        version: { type: string, description: The ETag value to send in If-Match; "0" until the first save. }
+    AccountNotificationPreferencesInput:
+      type: object
+      required: [inquiryRepliesPush, reviewRequestsPush]
+      properties:
+        inquiryRepliesPush: { type: boolean }
+        reviewRequestsPush: { type: boolean }
 
     MyMembership:
       type: object

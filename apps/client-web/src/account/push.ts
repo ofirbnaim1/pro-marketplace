@@ -9,6 +9,12 @@ import { useApi } from "../api/ApiProvider";
  */
 
 const storageKey = "promarket.push.subscriptions";
+
+/**
+ * The scope of the account's own devices (migration 0130): a marketplace customer has no membership, so a reply or
+ * a review request from any business reaches the devices registered here. Studio scopes are organization ids.
+ */
+export const ACCOUNT_SCOPE = "account";
 const workerUrl = "/sw.js";
 
 export type PushSupport = "supported" | "unsupported" | "install-first";
@@ -59,7 +65,7 @@ export function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/** This device's registration per studio: organization id -> subscription id. */
+/** This device's registration per scope: organization id (or the account scope) -> subscription id. */
 function readOwn(): Record<string, string> {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
@@ -114,11 +120,13 @@ export function usePushDevices(organizationId: string, enabled: boolean) {
   return useQuery({
     queryKey: devicesKey(organizationId),
     queryFn: () =>
-      unwrap(
-        api.GET("/api/v1/organizations/{organizationId}/me/push-subscriptions", {
-          params: { path: { organizationId } },
-        }),
-      ),
+      organizationId === ACCOUNT_SCOPE
+        ? unwrap(api.GET("/api/v1/me/push-subscriptions"))
+        : unwrap(
+            api.GET("/api/v1/organizations/{organizationId}/me/push-subscriptions", {
+              params: { path: { organizationId } },
+            }),
+          ),
     enabled,
   });
 }
@@ -147,16 +155,20 @@ export function useEnablePush(organizationId: string, publicKey: string | null |
           applicationServerKey: keyBytes(publicKey),
         }));
       const json = subscription.toJSON();
-      const saved = await unwrap(
-        api.POST("/api/v1/organizations/{organizationId}/me/push-subscriptions", {
-          params: { path: { organizationId } },
-          body: {
-            endpoint: subscription.endpoint,
-            keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" },
-            deviceLabel: deviceLabel(),
-          },
-        }),
-      );
+      const body = {
+        endpoint: subscription.endpoint,
+        keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" },
+        deviceLabel: deviceLabel(),
+      };
+      const saved =
+        organizationId === ACCOUNT_SCOPE
+          ? await unwrap(api.POST("/api/v1/me/push-subscriptions", { body }))
+          : await unwrap(
+              api.POST("/api/v1/organizations/{organizationId}/me/push-subscriptions", {
+                params: { path: { organizationId } },
+                body,
+              }),
+            );
       writeOwn({ ...readOwn(), [organizationId]: saved.id });
       return saved;
     },
@@ -167,9 +179,11 @@ export function useEnablePush(organizationId: string, publicKey: string | null |
 async function removeRegistration(api: ProMarketClient, organizationId: string, subscriptionId: string) {
   try {
     await unwrap(
-      api.DELETE("/api/v1/organizations/{organizationId}/me/push-subscriptions/{subscriptionId}", {
-        params: { path: { organizationId, subscriptionId } },
-      }),
+      organizationId === ACCOUNT_SCOPE
+        ? api.DELETE("/api/v1/me/push-subscriptions/{subscriptionId}", { params: { path: { subscriptionId } } })
+        : api.DELETE("/api/v1/organizations/{organizationId}/me/push-subscriptions/{subscriptionId}", {
+            params: { path: { organizationId, subscriptionId } },
+          }),
     );
   } catch (error) {
     // Already gone (404 push_subscription.not_found) is what we wanted.

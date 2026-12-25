@@ -2,8 +2,11 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { activeMemberships, useAccount } from "../../account/account";
 import {
+  useAccountNotificationPreferences,
   useNotificationPreferences,
+  useSaveAccountNotificationPreferences,
   useSaveNotificationPreferences,
+  type AccountNotificationPreferences,
   type NotificationGroup,
   type NotificationPreferences,
   type QuietHours,
@@ -22,6 +25,7 @@ import {
   Toggle,
   useToast,
 } from "../../shared/design-system";
+import { ACCOUNT_SCOPE } from "../../account/push";
 import { DevicePush } from "./DevicePush";
 import styles from "./member.module.css";
 
@@ -57,8 +61,10 @@ function draftOf(preferences: NotificationPreferences): Draft {
 }
 
 /**
- * The customer's notification preferences with a business (docs/30 sections 5, 7 and 12): push per group (the inbox
- * is always on), push on this device, and quiet hours.
+ * The customer's notification preferences. A marketplace customer (no membership) sets them on the account, for every
+ * business at once: push for replies to their inquiries and for review requests; the inbox is always on (migration
+ * 0130). A member of a business keeps that business's preferences (docs/30 sections 5, 7 and 12): push per group,
+ * push on this device, and quiet hours.
  */
 export function NotificationsScreen() {
   const me = useAccount();
@@ -78,7 +84,7 @@ export function NotificationsScreen() {
         <h1 className={styles.title}>העדפות התראות</h1>
       </div>
       {!studio ? (
-        <p className="tp-muted">ההגדרות יופיעו אחרי ההצטרפות לעסק.</p>
+        <AccountPreferences />
       ) : preferences.isError ? (
         <Banner tone="danger" icon="info">
           {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
@@ -206,6 +212,90 @@ function PreferencesForm({
       </Card>
 
       <Button block disabled={!dirty || !ownWindowValid} loading={save.isPending} onClick={submit}>
+        שמירה
+      </Button>
+    </>
+  );
+}
+
+const accountSwitches: { field: keyof Omit<AccountNotificationPreferences, "version">; label: string; hint: string }[] = [
+  {
+    field: "inquiryRepliesPush",
+    label: "תשובות לפניות שלי",
+    hint: "כשבעל מקצוע עונה לפנייה ששלחת",
+  },
+  {
+    field: "reviewRequestsPush",
+    label: "בקשות לביקורת",
+    hint: "כשבעל מקצוע מבקש שתכתבו ביקורת אחרי העבודה",
+  },
+];
+
+/** The account-level switches of a customer without a business membership. */
+function AccountPreferences() {
+  const preferences = useAccountNotificationPreferences();
+  if (preferences.isError)
+    return (
+      <Banner tone="danger" icon="info">
+        {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
+      </Banner>
+    );
+  if (!preferences.data) return <Skeleton height={240} />;
+  return <AccountPreferencesForm key={preferences.data.version} preferences={preferences.data} />;
+}
+
+function AccountPreferencesForm({ preferences }: { preferences: AccountNotificationPreferences }) {
+  const saved = { inquiryRepliesPush: preferences.inquiryRepliesPush, reviewRequestsPush: preferences.reviewRequestsPush };
+  const [draft, setDraft] = useState(saved);
+  const save = useSaveAccountNotificationPreferences(preferences.version);
+  const toast = useToast();
+  const dirty = draft.inquiryRepliesPush !== saved.inquiryRepliesPush || draft.reviewRequestsPush !== saved.reviewRequestsPush;
+
+  const submit = () =>
+    save.mutate(draft, {
+      onSuccess: () => toast.show({ tone: "success", icon: "check", message: "ההעדפות נשמרו" }),
+      onError: (error) =>
+        toast.show({
+          tone: "danger",
+          icon: "info",
+          message: hasCode(error, "concurrency.conflict")
+            ? "ההעדפות השתנו במכשיר אחר. טענו את העמוד מחדש ונסו שוב."
+            : errorMessage(error, "לא הצלחנו לשמור את ההעדפות. נסו שוב."),
+        }),
+    });
+
+  return (
+    <>
+      <Card as="section" tone="cream" className={styles.settings} aria-labelledby="account-channels">
+        <h2 id="account-channels" className={`tp-label tp-muted ${styles.settingsTitle}`}>
+          התראות בטלפון
+        </h2>
+        <p className="tp-caption tp-muted">
+          כל תשובה ובקשה מגיעות תמיד גם לאפליקציה, בעמוד הפניות. ההגדרות חלות על כל בעלי המקצוע.
+        </p>
+        <DevicePush organizationId={ACCOUNT_SCOPE} />
+        {accountSwitches.map(({ field, label, hint }) => (
+          <div key={field}>
+            <div className="tp-setting">
+              <span className={styles.settingText} aria-hidden="true">
+                <span>{label}</span>
+                <span id={`account-hint-${field}`} className="tp-caption">
+                  {hint}
+                </span>
+              </span>
+              <Toggle
+                label={`${label}: התראה בטלפון`}
+                hideLabel
+                aria-describedby={`account-hint-${field}`}
+                checked={draft[field]}
+                onChange={(event) => setDraft({ ...draft, [field]: event.target.checked })}
+              />
+            </div>
+            <hr className="tp-divider" />
+          </div>
+        ))}
+      </Card>
+      <Button block disabled={!dirty} loading={save.isPending} onClick={submit}>
         שמירה
       </Button>
     </>

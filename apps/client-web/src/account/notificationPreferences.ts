@@ -41,3 +41,28 @@ export function useSaveNotificationPreferences(organizationId: string, version: 
     onSuccess: (saved) => queryClient.setQueryData(preferencesKey(organizationId), saved),
   });
 }
+
+export type AccountNotificationPreferences = Schemas["AccountNotificationPreferences"];
+
+const accountPreferencesKey = ["me", "notification-preferences"] as const;
+
+/** A marketplace customer's push switches for every business at once (migration 0130); no membership needed. */
+export function useAccountNotificationPreferences() {
+  const api = useApi();
+  return useQuery({
+    queryKey: accountPreferencesKey,
+    queryFn: () => unwrap(api.GET("/api/v1/me/notification-preferences")),
+  });
+}
+
+/** PUT with the version read; a stale one answers 409 `concurrency.conflict`. */
+export function useSaveAccountNotificationPreferences(version: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: ["me", "notifications.preferences.update"],
+    mutationFn: (body: Schemas["AccountNotificationPreferencesInput"]) =>
+      unwrap(api.PUT("/api/v1/me/notification-preferences", { params: { header: { "If-Match": version } }, body })),
+    onSuccess: (saved) => queryClient.setQueryData(accountPreferencesKey, saved),
+  });
+}

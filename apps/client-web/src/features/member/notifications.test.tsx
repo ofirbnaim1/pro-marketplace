@@ -112,3 +112,35 @@ describe("notification preferences", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("account notification preferences (a customer without a business)", () => {
+  const customer = { "POST /api/v1/session": { ...sampleMe, memberships: [] } };
+  const account = { inquiryRepliesPush: true, reviewRequestsPush: true, version: "0" };
+
+  it("shows the two push switches on the account, with the inbox always on", async () => {
+    renderAt("/me/notifications", { ...customer, "GET /api/v1/me/notification-preferences": account });
+    expect(await screen.findByRole("switch", { name: "תשובות לפניות שלי: התראה בטלפון" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "בקשות לביקורת: התראה בטלפון" })).toBeChecked();
+    expect(screen.getByText(/מגיעות תמיד גם לאפליקציה/)).toBeInTheDocument();
+    expect(screen.queryByText("ההגדרות יופיעו אחרי ההצטרפות לעסק.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "שמירה" })).toBeDisabled();
+  });
+
+  it("saves a switch with the version it read", async () => {
+    const api = renderAt("/me/notifications", {
+      ...customer,
+      "GET /api/v1/me/notification-preferences": account,
+      "PUT /api/v1/me/notification-preferences": (request: Request) =>
+        request
+          .clone()
+          .json()
+          .then((body) => json({ ...account, ...body, version: "1" })),
+    });
+    await userEvent.click(await screen.findByRole("switch", { name: "בקשות לביקורת: התראה בטלפון" }));
+    await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
+    expect(await screen.findByText("ההעדפות נשמרו")).toBeInTheDocument();
+    const put = api.requests.findIndex((request) => request.method === "PUT");
+    expect(api.requests[put]!.headers.get("If-Match")).toBe("0");
+    expect(api.bodies[put]).toEqual({ inquiryRepliesPush: true, reviewRequestsPush: false });
+  });
+});

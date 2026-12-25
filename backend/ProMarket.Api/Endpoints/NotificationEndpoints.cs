@@ -36,7 +36,15 @@ public static class NotificationEndpoints
         tenant.MapGet("/announcements", GetAnnouncementAllowanceAsync).RequirePermission(Permissions.MembersView).WithName("getAnnouncementAllowance").Produces<AnnouncementAllowanceResponse>();
         tenant.MapPost("/announcements", SendAnnouncementAsync).RequirePermission(Permissions.MembersView).WithName("sendAnnouncement").Produces<AnnouncementResponse>(StatusCodes.Status201Created);
         tenant.MapGet("/people/{personId:guid}/deliveries", ListDeliveriesAsync).RequirePermission(Permissions.PeopleView).WithName("listPersonDeliveries").Produces<DeliveryListResponse>();
-        endpoints.MapAccountGroup().MapGet("/push/vapid-public-key", VapidPublicKeyAsync).WithName("getVapidPublicKey").Produces<VapidPublicKeyResponse>();
+        var account = endpoints.MapAccountGroup();
+        account.MapGet("/push/vapid-public-key", VapidPublicKeyAsync).WithName("getVapidPublicKey").Produces<VapidPublicKeyResponse>();
+
+        // A marketplace customer's preferences and devices, for every business at once (no membership needed).
+        account.MapGet("/me/notification-preferences", GetAccountPreferencesAsync).WithName("getMyAccountNotificationPreferences").Produces<AccountNotificationPreferencesResponse>();
+        account.MapPut("/me/notification-preferences", UpdateAccountPreferencesAsync).WithName("updateMyAccountNotificationPreferences").Produces<AccountNotificationPreferencesResponse>();
+        account.MapGet("/me/push-subscriptions", ListAccountDevicesAsync).WithName("listMyAccountPushSubscriptions").Produces<PushSubscriptionListResponse>();
+        account.MapPost("/me/push-subscriptions", CreateAccountDeviceAsync).WithName("createMyAccountPushSubscription").Produces<PushSubscriptionResponse>(StatusCodes.Status201Created);
+        account.MapDelete("/me/push-subscriptions/{subscriptionId:guid}", DeleteAccountDeviceAsync).WithName("deleteMyAccountPushSubscription").Produces(StatusCodes.Status204NoContent);
 
         return endpoints;
     }
@@ -211,6 +219,69 @@ public static class NotificationEndpoints
         await devices.DeleteMineAsync(TenantRouteFilter.Current(httpContext), subscriptionId, httpContext.RequestAborted);
         return Results.NoContent();
     }
+
+    private static async Task<IResult> GetAccountPreferencesAsync(HttpContext httpContext, IAccountDirectory accounts, IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        return caller is null ? problem! : Results.Ok(ToAccountResponse(await service.GetPreferencesAsync(caller, httpContext.RequestAborted)));
+    }
+
+    private static async Task<IResult> UpdateAccountPreferencesAsync(
+        HttpContext httpContext,
+        AccountNotificationPreferencesInput request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        IAccountDirectory accounts,
+        IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        var updated = await service.UpdatePreferencesAsync(
+            caller,
+            request.InquiryRepliesPush ?? throw Required("inquiryRepliesPush"),
+            request.ReviewRequestsPush ?? throw Required("reviewRequestsPush"),
+            OrganizationEndpoints.ParseVersion(ifMatch),
+            httpContext.RequestAborted);
+        return Results.Ok(ToAccountResponse(updated));
+    }
+
+    private static async Task<IResult> ListAccountDevicesAsync(HttpContext httpContext, IAccountDirectory accounts, IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        return caller is null
+            ? problem!
+            : Results.Ok(new PushSubscriptionListResponse([.. (await service.ListDevicesAsync(caller, httpContext.RequestAborted)).Select(ToResponse)]));
+    }
+
+    private static async Task<IResult> CreateAccountDeviceAsync(HttpContext httpContext, CreatePushSubscriptionRequest request, IAccountDirectory accounts, IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        var (subscription, created) = await service.AddDeviceAsync(caller, request.Endpoint, request.Keys?.P256dh, request.Keys?.Auth, request.DeviceLabel, httpContext.RequestAborted);
+        return created ? Results.Created((string?)null, ToResponse(subscription)) : Results.Ok(ToResponse(subscription));
+    }
+
+    private static async Task<IResult> DeleteAccountDeviceAsync(HttpContext httpContext, Guid subscriptionId, IAccountDirectory accounts, IAccountNotificationService service)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, accounts);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        await service.RemoveDeviceAsync(caller, subscriptionId, httpContext.RequestAborted);
+        return Results.NoContent();
+    }
+
+    private static AccountNotificationPreferencesResponse ToAccountResponse(AccountNotificationPreferencesView p) =>
+        new(p.InquiryRepliesPush, p.ReviewRequestsPush, p.Version.ToString(CultureInfo.InvariantCulture));
 
     private static async Task<IResult> VapidPublicKeyAsync(HttpContext httpContext, VapidKeySource keys) =>
         await keys.GetAsync(httpContext.RequestAborted) is { } pair
