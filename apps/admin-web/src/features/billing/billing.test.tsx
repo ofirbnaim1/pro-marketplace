@@ -50,7 +50,6 @@ const choices = (change: string) => ({
       change,
     },
     { plan: plan("pro", "מקצועי", 6900), current: false, available: true, unavailableReason: null, change },
-    { plan: plan("team", "צוות", 12900), current: false, available: true, unavailableReason: null, change },
   ],
 });
 
@@ -94,6 +93,10 @@ describe("the billing page", () => {
     expect(within(founders).getByRole("button", { name: "בחירה ותשלום" })).toBeDisabled();
     expect(founders).toHaveTextContent("בחרו קודם ערי שירות");
     expect(screen.getByText("עוד אין תשלומים.")).toBeInTheDocument();
+    // Two paid plans and no seat limit (decision P-9): every user of the business is included.
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(screen.getByRole("article", { name: "מקצועי" })).toHaveTextContent("בלי הגבלת משתמשים");
+    expect(screen.queryByText(/אנשי צוות/)).not.toBeInTheDocument();
 
     await userEvent.click(
       within(screen.getByRole("article", { name: "מקצועי" })).getByRole("button", { name: "בחירה ותשלום" }),
@@ -107,13 +110,13 @@ describe("the billing page", () => {
 
   it("confirms an upgrade, shows the history, and cancels at the period end", async () => {
     const active = billing({
-      plan: plan("pro", "מקצועי", 6900),
+      plan: plan("founders", "מייסדים", 4900),
       state: "active",
       provider: "fake",
       cardLast4: "4242",
       currentPeriodEnd: "2027-02-23T10:00:00Z",
       nextChargeAt: "2027-02-23T10:00:00Z",
-      nextChargeMinor: 6900,
+      nextChargeMinor: 4900,
     });
     const { api } = renderAt("/o/neshima/billing", {
       [`GET ${base}/billing`]: active,
@@ -121,20 +124,13 @@ describe("the billing page", () => {
         items: [
           {
             plan: plan("founders", "מייסדים", 4900),
-            current: false,
-            available: true,
-            unavailableReason: null,
-            change: "downgrade",
-          },
-          {
-            plan: plan("pro", "מקצועי", 6900),
             current: true,
             available: false,
             unavailableReason: null,
             change: "current",
           },
           {
-            plan: plan("team", "צוות", 12900),
+            plan: plan("pro", "מקצועי", 6900),
             current: false,
             available: true,
             unavailableReason: null,
@@ -149,9 +145,9 @@ describe("the billing page", () => {
             number: 1001,
             kind: "subscription",
             status: "paid",
-            amountMinor: 6900,
+            amountMinor: 4900,
             currency: "ILS",
-            planName: "מקצועי",
+            planName: "מייסדים",
             periodStart: null,
             periodEnd: null,
             documentNumber: "FAKE-123456",
@@ -171,11 +167,11 @@ describe("the billing page", () => {
     expect(await screen.findByText("כרטיס שמסתיים ב־4242")).toBeInTheDocument();
 
     await userEvent.click(
-      within(screen.getByRole("article", { name: "צוות" })).getByRole("button", { name: "שדרוג עכשיו" }),
+      within(screen.getByRole("article", { name: "מקצועי" })).getByRole("button", { name: "שדרוג עכשיו" }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "לשדרג למסלול צוות?" });
+    const dialog = await screen.findByRole("dialog", { name: "לשדרג למסלול מקצועי?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "אישור" }));
-    expect(await screen.findByText("שודרגתם למסלול צוות")).toBeInTheDocument();
+    expect(await screen.findByText("שודרגתם למסלול מקצועי")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "ביטול המנוי" }));
     const cancel = await screen.findByRole("dialog", { name: "לבטל את המנוי?" });

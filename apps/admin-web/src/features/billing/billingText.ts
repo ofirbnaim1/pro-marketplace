@@ -36,8 +36,13 @@ export function day(iso: string | null | undefined): string {
 /** What each sold plan gives (docs/51 section 5), in the owner's words. */
 export const planFeatures: Record<string, string[]> = {
   founders: ["כל מה שבמסלול המקצועי", "המחיר נעול לתמיד", "ל־50 העסקים הראשונים בכל אזור"],
-  pro: ["דף עסק ומקום בחיפוש", "פניות מלקוחות וצ׳אט", "ביקורות ובקשות ביקורת (100 בחודש)", "דוח חודשי"],
-  team: ["כל מה שבמסלול המקצועי", "עד 5 אנשי צוות", "עד 3 אזורי שירות"],
+  pro: [
+    "דף עסק ומקום בחיפוש",
+    "פניות מלקוחות וצ׳אט",
+    "ביקורות ובקשות ביקורת (100 בחודש)",
+    "דוח חודשי",
+    "כל הצוות שלך, בלי הגבלת משתמשים",
+  ],
 };
 
 export const invoiceKinds: Record<Schemas["Invoice"]["kind"], string> = {

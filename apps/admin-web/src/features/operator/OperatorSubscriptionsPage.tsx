@@ -29,7 +29,6 @@ type Action = "payment" | "credit" | "plan";
 const planVersions = [
   { id: "00000000-0000-7000-8000-0000000000b6", label: "מייסדים · 49 ₪" },
   { id: "00000000-0000-7000-8000-0000000000b8", label: "מקצועי · 69 ₪" },
-  { id: "00000000-0000-7000-8000-0000000000ba", label: "צוות · 129 ₪" },
 ];
 
 const filters: { value: Filter; label: string }[] = [

@@ -32,8 +32,6 @@ interface Section {
   quick?: string;
   /** Shows the inbox's unread conversations beside the link (task M-5). */
   counted?: boolean;
-  /** Only on the Team plan, the one with a real team (more than an owner and two helpers, docs/53 section 2). */
-  teamOnly?: boolean;
 }
 
 const sections: Section[] = [
@@ -56,7 +54,8 @@ const sections: Section[] = [
   { to: "verification", label: "אימות העסק", icon: "shield", permission: "marketplace.page.edit" },
   // Merging duplicate people opens from the people list (a studio tool a service business rarely needs on its own).
   { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
-  { to: "roles", label: "תפקידים", icon: "shield", permission: "members.view", teamOnly: true },
+  // Owners and admins, on every plan: no plan limits the team (decision P-9, 2026-12-25).
+  { to: "roles", label: "תפקידים", icon: "shield", permission: "members.manage" },
   { to: "audit", label: "יומן פעולות", icon: "list", permission: "audit.view" },
   { to: "billing", label: "המנוי שלי", icon: "credit-card", permission: "billing.view" },
   { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
@@ -153,13 +152,10 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
     return () => document.removeEventListener("keydown", close);
   }, [open]);
 
-  const team = isTeamPlan(studio);
-  const visible = sections.filter(
-    (section) =>
-      (!section.teamOnly || team) &&
-      (typeof section.permission === "string"
-        ? studio.can(section.permission)
-        : section.permission.some((permission) => studio.can(permission))),
+  const visible = sections.filter((section) =>
+    typeof section.permission === "string"
+      ? studio.can(section.permission)
+      : section.permission.some((permission) => studio.can(permission)),
   );
   const unread =
     useBusinessInquiries(studio.organizationId, studio.can(inquiriesPermission)).data?.unreadConversations ?? 0;
@@ -290,10 +286,4 @@ function StudioLogo({ studio }: { studio: Studio }) {
       {studio.displayName.charAt(0)}
     </span>
   );
-}
-
-/** The Team plan lets more than three people in (`staff.max` counts the owner, docs/53 section 2). */
-export function isTeamPlan(studio: Studio): boolean {
-  const max = Number(studio.membership.entitlements?.["staff.max"] ?? 0);
-  return max > 3;
 }
