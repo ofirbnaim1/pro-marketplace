@@ -49,6 +49,21 @@
 
 Monthly report for professionals, quotes and reminders, referral program, paid extra leads LLD (P-3).
 
+### Marketing (docs/61)
+
+| # | Task | Who | When |
+|---|---|---|---|
+| MKT-1 | Thin pages out of the index, price sentence on lists, `/pros` landing page, IndexNow | Claude | Built 2026-12-25 |
+| MKT-2 | Name and domain (D-1) | Owner | Before E-1 |
+| MKT-3 | Google Search Console, sitemap | Owner | After MKT-2, E-1 |
+| MKT-4 | Bing Webmaster Tools, IndexNow variables | Owner | After MKT-3 |
+| MKT-5 | Google Business Profile for ProMarket | Owner | After MKT-2 |
+| MKT-6 | Professionals link to their page from their own profiles | Owner | From launch |
+| MKT-7 | 20 validation interviews, founders sign-ups | Owner | Phase 0 |
+| MKT-8 | Weekly presence in local community groups | Owner | From launch |
+| MKT-9, MKT-10 | Google Ads and Meta ads tests, each with a budget approval | Owner, Claude prepares | After 20 paying |
+| MKT-11 | Guide pages per trade once a trade has 10+ businesses | Claude | Later |
+
 ## Open decisions
 
 | # | Question | Needed by |

@@ -36,6 +36,7 @@ const reservedSegments = new Set([
   "me",
   "p",
   "profile",
+  "pros",
   "r",
   "s",
   "search",
@@ -124,6 +125,32 @@ export function searchPath({ trade, city, q, minRating }: DirectorySearch): stri
 export function resultsTitle(trade: Trade | null | undefined, city: City | null | undefined): string {
   const what = trade ? trade.name : "בעלי מקצוע";
   return city ? `${what} ב${city.name}` : `${what} באזור השרון`;
+}
+
+/**
+ * "How much does it cost" for a list (MKT-1, docs/61 section 2): the lowest, typical (median) and highest starting
+ * price among the businesses shown. Null with fewer than three prices, so one business never stands for a trade. The
+ * Pages worker writes the same sentence into the pre-rendered page (`priceSummary` in public/_worker.js).
+ */
+export function priceSummaryLine(
+  trade: Trade | null | undefined,
+  city: City | null | undefined,
+  items: readonly DirectoryEntry[],
+): string | null {
+  if (!trade) return null;
+  const prices = items
+    .map((entry) => entry.priceFromIls)
+    .filter((n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0)
+    .sort((a, b) => a - b);
+  const low = prices[0];
+  const high = prices[prices.length - 1];
+  if (prices.length < 3 || low === undefined || high === undefined) return null;
+  const mid = Math.floor(prices.length / 2);
+  const median = prices.length % 2 ? prices[mid]! : Math.round((prices[mid - 1]! + prices[mid]!) / 2);
+  const where = city ? `ב${city.name}` : "באזור השרון";
+  return `כמה עולה ${trade.name} ${where}? לפי המחירונים של ${prices.length} בעלי מקצוע כאן, מחיר ההתחלה הוא בין ${shekels(
+    low,
+  )} ל־${shekels(high)}, ובדרך כלל סביב ${shekels(median)}.`;
 }
 
 /** The lowest price on the list, including VAT (R-8); null when the business gave none. */

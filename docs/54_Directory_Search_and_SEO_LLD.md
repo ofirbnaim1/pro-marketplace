@@ -101,10 +101,15 @@ pages and business pages are rendered on the edge by the Cloudflare Pages worker
   name, url, description, up to three pictures, `areaServed` cities and a `priceRange`, plus `AggregateRating` only when
   it has published reviews, and a `BreadcrumbList`. No address, phone, person or review text: public fields only.
 - An API 404 (unknown trade, city or business) answers 404 with the app's shell and `noindex`, so the SPA still shows
-  its own "not found". An empty list is `noindex, follow`. Any other API failure (5xx, 429, network) serves the plain
+  its own "not found". A list with fewer than 3 listed businesses (`MIN_INDEXABLE_BUSINESSES`, MKT-1) is
+  `noindex, follow`: served, but not offered to search engines until it fills up. A list with at least 3 published
+  starting prices also carries the "how much does it cost" sentence (lowest, highest, median), in the pre-rendered
+  body and in the app (docs/61 section 2). Any other API failure (5xx, 429, network) serves the plain
   app untouched.
-- `GET /sitemap.xml` is a sitemap index of `/sitemaps/places.xml` (home, each trade with a listed business, each trade
-  and city pair from `/directory/counts`) and `/sitemaps/businesses.xml` (every `/p/<slug>`, paging the directory 50 at
+- `GET /pros`, the professionals' landing page (MKT-1, docs/61 section 3), is pre-rendered from constant text with no
+  API read. `GET /<key>.txt` answers the IndexNow key when client-web is built with `VITE_INDEXNOW_KEY`.
+- `GET /sitemap.xml` is a sitemap index of `/sitemaps/places.xml` (home, `/pros`, and each trade and city pair from
+  `/directory/counts` with at least 3 businesses, each such trade's landing page first) and `/sitemaps/businesses.xml` (every `/p/<slug>`, paging the directory 50 at
   a time, at most 40 pages, so 2,000 businesses, inside the free plan's 50 subrequests). `robots.txt` allows the public
   pages, disallows `/me`, `/inbox`, `/login`, `/auth/`, `/invite`, `/join`, `/r`, `/search` and `/p/*/contact`, and
   names the sitemap. The console is a separate origin.

@@ -243,6 +243,8 @@ if (!args.has("--no-apps")) {
         VITE_COGNITO_CLIENT_ID: clientId,
         // Phone sign-in first (M-6), as the API runs with PROMARKET_LOCAL_PHONE_SIGN_IN; email stays one tap away.
         VITE_PHONE_SIGN_IN: "true",
+        // The customer app's "for professionals" page (MKT-1) sends a professional to the console's sign-up.
+        VITE_CONSOLE_URL: adminUrl,
       },
       color,
     );

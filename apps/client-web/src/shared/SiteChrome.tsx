@@ -31,12 +31,13 @@ export function SkipLink() {
 }
 
 /**
- * The footer at the end of every page with the accessibility statement (A11Y-1). Outside the router, so a plain link
+ * The footer at the end of every page with the professionals' page (MKT-1) and the accessibility statement (A11Y-1). Outside the router, so a plain link
  * (the statement is a public page of its own).
  */
 export function SiteFooter() {
   return (
     <footer className="tp-site-footer">
+      <a href="/pros">לבעלי מקצוע</a>
       <a href="/accessibility">הצהרת נגישות</a>
       <span>
         © <bdi>ProMarket</bdi>
