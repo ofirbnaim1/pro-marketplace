@@ -8,7 +8,7 @@ import { routes } from "../../app/routes";
 import { apiStub, json, problem } from "../../test/api";
 import { signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
-import { priceFromText, ratingText, responseText, resultsTitle, searchPath } from "./directory";
+import { priceFromText, priceSummaryLine, ratingText, responseText, resultsTitle, searchPath } from "./directory";
 
 const airConditioning = {
   id: "00000000-0000-7000-8000-00000000c001",
@@ -248,5 +248,39 @@ describe("directory helpers", () => {
     expect(responseText(12)).toBe("עונה בדרך כלל תוך 15 דקות");
     expect(responseText(130)).toBe("עונה בדרך כלל תוך 2 שעות");
     expect(priceFromText(null)).toBeNull();
+  });
+
+  it("sums up the starting prices of a list only with three or more (MKT-1)", () => {
+    const at = (...prices: (number | null)[]) => prices.map((p, i) => entry(`b${i}`, `עסק ${i}`, { priceFromIls: p }));
+    expect(priceSummaryLine(airConditioning, raanana, at(300, null, 250))).toBeNull();
+    expect(priceSummaryLine(null, raanana, at(300, 250, 400))).toBeNull();
+    expect(priceSummaryLine(airConditioning, raanana, at(400, 250, 1500))).toBe(
+      "כמה עולה מיזוג אוויר ברעננה? לפי המחירונים של 3 בעלי מקצוע כאן, מחיר ההתחלה הוא בין 250\u00a0₪ ל־1,500\u00a0₪, ובדרך כלל סביב 400\u00a0₪.",
+    );
+    expect(priceSummaryLine(plumbing, null, at(200, 300, 400, 500))).toContain("אינסטלציה באזור השרון");
+  });
+});
+
+describe("the price line on a list (MKT-1)", () => {
+  const three = {
+    trade: airConditioning,
+    city: raanana,
+    items: [
+      entry("a1", "עסק א", { priceFromIls: 250 }),
+      entry("a2", "עסק ב", { priceFromIls: 300 }),
+      entry("a3", "עסק ג", { priceFromIls: 450 }),
+    ],
+    nextCursor: null,
+  };
+
+  it("tells how much the trade costs in the city", async () => {
+    renderAt("/mizug-avir/raanana", { "GET /api/v1/public/directory": three });
+    expect(await screen.findByText(/^כמה עולה מיזוג אוויר ברעננה\?/)).toBeInTheDocument();
+  });
+
+  it("leaves it out for a free-text search", async () => {
+    renderAt(`/mizug-avir/raanana?q=${encodeURIComponent("מזגן")}`, { "GET /api/v1/public/directory": three });
+    expect(await screen.findByRole("link", { name: "עסק א" })).toBeInTheDocument();
+    expect(screen.queryByText(/כמה עולה/)).not.toBeInTheDocument();
   });
 });

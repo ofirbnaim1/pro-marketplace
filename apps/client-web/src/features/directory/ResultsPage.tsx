@@ -3,7 +3,14 @@ import { useParams, useSearchParams } from "react-router";
 import { Button, ButtonLink, EmptyState, Skeleton } from "../../shared/design-system";
 import { BusinessCard } from "./BusinessCard";
 import { DirectoryHeader } from "./DirectoryHeader";
-import { isPlaceSlug, isUnknownPlace, resultsTitle, useDirectory, type DirectorySearch } from "./directory";
+import {
+  isPlaceSlug,
+  isUnknownPlace,
+  priceSummaryLine,
+  resultsTitle,
+  useDirectory,
+  type DirectorySearch,
+} from "./directory";
 import { SearchForm } from "./SearchForm";
 import styles from "./directory.module.css";
 
@@ -38,6 +45,9 @@ function Results({ search }: { search: DirectorySearch }) {
 
   if (directory.isError && isUnknownPlace(directory.error)) return <PlaceNotFound />;
   const items = directory.data?.pages.flatMap((page) => page.items) ?? [];
+  // The price line describes the whole trade and city list, so not a free-text or rating-filtered subset.
+  const prices =
+    first && !search.q.trim() && search.minRating === null ? priceSummaryLine(first.trade, first.city, items) : null;
 
   return (
     <div className={styles.shell}>
@@ -50,6 +60,7 @@ function Results({ search }: { search: DirectorySearch }) {
               תוצאות עבור „<bdi>{search.q.trim()}</bdi>”
             </p>
           )}
+          {prices && <p className={`tp-muted ${styles.priceSummary}`}>{prices}</p>}
         </header>
         <SearchForm initial={search} withFilters className={styles.panel} />
 

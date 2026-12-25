@@ -53,6 +53,8 @@ export const routes: RouteObject[] = [
     path: "/accessibility",
     ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
   },
+  // The professionals' landing page (MKT-1, docs/61 section 3): public; its button opens the console's sign-up.
+  { path: "/pros", ...lazyScreen(() => import("../features/pros/ProsPage"), "ProsPage") },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.clientWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Links are <app>/invite#<token> and <app>/join#<code> (docs/26 section 5.3). Public: a visitor who is not
