@@ -61,8 +61,7 @@ function EditNameForm({ onClose, name }: Omit<EditNameDialogProps, "open">) {
           label="שם לתצוגה"
           required
           error={
-            (touched && invalid) ||
-            (update.isError ? errorMessage(update.error, "לא הצלחנו לשמור. נסו שוב.") : undefined)
+            (touched && invalid) || (update.isError ? errorMessage(update.error, "השמירה נכשלה. נסו שוב.") : undefined)
           }
         >
           <Input value={value} onChange={(event) => setValue(event.target.value)} maxLength={100} autoComplete="name" />

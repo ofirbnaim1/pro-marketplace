@@ -1,15 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import {
-  Banner,
-  Button,
-  ButtonLink,
-  Chip,
-  EmptyState,
-  IconButton,
-  Skeleton,
-  Textarea,
-} from "../../shared/design-system";
+import { Banner, Button, ButtonLink, Chip, EmptyState, Skeleton, Textarea } from "../../shared/design-system";
 import {
   clockText,
   inquiryError,
@@ -23,6 +14,7 @@ import {
   useSendMessage,
   type Inquiry,
 } from "./inquiries";
+import { BackButton } from "../../shared/BackButton";
 import styles from "./inquiries.module.css";
 import { MessagePhoto, PhotoPicker } from "./ChatPhotos";
 
@@ -56,7 +48,7 @@ export function InquiryChatScreen() {
             </ButtonLink>
           }
         >
-          {inquiryError(inquiry.error, "בדקו את החיבור לאינטרנט ונסו שוב.")}
+          {inquiryError(inquiry.error, "בדקו שיש חיבור לאינטרנט ונסו שוב.")}
         </EmptyState>
       </main>
     );
@@ -116,7 +108,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
   return (
     <main className={`tp-page tp-page--tabbar ${styles.chatPage}`}>
       <header className={styles.chatHead}>
-        <IconButton icon="chevron-right" label="חזרה להפניות שלי" onClick={() => void navigate("/me/inquiries")} />
+        <BackButton fallback="/me/inquiries" always label="חזרה להפניות" />
         <div className={styles.chatTitle}>
           <h1 className={styles.title}>
             {business?.slug ? (
@@ -148,7 +140,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
         {inquiry.messages.map((message) => (
           <li key={message.id} className={styles.message} data-mine={message.author === "customer" || undefined}>
             <span className="tp-sr-only">
-              {message.author === "customer" ? "את/ה:" : `${business?.displayName ?? "העסק"}:`}
+              {message.author === "customer" ? "אתם:" : `${business?.displayName ?? "העסק"}:`}
             </span>
             {message.photoUrl && (
               <MessagePhoto
@@ -197,7 +189,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
             id="inquiry-message"
             rows={2}
             maxLength={2000}
-            placeholder="כתבו הודעה…"
+            placeholder="כתבו הודעה"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />

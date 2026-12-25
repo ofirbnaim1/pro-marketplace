@@ -115,7 +115,7 @@ describe("a business's public page (/s/<slug>/)", () => {
       routes: { "POST /api/v1/session": notMember },
     });
     expect(await screen.findByRole("heading", { level: 1, name: "נשימה מיזוג אוויר" })).toBeInTheDocument();
-    expect(screen.queryByText("עוד לא הצטרפת לעסק")).not.toBeInTheDocument();
+    expect(screen.queryByText("עוד לא הצטרפתם לעסק")).not.toBeInTheDocument();
   });
 
   it("joins a signed-in visitor with the link's source, then shows the member app", async () => {

@@ -17,7 +17,7 @@ function renderAt(url: string, routesForApi: Record<string, unknown>) {
 describe("the account step after sign-in", () => {
   it("starts the session once with the access token before showing the member screens", async () => {
     const { api } = renderAt("/", { "POST /api/v1/session": sampleMe });
-    expect(screen.getByText("טוענים את החשבון…")).toBeInTheDocument();
+    expect(screen.getByText("טוען את החשבון…")).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { level: 1, name: /^(לילה טוב|בוקר טוב|צהריים טובים|ערב טוב), נגה$/ }),
     ).toBeInTheDocument();

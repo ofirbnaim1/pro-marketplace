@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
 import { activeMemberships, useAccount } from "../../account/account";
 import {
   useAccountNotificationPreferences,
@@ -17,7 +16,6 @@ import {
   Banner,
   Button,
   Card,
-  IconButton,
   isTimeWindowValid,
   Radio,
   Skeleton,
@@ -26,15 +24,16 @@ import {
   useToast,
 } from "../../shared/design-system";
 import { ACCOUNT_SCOPE } from "../../account/push";
+import { BackButton } from "../../shared/BackButton";
 import { DevicePush } from "./DevicePush";
 import { WhatsAppCard } from "./WhatsAppCard";
 import styles from "./member.module.css";
 
 const groupText: Record<NotificationGroup, { label: string; hint: string }> = {
-  bookings: { label: "הפניות שלי", hint: "תשובות ועדכונים על פניות ששלחת לבעלי מקצוע" },
+  bookings: { label: "הפניות שלי", hint: "תשובות ועדכונים על פניות לבעלי מקצוע" },
   reminders: { label: "תזכורות", hint: "למשל בקשה לכתוב ביקורת אחרי שהעבודה הסתיימה" },
   studio: { label: "הודעות מהעסק", hint: "הודעות ועדכונים מבעלי המקצוע" },
-  celebrations: { label: "חגיגות", hint: "" },
+  celebrations: { label: "אירועים", hint: "" },
 };
 
 /**
@@ -71,9 +70,6 @@ export function NotificationsScreen() {
   const me = useAccount();
   const studio = activeMemberships(me)[0];
   const preferences = useNotificationPreferences(studio?.organization.id);
-  const navigate = useNavigate();
-  const location = useLocation();
-  const back = () => (location.key === "default" ? navigate("/me") : navigate(-1));
 
   return (
     <main
@@ -81,7 +77,7 @@ export function NotificationsScreen() {
       aria-busy={studio && !preferences.data && !preferences.isError}
     >
       <div className={styles.header}>
-        <IconButton icon="chevron-right" label="חזרה" onClick={back} />
+        <BackButton fallback="/me" />
         <h1 className={styles.title}>העדפות התראות</h1>
       </div>
       <WhatsAppCard />
@@ -89,7 +85,7 @@ export function NotificationsScreen() {
         <AccountPreferences />
       ) : preferences.isError ? (
         <Banner tone="danger" icon="info">
-          {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
+          {errorMessage(preferences.error, "ההעדפות לא נטענו. נסו שוב.")}
         </Banner>
       ) : !preferences.data ? (
         <Skeleton height={320} />
@@ -140,7 +136,7 @@ function PreferencesForm({
             icon: "info",
             message: hasCode(error, "concurrency.conflict")
               ? "ההעדפות השתנו במכשיר אחר. טענו את העמוד מחדש ונסו שוב."
-              : errorMessage(error, "לא הצלחנו לשמור את ההעדפות. נסו שוב."),
+              : errorMessage(error, "ההעדפות לא נשמרו. נסו שוב."),
           }),
       },
     );
@@ -225,12 +221,12 @@ const accountSwitches: { field: keyof Omit<AccountNotificationPreferences, "vers
     {
       field: "inquiryRepliesPush",
       label: "תשובות לפניות שלי",
-      hint: "כשבעל מקצוע עונה לפנייה ששלחת",
+      hint: "כשבעל מקצוע עונה לפנייה",
     },
     {
       field: "reviewRequestsPush",
       label: "בקשות לביקורת",
-      hint: "כשבעל מקצוע מבקש שתכתבו ביקורת אחרי העבודה",
+      hint: "כשבעל מקצוע מבקש ביקורת אחרי העבודה",
     },
   ];
 
@@ -240,7 +236,7 @@ function AccountPreferences() {
   if (preferences.isError)
     return (
       <Banner tone="danger" icon="info">
-        {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
+        {errorMessage(preferences.error, "ההעדפות לא נטענו. נסו שוב.")}
       </Banner>
     );
   if (!preferences.data) return <Skeleton height={240} />;
@@ -267,7 +263,7 @@ function AccountPreferencesForm({ preferences }: { preferences: AccountNotificat
           icon: "info",
           message: hasCode(error, "concurrency.conflict")
             ? "ההעדפות השתנו במכשיר אחר. טענו את העמוד מחדש ונסו שוב."
-            : errorMessage(error, "לא הצלחנו לשמור את ההעדפות. נסו שוב."),
+            : errorMessage(error, "ההעדפות לא נשמרו. נסו שוב."),
         }),
     });
 

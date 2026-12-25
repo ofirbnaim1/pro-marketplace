@@ -8,7 +8,7 @@ export function NoStudio({ title }: { title: string }) {
   return (
     <main className={`tp-page tp-page--tabbar ${styles.screen}`}>
       <h1 className={styles.title}>{title}</h1>
-      <EmptyState icon="calendar" title="עוד לא הצטרפת לעסק">
+      <EmptyState icon="calendar" title="עוד לא הצטרפתם לעסק">
         בקשו מהעסק קישור הצטרפות או הזמנה במייל.
       </EmptyState>
     </main>
@@ -31,7 +31,7 @@ export function LoadError({ error, onRetry, children }: { error: unknown; onRetr
   return (
     <EmptyState
       icon="info"
-      title={children ?? "לא הצלחנו לטעון"}
+      title={children ?? "הטעינה נכשלה"}
       action={
         <Button variant="secondary" onClick={onRetry}>
           נסו שוב

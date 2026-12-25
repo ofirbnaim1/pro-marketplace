@@ -12,9 +12,9 @@ export function SearchHome() {
       <DirectoryHeader />
       <main className={`tp-page ${styles.page}`}>
         <header className={styles.hero}>
-          <h1 className={styles.heroTitle}>מוצאים בעל מקצוע מדורג, בלי עמלות</h1>
+          <h1 className={styles.heroTitle}>בעל מקצוע לבית, עם ביקורות אמיתיות</h1>
           <p className={styles.heroLead}>
-            מיזוג אוויר, אינסטלציה וחשמל ברעננה, כפר סבא, הוד השרון והרצליה. בוחרים תחום ועיר ופונים ישירות לבעל המקצוע.
+            רעננה, כפר סבא, הוד השרון והרצליה. בוחרים תחום ועיר, קוראים ביקורות ופונים ישירות. בלי עמלות.
           </p>
         </header>
         <SearchPanel />

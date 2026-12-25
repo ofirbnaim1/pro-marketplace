@@ -1,3 +1,4 @@
+import { BackRow } from "../shared/BackRow";
 import { cognitoRegion, safeReturnTo } from "@promarket/api-client/auth";
 import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
@@ -57,12 +58,13 @@ export function LoginPage() {
 
   return (
     <main className="tp-page tp-page--center">
+      <BackRow fallback="/" />
       <div className="tp-card tp-stack">
         <span className="tp-rail__logo" aria-hidden="true">
           P
         </span>
         <h1>ברוכים הבאים ל־ProMarket</h1>
-        <p className="tp-muted">התחברו כדי לראות את הפניות שלכם לבעלי מקצוע ואת ההודעות מהם.</p>
+        <p className="tp-muted">התחברו כדי לראות את הפניות והתשובות מבעלי המקצוע.</p>
         <SignInButtons returnTo={returnTo} email={params.get("method") === "email"} />
       </div>
     </main>

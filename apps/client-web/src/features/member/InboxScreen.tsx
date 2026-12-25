@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
-import { Card, Chip, EmptyState, Icon, IconButton, type IconName } from "../../shared/design-system";
+import { BackButton } from "../../shared/BackButton";
+import { Card, Chip, EmptyState, Icon, type IconName } from "../../shared/design-system";
 import { addDays, type IsoDate } from "../../shared/utilities/dates";
 import { dayName } from "./format";
 import styles from "./member.module.css";
@@ -39,13 +39,12 @@ export function InboxScreen() {
 function StudioInbox({ studio }: { studio: Studio }) {
   const inbox = useInbox(studio.id);
   const { timeZone, today } = useStudioClock(studio.id);
-  const navigate = useNavigate();
   const items = inbox.data ? knownNotices(inbox.data.items) : [];
 
   return (
     <main className={`tp-page tp-page--tabbar ${styles.screen} ${styles.narrow}`} aria-busy={inbox.isPending}>
       <header className={styles.header}>
-        <IconButton icon="chevron-right" label="חזרה" onClick={() => navigate("/")} />
+        <BackButton fallback="/" />
         <div className={styles.heading}>
           <span className="tp-eyebrow">{studio.name}</span>
           <h1 className={styles.title}>{title}</h1>
@@ -58,7 +57,7 @@ function StudioInbox({ studio }: { studio: Studio }) {
         <LoadError error={inbox.error} onRetry={() => void inbox.refetch()} />
       ) : items.length === 0 ? (
         <EmptyState icon="bell" title="אין התראות">
-          הודעות מבעלי המקצוע שלך יופיעו כאן.
+          הודעות מבעלי מקצוע יופיעו כאן.
         </EmptyState>
       ) : (
         <ul className={styles.list} aria-label="התראות">

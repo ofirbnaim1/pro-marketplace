@@ -673,6 +673,11 @@
   color: var(--ink);
   box-shadow: var(--shadow-raise-sm);
 }
+.tp-seg__opt .tp-icon {
+  display: block;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
 .tp-seg--block {
   display: flex;
   width: 100%;

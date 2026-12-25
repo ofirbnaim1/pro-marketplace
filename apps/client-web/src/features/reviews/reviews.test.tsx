@@ -95,7 +95,7 @@ describe("reviews on the business page /p/<slug> (M-8)", () => {
       expect(within(section).getByText("בהזמנת העסק")).toBeInTheDocument();
       expect(within(section).getByText("הגיעו בזמן ועבדו נקי")).toBeInTheDocument();
       expect(within(section).getByText("תודה רבה!")).toBeInTheDocument();
-      expect(within(section).getByText("לקוח/ה לשעבר")).toBeInTheDocument();
+      expect(within(section).getByText("לקוח מאומת")).toBeInTheDocument();
       expect(within(section).getAllByRole("img", { name: "4.5 מתוך 5" }).length).toBeGreaterThan(0);
     },
     20_000,
@@ -117,7 +117,7 @@ describe("reviews on the business page /p/<slug> (M-8)", () => {
     await userEvent.click((await screen.findAllByRole("button", { name: "דיווח על הביקורת" }))[0]!);
     await userEvent.selectOptions(await screen.findByLabelText(/מה הבעיה/), "personal_data");
     await userEvent.click(screen.getByRole("button", { name: "שליחת הדיווח" }));
-    expect(await screen.findByText(/יבדוק את הדיווח/)).toBeInTheDocument();
+    expect(await screen.findByText(/יבדוק אותו/)).toBeInTheDocument();
     const sent = api.requests.findIndex((r) => r.url.endsWith("/reports"));
     expect(api.bodies[sent]).toEqual({ reason: "personal_data", note: null });
   }, 20_000);
@@ -155,18 +155,18 @@ describe("/r: writing a review from a link (M-8)", () => {
 
       const submit = await screen.findByRole("button", { name: "פרסום הביקורת" });
       await userEvent.click(submit);
-      expect(await screen.findByText("דרגו כל אחד מארבעת הנושאים.")).toBeInTheDocument();
+      expect(await screen.findByText("דרגו את ארבעת הנושאים.")).toBeInTheDocument();
       expect(api.requests.some((r) => r.url.endsWith("/api/v1/reviews"))).toBe(false);
 
       for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
         const group = screen.getByRole("group", { name: legend });
         await userEvent.click(within(group).getByLabelText("4 מתוך 5"));
       }
-      await userEvent.type(screen.getByLabelText(/מספר הטלפון שלך/), "050-111-2233");
-      await userEvent.type(screen.getByLabelText(/מה תרצו לספר/), "עבודה טובה");
+      await userEvent.type(screen.getByLabelText(/מספר הטלפון שלכם/), "050-111-2233");
+      await userEvent.type(screen.getByLabelText(/מה כדאי לדעת/), "עבודה טובה");
       await userEvent.click(submit);
 
-      expect(await screen.findByRole("heading", { name: "תודה! הביקורת פורסמה" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "הביקורת פורסמה" })).toBeInTheDocument();
       const sent = api.requests.findIndex((r) => r.url.endsWith("/api/v1/reviews"));
       expect(api.bodies[sent]).toEqual({
         token,
@@ -189,7 +189,7 @@ describe("/r: writing a review from a link (M-8)", () => {
     for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
       await userEvent.click(within(await screen.findByRole("group", { name: legend })).getByLabelText("5 מתוך 5"));
     }
-    await userEvent.type(screen.getByLabelText(/מספר הטלפון שלך/), "0509999999");
+    await userEvent.type(screen.getByLabelText(/מספר הטלפון שלכם/), "0509999999");
     await userEvent.click(screen.getByRole("button", { name: "פרסום הביקורת" }));
     expect(await screen.findByText("המספר לא תואם למספר שאליו נשלח הקישור.")).toBeInTheDocument();
   }, 20_000);
@@ -203,12 +203,12 @@ describe("/r: writing a review from a link (M-8)", () => {
     for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
       await userEvent.click(within(await screen.findByRole("group", { name: legend })).getByLabelText("5 מתוך 5"));
     }
-    expect(screen.queryByLabelText(/מספר הטלפון שלך/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/מספר הטלפון שלכם/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "פרסום הביקורת" }));
     expect(await screen.findByText(/הקישור נשלח למספר אחר מזה של החשבון/)).toBeInTheDocument();
     const sent = api.requests.findIndex((r) => r.url.endsWith("/api/v1/reviews"));
     expect(api.bodies[sent]).toMatchObject({ phone: null });
-    expect(screen.getByLabelText(/מספר הטלפון שלך/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/מספר הטלפון שלכם/)).toBeInTheDocument();
   }, 20_000);
 
   it.each([360, 1280])(
@@ -236,12 +236,16 @@ describe("/r: writing a review from a link (M-8)", () => {
           return json({ ...sampleMe, phone: "+972501112233", phoneVerified: true });
         },
         "POST /api/v1/reviews": json(
-          { reviewId: "0199e5a1-0000-7000-8000-000000000c03", businessSlug: "mizug-hasharon", businessName: "מיזוג השרון" },
+          {
+            reviewId: "0199e5a1-0000-7000-8000-000000000c03",
+            businessSlug: "mizug-hasharon",
+            businessName: "מיזוג השרון",
+          },
           201,
         ),
       });
 
-      expect(await screen.findByRole("heading", { name: "רגע לפני הביקורת: אימות הטלפון" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "אימות הטלפון" })).toBeInTheDocument();
       await userEvent.type(screen.getByLabelText("מספר נייד"), "0501112233");
       await userEvent.click(screen.getByRole("button", { name: "שליחת קוד" }));
       await userEvent.type(await screen.findByLabelText("ספרה 1 מתוך 6"), "123456");
@@ -249,9 +253,9 @@ describe("/r: writing a review from a link (M-8)", () => {
       for (const legend of ["איכות העבודה", "מחיר", "עמידה בזמנים", "יחס ושירות"]) {
         await userEvent.click(within(await screen.findByRole("group", { name: legend })).getByLabelText("5 מתוך 5"));
       }
-      expect(screen.queryByLabelText(/מספר הטלפון שלך/)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/מספר הטלפון שלכם/)).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "פרסום הביקורת" }));
-      expect(await screen.findByRole("heading", { name: "תודה! הביקורת פורסמה" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "הביקורת פורסמה" })).toBeInTheDocument();
 
       const linked = api.requests.findIndex((r) => r.url.endsWith("/api/v1/me/phone"));
       expect(api.bodies[linked]).toEqual({ phone: "050-111-2233" });
@@ -273,19 +277,19 @@ describe("/r: writing a review from a link (M-8)", () => {
       await userEvent.click(within(await screen.findByRole("group", { name: legend })).getByLabelText("5 מתוך 5"));
     }
     await userEvent.click(screen.getByRole("button", { name: "פרסום הביקורת" }));
-    expect(await screen.findByText(/הקישור נשלח למספר אחר מזה שמאומת בחשבון שלך/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/מספר הטלפון שלך/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/הקישור נשלח למספר אחר מזה שמאומת בחשבון שלכם/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/מספר הטלפון שלכם/)).not.toBeInTheDocument();
   }, 20_000);
 
   it("shows a used link as done", async () => {
     renderAt(`/r#${token}`, signedInAuth(), {
       "POST /api/v1/public/review-links/preview": problem(410, "review_request.used"),
     });
-    expect(await screen.findByRole("heading", { name: "כבר כתבת ביקורת בקישור הזה" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "כבר נכתבה ביקורת בקישור הזה" })).toBeInTheDocument();
   }, 20_000);
 
   it("refuses a link without a token", async () => {
     renderAt("/r", signedOutAuth(), {});
-    expect(await screen.findByText("הקישור לא תקין. בקשו מבעל המקצוע קישור חדש.")).toBeInTheDocument();
+    expect(await screen.findByText("הקישור לא תקין. בקשו מהעסק קישור חדש.")).toBeInTheDocument();
   }, 20_000);
 });
