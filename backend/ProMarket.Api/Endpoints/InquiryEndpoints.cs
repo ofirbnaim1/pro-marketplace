@@ -68,7 +68,7 @@ public static class InquiryEndpoints
         var created = await inquiries.CreateAsync(
             caller,
             Correlation(httpContext),
-            new InquiryDraft(request.BusinessSlug, request.TradeId, request.CityId, request.Description, request.Urgency, request.PreferredTime, request.Neighbourhood),
+            new InquiryDraft(request.BusinessSlug, request.TradeId, request.CityId, request.Description, request.Urgency, request.PreferredTime, request.Neighbourhood, request.WhatsAppOptIn ?? false),
             httpContext.RequestAborted);
         return Results.Created($"/api/v1/me/inquiries/{created.Id}", ToResponse(created, PhotosPerMessage(httpContext)));
     }

@@ -68,6 +68,16 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 cancellationToken,
                 accountId);
 
+            // The WhatsApp opt-in and its history (M-7, docs/56 section 2.1): what the person agreed to, when and how.
+            export["whatsAppConsentEvents"] = await JsonAsync(
+                unitOfWork,
+                """
+                SELECT coalesce(jsonb_agg(jsonb_build_object('state', state, 'source', source, 'textVersion', text_version, 'phone', phone_e164, 'occurredAt', occurred_at) ORDER BY occurred_at), '[]')::text
+                FROM notifications.whatsapp_consent_events WHERE user_account_id = $1
+                """,
+                cancellationToken,
+                accountId);
+
             export["memberships"] = await JsonAsync(
                 unitOfWork,
                 """

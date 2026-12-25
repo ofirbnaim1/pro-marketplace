@@ -41,7 +41,7 @@
 | M-4 | SEO pages and sitemap in the Cloudflare worker | 54 |
 | M-5 | Inquiries and chat, customer "My inquiries" | 56 |
 | M-6 | Phone sign-in (after D-2) | 56 |
-| M-7 | WhatsApp channel (after cost approval) | 56 |
+| M-7 | WhatsApp channel: built 2026-12-25 (migration 0163, opt-in, templates, webhook, push fallback), **off until D-5**; turning it on is a config PR after the owner approves the cost | 56 section 2.1 |
 | M-8 | Reviews, review requests, moderation, verification queue | 55 |
 | M-9 | ProMarket plans, lead guarantee, provider adapter (after D-4) | 53 |
 
@@ -72,4 +72,4 @@ Monthly report for professionals, quotes and reminders, referral program, paid e
 | D-2 | Phone sign-in: WhatsApp code, SMS, or email first (decided 2026-12-24: WhatsApp code) | Before M-6 |
 | D-3 | Launch trades | End of phase 0 |
 | D-4 | Payment provider: Grow or PayPlus | Before M-9 |
-| D-5 | WhatsApp Cloud API cost approval | Before M-7 |
+| D-5 | WhatsApp Cloud API cost approval: about $0.0053 per delivered utility template to Israel (docs/56 section 2.1), capped at 300 a day | Before turning on M-7 and M-6's sender |

@@ -114,7 +114,8 @@ public sealed record CreateInquiryRequest(
     string? Description,
     string? Urgency,
     string? PreferredTime,
-    string? Neighbourhood);
+    string? Neighbourhood,
+    bool? WhatsAppOptIn = null);
 
 /// <summary>`InquiryMessageRequest`.</summary>
 public sealed record InquiryMessageRequest(string? Body, IReadOnlyList<Guid>? MediaIds = null);

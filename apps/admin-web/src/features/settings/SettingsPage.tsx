@@ -14,6 +14,7 @@ import { NotificationSettingsCard } from "./NotificationSettingsCard";
 import { PlanCard } from "./PlanCard";
 import { TagsCard } from "./TagsCard";
 import { TemplatesCard } from "./TemplatesCard";
+import { WhatsAppCard } from "./WhatsAppCard";
 import styles from "./settings.module.css";
 
 type Organization = Schemas["Organization"];
@@ -55,7 +56,17 @@ export function SettingsPage() {
       ),
     },
     { id: "settings-brand", label: "מיתוג", card: <BrandCard /> },
-    { id: "settings-notifications", label: "התראות", card: <NotificationSettingsCard /> },
+    {
+      id: "settings-notifications",
+      label: "התראות",
+      card: (
+        <div className="tp-stack">
+          <NotificationSettingsCard />
+          {/* The person's own WhatsApp opt-in (M-7); renders nothing where WhatsApp is off. */}
+          <WhatsAppCard />
+        </div>
+      ),
+    },
     // The cards that render nothing without a permission have no place in the index either.
     ...(studio.can("organization.settings.manage")
       ? [{ id: "settings-templates", label: "נוסחי ההודעות", card: <TemplatesCard /> }]

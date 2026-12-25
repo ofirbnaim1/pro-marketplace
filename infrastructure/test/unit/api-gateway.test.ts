@@ -158,7 +158,7 @@ describe("Phase 1 routes and database access (docs/26)", () => {
     expect(JSON.stringify(issuerOf(customer))).not.toContain("OperatorPool");
   });
 
-  it("keeps the health check, the public routes, phone sign-in and the billing webhooks anonymous (F-9)", () => {
+  it("keeps the health check, the public routes, phone sign-in and the provider webhooks anonymous (F-9, M-7)", () => {
     // Every one is AllowAnonymous in the API: phone start/verify/refresh, the review-link preview, the fake payment
     // page and the providers' webhooks would otherwise answer 401 at the gateway once deployed.
     for (const key of [
@@ -166,7 +166,9 @@ describe("Phase 1 routes and database access (docs/26)", () => {
       "GET /api/v1/public/{proxy+}",
       "POST /api/v1/public/{proxy+}",
       "POST /api/v1/auth/phone/{proxy+}",
-      "POST /api/v1/webhooks/billing/{provider}"
+      "POST /api/v1/webhooks/billing/{provider}",
+      "GET /api/v1/webhooks/whatsapp",
+      "POST /api/v1/webhooks/whatsapp"
     ]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }

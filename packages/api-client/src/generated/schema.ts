@@ -1945,6 +1945,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/whatsapp-consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's WhatsApp opt-in, for customers and professionals alike (self)
+         * @description docs/56 section 2.1 (M-7). `available` says whether this environment sends WhatsApp at all; the apps show the switch only then. `granted` is true only for the account's currently verified phone, shown masked in `phone`.
+         */
+        get: operations["getMyWhatsAppConsent"];
+        /**
+         * Opt in to or out of WhatsApp notifications (self)
+         * @description Stored with its time, source and wording version as proof of consent. Opting in needs a verified phone (400 `whatsapp.phone_required`); `source` is `customer_settings` (the app) or `console_settings` (the console).
+         */
+        put: operations["updateMyWhatsAppConsent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/push-subscriptions": {
         parameters: {
             query?: never;
@@ -2343,6 +2367,30 @@ export interface paths {
          * @description docs/28 section 6.2. Verified by the provider's adapter (the fake provider: `X-Fake-Signature`, HMAC-SHA256 of the body), stored once per provider event id and applied; a repeated event answers `duplicate` and changes nothing. 404 for a provider that is not enabled; 400 `billing.webhook_invalid` for a bad signature or body.
          */
         post: operations["receiveBillingWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meta's webhook registration (no token: the verify token)
+         * @description docs/56 section 2.1. Answers `hub.challenge` as text when `hub.mode` is `subscribe` and `hub.verify_token` matches the environment's token; 403 otherwise; 404 where WhatsApp is not connected.
+         */
+        get: operations["verifyWhatsAppWebhook"];
+        put?: never;
+        /**
+         * Meta's delivery statuses and replies (no token: the app secret's signature)
+         * @description docs/56 section 2.1. `X-Hub-Signature-256` must be `sha256=` and the HMAC-SHA256 of the raw body under the app secret (401 `whatsapp.signature_invalid`). Statuses only move forward; a `failed` message hands the notice to push. A whole answer "STOP" or "הסר" withdraws the consent of that number. The body is never stored.
+         */
+        post: operations["receiveWhatsAppWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3249,6 +3297,28 @@ export interface components {
         AccountNotificationPreferencesInput: {
             inquiryRepliesPush: boolean;
             reviewRequestsPush: boolean;
+        };
+        WhatsAppConsent: {
+            /** @description This environment sends WhatsApp notifications. */
+            available: boolean;
+            /** @description Opted in for the account's currently verified phone. */
+            granted: boolean;
+            phoneVerified: boolean;
+            /** @description The verified phone, masked (050-***-4567). */
+            phone: string | null;
+            /** Format: date-time */
+            grantedAt: string | null;
+            /** @description The version of the consent wording shown. */
+            textVersion: string;
+        };
+        WhatsAppConsentInput: {
+            granted: boolean;
+            /** @enum {string} */
+            source: "customer_settings" | "console_settings";
+        };
+        WhatsAppWebhookAck: {
+            /** @enum {string} */
+            result: "received";
         };
         /** @description One studio the caller belongs to, for the studio switcher. */
         MyMembership: {
@@ -4878,6 +4948,8 @@ export interface components {
             /** @description When suits the customer, in their words. */
             preferredTime?: string | null;
             neighbourhood?: string | null;
+            /** @description The form's "tell me on WhatsApp" box (docs/56 section 2.1): recorded as the account's WhatsApp consent when it has a verified phone, ignored otherwise. */
+            whatsAppOptIn?: boolean | null;
         };
         /** @description Text, photos or both (task INQ-2). */
         InquiryMessageRequest: {
@@ -8670,6 +8742,57 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    getMyWhatsAppConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConsent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateMyWhatsAppConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppConsentInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConsent"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listMyAccountPushSubscriptions: {
         parameters: {
             query?: never;
@@ -9293,6 +9416,63 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    verifyWhatsAppWebhook: {
+        parameters: {
+            query: {
+                "hub.mode": string;
+                "hub.verify_token": string;
+                "hub.challenge": string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The challenge. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    receiveWhatsAppWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Hub-Signature-256": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Received. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppWebhookAck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
