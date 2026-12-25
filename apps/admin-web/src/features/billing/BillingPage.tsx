@@ -58,7 +58,9 @@ export function BillingPage() {
   return (
     <>
       <header>
-        <span className="tp-eyebrow">{studio.displayName}</span>
+        <span className="tp-eyebrow">
+          <bdi>{studio.displayName}</bdi>
+        </span>
         <h1>המנוי שלי</h1>
       </header>
       {checkoutId && <CheckoutResult checkoutId={checkoutId} onDone={() => setParams({}, { replace: true })} />}

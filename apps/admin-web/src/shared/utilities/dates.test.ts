@@ -5,6 +5,8 @@ import {
   dateIn,
   endOfWeek,
   formatDate,
+  formatInstant,
+  formatInstantTime,
   formatDayMonth,
   fromIsoDate,
   monthWeeks,
@@ -131,5 +133,14 @@ describe("times", () => {
     expect(matchTimes(times, "18:3")).toEqual(["18:30"]);
     expect(matchTimes(times, "9")).toEqual(["09:00", "09:15", "09:30", "09:45"]);
     expect(matchTimes(times, "")).toHaveLength(times.length);
+  });
+});
+
+describe("the one date format", () => {
+  it("writes an instant as DD.MM.YYYY on Israel's calendar, with the time when asked", () => {
+    // 22:30 UTC on 24 December is already 25 December in Israel (UTC+2).
+    expect(formatInstant("2026-12-24T22:30:00Z")).toBe("25.12.2026");
+    expect(formatInstantTime("2026-12-24T22:30:00Z")).toBe("25.12.2026 · 00:30");
+    expect(formatInstant("2026-12-24T22:30:00Z", "UTC")).toBe("24.12.2026");
   });
 });

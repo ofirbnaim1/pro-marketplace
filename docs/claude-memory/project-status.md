@@ -111,6 +111,9 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   console's page is a `<main>`, field errors are `role="alert"` and the contact form focuses the first wrong field.
   Playwright project `a11y` (tests/e2e/specs/a11y) runs axe, keyboard, reflow and reduced-motion checks against
   `pnpm dev:all` with a local Chrome (`E2E_CHROME`).
+- Design review fixes (2026-12-25, branch fix/design-review-2026-12-25): one `Select` listbox in both apps, `NavTabs`
+  for the team and the operator, shared `BackHeader` and `tp-composer` in the customer app, one date format
+  (`formatInstant`), the team under one menu item, a next-action hero on the console's dashboard.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
 - Integration findings (2026-12-25, branch fix/integration-findings-2026-12-25): IANA zones resolve on Windows through `TimeZones` (TimeZoneConverter, stored value stays IANA); `/openapi/v1.json` generates again (no `default` on `JsonElement` record parameters); reviews keep 400 `review.name_required` (public name), inquiries keep the email fallback.

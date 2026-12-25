@@ -131,20 +131,28 @@
   text-align: end;
 }
 .composer {
+  align-items: stretch;
+}
+/* The customer's details: each label above its value, so a long email has the whole card width to wrap in. */
+.facts {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-.facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 12px;
-  margin: 0;
+  gap: 2px;
+  margin: 12px 0 0;
 }
 .facts dt {
   color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 18px;
 }
 .facts dd {
-  margin: 0;
+  margin: 0 0 10px;
   overflow-wrap: anywhere;
+}
+.facts dd:last-child {
+  margin-bottom: 0;
+}
+.facts a[dir="ltr"] {
+  display: block;
+  text-align: end;
 }

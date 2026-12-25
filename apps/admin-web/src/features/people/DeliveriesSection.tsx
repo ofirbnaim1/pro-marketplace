@@ -4,6 +4,7 @@ import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
 import { Banner, Card, Chip, EmptyState, Skeleton, TableScroll, type ChipTone } from "../../shared/design-system";
 import { useStudioTimeZone } from "../../shared/studio/timeZone";
+import { formatInstantTime } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 import { kindLabel } from "../settings/templates";
 
@@ -58,13 +59,7 @@ export function DeliveriesSection({ personId }: { personId: string }) {
         }),
       ),
   });
-  const when = new Intl.DateTimeFormat("he-IL", {
-    day: "numeric",
-    month: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    ...(timeZone ? { timeZone } : {}),
-  });
+  const when = { format: (at: Date) => formatInstantTime(at, timeZone ?? undefined) };
 
   return (
     <Card as="section" aria-labelledby="deliveries" className="tp-stack">

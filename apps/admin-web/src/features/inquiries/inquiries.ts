@@ -44,6 +44,12 @@ export const urgencyLabels: Record<InquiryUrgency, string> = {
   flexible: "גמיש",
 };
 
+/**
+ * The one measure of "waiting for your reply": conversations whose customer wrote something not read yet. The nav
+ * badge, the inbox headline and the dashboard all show this number.
+ */
+export const waitingText = (count: number) => (count === 1 ? "פנייה אחת מחכה לתשובה" : `${count} פניות מחכות לתשובה`);
+
 /** The inbox, latest conversation first; `enabled` is false for a member without `inquiries.manage`. */
 export function useBusinessInquiries(organizationId: string, enabled = true) {
   const api = useApi();

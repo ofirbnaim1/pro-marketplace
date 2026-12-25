@@ -176,7 +176,7 @@ function SubscriptionCard({ subscription: s }: { subscription: Subscription }) {
           {s.pendingPlanKey && <Chip tone="info">יעבור ל־{s.pendingPlanKey}</Chip>}
           {s.creditMonths > 0 && <Chip tone="info">{s.creditMonths} חודשים חינם</Chip>}
         </div>
-        <div className={styles.opsRow}>
+        <div className={`${styles.opsRow} ${styles.opsActions}`}>
           <Button size="sm" onClick={() => setAction("payment")}>
             רישום תשלום
           </Button>
@@ -187,7 +187,7 @@ function SubscriptionCard({ subscription: s }: { subscription: Subscription }) {
             שינוי מסלול
           </Button>
         </div>
-        <div className={styles.opsRow}>
+        <div className={`${styles.opsRow} ${styles.opsActions}`}>
           <span className="tp-muted">סימולציה (ספק לדוגמה):</span>
           <Button
             size="sm"

@@ -30,6 +30,22 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **D-2 (2026-12-24):** phone sign-in with a six-digit code sent by WhatsApp, for customers and professionals; email
   and passkey stay (docs/56 section 3). The WhatsApp sender stays off until the owner approves its cost (D-5).
 
+## UI wording and patterns (2026-12-25)
+
+One term and one pattern for one thing across the whole app:
+
+- **Customers:** the business's customers are "לקוחות" everywhere (menu, page, dialogs, import, tags); never "אנשים"
+  or "אדם". The inbox is "פניות מלקוחות".
+- **One checklist:** the onboarding card on the dashboard ("מעלים את העסק לאוויר") is the only checklist; the
+  studio-era setup checklist is gone from the team page.
+- **One date format:** calendar dates read `DD.MM.YYYY` (`formatDate` / `formatInstant` in `shared/utilities/dates.ts`,
+  Israel's calendar by default; `formatInstantTime` adds the time). No `Intl` month names in the UI.
+- **One select:** every dropdown is the design system's `Select` (button plus listbox, keyboard and typeahead), never a
+  native `<select>`. Tests choose with `chooseOption` from `src/test/select.ts`.
+- **One waiting-for-reply number:** conversations with a customer message not read yet (`unreadConversations`); the menu
+  badge, the inbox headline and the dashboard show it with `waitingText`.
+- **Team = one menu item** ("הצוות") with tabs inside (members, invitations, roles on the Team plan).
+
 ## Open
 
 D-1 name and domain, D-3 launch trades, D-4 which real payment provider (Grow or PayPlus), D-5 WhatsApp cost
