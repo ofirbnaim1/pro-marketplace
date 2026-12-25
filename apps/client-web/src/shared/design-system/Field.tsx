@@ -5,7 +5,6 @@ import {
   type AriaAttributes,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import { cx } from "./cx";
@@ -84,10 +83,6 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export function Input({ search = false, className, ...rest }: InputProps) {
   return <input className={cx("tp-input", search && "tp-input--search", className)} {...useFieldControl(rest)} />;
-}
-
-export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cx("tp-select", className)} {...useFieldControl(rest)} />;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {

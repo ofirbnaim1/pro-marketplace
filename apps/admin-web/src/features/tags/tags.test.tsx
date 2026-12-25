@@ -6,6 +6,7 @@ import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, membershipAs, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
+import { chooseOption } from "../../test/select";
 
 // Made-up people and notes only (public repo, board #321); no health information in any note.
 const studio = sampleMe.memberships[0]!;
@@ -105,7 +106,7 @@ describe("tags on the person card", () => {
     const section = await screen.findByRole("region", { name: "תגיות" });
     expect(within(section).getByText("בוקר")).toBeInTheDocument();
 
-    await userEvent.selectOptions(await within(section).findByRole("combobox", { name: "הוספת תגית" }), "ערב");
+    await chooseOption(userEvent, await within(section).findByRole("combobox", { name: "הוספת תגית" }), "ערב");
     await userEvent.click(within(section).getByRole("button", { name: "הוספה" }));
     await waitFor(() => expect(sent(api, "POST", `/people/${personId}/tags/${evening.id}`)).toHaveLength(1));
 
@@ -197,7 +198,7 @@ describe("the studio's tags in the settings", () => {
     await userEvent.click(within(card).getByRole("button", { name: "תגית חדשה" }));
     let dialog = screen.getByRole("dialog", { name: "תגית חדשה" });
     await userEvent.type(within(dialog).getByRole("textbox", { name: /שם/ }), "ייבוא 17.10");
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "צבע" }), "כחול");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "צבע" }), "כחול");
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));
     await waitFor(() => expect(sent(api, "POST", "/tags")).toHaveLength(1));
     expect(api.bodies[api.requests.indexOf(sent(api, "POST", "/tags")[0]!)]).toEqual({ name: "ייבוא 17.10", color: 4 });
@@ -228,7 +229,7 @@ describe("tags on the people list", () => {
     const table = await screen.findByRole("table", { name: "אנשים" });
     expect(within(within(table).getAllByRole("row")[1]!).getByText("בוקר")).toBeInTheDocument();
 
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "סינון לפי תגית" }), "ערב");
+    await chooseOption(userEvent, await screen.findByRole("combobox", { name: "סינון לפי תגית" }), "ערב");
     await waitFor(() =>
       expect(api.requests.some((request) => new URL(request.url).searchParams.get("tag") === evening.id)).toBe(true),
     );
@@ -239,7 +240,7 @@ describe("tags on the people list", () => {
       [`GET ${org}/people`]: { items: [person([morning])], nextBefore: null },
       [`GET ${org}/tags`]: { items: [tag(morning, 1)] },
     });
-    expect(await screen.findByRole("combobox", { name: "סינון לפי תגית" })).toHaveValue(morning.id);
+    expect(await screen.findByRole("combobox", { name: "סינון לפי תגית" })).toHaveTextContent(morning.name);
     expect(
       api.requests.some(
         (request) => request.url.includes("/people?") && new URL(request.url).searchParams.get("tag") === morning.id,

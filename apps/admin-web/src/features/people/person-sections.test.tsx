@@ -6,6 +6,7 @@ import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, membershipAs, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
+import { chooseOption } from "../../test/select";
 
 const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}/people`;
@@ -92,8 +93,8 @@ describe("consent on the person card", () => {
       within(await screen.findByRole("region", { name: "הסכמות" })).getByRole("button", { name: "רישום בחירה" }),
     );
     const dialog = screen.getByRole("dialog", { name: "רישום בחירה" });
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "מטרה" }), "marketing");
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "ערוץ" }), "whatsapp");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "מטרה" }), "marketing");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "ערוץ" }), "whatsapp");
     await userEvent.click(within(dialog).getByRole("button", { name: "רישום" }));
     expect(await screen.findByText("הבחירה נרשמה")).toBeInTheDocument();
     const post = api.requests.findIndex((request) => request.method === "POST" && request.url.endsWith("/consents"));

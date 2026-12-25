@@ -9,6 +9,7 @@ import { apiStub, json, problem, roleSummary, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
 import { permissionsFor } from "../../test/permissions";
 import { screenWidth } from "../../test/screens";
+import { chooseOption } from "../../test/select";
 
 const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}`;
@@ -114,7 +115,7 @@ describe("the business's inquiries in the console (M-5)", () => {
     expect(await screen.findByText("נגיע מחר ב-9")).toBeInTheDocument();
     expect(api.bodies).toContainEqual({ body: "נגיע מחר ב-9" });
 
-    await userEvent.selectOptions(screen.getByLabelText("מה המצב של הפנייה?"), "quoted");
+    await chooseOption(userEvent, screen.getByLabelText("מה המצב של הפנייה?"), "quoted");
     await waitFor(() => expect(api.bodies).toContainEqual({ status: "quoted" }));
   });
 

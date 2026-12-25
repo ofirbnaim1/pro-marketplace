@@ -7,6 +7,7 @@ import { routes } from "../../app/routes";
 import { apiStub, json, problem, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
 import { permissionsFor } from "../../test/permissions";
+import { chooseOption } from "../../test/select";
 
 // Made-up people only (public repo, board #321): Hebrew test names, @example.com emails, 050-00000xx numbers.
 const studio = sampleMe.memberships[0]!;
@@ -101,11 +102,11 @@ describe("importing a file", () => {
 
     await userEvent.upload(screen.getByLabelText("בחירת קובץ"), file(csv));
     expect(await screen.findByRole("status")).toHaveTextContent("members.csv: 3 שורות");
-    expect(screen.getByRole("combobox", { name: "שם מלא" })).toHaveValue("0");
-    expect(screen.getByRole("combobox", { name: "טלפון" })).toHaveValue("1");
-    expect(screen.getByRole("combobox", { name: "מייל" })).toHaveValue("2");
-    expect(screen.getByRole("combobox", { name: "תאריך לידה" })).toHaveValue("3");
-    expect(screen.getByRole("combobox", { name: "שם פרטי" })).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: "שם מלא" })).toHaveTextContent("שם מלא");
+    expect(screen.getByRole("combobox", { name: "טלפון" })).toHaveTextContent("טלפון");
+    expect(screen.getByRole("combobox", { name: "מייל" })).toHaveTextContent("מייל");
+    expect(screen.getByRole("combobox", { name: "תאריך לידה" })).toHaveTextContent("תאריך לידה");
+    expect(screen.getByRole("combobox", { name: "שם פרטי" })).toHaveTextContent("לא בקובץ");
     const preview = screen.getByRole("table", { name: "השורות הראשונות בקובץ" });
     expect(within(preview).getAllByRole("row")).toHaveLength(4);
     expect(importCalls(api)).toEqual([]);
@@ -153,13 +154,13 @@ describe("importing a file", () => {
     await userEvent.click(await screen.findByRole("button", { name: "בדיקת 3 השורות" }));
     expect(await screen.findByRole("heading", { name: "הבדיקה" })).toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "שם מלא" }), "לא בקובץ");
+    await chooseOption(userEvent, screen.getByRole("combobox", { name: "שם מלא" }), "לא בקובץ");
     expect(screen.queryByRole("heading", { name: "הבדיקה" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "בדיקת 3 השורות" }));
     expect(screen.getByText("בחרו עמודה לשם, ולפחות עמודה אחת לטלפון או למייל.")).toBeInTheDocument();
     expect(importCalls(api)).toHaveLength(1);
 
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "שם פרטי" }), "שם מלא");
+    await chooseOption(userEvent, screen.getByRole("combobox", { name: "שם פרטי" }), "שם מלא");
     await userEvent.click(screen.getByRole("button", { name: "בדיקת 3 השורות" }));
     await waitFor(() => expect(importCalls(api)).toHaveLength(2));
     expect(importCalls(api)[1]!.rows[0]).toEqual({
@@ -194,7 +195,7 @@ describe("importing a file", () => {
         json(((await request.json()) as { dryRun: boolean }).dryRun ? dryRun : committed),
     });
     await userEvent.upload(await screen.findByLabelText("בחירת קובץ"), file(csv));
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "תגית לכל מי שייווסף" }), "ייבוא 17.10");
+    await chooseOption(userEvent, await screen.findByRole("combobox", { name: "תגית לכל מי שייווסף" }), "ייבוא 17.10");
     await userEvent.click(screen.getByRole("button", { name: "בדיקת 3 השורות" }));
     await userEvent.click(await screen.findByRole("button", { name: "ייבוא אדם אחד" }));
     expect(await screen.findByRole("heading", { name: "אדם אחד נוסף לעסק" })).toBeInTheDocument();
@@ -225,7 +226,9 @@ describe("importing a file", () => {
     await userEvent.clear(name);
     await userEvent.type(name, created.name);
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "תגית לכל מי שייווסף" })).toHaveValue(created.id));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "תגית לכל מי שייווסף" })).toHaveTextContent(created.name),
+    );
     expect(api.requests.some((request) => request.method === "POST" && request.url.endsWith("/tags"))).toBe(true);
   });
 

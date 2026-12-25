@@ -8,6 +8,7 @@ import { routes } from "../../app/routes";
 import { apiStub, json, problem, sampleMe, signedInRoutes } from "../../test/api";
 import { signedInAuth, signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
+import { chooseOption } from "../../test/select";
 
 const id = "0199e5a1-0000-7000-8000-00000000a001";
 const trade = { id: "00000000-0000-7000-8000-00000000c001", slug: "mizug-avir", name: "מיזוג אוויר", licensed: false };
@@ -113,7 +114,7 @@ describe("contacting a business (M-5)", () => {
     await userEvent.click(screen.getByRole("button", { name: "המשך לשליחה" }));
     expect(screen.getByText("בחרו עיר.")).toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByLabelText(/עיר/), raanana.id);
+    await chooseOption(userEvent, screen.getByLabelText(/עיר/), raanana.id);
     await userEvent.type(screen.getByLabelText(/מה צריך לעשות/), "המזגן בסלון מטפטף מים");
     await userEvent.click(screen.getByRole("button", { name: "המשך לשליחה" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
