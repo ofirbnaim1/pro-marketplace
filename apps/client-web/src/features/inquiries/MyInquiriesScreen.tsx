@@ -14,7 +14,7 @@ export function MyInquiriesScreen() {
     <main className={`tp-page tp-page--tabbar ${styles.listPage}`} aria-busy={inquiries.isPending}>
       <header className={styles.formHead}>
         <h1 className={styles.title}>הפניות שלי</h1>
-        <p className="tp-muted">השיחות שלך עם בעלי המקצוע שפנית אליהם.</p>
+        <p className="tp-muted">השיחות עם בעלי המקצוע שפניתם אליהם.</p>
       </header>
 
       {inquiries.isPending ? (
@@ -26,26 +26,26 @@ export function MyInquiriesScreen() {
       ) : inquiries.isError ? (
         <EmptyState
           icon="info"
-          title="לא הצלחנו לטעון את הפניות"
+          title="הפניות לא נטענו"
           action={
             <Button variant="secondary" onClick={() => void inquiries.refetch()}>
               נסו שוב
             </Button>
           }
         >
-          {inquiryError(inquiries.error, "בדקו את החיבור לאינטרנט ונסו שוב.")}
+          {inquiryError(inquiries.error, "בדקו שיש חיבור לאינטרנט ונסו שוב.")}
         </EmptyState>
       ) : inquiries.data.items.length === 0 ? (
         <EmptyState
           icon="wrench"
-          title="עוד לא שלחת פניות"
+          title="עוד לא נשלחו פניות"
           action={
             <ButtonLink to="/" variant="secondary">
-              למציאת בעל מקצוע
+              חיפוש בעל מקצוע
             </ButtonLink>
           }
         >
-          בחרו בעל מקצוע ושלחו לו פנייה מהעמוד שלו. התשובות יגיעו לכאן.
+          בחרו בעל מקצוע ושלחו לו פנייה מהעמוד שלו. התשובה תופיע כאן.
         </EmptyState>
       ) : (
         <ul className={styles.rows} aria-label="הפניות שלי">
@@ -77,7 +77,7 @@ function InquiryRow({ item }: { item: InquirySummary }) {
             </time>
           </span>
           <span className={styles.rowPreview}>
-            {item.lastAuthor === "customer" && <span className="tp-muted">את/ה: </span>}
+            {item.lastAuthor === "customer" && <span className="tp-muted">אתם: </span>}
             <bdi>{item.preview}</bdi>
           </span>
           <span className={styles.rowMeta}>

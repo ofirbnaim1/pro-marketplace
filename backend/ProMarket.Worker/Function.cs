@@ -8,11 +8,11 @@ using ProMarket.Worker.Consumers;
 using ProMarket.Worker.Consumers.Outbox;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Privacy.Application;
-using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.PlatformAdmin;
 using ProMarket.Worker.Consumers.SmokeTest;
 using ProMarket.Platform.Modules.Retention.Application;
 using ProMarket.Platform.Modules.Notifications.Application;
+using ProMarket.Platform.Modules.Notifications.Domain;
 using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using ProMarket.Worker.Consumers.Notifications;
 using ProMarket.Worker.Consumers.Retention;
@@ -63,19 +63,15 @@ public class Function
                 Environment.GetEnvironmentVariable("ALARM_TOPIC_ARN") is { Length: > 0 } topic ? new SnsOwnerAlert(topic) : null),
             [MessageTypes.RetentionDaily] = new RetentionMessageHandler(
                 Logger,
-                new RetentionJob(DataSources, TimeProvider.System, RetentionPolicy.Default),
-                cancellationToken => DirectoryIndex.RebuildAsync(DataSources, TimeProvider.System, cancellationToken),
-                cancellationToken => InquiryReviewRequests.IssueDueAsync(DataSources, TimeProvider.System, cancellationToken),
-                new PrivacyRetentionJob(DataSources, TimeProvider.System, PrivacyRetentionPolicy.Default),
-                LocalMediaSweep()),
-            [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync)),
+                DailyRun.Standard(DataSources, TimeProvider.System, LocalMediaSweep())),
+            [MessageTypes.NotificationsDeliver] = new NotificationDeliveryMessageHandler(Logger, new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync, WhatsAppSenderAsync, WhatsAppLimits.From(Environment.GetEnvironmentVariable))),
             [MessageTypes.BillingDaily] = new BillingDailyMessageHandler(
                 Logger,
                 new BillingDailyJob(DataSources, PaymentProviders.FromConfiguration(Environment.GetEnvironmentVariable), new SqlLeadActivity(DataSources)),
                 TimeProvider.System),
             [MessageTypes.NotificationsReminders] = new ReminderMessageHandler(
                 Logger,
-                new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync))
+                new NotificationDeliveryJob(DataSources, TimeProvider.System, PushSenderAsync, WhatsAppSenderAsync, WhatsAppLimits.From(Environment.GetEnvironmentVariable)))
         });
 
     public Task<SQSBatchResponse> FunctionHandler(SQSEvent sqsEvent, ILambdaContext context)
@@ -90,6 +86,17 @@ public class Function
         && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AWS_LAMBDA_FUNCTION_NAME"))
             ? new LocalMediaOrphanSweep(DataSources, TimeProvider.System, root)
             : null;
+
+    /// <summary>
+    /// WhatsApp notifications (docs/56 section 2.1, M-7): `WHATSAPP_NOTIFICATIONS=cloud` (billable, owner's approval,
+    /// D-5) or `local` (log only, refused when deployed); off otherwise. Made once, on first use.
+    /// </summary>
+    private static readonly Lazy<IWhatsAppSender?> WhatsApp = new(() => WhatsAppChannelConfiguration.Create(
+        Environment.GetEnvironmentVariable,
+        new HttpClient { Timeout = TimeSpan.FromSeconds(10) },
+        message => Logger.Warning("{WhatsApp:l}", message)));
+
+    private static Task<IWhatsAppSender?> WhatsAppSenderAsync(CancellationToken cancellationToken) => Task.FromResult(WhatsApp.Value);
 
     private static async Task<IPushSender?> PushSenderAsync(CancellationToken cancellationToken) =>
         await VapidKeys.GetAsync(cancellationToken) is { } keys ? new WebPushSender(PushHttp, keys, TimeProvider.System) : null;

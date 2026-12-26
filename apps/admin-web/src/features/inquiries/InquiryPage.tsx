@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useParams } from "react-router";
 import {
   Banner,
   Button,
+  BackButton,
   ButtonLink,
   Card,
   CardTitle,
   Chip,
   EmptyState,
   Field,
-  IconButton,
   Select,
   Skeleton,
   Textarea,
@@ -31,6 +31,7 @@ import {
 } from "./inquiries";
 import { displayPhone } from "../../shared/utilities/phones";
 import styles from "./inquiries.module.css";
+import { MessagePhoto, PhotoPicker } from "./ChatPhotos";
 
 /**
  * `/o/:slug/inquiries/:inquiryId` (docs/51 section 3.2, task M-5): the chat with one customer, who they are and how to
@@ -69,11 +70,12 @@ export function InquiryPage() {
 }
 
 function Conversation({ organizationId, inquiry }: { organizationId: string; inquiry: Inquiry }) {
-  const navigate = useNavigate();
+  const studio = useStudio();
   const answer = useAnswer(organizationId, inquiry.id);
   const setStatus = useSetStatus(organizationId, inquiry.id);
   const { mutate: markRead } = useMarkRead(organizationId, inquiry.id);
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const customer = inquiry.customer;
@@ -93,11 +95,12 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const body = text.trim();
-    if (!body) return;
+    if (!body && files.length === 0) return;
     setFailure(null);
     try {
-      await answer.mutateAsync(body);
+      await answer.mutateAsync({ body, files });
       setText("");
+      setFiles([]);
     } catch (error) {
       setFailure(inquiryError(error));
     }
@@ -111,8 +114,8 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
   return (
     <div className={styles.page}>
       <header className={styles.chatHead}>
-        <IconButton icon="chevron-right" label="לכל הפניות" onClick={() => void navigate("..", { relative: "path" })} />
         <div className={styles.head}>
+          <BackButton fallback={`/o/${studio.slug}/inquiries`} label="לכל הפניות" />
           <h1 className={styles.title}>
             <bdi>{customer?.displayName ?? "לקוח"}</bdi>
           </h1>
@@ -132,9 +135,19 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
               <li key={message.id} className={styles.message} data-mine={message.author === "business" || undefined}>
                 <span className="tp-sr-only">{message.author === "business" ? "אתם:" : "הלקוח:"}</span>
                 {message.photoUrl && (
-                  <img className={styles.photo} src={message.photoUrl} alt="תמונה מהשיחה" loading="lazy" />
+                  <MessagePhoto
+                    url={message.photoUrl}
+                    thumbnailUrl={message.photoThumbnailUrl}
+                    title={
+                      message.author === "business" ? "תמונה ששלחתם" : `תמונה מ${customer?.displayName ?? "הלקוח"}`
+                    }
+                  />
                 )}
-                {message.body && <p className={styles.body}>{message.body}</p>}
+                {message.body && (
+                  <p className={styles.body}>
+                    <bdi>{message.body}</bdi>
+                  </p>
+                )}
                 <time className={styles.time} dateTime={message.createdAt}>
                   {clockText(message.createdAt)}
                 </time>
@@ -154,21 +167,28 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
               הפנייה סגורה. כדי לכתוב ללקוח, שנו את הסטטוס.
             </Banner>
           ) : (
-            <form className={styles.composer} onSubmit={(event) => void submit(event)}>
+            <form className={`tp-composer ${styles.composer}`} onSubmit={(event) => void submit(event)}>
               <label className="tp-sr-only" htmlFor="inquiry-answer">
                 תשובה ללקוח
               </label>
               <Textarea
                 id="inquiry-answer"
-                rows={3}
+                rows={2}
+                growTo={160}
                 maxLength={2000}
                 placeholder="כתבו תשובה ללקוח…"
                 value={text}
                 onChange={(event) => setText(event.target.value)}
               />
+              <PhotoPicker
+                files={files}
+                onChange={setFiles}
+                max={inquiry.maxPhotosPerMessage}
+                disabled={answer.isPending}
+              />
               <div>
-                <Button type="submit" disabled={answer.isPending || text.trim() === ""}>
-                  שליחה
+                <Button type="submit" loading={answer.isPending} disabled={text.trim() === "" && files.length === 0}>
+                  {files.length > 0 ? "שליחה עם התמונות" : "שליחה"}
                 </Button>
               </div>
             </form>

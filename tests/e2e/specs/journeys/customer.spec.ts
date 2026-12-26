@@ -1,4 +1,5 @@
 import { adminUrl, clientUrl, runTag } from "../../support/env";
+import { chooseOption } from "../../support/select";
 import {
   demoPro,
   expectFitsWidth,
@@ -31,8 +32,8 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
     await expect(customer.getByRole("heading", { level: 1 })).toContainText("בעל מקצוע");
     // The first load of a Vite dev server can paint the form before React handles it: repeat until it navigates.
     await expect(async () => {
-      await customer.getByRole("combobox", { name: "תחום" }).selectOption({ label: "מיזוג אוויר" });
-      await customer.getByRole("combobox", { name: "עיר" }).selectOption({ label: "רעננה" });
+      await chooseOption(customer.getByRole("combobox", { name: "תחום" }), "מיזוג אוויר");
+      await chooseOption(customer.getByRole("combobox", { name: "עיר" }), "רעננה");
       await customer.getByRole("button", { name: "חיפוש" }).click();
       await expect(customer).toHaveURL(/\/mizug-avir\/raanana$/, { timeout: 3_000 });
     }).toPass({ timeout: 30_000 });
@@ -50,13 +51,13 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
   });
 
   await test.step("fill the contact form signed out", async () => {
-    await customer.getByRole("link", { name: "שליחת פנייה לעסק" }).click();
+    await customer.getByRole("link", { name: "שליחת פנייה" }).click();
     await expect(customer).toHaveURL(new RegExp(`/p/${business.slug}/contact$`));
-    await customer.getByRole("combobox", { name: "עיר" }).selectOption({ label: "רעננה" });
+    await chooseOption(customer.getByRole("combobox", { name: "עיר" }), "רעננה");
     await customer.getByRole("textbox", { name: "מה צריך לעשות?" }).fill(description);
     await customer.getByRole("button", { name: "גמיש" }).click();
     await expectFitsWidth(customer);
-    await customer.getByRole("button", { name: "המשך לשליחה" }).click();
+    await customer.getByRole("button", { name: "התחברות ושליחה" }).click();
   });
 
   await test.step("sign in by phone (the code from the API log) and come back to the form", async () => {
@@ -99,12 +100,12 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
 
   await test.step("the professional marks the job won", async () => {
     const status = pro.getByRole("combobox", { name: "מה המצב של הפנייה?" });
-    await status.selectOption({ label: "העבודה בוצעה" });
-    await expect(status.locator("option:checked")).toHaveText("העבודה בוצעה");
+    await chooseOption(status, "העבודה בוצעה");
+    await expect(status).toHaveText(/העבודה בוצעה/);
     // Saved: still won after a reload.
     await expect(async () => {
       await pro.reload();
-      await expect(status.locator("option:checked")).toHaveText("העבודה בוצעה", { timeout: 5_000 });
+      await expect(status).toHaveText(/העבודה בוצעה/, { timeout: 5_000 });
     }).toPass({ timeout: 30_000 });
   });
 

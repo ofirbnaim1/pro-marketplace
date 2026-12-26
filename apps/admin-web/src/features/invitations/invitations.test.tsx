@@ -6,6 +6,7 @@ import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, membershipAs, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
+import { chooseOption } from "../../test/select";
 
 const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}`;
@@ -97,7 +98,7 @@ describe("invitations", () => {
     expect(within(dialog).getByText("כתובת מייל לא תקינה")).toBeInTheDocument();
 
     await userEvent.type(within(dialog).getByRole("textbox", { name: /מייל/ }), " yoga@example.com ");
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "תפקיד" }), "admin");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "תפקיד" }), "admin");
     await userEvent.click(within(dialog).getByRole("button", { name: "יצירת הזמנה" }));
 
     const done = await screen.findByRole("dialog", { name: "ההזמנה מוכנה" });
@@ -109,6 +110,7 @@ describe("invitations", () => {
   it("does not offer the admin role to an admin", async () => {
     renderAs("admin");
     await userEvent.click(await screen.findByRole("button", { name: "הזמנה חדשה" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("combobox", { name: "תפקיד" }));
     const options = within(screen.getByRole("dialog"))
       .getAllByRole("option")
       .map((option) => option.textContent);

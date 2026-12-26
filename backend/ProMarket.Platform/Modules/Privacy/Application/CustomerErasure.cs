@@ -104,6 +104,66 @@ public static class CustomerErasure
             await inquiry.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        // Complaints the customer filed (task TRUST-1): the words and the attached photos go; the category, the outcome and
+        // the dates stay as the platform's record. The account link clears when the account row goes.
+        await using (var complaints = unitOfWork.Command(
+            """
+            UPDATE marketplace.complaints SET description = NULL, erased_at = now(), updated_at = now()
+            WHERE organization_id = $1 AND customer_account_id = $2 AND erased_at IS NULL
+            RETURNING id
+            """,
+            organizationId,
+            accountId))
+        {
+            var complaintIds = new List<Guid>();
+            await using (var reader = await complaints.ExecuteReaderAsync(cancellationToken))
+            {
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    complaintIds.Add(reader.GetGuid(0));
+                }
+            }
+
+            if (complaintIds.Count > 0)
+            {
+                await using var photos = unitOfWork.Command(
+                    """
+                    UPDATE media.media_objects o SET status = 'deleted', updated_at = now()
+                    WHERE o.organization_id = $1 AND o.status <> 'deleted'
+                      AND o.id IN (SELECT media_id FROM marketplace.complaint_photos WHERE organization_id = $1 AND complaint_id = ANY($2))
+                    RETURNING o.id
+                    """,
+                    organizationId,
+                    complaintIds.ToArray());
+                await using var photoReader = await photos.ExecuteReaderAsync(cancellationToken);
+                while (await photoReader.ReadAsync(cancellationToken))
+                {
+                    var photoId = photoReader.GetGuid(0);
+                    mediaKeys.AddRange(MediaKeys.Objects(organizationId, photoId, MediaService.InquiryPhoto));
+                }
+            }
+        }
+
+        // Chat photos the customer uploaded but never sent (task INQ-2): the uploader's id is the account.
+        await using (var unsent = unitOfWork.Command(
+            """
+            UPDATE media.media_objects o SET status = 'deleted', updated_at = now()
+            WHERE o.organization_id = $1 AND o.purpose = 'inquiry_photo' AND o.created_by = $2 AND o.status IN ('pending', 'ready')
+              AND NOT EXISTS (SELECT 1 FROM marketplace.inquiry_messages m WHERE m.organization_id = o.organization_id AND m.media_id = o.id)
+            RETURNING o.id
+            """,
+            organizationId,
+            accountId))
+        await using (var reader = await unsent.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var unsentId = reader.GetGuid(0);
+                mediaKeys.Add(MediaKeys.Incoming(organizationId, unsentId));
+                mediaKeys.AddRange(MediaKeys.Objects(organizationId, unsentId, MediaService.InquiryPhoto));
+            }
+        }
+
         var people = new List<Guid>();
         await using (var command = unitOfWork.Command(
             """
@@ -142,7 +202,6 @@ public static class CustomerErasure
             "DELETE FROM people.person_tags WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.preferences WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.quiet_hours WHERE organization_id = $1 AND person_id = $2",
-            "DELETE FROM notifications.reminder_switches WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.preference_versions WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.push_subscriptions WHERE organization_id = $1 AND person_id = $2",
             "DELETE FROM notifications.requests WHERE organization_id = $1 AND person_id = $2",

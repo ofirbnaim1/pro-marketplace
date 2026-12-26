@@ -1,5 +1,6 @@
 import { isStandalone } from "../app/install";
 import { useEffect, type MouseEvent } from "react";
+import { buildLegalMode } from "../features/legal/legalMode";
 
 /**
  * "Skip to the main content" (WCAG 2.4.1, IS 5568): the first Tab stop of every page. Every screen draws its own
@@ -32,12 +33,18 @@ export function SkipLink() {
 }
 
 /**
- * The footer at the end of every page with the accessibility statement (A11Y-1) and, in a browser, the download page
- * (docs/61). Outside the router, so plain links (both are public pages of their own).
+ * The footer at the end of every page with the professionals' page (MKT-1), how it works for customers, the terms and privacy pages (LEGAL-1, only where the build shows them) and the accessibility statement (A11Y-1). Outside the router, so a plain link
+ * (the statement is a public page of its own).
+ * In a browser it also links the download page (docs/61), a public page of its own.
  */
 export function SiteFooter() {
+  const legal = buildLegalMode() !== "hidden";
   return (
     <footer className="tp-site-footer">
+      <a href="/pros">לבעלי מקצוע</a>
+      <a href="/how-it-works">איך זה עובד</a>
+      {legal && <a href="/terms">תקנון</a>}
+      {legal && <a href="/privacy">מדיניות פרטיות</a>}
       <a href="/accessibility">הצהרת נגישות</a>
       {!isStandalone() && <a href="/app">הורדת האפליקציה</a>}
       <span>

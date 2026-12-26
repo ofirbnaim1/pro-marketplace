@@ -1,0 +1,51 @@
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  align-items: center;
+}
+.overall {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.big {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.stars {
+  color: var(--cat-amber);
+  letter-spacing: 2px;
+}
+.scores {
+  display: grid;
+  grid-template-columns: max-content minmax(80px, 160px) 2.5ch;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  flex: 1;
+  min-width: min(100%, 260px);
+  max-width: 420px;
+}
+.scores dt {
+  color: var(--ink-muted);
+}
+.scores dd {
+  margin: 0;
+  font-weight: 700;
+}
+.bar {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  box-shadow: var(--shadow-sunken);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cat-amber);
+}

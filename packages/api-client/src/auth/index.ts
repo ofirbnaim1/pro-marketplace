@@ -26,6 +26,7 @@ export {
   israeliMobileE164,
   PhoneSignIn,
   PhoneSignInError,
+  phoneSignInError,
   readAnswer,
 } from "./phoneSignIn";
 export type { PhoneChallenge, PhoneSignInErrorCode, PhoneSignInOptions, PhoneTokens } from "./phoneSignIn";

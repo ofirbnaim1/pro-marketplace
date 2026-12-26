@@ -1,3 +1,4 @@
+using ProMarket.Platform.BuildingBlocks.Time;
 using System.Globalization;
 using FluentAssertions;
 using ProMarket.Platform.Modules.Notifications.Domain;
@@ -8,7 +9,7 @@ namespace ProMarket.UnitTests.Notifications;
 /// <summary>A local time keeps its wall-clock value across both DST changes in Israel.</summary>
 public sealed class LocalTimeTests
 {
-    private static readonly TimeZoneInfo Israel = TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem");
+    private static readonly TimeZoneInfo Israel = TimeZones.Find("Asia/Jerusalem");
     private static readonly TimeOnly HalfPastFive = new(17, 30);
 
     [Theory]

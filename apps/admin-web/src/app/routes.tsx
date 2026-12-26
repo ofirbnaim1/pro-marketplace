@@ -1,6 +1,7 @@
-import { Navigate, type RouteObject } from "react-router";
+import { type RouteObject } from "react-router";
 import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
+import { OperatorRoot } from "../auth/operator/OperatorSignIn";
 import { RequireAuth } from "../auth/RequireAuth";
 import { ConsoleLayout } from "../features/console/ConsoleLayout";
 import { HomeRedirect } from "../features/businesses/HomeRedirect";
@@ -13,28 +14,6 @@ export const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
-      {
-        // The operator's marketplace queues (docs/55, task M-8); the platform routes decide who may use them.
-        // Outside RequireAccount: an operator signs in with the operator pool and has no customer account.
-        path: "/operator",
-        ...lazyScreen(() => import("../features/operator/OperatorLayout"), "OperatorLayout"),
-        children: [
-          { index: true, element: <Navigate to="/operator/verifications" replace /> },
-          {
-            path: "verifications",
-            ...lazyScreen(() => import("../features/operator/OperatorVerificationsPage"), "OperatorVerificationsPage"),
-          },
-          {
-            path: "reviews",
-            ...lazyScreen(() => import("../features/operator/OperatorReviewsPage"), "OperatorReviewsPage"),
-          },
-          // Every business's subscription (docs/53, task M-9).
-          {
-            path: "subscriptions",
-            ...lazyScreen(() => import("../features/operator/OperatorSubscriptionsPage"), "OperatorSubscriptionsPage"),
-          },
-        ],
-      },
       {
         // POST /api/v1/session first: it creates the account on the first sign-in (docs/26 section 2.3).
         element: <RequireAccount />,
@@ -59,6 +38,11 @@ export const routes: RouteObject[] = [
               {
                 path: "inquiries",
                 ...lazyScreen(() => import("../features/inquiries/InquiriesPage"), "InquiriesPage"),
+              },
+              // Reports customers filed about the business's jobs (task TRUST-1, docs/55 section 9).
+              {
+                path: "complaints",
+                ...lazyScreen(() => import("../features/complaints/ComplaintsPage"), "ComplaintsPage"),
               },
               {
                 path: "inquiries/:inquiryId",
@@ -91,11 +75,60 @@ export const routes: RouteObject[] = [
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
               // The business's subscription (docs/53, task M-9).
               { path: "billing", ...lazyScreen(() => import("../features/billing/BillingPage"), "BillingPage") },
+              // "הכללים שלך": what the business must know, from the terms and the code's rules (task LEGAL-1).
+              { path: "rules", ...lazyScreen(() => import("../features/rules/RulesPage"), "RulesPage") },
               // Reviews, review requests and verification (docs/55, task M-8).
               { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
               {
                 path: "verification",
                 ...lazyScreen(() => import("../features/reviews/VerificationPage"), "VerificationPage"),
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    // The operator's marketplace queues (docs/55, tasks M-8 and M-9), signed in with the operator pool in a session of
+    // their own (task OPS-1): outside the console's RequireAuth and RequireAccount, since an operator has no customer
+    // account, and with an API client that sends the operator's token to /api/v1/platform/* only.
+    path: "/operator",
+    element: <OperatorRoot />,
+    children: [
+      { path: "login", ...lazyScreen(() => import("../auth/operator/OperatorLoginPage"), "OperatorLoginPage") },
+      // The operator client's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.platformAdminWeb).
+      { path: "auth/callback", element: <CallbackPage loginPath="/operator/login" /> },
+      {
+        element: <RequireAuth loginPath="/operator/login" noteExpiry />,
+        children: [
+          {
+            ...lazyScreen(() => import("../features/operator/OperatorLayout"), "OperatorLayout"),
+            children: [
+              { index: true, ...lazyScreen(() => import("../features/operator/OperatorHomePage"), "OperatorHomePage") },
+              {
+                path: "verifications",
+                ...lazyScreen(
+                  () => import("../features/operator/OperatorVerificationsPage"),
+                  "OperatorVerificationsPage",
+                ),
+              },
+              {
+                path: "reviews",
+                ...lazyScreen(() => import("../features/operator/OperatorReviewsPage"), "OperatorReviewsPage"),
+              },
+              // The complaints queue (task TRUST-1).
+              {
+                path: "complaints",
+                ...lazyScreen(() => import("../features/operator/OperatorComplaintsPage"), "OperatorComplaintsPage"),
+              },
+              // Every business's subscription (docs/53, task M-9).
+              {
+                path: "subscriptions",
+                ...lazyScreen(
+                  () => import("../features/operator/OperatorSubscriptionsPage"),
+                  "OperatorSubscriptionsPage",
+                ),
               },
             ],
           },
@@ -111,6 +144,9 @@ export const routes: RouteObject[] = [
   },
   // Downloading the app (docs/61 section 2): public, so the link works on a new phone before signing in.
   { path: "/app", ...lazyScreen(() => import("../features/download/BusinessDownloadPage"), "BusinessDownloadPage") },
+  // The terms of use and the privacy policy (task LEGAL-1): one Hebrew text for both apps; hidden unless the build publishes them.
+  { path: "/terms", ...lazyScreen(() => import("../features/legal/LegalPages"), "TermsPage") },
+  { path: "/privacy", ...lazyScreen(() => import("../features/legal/LegalPages"), "PrivacyPage") },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.adminWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Staff and admin invitations open here as <app>/invite#<token> (docs/26 section 5.3). Join links are for

@@ -76,7 +76,7 @@ public static class ReviewEndpoints
     private static async Task<IResult> PreviewAsync(HttpContext httpContext, ReviewLinkRequest request, IReviewService reviews)
     {
         var preview = await reviews.PreviewAsync(request.Token, httpContext.RequestAborted);
-        return Results.Ok(new ReviewLinkPreviewResponse(preview.BusinessSlug, preview.BusinessName, preview.NeedsPhone, preview.ExpiresAt));
+        return Results.Ok(new ReviewLinkPreviewResponse(preview.BusinessSlug, preview.BusinessName, preview.NeedsPhone, preview.ExpiresAt, preview.NeedsVerifiedPhone));
     }
 
     private static async Task<IResult> WriteAsync(
@@ -206,7 +206,7 @@ public static class ReviewEndpoints
         new(v.Status, v.LicenceRequired, v.RegistrationNumberMasked, v.LicenceNumberMasked, v.SubmittedAt, v.DecidedAt, v.Note);
 
     private static VerificationQueueItemResponse ToResponse(VerificationQueueItem i) =>
-        new(i.OrganizationId, i.Slug, i.DisplayName, i.Status, [.. i.Trades.Select(t => new TradeResponse(t.Id, t.Slug, t.Name, t.Licensed))], i.LicenceRequired, i.HasLicence, i.SubmittedAt, i.DecidedAt);
+        new(i.OrganizationId, i.Slug, i.DisplayName, i.Status, [.. i.Trades.Select(t => new TradeResponse(t.Id, t.Slug, t.Name, t.Licensed))], i.LicenceRequired, i.HasLicence, i.SubmittedAt, i.DecidedAt, i.PendingLicences);
 
     private static ModerationItemResponse ToResponse(ModerationItem m) =>
         new(m.ReviewId, m.OrganizationId, m.BusinessSlug, m.BusinessName, m.ReviewerName, ToResponse(m.Scores), m.Text, m.Status, m.CreatedAt, m.Reply,

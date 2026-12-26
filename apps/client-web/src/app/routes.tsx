@@ -6,7 +6,7 @@ import { DirectoryFrame } from "../features/directory/DirectoryFrame";
 import { MemberLayout } from "../features/member/MemberLayout";
 import { lazyScreen } from "./lazyScreen";
 import { memberScreens } from "./memberScreens";
-import { KeepQueryRedirect } from "./KeepQueryRedirect";
+import { KeepQueryRedirect, StudioLinkRedirect } from "./KeepQueryRedirect";
 import { NotFoundPage } from "./NotFoundPage";
 
 // Every screen is its own chunk (board #511, S-3); the frame, the guards and the sign-in callback stay in the entry.
@@ -33,6 +33,16 @@ export const routes: RouteObject[] = [
                 path: "/me/inquiries/:inquiryId",
                 ...lazyScreen(() => import("../features/inquiries/InquiryChatScreen"), "InquiryChatScreen"),
               },
+              // A report about a job (task TRUST-1, docs/55 section 9).
+              {
+                path: "/me/inquiries/:inquiryId/report",
+                ...lazyScreen(() => import("../features/complaints/ReportProblemPage"), "ReportProblemPage"),
+              },
+              // The businesses the customer saved (task FAV-1).
+              {
+                path: "/me/favorites",
+                ...lazyScreen(() => import("../features/favorites/FavoritesScreen"), "FavoritesScreen"),
+              },
               {
                 path: "/me/notifications",
                 ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),
@@ -43,7 +53,9 @@ export const routes: RouteObject[] = [
       },
     ],
   },
-  // A business's own app is `/s/<slug>/`: its public page is `/` for a visitor, from <RequireAuth> (docs/37).
+  // Tempo's studio app paths go to the business page (docs/57 SR-7); the Pages worker sends 301 for them first.
+  { path: "/s/:slug", element: <StudioLinkRedirect /> },
+  { path: "/s/:slug/*", element: <StudioLinkRedirect /> },
   // Tempo's paths, kept for links already sent (notification texts still carry `/profile/notifications`) (C-4).
   { path: "/profile", element: <KeepQueryRedirect to="/me" /> },
   { path: "/profile/notifications", element: <KeepQueryRedirect to="/me/notifications" /> },
@@ -53,6 +65,13 @@ export const routes: RouteObject[] = [
     path: "/accessibility",
     ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
   },
+  // The terms of use and the privacy policy (task LEGAL-1): one Hebrew text for both apps; hidden unless the build publishes them.
+  { path: "/terms", ...lazyScreen(() => import("../features/legal/LegalPages"), "TermsPage") },
+  { path: "/privacy", ...lazyScreen(() => import("../features/legal/LegalPages"), "PrivacyPage") },
+  // How it works for a customer (task LEGAL-1): who sees the phone, who may review, disputes, the data.
+  { path: "/how-it-works", ...lazyScreen(() => import("../features/rules/HowItWorksPage"), "HowItWorksPage") },
+  // The professionals' landing page (MKT-1, docs/61 section 3): public; its button opens the console's sign-up.
+  { path: "/pros", ...lazyScreen(() => import("../features/pros/ProsPage"), "ProsPage") },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.clientWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Links are <app>/invite#<token> and <app>/join#<code> (docs/26 section 5.3). Public: a visitor who is not

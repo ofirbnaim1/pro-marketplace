@@ -134,8 +134,8 @@ jobs:
 
       - name: Tools script tests
         if: steps.changes.outputs.relevant == 'true'
-        # The helpers under tools/scripts/lib (demo seed filter, Neon branch drill) use only node:test.
-        run: node --test tools/scripts/lib/*.test.mjs
+        # The helpers under tools/scripts/lib (demo seed filter, Neon branch drill) and tools/perf (PERF-1) use only node:test.
+        run: node --test tools/scripts/lib/*.test.mjs tools/perf/*.test.mjs
 
       - name: cdk synth (dev, staging, production configuration)
         if: steps.changes.outputs.relevant == 'true'

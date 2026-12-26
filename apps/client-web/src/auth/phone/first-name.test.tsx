@@ -27,7 +27,7 @@ describe("the first name after a phone sign-up (M-6)", () => {
       "PATCH /api/v1/me": { ...nameless, displayName: "יעל" },
       "GET /api/v1/me/inquiries": { items: [], unreadConversations: 0, newCount: 0 },
     });
-    expect(await screen.findByRole("heading", { level: 1, name: "איך קוראים לך?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "השם שלכם" })).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("שם פרטי"), "יעל");
     await userEvent.click(screen.getByRole("button", { name: "המשך" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/me/inquiries"));
@@ -50,6 +50,6 @@ describe("the first name after a phone sign-up (M-6)", () => {
       "GET /api/v1/me/inquiries": { items: [], unreadConversations: 0, newCount: 0 },
     });
     await waitFor(() => expect(router.state.location.pathname).toBe("/me/inquiries"));
-    expect(screen.queryByRole("heading", { name: "איך קוראים לך?" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "השם שלכם" })).not.toBeInTheDocument();
   });
 });

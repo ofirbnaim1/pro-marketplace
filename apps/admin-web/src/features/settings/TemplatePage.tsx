@@ -7,7 +7,6 @@ import { errorMessage, hasCode, isNotFound } from "../../api/errors";
 import {
   Banner,
   Button,
-  ButtonLink,
   Card,
   Chip,
   EmptyState,
@@ -20,6 +19,7 @@ import {
   TemplatePreview,
   Textarea,
   useToast,
+  PageHeader,
 } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import { templatesKey } from "./TemplatesCard";
@@ -64,13 +64,11 @@ export function TemplatePage() {
 
   return (
     <>
-      <header className="tp-stack" style={{ gap: 6 }}>
-        <ButtonLink to={`/o/${studio.slug}/settings`} variant="ghost" size="sm" icon="chevron-right">
-          חזרה להגדרות
-        </ButtonLink>
-        <span className="tp-eyebrow">{template.data ? groupLabels[template.data.group] : "נוסחי ההודעות"}</span>
-        <h1>{kindLabel(kind)}</h1>
-      </header>
+      <PageHeader
+        back={`/o/${studio.slug}/settings`}
+        eyebrow={template.data ? groupLabels[template.data.group] : "נוסחי ההודעות"}
+        title={kindLabel(kind)}
+      />
       {!allowed ? (
         <Banner tone="info" icon="info">
           רק מי שמנהל את הגדרות העסק יכול לשנות את נוסחי ההודעות.

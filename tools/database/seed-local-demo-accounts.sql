@@ -1,7 +1,8 @@
 -- Demo people for a LOCAL database only (docs/local-run/README.md): the accounts the local sign-in page offers
 -- (backend/ProMarket.Api/LocalDevelopment/LocalSignIn.cs, issuer urn:promarket:local-sign-in), their ownership of two
--- demo businesses from seed-local-directory.sql, and the demo operator. Fictional people, example.com emails, no
--- phones. Run after seed-local-directory.sql, as the master user, with promarket.allow_demo_seed on; idempotent.
+-- demo businesses from seed-local-directory.sql, and the demo operator. Fictional people, example.com emails; the two
+-- demo customers have a verified phone in an unassigned range (050-000-01xx), because review links sent to a phone open
+-- only for the account that verified it (rule R-4, docs/55 section 8). Run after seed-local-directory.sql, as the master user, with promarket.allow_demo_seed on; idempotent.
 -- tools/local/seed-demo-activity.mjs then adds reviews, a review link, a verification request and inquiries through
 -- the API, so those rows go through the real code (hashes, encryption, audit).
 
@@ -27,6 +28,11 @@ INSERT INTO identity.user_accounts (id, status, email, email_verified, display_n
 SELECT ('00000000-0000-7000-9400-' || lpad(n::text, 12, '0'))::uuid, 'active', email, true, display_name, 'he-IL', now(), now(), now()
 FROM demo_account
 ON CONFLICT (id) DO NOTHING;
+
+-- Rule R-4: the demo reviews of seed-demo-activity.mjs come from these verified phones.
+UPDATE identity.user_accounts SET phone_e164 = p.e164, phone_verified_at = coalesce(phone_verified_at, now())
+FROM (VALUES (1, '+972500000101'), (4, '+972500000102')) AS p (n, e164)
+WHERE id = ('00000000-0000-7000-9400-' || lpad(p.n::text, 12, '0'))::uuid AND phone_e164 IS NULL;
 
 INSERT INTO identity.external_identities (id, user_account_id, issuer, subject, created_at)
 SELECT ('00000000-0000-7000-9410-' || lpad(n::text, 12, '0'))::uuid, ('00000000-0000-7000-9400-' || lpad(n::text, 12, '0'))::uuid,

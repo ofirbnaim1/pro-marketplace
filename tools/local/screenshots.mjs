@@ -30,7 +30,7 @@ const chrome =
   ].find((path) => existsSync(path));
 if (!chrome) throw new Error("No Chrome found; set CHROME=/path/to/chrome.");
 
-const state = JSON.parse(readFileSync(join(root, ".local", "demo-state.json"), "utf8"));
+const state = JSON.parse(readFileSync(join(process.env.PROMARKET_LOCAL_DIR ?? join(root, ".local"), "demo-state.json"), "utf8"));
 const reviewHash = state.reviewLink ? state.reviewLink.split("#")[1] : "";
 const pro = `/o/${demo.business.slug}`;
 
@@ -69,6 +69,12 @@ const shots = [
   ["20-operator-verifications", admin, "/operator/verifications", demo.operator],
   ["21-operator-reviews", admin, "/operator/reviews", demo.operator],
   ["22-operator-subscriptions", admin, "/operator/subscriptions", demo.operator],
+  // Task TRUST-1: complaints and licences.
+  ...(inquiryId ? [["05c-report-problem", client, `/me/inquiries/${inquiryId}/report`, demo.customer]] : []),
+  ["03b-business-page-licensed", client, "/p/demo-hashmal-or", null],
+  ["02b-results-licensed", client, "/chashmal/raanana", null],
+  ["17-console-complaints", admin, `${pro}/complaints`, demo.pro],
+  ["23-operator-complaints", admin, "/operator/complaints", demo.operator],
 ];
 
 const profile = mkdtempSync(join(tmpdir(), "promarket-shots-"));
@@ -135,10 +141,13 @@ async function sessionFor(subject, clientId) {
 }
 
 async function signInAs(origin, subject) {
-  const app = origin === admin ? "admin-web" : "client-web";
+  // The operator signs in with the operator pool's stand-in, in a session of its own (task OPS-1).
+  const operator = subject === demo.operator;
+  const app = operator ? "admin-web-operator" : origin === admin ? "admin-web" : "client-web";
   await send("Page.navigate", { url: `${origin}/login` });
   await sleep(1500);
-  const value = subject ? JSON.stringify(await sessionFor(subject, `local-${app}`)) : null;
+  const clientId = operator ? "local-operator-web" : `local-${app}`;
+  const value = subject ? JSON.stringify(await sessionFor(subject, clientId)) : null;
   await send("Runtime.evaluate", {
     expression: value
       ? `localStorage.setItem("promarket.${app}.session", ${JSON.stringify(value)})`

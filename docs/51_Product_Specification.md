@@ -83,7 +83,7 @@ Tempo's platform admin, plus: approval queue, review reports, directory overview
 | R-4 | A review is accepted only from a customer who sent an inquiry to that business or received a review-request link from it; one review per customer per business per 90 days. |
 | R-5 | A business cannot edit or delete a review; it may reply once and may report it. |
 | R-6 | The customer's phone is shown to the business only after the customer sends an inquiry to it. |
-| R-7 | Professionals who do not answer three inquiries in a row within 24 hours are paused in the directory until they reopen (fairness rule). |
+| R-7 | Professionals who do not answer three inquiries in a row within 24 hours are paused in the directory until they reopen (fairness rule). As built (INQ-2, docs/56 section 1.3): the daily run pauses; answering any inquiry or "back to search" in the console reopens; inquiries the customer withdrew or erased don't count. |
 | R-8 | Prices are in ILS including VAT. |
 
 ## 5. Plans and prices (to validate in phase 0)

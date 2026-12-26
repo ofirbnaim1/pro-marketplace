@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
 import { adminUrl, clientUrl, runTag } from "../../support/env";
+import { chooseOption } from "../../support/select";
 import {
-  demoOperator,
   expectFitsWidth,
   phoneFor,
-  signInAsDemo,
+  signInAsOperator,
   signInWithPhone,
   widthOf,
   workPicture,
@@ -104,11 +104,11 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
   });
 
   await test.step("the operator approves the verification", async () => {
-    await signInAsDemo(operator, adminUrl, demoOperator);
-    await operator.goto(`${adminUrl}/operator/verifications`);
+    // The team's own sign-in (OPS-1): /operator/login and the operator pool, not the console's.
+    await signInAsOperator(operator, adminUrl, "/operator/verifications");
     await expect(operator.getByRole("heading", { level: 1, name: "אימות עסקים" })).toBeVisible();
     await operator
-      .getByRole("listitem")
+      .getByRole("row")
       .filter({ hasText: name })
       .getByRole("button", { name: "פתיחה ובדיקה" })
       .click();
@@ -117,7 +117,7 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
     await expectFitsWidth(operator);
     await dialog.getByRole("button", { name: "אישור" }).click();
     await expect(dialog).toBeHidden();
-    await expect(operator.getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
+    await expect(operator.getByRole("row").filter({ hasText: name })).toHaveCount(0);
   });
 
   await test.step("the business is published: in the directory and on its public page", async () => {
@@ -131,10 +131,10 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
 
   await test.step("a customer writes to the new business (so the renewal is charged, not credited)", async () => {
     // docs/53 section 4: a period without a relevant inquiry earns a free month instead of a charge.
-    await customer.getByRole("link", { name: "שליחת פנייה לעסק" }).click();
-    await customer.getByRole("combobox", { name: "עיר" }).selectOption({ label: "רעננה" });
+    await customer.getByRole("link", { name: "שליחת פנייה" }).click();
+    await chooseOption(customer.getByRole("combobox", { name: "עיר" }), "רעננה");
     await customer.getByRole("textbox", { name: "מה צריך לעשות?" }).fill("נזילה מתחת לכיור במטבח.");
-    await customer.getByRole("button", { name: "המשך לשליחה" }).click();
+    await customer.getByRole("button", { name: "התחברות ושליחה" }).click();
     await signInWithPhone(customer, phoneFor(testInfo, 4), width < 600 ? "אורי" : "דנית");
     await customer.getByRole("button", { name: "שליחת הפנייה" }).click();
     await expect(customer).toHaveURL(/\/me\/inquiries\/[0-9a-f-]+$/);

@@ -10,64 +10,49 @@ public sealed class NotificationRouterTests
     private static readonly QuietWindow Night = new(new TimeOnly(22, 0), new TimeOnly(8, 0));
 
     [Theory]
-    [InlineData("booking.promoted", NotificationGroups.Bookings)]
-    [InlineData("waitlist.expired", NotificationGroups.Bookings)]
-    [InlineData("pass.frozen", NotificationGroups.Bookings)]
-    [InlineData("reminder.class_soon", NotificationGroups.Reminders)]
-    [InlineData("session.message", NotificationGroups.Studio)]
+    [InlineData("inquiry.new", NotificationGroups.Bookings)]
+    [InlineData("inquiry.reply", NotificationGroups.Bookings)]
+    [InlineData("review.request", NotificationGroups.Bookings)]
+    [InlineData("studio.announcement", NotificationGroups.Studio)]
     public void EveryKind_HasAGroup(string kind, string group) => NotificationGroups.Of(kind).Should().Be(group);
+
+    [Fact]
+    public void OnlyServiceNoticesAreUrgent()
+    {
+        NotificationGroups.IsServiceNotice("inquiry.reply").Should().BeTrue();
+        NotificationGroups.IsServiceNotice("studio.announcement").Should().BeFalse();
+    }
 
     [Fact]
     public void PreferenceOff_ComesFirst()
     {
-        var decision = NotificationRouter.RoutePush(Input("booking.promoted", pushEnabled: false));
+        var decision = NotificationRouter.RoutePush(Input("inquiry.reply", pushEnabled: false));
         decision.Should().Be(new RouteDecision("push", "skipped", "preference_off", null));
     }
 
     [Fact]
     public void NoSubscription_IsSkipped()
     {
-        NotificationRouter.RoutePush(Input("booking.promoted", hasSubscription: false)).SkipReason.Should().Be("no_subscription");
+        NotificationRouter.RoutePush(Input("inquiry.reply", hasSubscription: false)).SkipReason.Should().Be("no_subscription");
     }
 
     [Fact]
     public void WithoutThePushAdapter_NothingLeavesTheApp()
     {
-        NotificationRouter.RoutePush(Input("booking.promoted", available: false)).SkipReason.Should().Be("channel_unavailable");
+        NotificationRouter.RoutePush(Input("inquiry.reply", available: false)).SkipReason.Should().Be("channel_unavailable");
     }
 
     [Fact]
     public void OutsideQuietHours_GoesOutAtOnce()
     {
-        NotificationRouter.RoutePush(Input("reminder.class_soon", now: At(0, 15, 0))).Should().Be(new RouteDecision("push", "queued", null, null));
+        NotificationRouter.RoutePush(Input("inquiry.reply", now: At(0, 15, 0))).Should().Be(new RouteDecision("push", "queued", null, null));
     }
 
     [Fact]
-    public void AReminderInsideQuietHours_WaitsForTheMorning()
+    public void AnythingInsideQuietHours_WaitsForTheMorning()
     {
-        NotificationRouter.RoutePush(Input("reminder.class_tomorrow", now: At(0, 23, 0))).NotBeforeLocal.Should().Be(At(1, 8, 0));
-        NotificationRouter.RoutePush(Input("session.message", now: At(1, 3, 0))).NotBeforeLocal.Should().Be(At(1, 8, 0), "after midnight the window ends the same morning");
-    }
-
-    [Fact]
-    public void APromotionAt23_ForA07Class_GoesOutAtOnce()
-    {
-        NotificationRouter.RoutePush(Input("booking.promoted", now: At(0, 23, 0), classStarts: At(1, 7, 0))).NotBeforeLocal.Should().BeNull();
-        NotificationRouter.RoutePush(Input("session.message", now: At(0, 23, 0), classStarts: At(1, 7, 0))).NotBeforeLocal.Should().BeNull("a class message about a class before morning is a service message");
-    }
-
-    [Fact]
-    public void AClassSoonReminderAt07_ForA0730Class_GoesOutAtOnce()
-    {
-        NotificationRouter.RoutePush(Input("reminder.class_soon", now: At(1, 7, 0), classStarts: At(1, 7, 30))).NotBeforeLocal.Should().BeNull("held until 08:00 it would come after the class began");
-        NotificationRouter.RoutePush(Input("reminder.class_soon", now: At(1, 7, 0), classStarts: At(1, 9, 0))).NotBeforeLocal.Should().Be(At(1, 8, 0), "a class after the window: the reminder waits for its end");
-        NotificationRouter.RoutePush(Input("reminder.pass_ending", now: At(1, 7, 0))).NotBeforeLocal.Should().Be(At(1, 8, 0));
-    }
-
-    [Fact]
-    public void ABookingNoticeForALaterClass_WaitsForTheMorning()
-    {
-        NotificationRouter.RoutePush(Input("booking.promoted", now: At(0, 23, 0), classStarts: At(1, 18, 0))).NotBeforeLocal.Should().Be(At(1, 8, 0));
+        NotificationRouter.RoutePush(Input("inquiry.reply", now: At(0, 23, 0))).NotBeforeLocal.Should().Be(At(1, 8, 0));
+        NotificationRouter.RoutePush(Input("studio.announcement", now: At(1, 3, 0))).NotBeforeLocal.Should().Be(At(1, 8, 0), "after midnight the window ends the same morning");
     }
 
     [Fact]
@@ -82,6 +67,6 @@ public sealed class NotificationRouterTests
 
     private static DateTime At(int day, int hour, int minute) => new DateTime(2026, 10, 20, hour, minute, 0, DateTimeKind.Unspecified).AddDays(day);
 
-    private static RouteInput Input(string kind, bool pushEnabled = true, bool hasSubscription = true, bool available = true, DateTime? now = null, DateTime? classStarts = null) =>
-        new(kind, pushEnabled, hasSubscription, available, Night, now ?? At(0, 12, 0), classStarts);
+    private static RouteInput Input(string kind, bool pushEnabled = true, bool hasSubscription = true, bool available = true, DateTime? now = null) =>
+        new(kind, pushEnabled, hasSubscription, available, Night, now ?? At(0, 12, 0));
 }

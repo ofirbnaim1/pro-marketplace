@@ -31,7 +31,8 @@ public sealed record BusinessPageResponse(
     IReadOnlyList<PriceLineResponse> PriceLines,
     int PictureCount,
     string Version,
-    bool Published);
+    bool Published,
+    DateTimeOffset? PausedAt = null);
 
 /// <summary>`SetBusinessPublicationRequest`: put a complete page in the directory, or take it out.</summary>
 public sealed record SetBusinessPublicationRequest(bool? Published);
@@ -75,7 +76,11 @@ public sealed record PublicBusinessResponse(
     IReadOnlyList<PriceLineResponse> PriceLines,
     IReadOnlyList<PublicBusinessPictureResponse> Pictures,
     RatingResponse Rating,
-    int? ResponseMinutes);
+    int? ResponseMinutes,
+    string? Phone = null,
+    bool Emergency = false,
+    IReadOnlyList<HoursDayResponse>? Hours = null,
+    IReadOnlyList<LicenceBadgeResponse>? Licences = null);
 
 /// <summary>`DirectoryEntry`: one listed business in the directory (docs/54, task M-3). Public fields only.</summary>
 public sealed record DirectoryEntryResponse(
@@ -90,7 +95,46 @@ public sealed record DirectoryEntryResponse(
     int? PriceFromIls,
     int? ResponseMinutes,
     IReadOnlyList<TradeResponse> Trades,
-    IReadOnlyList<CityResponse> Cities);
+    IReadOnlyList<CityResponse> Cities,
+    bool Emergency = false,
+    bool? OpenNow = null,
+    string? LicenceLabel = null);
+
+/// <summary>`HoursRange`: "HH:mm" to "HH:mm" local time in Asia/Jerusalem ("24:00" closes at midnight).</summary>
+public sealed record HoursRangeResponse(string Opens, string Closes);
+
+/// <summary>`HoursDay`: weekday 0 = Sunday to 6 = Saturday; no ranges means closed.</summary>
+public sealed record HoursDayResponse(int Weekday, IReadOnlyList<HoursRangeResponse> Ranges);
+
+/// <summary>`HoursRangeInput`.</summary>
+public sealed record HoursRangeRequest(string? Opens, string? Closes);
+
+/// <summary>`HoursDayInput`.</summary>
+public sealed record HoursDayRequest(int? Weekday, IReadOnlyList<HoursRangeRequest?>? Ranges);
+
+/// <summary>`BusinessHours`: the owner's weekly hours (always seven days) and the 24/7 emergency flag (task HOURS-1).</summary>
+public sealed record BusinessHoursResponse(bool Emergency, IReadOnlyList<HoursDayResponse> Days);
+
+/// <summary>`SetBusinessHoursRequest`: replaces the week and the flag.</summary>
+public sealed record SetBusinessHoursRequest(bool? Emergency, IReadOnlyList<HoursDayRequest?>? Days);
+
+/// <summary>`ContactClickCounts`: clicks on the public page's buttons in the last 30 days.</summary>
+public sealed record ContactClickCountsResponse(int Calls, int WhatsApp);
+
+/// <summary>`BusinessContact`: the owner's contact phone (E.164), whether the public page shows it, and the click counts (task CONTACT-1).</summary>
+public sealed record BusinessContactResponse(string? Phone, bool ShowPhone, ContactClickCountsResponse Last30Days);
+
+/// <summary>`SetBusinessContactRequest`: the phone in any Israeli spelling (blank removes it) and the switch.</summary>
+public sealed record SetBusinessContactRequest(string? Phone, bool? ShowPhone);
+
+/// <summary>`ContactEventRequest`: which public button was tapped, `call` or `whatsapp`. No personal data.</summary>
+public sealed record ContactEventRequest(string? Kind);
+
+/// <summary>`FavoriteSlugList`: the slugs of the businesses the customer saved, newest first.</summary>
+public sealed record FavoriteSlugListResponse(IReadOnlyList<string> Items);
+
+/// <summary>`FavoriteList`: the saved businesses that are still listed, as directory cards, newest saved first.</summary>
+public sealed record FavoriteListResponse(IReadOnlyList<DirectoryEntryResponse> Items);
 
 /// <summary>`DirectoryPage`: a page of results, the trade and city searched, and the next page's cursor.</summary>
 public sealed record DirectoryPageResponse(
@@ -105,6 +149,9 @@ public sealed record DirectoryCountResponse(string Trade, string City, int Busin
 /// <summary>`DirectoryCountList`.</summary>
 public sealed record DirectoryCountListResponse(IReadOnlyList<DirectoryCountResponse> Items);
 
+/// <summary>`DirectorySlugPage`: listed businesses' slugs in slug order, for the sitemap (PERF-1).</summary>
+public sealed record DirectorySlugPageResponse(IReadOnlyList<string> Items, string? NextCursor);
+
 /// <summary>`CreateInquiryRequest`: what a customer sends from `/p/&lt;slug&gt;/contact` (docs/56 section 1, task M-5).</summary>
 public sealed record CreateInquiryRequest(
     string? BusinessSlug,
@@ -113,10 +160,17 @@ public sealed record CreateInquiryRequest(
     string? Description,
     string? Urgency,
     string? PreferredTime,
-    string? Neighbourhood);
+    string? Neighbourhood,
+    bool? WhatsAppOptIn = null);
 
 /// <summary>`InquiryMessageRequest`.</summary>
-public sealed record InquiryMessageRequest(string? Body);
+public sealed record InquiryMessageRequest(string? Body, IReadOnlyList<Guid>? MediaIds = null);
+
+/// <summary>`InquiryPhotoUploadRequest`: the photo's declared type and size (task INQ-2).</summary>
+public sealed record InquiryPhotoUploadRequest(string? ContentType, int? Bytes);
+
+/// <summary>`InquiryPhoto`: a finished photo, to send by its id; URLs signed and short-lived.</summary>
+public sealed record InquiryPhotoResponse(Guid MediaId, Uri? Url, Uri? ThumbnailUrl, int Width, int Height);
 
 /// <summary>`InquiryStatusRequest`: contacted, quoted, won, lost or closed.</summary>
 public sealed record InquiryStatusRequest(string? Status);
@@ -128,7 +182,7 @@ public sealed record InquiryBusinessResponse(string Slug, string DisplayName);
 public sealed record InquiryCustomerResponse(string DisplayName, string? Email, string? Phone);
 
 /// <summary>`InquiryMessage`.</summary>
-public sealed record InquiryMessageResponse(Guid Id, string Author, string? Body, Uri? PhotoUrl, DateTimeOffset CreatedAt);
+public sealed record InquiryMessageResponse(Guid Id, string Author, string? Body, Uri? PhotoUrl, DateTimeOffset CreatedAt, Uri? PhotoThumbnailUrl = null);
 
 /// <summary>`InquirySummary`: one row of "My inquiries" or of the business's inbox.</summary>
 public sealed record InquirySummaryResponse(
@@ -164,7 +218,8 @@ public sealed record InquiryResponse(
     IReadOnlyList<InquiryMessageResponse> Messages,
     InquiryBusinessResponse? Business,
     InquiryCustomerResponse? Customer,
-    bool ReviewAvailable);
+    bool ReviewAvailable,
+    int MaxPhotosPerMessage = 5);
 
 /// <summary>`InquiryReviewLink`: a fresh token for `/r#&lt;token&gt;`, for the inquiry's customer only (docs/55 section 3.1).</summary>
 public sealed record InquiryReviewLinkResponse(string Token);

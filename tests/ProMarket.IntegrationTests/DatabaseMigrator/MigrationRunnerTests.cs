@@ -46,7 +46,7 @@ public sealed class MigrationRunnerTests(PostgresFixture postgres) : IClassFixtu
         (await ScalarAsync<string>(connection, "SELECT to_regnamespace('scheduling')::text"))
             .Should().BeNull("the studio vertical is not in the baseline");
         (await ScalarAsync<long>(connection, "SELECT count(*) FROM marketplace.trades"))
-            .Should().Be(3, "the launch trades are seeded");
+            .Should().Be(4, "the launch trades are seeded");
     }
 
     [Fact]

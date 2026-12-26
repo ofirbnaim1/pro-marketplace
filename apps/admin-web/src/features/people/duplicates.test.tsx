@@ -87,7 +87,7 @@ describe("duplicates", () => {
     const card = await screen.findByRole("region", { name: "נועה לוי ונועה כהן" });
     expect(within(card).queryByRole("button", { name: "איחוד לרשומה הזו" })).not.toBeInTheDocument();
     expect(card).toHaveTextContent("לשתי הרשומות יש חשבון");
-    await userEvent.click(within(card).getByRole("button", { name: "אלה שני אנשים שונים" }));
+    await userEvent.click(within(card).getByRole("button", { name: "אלה שני לקוחות שונים" }));
     await waitFor(() =>
       expect(api.bodies[api.requests.findIndex((request) => request.url.endsWith("/resolve"))]).toEqual({
         resolution: "not_duplicate",

@@ -140,6 +140,16 @@ export function useSetCities() {
   );
 }
 
+/** Rule R-7 (docs/56 section 1.3): back in the directory after a pause for unanswered inquiries. */
+export function useResumeListing() {
+  const api = useApi();
+  return usePageWrite((organizationId, _: void) =>
+    unwrap(
+      api.POST("/api/v1/organizations/{organizationId}/business/resume", { params: { path: { organizationId } } }),
+    ),
+  );
+}
+
 export function useSetPublished() {
   const api = useApi();
   return usePageWrite((organizationId, published: boolean) =>
@@ -238,15 +248,23 @@ export const gapText: Record<ListingGap, GapText> = {
     title: "העסק עוד לא אומת",
     hint: "שלחו מספר עוסק (ורישיון, לתחום שדורש) וצוות ProMarket יאשר, בדרך כלל תוך יומיים.",
   },
+  licence: {
+    title: "חסר רישיון מאושר",
+    hint: "התחום שלכם דורש רישיון. שלחו את פרטי הרישיון ותאריך התפוגה, וצוות ProMarket יאשר, בדרך כלל תוך יומיים.",
+  },
   subscription: {
     title: "אין מנוי פעיל",
-    hint: "העמוד מופיע בחיפוש בתקופת הניסיון או עם מנוי פעיל.",
+    hint: "הדף מופיע בחיפוש בתקופת הניסיון או עם מנוי פעיל.",
   },
-  name: { title: "חסר שם לעסק", hint: "השם מופיע בראש העמוד ובתוצאות החיפוש." },
+  name: { title: "חסר שם לעסק", hint: "השם מופיע בראש הדף ובתוצאות החיפוש." },
   trade: { title: "לא נבחר תחום", hint: "בחרו לפחות תחום אחד, למשל מיזוג אוויר." },
   city: { title: "לא נבחרו ערים", hint: "בחרו לפחות עיר אחת שבה אתם עובדים." },
   picture: { title: "אין תמונות עבודה", hint: "העלו לפחות תמונה אחת של עבודה שעשיתם." },
-  published: { title: "העמוד מוסתר", hint: "הסתרתם את העמוד. פרסמו אותו כדי שיופיע בחיפוש." },
+  published: { title: "הדף מוסתר", hint: "הסתרתם את הדף. פרסמו אותו כדי שיופיע בחיפוש." },
+  paused: {
+    title: "העסק הושהה בחיפוש",
+    hint: "שלוש פניות אחרונות לא נענו תוך 24 שעות. ענו לפניות שמחכות, או חזרו לחיפוש עכשיו. מעכשיו נספרות רק פניות חדשות.",
+  },
 };
 
 export type StepKey = "details" | "areas" | "prices" | "pictures" | "verification" | "publish";
@@ -307,8 +325,8 @@ export function onboardingSteps(
     },
     {
       key: "publish",
-      title: "פרסום העמוד",
-      hint: page.listing.listed ? "העמוד מופיע בחיפוש" : "העמוד עולה לחיפוש כשהכול מוכן",
+      title: "פרסום הדף",
+      hint: page.listing.listed ? "הדף מופיע בחיפוש" : "הדף עולה לחיפוש כשהכול מוכן",
       done: page.listing.listed,
     },
   ];

@@ -70,7 +70,8 @@ const productionConfig: ProMarketEnvironmentConfig = {
   // limits are the API's own counters.
   publicThrottle: {
     reads: { rateLimit: 10, burstLimit: 12 },
-    join: { rateLimit: 2, burstLimit: 4 }
+    join: { rateLimit: 2, burstLimit: 4 },
+    signIn: { rateLimit: 1, burstLimit: 2 }
   },
 
   corsAllowedOrigins: ["https://app.promarket.example", "https://client.promarket.example"],
@@ -81,12 +82,12 @@ const productionConfig: ProMarketEnvironmentConfig = {
   cognitoCallbackUrls: {
     adminWeb: ["https://app.promarket.example/auth/callback"],
     clientWeb: ["https://client.promarket.example/auth/callback"],
-    platformAdminWeb: ["https://platform.promarket.example/auth/callback"]
+    platformAdminWeb: ["https://app.promarket.example/operator/auth/callback"]
   },
   cognitoLogoutUrls: {
     adminWeb: ["https://app.promarket.example/"],
     clientWeb: ["https://client.promarket.example/"],
-    platformAdminWeb: ["https://platform.promarket.example/"]
+    platformAdminWeb: ["https://app.promarket.example/operator/login"]
   },
 
   tags: {

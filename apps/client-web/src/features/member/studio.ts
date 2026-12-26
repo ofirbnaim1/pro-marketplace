@@ -4,7 +4,6 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { ProMarketApiError, unwrap, type Schemas, type ProMarketClient } from "@promarket/api-client";
 import { activeMemberships, useAccount, type MyMembership } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
-import { useStudioPath } from "../../app/studioPath";
 import type { IsoDate } from "../../shared/utilities/dates";
 import { useNow } from "./clock";
 import { useChosenStudio } from "./studioChoice";
@@ -20,18 +19,16 @@ export interface Studio {
 }
 
 /**
- * A studio's own app (`/s/<slug>/`) shows that studio, and nothing when the member has no active membership there.
- * The generic app shows the studio this device chose in the switcher, else the first active membership (docs/35 W-5).
+ * The business the member screens show: the one this device chose in the switcher, else the first active membership
+ * (docs/35 W-5).
  */
 export function useStudio(): Studio | null {
-  return pickStudio(activeMemberships(useAccount()), useStudioPath(), useChosenStudio());
+  return pickStudio(activeMemberships(useAccount()), useChosenStudio());
 }
 
-/** `useStudio` outside React: the studio of a studio's own app (`path`), else the chosen one, else the first. */
-export function pickStudio(memberships: MyMembership[], path: string | null, chosen: string | null): Studio | null {
-  const studio = path
-    ? memberships.find((membership) => membership.organization.slug === path)
-    : (memberships.find((membership) => membership.organization.id === chosen) ?? memberships[0]);
+/** `useStudio` outside React: the chosen business, else the first. */
+export function pickStudio(memberships: MyMembership[], chosen: string | null): Studio | null {
+  const studio = memberships.find((membership) => membership.organization.id === chosen) ?? memberships[0];
   return studio ? studioOf(studio) : null;
 }
 

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, membershipAs, sampleMe } from "../../test/api";
-import { signedInAuth } from "../../test/auth";
+import { signedInAuth, signedInOperatorAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
 
 const studio = sampleMe.memberships[0]!;
@@ -57,7 +57,15 @@ function renderAt(url: string, routesForApi: Record<string, unknown>, role: "own
   const me = { ...sampleMe, memberships: [membershipAs(role)] };
   const api = apiStub({ "POST /api/v1/session": me, ...routesForApi });
   const router = createMemoryRouter(routes, { initialEntries: [url] });
-  render(<App router={router} auth={signedInAuth()} apiUrl="https://api.test" fetch={api.fetch} />);
+  render(
+    <App
+      router={router}
+      auth={signedInAuth()}
+      operatorAuth={signedInOperatorAuth()}
+      apiUrl="https://api.test"
+      fetch={api.fetch}
+    />,
+  );
   return { api, router };
 }
 

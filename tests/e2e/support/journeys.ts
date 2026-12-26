@@ -80,7 +80,28 @@ export async function phoneCode(phone: string, mark: number): Promise<string> {
  * Phone sign-in from the app's sign-in screen (M-6): the number, the code from the API log, and for a new customer
  * the first name. Works in both apps; the console asks no name.
  */
-export async function signInWithPhone(page: Page, phone: string, firstName?: string): Promise<void> {
+/**
+ * The terms screen that follows a first sign-in (and a newer terms version): tick the unticked box and go on. A person
+ * who is not asked (already accepted, or the gate stays out of the way) costs a short wait, not a failure.
+ */
+export async function acceptTermsIfAsked(page: Page): Promise<void> {
+  const box = page.getByRole("checkbox", { name: "קראתי ואני מסכים/ה לתקנון ולמדיניות הפרטיות" });
+  try {
+    await box.waitFor({ state: "visible", timeout: 7_000 });
+  } catch {
+    return;
+  }
+  await box.check();
+  await page.getByRole("button", { name: "המשך" }).click();
+  await expect(box).toBeHidden();
+}
+
+export async function signInWithPhone(
+  page: Page,
+  phone: string,
+  firstName?: string,
+  options: { acceptTerms?: boolean } = {},
+): Promise<void> {
   await page.getByRole("textbox", { name: "מספר נייד" }).fill(phone);
   const mark = logMark();
   await page.getByRole("button", { name: "שליחת קוד" }).click();
@@ -92,6 +113,7 @@ export async function signInWithPhone(page: Page, phone: string, firstName?: str
     await page.getByRole("textbox", { name: "שם פרטי" }).fill(firstName);
     await page.getByRole("button", { name: "המשך" }).click();
   }
+  if (options.acceptTerms ?? true) await acceptTermsIfAsked(page);
 }
 
 /**
@@ -103,6 +125,24 @@ export async function signInAsDemo(page: Page, origin: string, who: RegExp): Pro
   await page.getByRole("button", { name: "התחברות" }).click();
   await page.getByRole("button", { name: who }).click();
   await page.waitForURL((url) => !/^\/(local-auth|auth\/callback|login)/.test(url.pathname), { waitUntil: "commit" });
+  await acceptTermsIfAsked(page);
+}
+
+/**
+ * The ProMarket team's own sign-in (task OPS-1): /operator/login, then the operator pool's stand-in on the local sign-in
+ * page, which offers only the demo operator. Lands on `returnTo` (an operator screen).
+ */
+export async function signInAsOperator(
+  page: Page,
+  origin: string,
+  returnTo = "/operator/verifications",
+): Promise<void> {
+  await page.goto(`${origin}${returnTo}`);
+  await page.waitForURL((url) => url.pathname === "/operator/login");
+  await expect(page.getByRole("heading", { level: 1, name: "כניסת צוות ProMarket" })).toBeVisible();
+  await page.getByRole("button", { name: "התחברות לצוות" }).click();
+  await page.getByRole("button", { name: demoOperator }).click();
+  await page.waitForURL((url) => url.pathname === returnTo, { waitUntil: "commit" });
 }
 
 export const demoPro = /אבי – בעל מקצוע/;

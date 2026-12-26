@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { errorMessage } from "../../api/errors";
 import {
   Banner,
@@ -11,6 +11,7 @@ import {
   ProgressBar,
   Skeleton,
   cx,
+  PageHeader,
 } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import styles from "./business.module.css";
@@ -39,10 +40,17 @@ export function OnboardingPage() {
   }
 
   const header = (
-    <header>
-      <span className="tp-eyebrow">{studio.displayName}</span>
-      <h1>הקמת העסק ב־ProMarket</h1>
-    </header>
+    <>
+      <PageHeader
+        back={`/o/${studio.slug}/today`}
+        eyebrow={<bdi>{studio.displayName}</bdi>}
+        title="הקמת העסק ב־ProMarket"
+      />
+      <p className="tp-caption tp-muted">
+        לפני שמתחילים, כדאי לקרוא את <Link to={`/o/${studio.slug}/rules`}>הכללים שלך</Link>: איך העמוד מופיע, מענה
+        לפניות, ביקורות ותשלום.
+      </p>
+    </>
   );
 
   if (page.isError) {
@@ -171,8 +179,8 @@ function CurrentStep({
       return (
         <Card className="tp-stack">
           <p>
-            לפני שהעמוד עולה לחיפוש צוות ProMarket מוודא שהעסק רשום: מספר עוסק או ח.פ., ולתחום שדורש רישיון (כמו חשמל)
-            גם מספר רישיון. המספרים נשמרים מוצפנים ולא מוצגים ללקוחות.
+            לפני שהדף עולה לחיפוש צוות ProMarket מוודא שהעסק רשום: מספר עוסק או ח.פ., ולתחום שדורש רישיון (כמו חשמל) גם
+            מספר רישיון. המספרים נשמרים מוצפנים ולא מוצגים ללקוחות.
           </p>
           {step.done ? (
             <Banner tone="success" icon="check">

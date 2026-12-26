@@ -6,7 +6,7 @@ namespace ProMarket.UnitTests.Api;
 
 /// <summary>
 /// K5 (board #404): an API answer that doesn't say how it may be cached is `private, no-store`, so a browser or a
-/// proxy never keeps a person's data; the public routes set their own `public` caching (PublicStudioFlowTests).
+/// proxy never keeps a person's data; the public routes set their own `public` caching (MarketplaceFlowTests).
 /// </summary>
 [Collection(ApiHostGroup.Name)]
 public sealed class CacheHeaderTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>

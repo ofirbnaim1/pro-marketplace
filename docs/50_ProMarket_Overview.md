@@ -95,7 +95,8 @@ flowchart LR
 
 ProMarket has its own AWS account, Neon project, Cognito pools and Cloudflare Pages projects. Until they exist,
 `infrastructure/config/*.ts` holds placeholders (account `111111111111`, Neon project `promarket-dev-placeholder`)
-and `deploy-development.yml` runs only by hand. Filling them is task E-1 in docs/58.
+and `deploy-development.yml` runs only by hand. Filling them is task E-1 in docs/58; the ordered checklist, every
+SSM parameter and the cost table are in [docs/59](59_Environment_Bring_Up_Runbook.md).
 
 ## 7. Documents
 
@@ -110,3 +111,5 @@ and `deploy-development.yml` runs only by hand. Filling them is task E-1 in docs
 | 56 | Inquiries, messages, WhatsApp and phone sign-in |
 | 57 | Studio removal plan (the code that leaves the copy) |
 | 58 | Roadmap and build plan |
+| 61 | Marketing plan: SEO, recruiting professionals, customers, paid ads after revenue; MKT tasks |
+| [security/README.md](security/README.md) | Security in one place: threat model, every control, reviews (SEC-1, SEC-2) and their status, how to re-run the checks, open items |

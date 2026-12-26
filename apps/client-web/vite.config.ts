@@ -8,18 +8,62 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 // API base, which comes from the same VITE_API_URL the app is built with. Unset, the worker only passes through.
 function promarketPreviewWorker(): Plugin {
   let apiUrl = "";
+  let indexNowKey = "";
+  let legalPublished = "";
   let outDir = "dist";
   return {
     name: "promarket-preview-worker",
     apply: "build",
     configResolved(config) {
-      apiUrl = (loadEnv(config.mode, config.envDir || process.cwd(), "VITE_").VITE_API_URL ?? "").replace(/\/+$/, "");
+      const env = loadEnv(config.mode, config.envDir || process.cwd(), "VITE_");
+      apiUrl = (env.VITE_API_URL ?? "").replace(/\/+$/, "");
+      // MKT-1: the IndexNow key the worker serves at /<key>.txt (docs/61 section 2); public by design, unset = no file.
+      const key = env.VITE_INDEXNOW_KEY ?? "";
+      indexNowKey = /^[A-Za-z0-9-]{8,128}$/.test(key) ? key : "";
+      // LEGAL-1: the terms and privacy pages are indexable only when the build publishes them.
+      legalPublished = env.VITE_LEGAL_PUBLISHED === "true" ? "true" : "";
       outDir = join(config.root, config.build.outDir);
     },
     closeBundle() {
       const file = join(outDir, "_worker.js");
       if (!existsSync(file)) return;
-      writeFileSync(file, readFileSync(file, "utf8").replace("__PROMARKET_API_URL__", apiUrl));
+      writeFileSync(
+        file,
+        readFileSync(file, "utf8")
+          .replace("__PROMARKET_API_URL__", apiUrl)
+          .replace("__PROMARKET_INDEXNOW_KEY__", indexNowKey)
+          .replace("__PROMARKET_LEGAL_PUBLISHED__", legalPublished),
+      );
+    },
+  };
+}
+
+// Preloads the faces every first screen asks for anyway (Rubik Hebrew at 400, 500, 700 and 800 and Latin at 400, 700
+// and 800, about 5 KB each) with the HTML instead of after the CSS: loaded late, `font-display: swap` redrew the home greeting in the real
+// font after the fallback had wrapped it onto two lines, and the screen moved under the reader (a layout shift of
+// 0.058 on a phone, task OPS-1).
+function preloadTextFonts(): Plugin {
+  let base = "/";
+  return {
+    name: "promarket-preload-text-fonts",
+    apply: "build",
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, context) {
+        return Object.keys(context.bundle ?? {})
+          .filter((file) =>
+            /(^|\/)rubik-(hebrew-(400|500|700|800)|latin-(400|700|800))-normal-[\w-]+\.woff2$/.test(file),
+          )
+          .sort()
+          .map((file) => ({
+            tag: "link",
+            attrs: { rel: "preload", as: "font", type: "font/woff2", href: base + file, crossorigin: "" },
+            injectTo: "head" as const,
+          }));
+      },
     },
   };
 }
@@ -47,7 +91,7 @@ const securityHeaders = {
 };
 
 export default defineConfig({
-  plugins: [react(), promarketPreviewWorker()],
+  plugins: [react(), promarketPreviewWorker(), preloadTextFonts()],
   // For the first screen's budget (tools/scripts/bundle-budget.mjs), which deletes it after reading.
   // Fonts stay files (board #686 W-2): a font inlined as data: would need `font-src data:` in the CSP.
   build: { manifest: true, assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined) },

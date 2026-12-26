@@ -27,7 +27,8 @@ public sealed record VerificationQueueItem(
     bool LicenceRequired,
     bool HasLicence,
     DateTimeOffset? SubmittedAt,
-    DateTimeOffset? DecidedAt);
+    DateTimeOffset? DecidedAt,
+    int PendingLicences = 0);
 
 /// <summary>One business's case as the operator checks it against the public registries; reading it is audited.</summary>
 public sealed record VerificationCase(VerificationQueueItem Business, string? RegistrationNumber, string? LicenceNumber, string? Note);
@@ -93,7 +94,7 @@ public sealed class VerificationService(IDataSourceProvider dataSources, IVerifi
             throw new DomainRuleViolationException(ViolationKind.Conflict, $"verification.already_{status}", "The business's verification was already decided; contact support to change it.");
         }
 
-        if (licence is null && await LicenceRequiredAsync(unitOfWork, tenant.OrganizationId, cancellationToken))
+        if (licence is null && await LicenceRequiredAsync(unitOfWork, tenant.OrganizationId, cancellationToken) && !await HasLicenceRecordAsync(unitOfWork, tenant.OrganizationId, cancellationToken))
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "verification.licence_required", "A licensed trade needs its licence number.", "licenceNumber");
         }
@@ -214,7 +215,7 @@ public sealed class VerificationService(IDataSourceProvider dataSources, IVerifi
             hasLicence = reader.GetBoolean(1);
         }
 
-        if (status == "approved" && (!submitted || (!hasLicence && await LicenceRequiredAsync(unitOfWork, organizationId, cancellationToken))))
+        if (status == "approved" && (!submitted || (!hasLicence && await LicenceRequiredAsync(unitOfWork, organizationId, cancellationToken) && !await HasLicenceRecordAsync(unitOfWork, organizationId, cancellationToken))))
         {
             throw new DomainRuleViolationException(ViolationKind.Conflict, "verification.incomplete", "The business has not submitted the numbers its trades need.");
         }
@@ -281,14 +282,20 @@ public sealed class VerificationService(IDataSourceProvider dataSources, IVerifi
 
     private static async Task<List<VerificationQueueItem>> ReadQueueAsync(UnitOfWork unitOfWork, string? status, Guid? organizationId, CancellationToken cancellationToken)
     {
-        var rows = new List<(Guid Id, string Slug, string Name, string Status, bool HasLicence, DateTimeOffset? Submitted, DateTimeOffset? Decided)>();
+        var rows = new List<(Guid Id, string Slug, string Name, string Status, bool HasLicence, DateTimeOffset? Submitted, DateTimeOffset? Decided, int PendingLicences)>();
         await using (var command = unitOfWork.Command(
             """
-            SELECT o.id, o.slug, o.display_name, b.verification_status, b.licence_number_enc IS NOT NULL, b.verification_submitted_at, b.verification_decided_at
+            SELECT o.id, o.slug, o.display_name, b.verification_status,
+                   b.licence_number_enc IS NOT NULL OR EXISTS (SELECT 1 FROM marketplace.business_licences l WHERE l.organization_id = b.organization_id),
+                   b.verification_submitted_at, b.verification_decided_at,
+                   (SELECT count(*) FROM marketplace.business_licences l WHERE l.organization_id = b.organization_id AND l.status = 'pending')::int
             FROM marketplace.businesses b
             JOIN organizations.organizations o ON o.id = b.organization_id
-            WHERE ($1::text IS NULL OR b.verification_status = $1) AND ($2::uuid IS NULL OR b.organization_id = $2)
-              AND ($2::uuid IS NOT NULL OR $1 <> 'pending' OR b.verification_submitted_at IS NOT NULL)
+            WHERE ($1::text IS NULL OR b.verification_status = $1
+                   OR ($1 = 'pending' AND EXISTS (SELECT 1 FROM marketplace.business_licences l WHERE l.organization_id = b.organization_id AND l.status = 'pending')))
+              AND ($2::uuid IS NULL OR b.organization_id = $2)
+              AND ($2::uuid IS NOT NULL OR $1 <> 'pending' OR b.verification_submitted_at IS NOT NULL
+                   OR EXISTS (SELECT 1 FROM marketplace.business_licences l WHERE l.organization_id = b.organization_id AND l.status = 'pending'))
             ORDER BY b.verification_submitted_at NULLS LAST, o.id
             LIMIT 200
             """,
@@ -300,7 +307,8 @@ public sealed class VerificationService(IDataSourceProvider dataSources, IVerifi
             {
                 rows.Add((reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4),
                     reader.IsDBNull(5) ? null : reader.GetFieldValue<DateTimeOffset>(5),
-                    reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6)));
+                    reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6),
+                    reader.GetInt32(7)));
             }
         }
 
@@ -331,7 +339,7 @@ public sealed class VerificationService(IDataSourceProvider dataSources, IVerifi
         return [.. rows.Select(r =>
         {
             var own = trades.GetValueOrDefault(r.Id) ?? [];
-            return new VerificationQueueItem(r.Id, r.Slug, r.Name, r.Status, own, own.Any(t => t.Licensed), r.HasLicence, r.Submitted, r.Decided);
+            return new VerificationQueueItem(r.Id, r.Slug, r.Name, r.Status, own, own.Any(t => t.Licensed), r.HasLicence, r.Submitted, r.Decided, r.PendingLicences);
         })];
     }
 
@@ -340,6 +348,13 @@ public sealed class VerificationService(IDataSourceProvider dataSources, IVerifi
         await using var command = unitOfWork.Command(
             "SELECT EXISTS (SELECT 1 FROM marketplace.business_trades bt JOIN marketplace.trades t ON t.id = bt.trade_id WHERE bt.organization_id = $1 AND t.licensed)",
             organizationId);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>Task TRUST-1: a licence entered on the licences screen counts as the licence number a licensed trade needs here.</summary>
+    private static async Task<bool> HasLicenceRecordAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var command = unitOfWork.Command("SELECT EXISTS (SELECT 1 FROM marketplace.business_licences WHERE organization_id = $1)", organizationId);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
