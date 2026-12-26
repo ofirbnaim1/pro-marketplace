@@ -337,7 +337,7 @@ export function businessPage({ origin, business }) {
     business.about ? `<p>${escapeHtml(business.about)}</p>` : ""
   }${priceList ? `<h2>מחירון</h2><ul>${priceList}</ul>` : ""}<p><a href="/p/${escapeHtml(
     business.slug,
-  )}/contact">פנייה לעסק</a></p></main>`;
+  )}/contact">שליחת פנייה</a></p></main>`;
 
   return {
     head: {

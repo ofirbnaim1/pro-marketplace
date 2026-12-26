@@ -45,7 +45,7 @@ describe("notification preferences", () => {
     expect(await screen.findByRole("switch", { name: "הפניות שלי: התראה בטלפון" })).toBeChecked();
     // The row's hint is the switch's description, so a screen reader hears it once, with the switch.
     expect(screen.getByRole("switch", { name: "הפניות שלי: התראה בטלפון" })).toHaveAccessibleDescription(
-      "תשובות ועדכונים על פניות ששלחת לבעלי מקצוע",
+      "תשובות ועדכונים על פניות לבעלי מקצוע",
     );
     expect(screen.getByRole("switch", { name: "הודעות מהעסק: התראה בטלפון" })).toBeChecked();
     // Two groups only: the person's inquiries and the business's messages.
@@ -100,9 +100,7 @@ describe("notification preferences", () => {
   it("says so when the preferences cannot be read", async () => {
     renderAt("/me/notifications", { [`GET ${preferencesRoute}`]: problem(500, "http.500") });
     // One retry before the error shows.
-    expect(
-      await screen.findByText("לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.", undefined, { timeout: 4000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("ההעדפות לא נטענו. נסו שוב.", undefined, { timeout: 4000 })).toBeInTheDocument();
   });
 });
 

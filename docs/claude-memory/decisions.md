@@ -32,6 +32,13 @@ The owner made these. Don't re-open them without a new reason; record any change
   form. The reading is Hebrew keywords in the browser (`features/directory/intake.ts`), $0. A language-model reading
   bills per search and waits for the owner's cost approval (P-5).
 
+- **UX-1 (2026-12-25, owner: "no back arrows, can't see the cards as a list, the wording looks very AI"):** every
+  non-root customer screen has a back arrow (`shared/BackButton`: one step back in the app's history, else the parent
+  path; label "חזרה"); directory results have a cards/list switch kept in `localStorage` (list first on a phone, cards
+  on a computer), a sort (`sort=recommended|rating|reviews|reply` in the address and the API), a result count, and the
+  business page has a fixed contact bar on a phone. Hebrew copy follows `docs/design/hebrew-copy-guide.md`: plural
+  imperatives, one word per thing, no exclamation marks. Benchmark: `docs/design/benchmark-customer-2026-12.md`.
+
 ## Architecture
 
 - The Tempo stack is kept: .NET 10 on Lambda, Neon Postgres with RLS, Cognito Essentials with our own sign-in screen,

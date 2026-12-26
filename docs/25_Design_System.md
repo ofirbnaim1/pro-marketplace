@@ -144,6 +144,10 @@ and scrim, live dot, countdown ring, room map with spot states (free, taken, min
 attended, waiting, empty), slide to confirm, ticket with QR, wallet-style pass card, pace dots, heatmap cells,
 insight card, activity row, command palette.
 
+Added by the customer UX pass (2026-12-25): `BackButton` and `useGoBack` (the back arrow of every inner screen:
+history first, parent path as the fallback), icons in a Segmented option (`grid` icon), results toolbar (count, sort,
+cards/list switch, sticky under the top bar), compact list row of the business card, fixed contact bar on a phone.
+
 Not yet: data grid virtualization. Charts beyond the weekly bar chart follow the `dataviz` guidance
 with these tokens.
 

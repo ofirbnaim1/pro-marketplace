@@ -5183,6 +5183,8 @@ export interface operations {
                 city?: string;
                 q?: string;
                 minRating?: number;
+                /** @description The order: recommended (default, ranking v1), rating (average, then review count), reviews (most reviews) or reply (fastest usual reply). The cursor belongs to one sort. */
+                sort?: "recommended" | "rating" | "reviews" | "reply";
                 /** @description The previous page's `nextCursor`, as it was. */
                 cursor?: string;
                 limit?: number;

@@ -278,7 +278,7 @@ function Matches({ answer, trade, city, files }: { answer: Answer; trade: Trade;
   if (directory.isError) {
     return (
       <Banner tone="warning" icon="info">
-        לא הצלחנו לטעון בעלי מקצוע. <Link to={all}>לחיפוש המלא</Link>
+        בעלי המקצוע לא נטענו. נסו שוב, או <Link to={all}>עברו לחיפוש המלא</Link>.
       </Banner>
     );
   }

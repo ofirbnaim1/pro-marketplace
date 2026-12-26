@@ -7,7 +7,7 @@ using ProMarket.Platform.BuildingBlocks.Persistence;
 namespace ProMarket.Platform.Modules.Marketplace.Application;
 
 /// <summary>What a customer searches by: optional trade and city slugs, optional free text, an optional minimum rating.</summary>
-public sealed record DirectoryQuery(string? Trade, string? City, string? Text, decimal? MinRating, string? Cursor, int Limit);
+public sealed record DirectoryQuery(string? Trade, string? City, string? Text, decimal? MinRating, string? Cursor, int Limit, string? Sort = null);
 
 /// <summary>
 /// One business in the directory as anyone sees it (docs/54). Public fields only: the organization's id is here to
@@ -78,10 +78,27 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
                       WHERE s.organization_id = e.organization_id AND s.state IN ('trialing', 'active', 'past_due', 'grace'))
         """;
 
-    private const string SearchSql =
-        $"""
+    /// <summary>The sorts a customer can pick; each is one numeric key, descending, with the slug as the tie-break (keyset paging).</summary>
+    public static readonly IReadOnlyList<string> Sorts = ["recommended", "rating", "reviews", "reply"];
+
+    /// <summary>
+    /// The sort key of one sort. Fixed strings only (never user text): rating is the average, then the review count;
+    /// reply is the negated median minutes, so the fastest is highest and a business without data comes last.
+    /// </summary>
+    private static string KeyOf(string sort) => sort switch
+    {
+        "rating" => "(coalesce(e.rating_avg, 0) * 100000 + least(e.rating_count, 99999))",
+        "reviews" => "e.rating_count::numeric",
+        "reply" => "(-coalesce(e.response_minutes_p50, 100000000)::numeric)",
+        _ => "e.rank_score",
+    };
+
+    private static string SearchSqlFor(string sort)
+    {
+        var key = KeyOf(sort);
+        return $"""
         SELECT e.organization_id, e.slug, e.display_name, e.summary, e.cover_media_id, e.rating_avg, e.rating_count,
-               e.years_in_business, e.verified, e.price_from_ils, e.response_minutes_p50, e.rank_score
+               e.years_in_business, e.verified, e.price_from_ils, e.response_minutes_p50, {key} AS sort_key
         FROM marketplace.directory_entries e
         {Live}
           AND EXISTS (SELECT 1 FROM marketplace.directory_trade_city tc
@@ -90,10 +107,13 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
                         AND ($2::uuid IS NULL OR tc.city_id = $2))
           AND ($3::text IS NULL OR e.display_name ILIKE $3 ESCAPE '\' OR e.summary ILIKE $3 ESCAPE '\')
           AND ($4::numeric IS NULL OR e.rating_avg >= $4)
-          AND ($5::numeric IS NULL OR e.rank_score < $5 OR (e.rank_score = $5 AND e.slug > $6::text))
-        ORDER BY e.rank_score DESC, e.slug
+          AND ($5::numeric IS NULL OR {key} < $5 OR ({key} = $5 AND e.slug > $6::text))
+        ORDER BY {key} DESC, e.slug
         LIMIT $7
         """;
+    }
+
+    private static readonly Dictionary<string, string> SearchSqlBySort = Sorts.ToDictionary(sort => sort, SearchSqlFor);
 
     /// <summary>
     /// Counts by id first, then names the pairs (PERF-1, docs/perf/load-test-2026-12.md): the live test runs once per
@@ -141,12 +161,18 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
             throw new DomainRuleViolationException(ViolationKind.Validation, "directory.min_rating_invalid", "minRating is 1 to 5.", "minRating");
         }
 
+        var sort = string.IsNullOrEmpty(query.Sort) ? "recommended" : query.Sort;
+        if (!SearchSqlBySort.TryGetValue(sort, out var searchSql))
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "directory.sort_invalid", $"sort is one of {string.Join(", ", Sorts)}.", "sort");
+        }
+
         var text = Pattern(query.Text);
         (decimal Score, string Slug)? after = query.Cursor is null ? null : DirectoryCursor.Decode(query.Cursor);
 
         await using var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Platform, null, null, cancellationToken);
         var rows = new List<(DirectoryEntryView Entry, decimal Score)>();
-        await using (var search = unitOfWork.Command(SearchSql, trade?.Id, city?.Id, text, query.MinRating, after?.Score, after?.Slug, limit + 1))
+        await using (var search = unitOfWork.Command(searchSql, trade?.Id, city?.Id, text, query.MinRating, after?.Score, after?.Slug, limit + 1))
         await using (var reader = await search.ExecuteReaderAsync(cancellationToken))
         {
             while (await reader.ReadAsync(cancellationToken))
