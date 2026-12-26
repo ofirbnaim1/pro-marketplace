@@ -1,14 +1,12 @@
 import { activeMemberships, useAccount } from "../../account/account";
-import { useStudioPath } from "../../app/studioPath";
 import { DropdownMenu, Icon } from "../../shared/design-system";
 import type { Studio } from "./studio";
 import { chooseStudio } from "./studioChoice";
 import styles from "./member.module.css";
 
 /**
- * The generic app's studio switcher, for a member of two or more studios (docs/35 W-5): the studio's name opens the
- * list of studios, and the choice stays on this device. A studio's own app (`/s/<slug>/`) is locked to its studio
- * and shows the name only, as does a member of one studio.
+ * The business switcher, for a member of two or more businesses (docs/35 W-5): the business's name opens the list of
+ * businesses, and the choice stays on this device. A member of one business sees the name only.
  */
 export function StudioSwitcher({ studio }: { studio: Studio }) {
   const memberships = useSwitchableStudios();
@@ -34,6 +32,5 @@ export function StudioSwitcher({ studio }: { studio: Studio }) {
 /** The member's studios when the switcher shows; null when it does not. */
 export function useSwitchableStudios() {
   const memberships = activeMemberships(useAccount());
-  const path = useStudioPath();
-  return path || memberships.length < 2 ? null : memberships;
+  return memberships.length < 2 ? null : memberships;
 }

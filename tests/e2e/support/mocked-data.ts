@@ -1,5 +1,3 @@
-import { mockedSlug } from "./mocked-console";
-
 /**
  * Made-up answers for the screens that #684 measures (W-1): enough of each list that the screen lays out as a used
  * studio's does. Every name is made up and every address is on example.com.
@@ -36,7 +34,6 @@ export function mockedData(now: number) {
     items: [0, 1, 2].map((n) => ({
       id: id(1000 + n),
       kind: "studio.announcement",
-      data: {},
       createdAt: new Date(now - (n + 1) * 60 * minute).toISOString(),
       readAt: n === 0 ? null : new Date(now - n * 30 * minute).toISOString(),
       title: "שעות הפתיחה בחג",
@@ -55,13 +52,6 @@ export function mockedData(now: number) {
   ];
   /** Each answer by the last part of its path; `undefined` for a path no screen here needs. */
   return {
-    [`/public/studios/${mockedSlug}/brand`]: () => ({
-      slug: mockedSlug,
-      appName: "Mock Studio",
-      accentId: "sage",
-      logoUrl: null,
-      instagramHandle: null,
-    }),
     "/me/notifications": () => inbox,
     // A member who has not sent an inquiry yet (the home screen's "my inquiries" card).
     "/me/inquiries": () => ({ items: [], unreadConversations: 0, newCount: 0 }),
@@ -78,11 +68,9 @@ export function mockedData(now: number) {
         code: "noa1",
         channel: "referral",
         template: null,
-        sessionId: null,
         url: "https://members.promarket.test/j/noa1",
         createdAt: new Date(now - 10 * day).toISOString(),
       },
-      reward: null,
     }),
     "/me/profile": () => profile,
     "/tags": () => ({

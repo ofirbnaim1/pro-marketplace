@@ -300,6 +300,10 @@
   resize: vertical;
   line-height: 22px;
 }
+.tp-textarea--grow {
+  min-height: 0;
+  resize: none;
+}
 .tp-input::placeholder,
 .tp-textarea::placeholder {
   color: var(--ink-faint);
@@ -335,6 +339,66 @@
 }
 [dir="ltr"] .tp-select {
   background-position: right 16px center;
+}
+/* The select is a combobox button that opens a listbox in the menu's cream panel (Select.tsx). */
+button.tp-select {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+button.tp-select[aria-expanded="true"] {
+  box-shadow: var(--shadow-sunken), var(--shadow-focus);
+}
+button.tp-select {
+  position: relative;
+}
+.tp-select__chevron {
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  color: var(--ink-muted);
+  pointer-events: none;
+  transition: transform var(--duration-fast) var(--tp-ease);
+}
+button.tp-select[aria-expanded="true"] .tp-select__chevron {
+  transform: rotate(180deg);
+}
+.tp-select__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-select__value--placeholder {
+  color: var(--ink-faint);
+}
+.tp-select__list {
+  inset-inline-end: 0;
+  width: 100%;
+  min-width: min(100%, 220px);
+  padding: 6px;
+}
+.tp-select__option {
+  cursor: pointer;
+  justify-content: space-between;
+}
+.tp-select__option[aria-selected="true"] {
+  background: var(--selected);
+  color: var(--selected-ink);
+  font-weight: 600;
+}
+.tp-select__option[data-active] {
+  background: var(--taupe-soft);
+}
+.tp-select__option[aria-disabled="true"] {
+  color: var(--ink-faint);
+  cursor: default;
 }
 .tp-input--search {
   padding-inline-start: 44px;
@@ -673,6 +737,11 @@
   color: var(--ink);
   box-shadow: var(--shadow-raise-sm);
 }
+.tp-seg__opt .tp-icon {
+  display: block;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
 .tp-seg--block {
   display: flex;
   width: 100%;
@@ -680,6 +749,50 @@
 .tp-seg--block .tp-seg__opt {
   flex: 1;
   padding-inline: 6px;
+}
+
+/* ----------------------------------------------------------------- Composer
+   A chat's message box: a raised rounded card holding a sunken, auto-growing textarea and the send button. The
+   customer's chat and the console's conversation both use it. */
+.tp-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise-sm);
+}
+.tp-composer .tp-textarea {
+  background: var(--surface-sunken);
+  box-shadow: var(--shadow-sunken);
+  border-radius: var(--radius-lg);
+}
+.tp-composer .tp-textarea:focus-visible {
+  box-shadow: var(--shadow-sunken), var(--shadow-focus);
+}
+
+/* ------------------------------------------------------------- Back header
+   A step inside another screen: the back button at the start, the title beside it. */
+.tp-backhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tp-backhead > .tp-btn {
+  flex: none;
+}
+.tp-backhead__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.tp-backhead__text > h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ------------------------------------------------------------------- Chips
@@ -1362,6 +1475,36 @@ button.tp-setting {
   color: var(--ink);
   background: var(--tp-slab);
   box-shadow: var(--shadow-raise-sm);
+}
+/* A tab can also be a router link (NavTabs): same look, the current page is the selected tab. */
+a.tp-tab {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+a.tp-tab[aria-current="page"] {
+  color: var(--ink);
+  background: var(--tp-slab);
+  box-shadow: var(--shadow-raise-sm);
+}
+/* A tab row wider than its box fades at the edge that still has tabs behind it (the scroll-edges hook sets the flags). */
+.tp-tabs {
+  scrollbar-width: none;
+}
+.tp-tabs::-webkit-scrollbar {
+  display: none;
+}
+.tp-tabs[data-more-right],
+.tp-seg[data-more-right] {
+  mask-image: linear-gradient(to left, transparent 0, #000 28px);
+}
+.tp-tabs[data-more-left],
+.tp-seg[data-more-left] {
+  mask-image: linear-gradient(to right, transparent 0, #000 28px);
+}
+.tp-tabs[data-more-left][data-more-right],
+.tp-seg[data-more-left][data-more-right] {
+  mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
 }
 .tp-tabs--block {
   width: 100%;

@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { unwrap } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { meKey, meQuery, useMe } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
+import { hasCode } from "../../api/errors";
 import { useAuth } from "../../auth/AuthProvider";
 import { TermsGate } from "../legal/TermsGate";
 import { useWhatsAppConsent, whatsAppConsentKey } from "../../account/whatsAppConsent";
@@ -64,7 +65,7 @@ export function ContactPage() {
             </ButtonLink>
           }
         >
-          ייתכן שהקישור שגוי או שהעמוד של העסק לא פעיל כרגע.
+          הקישור לא תקין, או שהעמוד של העסק לא פעיל כרגע.
         </EmptyState>
       </main>
     );
@@ -74,7 +75,7 @@ export function ContactPage() {
       <main className={`tp-page ${styles.narrowPage}`}>
         <EmptyState
           icon="info"
-          title="לא הצלחנו לטעון את העמוד"
+          title="העמוד לא נטען"
           titleAs="h1"
           action={
             <Button variant="secondary" onClick={() => void business.refetch()}>
@@ -82,7 +83,7 @@ export function ContactPage() {
             </Button>
           }
         >
-          בדקו את החיבור לאינטרנט ונסו שוב.
+          בדקו שיש חיבור לאינטרנט ונסו שוב.
         </EmptyState>
       </main>
     );
@@ -144,14 +145,16 @@ function ContactForm({ business }: { business: PublicBusiness }) {
   const [sending, setSending] = useState(false);
   const [errors, setErrors] = useState<{ city?: string; description?: string; name?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setFailure(null);
+    setDuplicate(false);
     const found: typeof errors = {};
     if (!cityId) found.city = "בחרו עיר.";
     if (description.trim().length < 10) found.description = "תארו את העבודה בכמה מילים (לפחות 10 תווים).";
-    if (askName && !name.trim()) found.name = "כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה.";
+    if (askName && !name.trim()) found.name = "כתבו את השם שלכם, כדי שהעסק יידע למי לענות.";
     setErrors(found);
     if (Object.keys(found).length > 0) {
       focusFirstInvalid(event.currentTarget as HTMLElement);
@@ -178,7 +181,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
       const account = await queryClient.fetchQuery(meQuery(api));
       if (needsName(account.displayName)) {
         if (!name.trim()) {
-          setErrors({ name: "כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה." });
+          setErrors({ name: "כתבו את השם שלכם, כדי שהעסק יידע למי לענות." });
           return;
         }
         const named = await unwrap(api.PATCH("/api/v1/me", { body: { displayName: name.trim() } }));
@@ -203,12 +206,13 @@ function ContactForm({ business }: { business: PublicBusiness }) {
             }),
           );
         } catch (error) {
-          photoFailure = `הפנייה נשלחה, אבל התמונות לא. ${inquiryError(error, "אפשר לצרף אותן כאן בצ׳אט.")}`;
+          photoFailure = `הפנייה נשלחה, אבל התמונות לא הועלו. ${inquiryError(error, "אפשר לצרף אותן כאן בצ׳אט.")}`;
         }
       }
       void navigate(`/me/inquiries/${inquiry.id}`, { replace: true, state: photoFailure ? { photoFailure } : null });
     } catch (error) {
       setFailure(inquiryError(error));
+      setDuplicate(hasCode(error, "inquiry.business_limit"));
     } finally {
       setSending(false);
     }
@@ -221,13 +225,19 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         <h1 className={styles.title}>
           <bdi>{business.displayName}</bdi>
         </h1>
-        <p className="tp-muted">הפנייה נשלחת רק לעסק הזה. העסק יענה לך כאן, בצ׳אט של הפנייה.</p>
+        <p className="tp-muted">הפנייה נשלחת רק לעסק הזה. התשובה תופיע כאן, בשיחה.</p>
       </header>
 
       <form className={`tp-card ${styles.form}`} onSubmit={(event) => void submit(event)} noValidate>
         {failure && (
           <Banner tone="danger" icon="info">
             {failure}
+            {duplicate && (
+              <>
+                {" "}
+                <Link to="/me/inquiries">הפניות שלי</Link>
+              </>
+            )}
           </Banner>
         )}
         {business.trades.length > 1 && (
@@ -274,7 +284,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
           />
         </div>
         <div className={styles.twoFields}>
-          <Field label="מתי נוח לך?" help="לא חובה. למשל: בבקרים.">
+          <Field label="מתי נוח?" help="לא חובה. למשל: בבקרים.">
             <Input maxLength={80} value={preferredTime} onChange={(event) => setPreferredTime(event.target.value)} />
           </Field>
           <Field label="שכונה או רחוב" help="לא חובה.">
@@ -286,7 +296,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
           <PhotoPicker files={files} onChange={setFiles} max={formPhotos} disabled={sending} label="צירוף תמונות" />
         </div>
         {askName && (
-          <Field label="איך קוראים לך?" help="השם שבעל המקצוע יראה" required error={errors.name}>
+          <Field label="השם שלכם" help="השם שיופיע אצל העסק" required error={errors.name}>
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -298,7 +308,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         {offerWhatsApp && (
           <div>
             <Checkbox
-              label="שלחו לי עדכונים על הפנייה בוואטסאפ"
+              label="עדכונים על הפנייה בוואטסאפ"
               aria-describedby="whatsapp-opt-in-hint"
               checked={whatsAppOptIn}
               onChange={(event) => setWhatsAppOptIn(event.target.checked)}
@@ -310,12 +320,12 @@ function ContactForm({ business }: { business: PublicBusiness }) {
           </div>
         )}
         <p className="tp-caption tp-muted">
-          עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלך, כדי שיוכל לחזור אליך. אף עסק אחר לא רואה אותם.{" "}
+          עם שליחת הפנייה העסק יראה את השם ופרטי הקשר שלכם, כדי שיוכל לחזור אליכם. אף עסק אחר לא רואה אותם.{" "}
           <a href="/how-it-works#phone">איך זה עובד</a>
         </p>
         <div className={styles.actions}>
           <Button type="submit" block loading={sending} disabled={create.isPending}>
-            {isSignedIn ? "שליחת הפנייה" : "המשך לשליחה"}
+            {isSignedIn ? "שליחת הפנייה" : "התחברות ושליחה"}
           </Button>
           <ButtonLink to={`/p/${slug}`} variant="ghost" block>
             חזרה לעמוד העסק
@@ -323,7 +333,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         </div>
         {!isSignedIn && (
           <p className="tp-caption tp-muted">
-            לפני השליחה נבקש ממך להתחבר. מה שכתבת יישמר
+            לפני השליחה צריך להתחבר. מה שכתבתם יישמר
             {files.length > 0 ? "; אם הדף ייטען מחדש, צרפו שוב את התמונות" : ""}.
           </p>
         )}

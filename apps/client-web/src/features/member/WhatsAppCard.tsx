@@ -25,7 +25,7 @@ export function WhatsAppCard() {
           message: next ? "עדכונים בוואטסאפ הופעלו" : "עדכונים בוואטסאפ הופסקו",
         }),
       onError: (error) =>
-        toast.show({ tone: "danger", icon: "info", message: errorMessage(error, "לא הצלחנו לשמור. נסו שוב.") }),
+        toast.show({ tone: "danger", icon: "info", message: errorMessage(error, "השמירה נכשלה. נסו שוב.") }),
     });
 
   return (

@@ -116,6 +116,19 @@ export function formatDate(iso: IsoDate): string {
   return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 }
 
+/** "15.10.2026" for an instant, on the wall calendar of `timeZone` (Israel unless given): the one way a date is shown. */
+export function formatInstant(instant: string | Date, timeZone = "Asia/Jerusalem"): string {
+  return formatDate(dateIn(instant, timeZone));
+}
+
+/** "15.10.2026 · 14:05": an instant's date and time on the wall clock of `timeZone` (Israel unless given). */
+export function formatInstantTime(instant: string | Date, timeZone = "Asia/Jerusalem"): string {
+  const time = new Intl.DateTimeFormat("he-IL", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }).format(
+    new Date(instant),
+  );
+  return `${formatInstant(instant, timeZone)} · ${time}`;
+}
+
 /**
  * Reads a typed date, day first: "15.10.2026", "15/10/26", "5-3-2026", "151026", "15102026", or
  * "15.10" for this year. An ISO date is accepted as is. Returns null for anything else.

@@ -58,8 +58,8 @@ export function useTags(enabled = true) {
   });
 }
 
-/** "3 אנשים", "אדם אחד", "אף אחד". */
+/** "3 לקוחות", "לקוח אחד", "אף אחד". */
 export function peopleLabel(count: number): string {
   if (count === 0) return "אף אחד";
-  return count === 1 ? "אדם אחד" : `${count.toLocaleString("he-IL")} אנשים`;
+  return count === 1 ? "לקוח אחד" : `${count.toLocaleString("he-IL")} לקוחות`;
 }

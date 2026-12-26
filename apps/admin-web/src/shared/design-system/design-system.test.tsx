@@ -89,7 +89,7 @@ describe("Button", () => {
 describe("TableScroll", () => {
   it("is a named region a keyboard can focus, so a wide table scrolls on a phone", async () => {
     render(
-      <TableScroll label="אנשים">
+      <TableScroll label="לקוחות">
         <table>
           <tbody>
             <tr>
@@ -100,7 +100,7 @@ describe("TableScroll", () => {
       </TableScroll>,
     );
     await userEvent.tab();
-    expect(screen.getByRole("region", { name: "אנשים" })).toHaveFocus();
+    expect(screen.getByRole("region", { name: "לקוחות" })).toHaveFocus();
   });
 });
 

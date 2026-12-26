@@ -4,12 +4,8 @@ using ProMarket.Platform.BuildingBlocks.Tenancy;
 
 namespace ProMarket.Platform.Modules.Notifications.Application;
 
-/// <summary>
-/// <paramref name="Text"/> is the text of a `studio.announcement`; null for every other kind. The session fields (class,
-/// room, instructor) are always null since the scheduling module left (docs/57 SR-6); the contract drops them in SR-7.
-/// </summary>
-public sealed record InboxItemView(Guid Id, string Kind, Guid? SessionId, Guid? BookingId, DateTimeOffset CreatedAt, DateTimeOffset? ReadAt, DateTimeOffset? SessionStartsAt = null, string? ClassTypeName = null, string? Text = null, Guid? PassId = null, string? Title = null, string? Body = null,
-    DateOnly? SessionLocalDate = null, string? SessionStatus = null, string? RoomName = null, string? InstructorName = null);
+/// <summary><paramref name="Text"/> is the text of a `studio.announcement`; null for every other kind.</summary>
+public sealed record InboxItemView(Guid Id, string Kind, DateTimeOffset CreatedAt, DateTimeOffset? ReadAt, string? Text = null, string? Title = null, string? Body = null);
 
 public sealed record InboxPage(IReadOnlyList<InboxItemView> Items, int UnreadCount, Guid? NextBefore);
 
@@ -38,8 +34,7 @@ public sealed class InboxService(IDataSourceProvider dataSources) : IInboxServic
         var items = new List<InboxItemView>();
         await using (var command = unitOfWork.Command(
             """
-            SELECT i.id, i.kind, (i.data ->> 'sessionId')::uuid, (i.data ->> 'bookingId')::uuid, i.created_at, i.read_at, a.body,
-                   (i.data ->> 'passId')::uuid, coalesce(i.title, a.subject), i.body
+            SELECT i.id, i.kind, i.created_at, i.read_at, a.body, coalesce(i.title, a.subject), i.body
             FROM notifications.inbox_items i
             LEFT JOIN notifications.announcements a ON a.organization_id = i.organization_id AND a.id = (i.data ->> 'announcementId')::uuid
             WHERE i.organization_id = $1 AND i.person_id = $2 AND ($3::uuid IS NULL OR i.id < $3)
@@ -54,14 +49,11 @@ public sealed class InboxService(IDataSourceProvider dataSources) : IInboxServic
                 items.Add(new InboxItemView(
                     reader.GetGuid(0),
                     reader.GetString(1),
-                    await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetGuid(2),
-                    await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3),
-                    await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken),
-                    await reader.IsDBNullAsync(5, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(5, cancellationToken),
-                    Text: await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6),
-                    PassId: await reader.IsDBNullAsync(7, cancellationToken) ? null : reader.GetGuid(7),
-                    Title: await reader.IsDBNullAsync(8, cancellationToken) ? null : reader.GetString(8),
-                    Body: await reader.IsDBNullAsync(9, cancellationToken) ? null : reader.GetString(9)));
+                    await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken),
+                    await reader.IsDBNullAsync(3, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken),
+                    Text: await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4),
+                    Title: await reader.IsDBNullAsync(5, cancellationToken) ? null : reader.GetString(5),
+                    Body: await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6)));
             }
         }
 

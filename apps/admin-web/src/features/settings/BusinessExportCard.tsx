@@ -46,7 +46,7 @@ export function BusinessExportCard() {
     <Card as="section" aria-labelledby="business-export" className="tp-stack">
       <h2 id="business-export">ייצוא נתוני העסק</h2>
       <p className="tp-muted">
-        קובץ אחד עם כל מה שנשמר אצלנו על העסק: עמוד העסק והמחירים, הפניות וההודעות עם הלקוחות, הביקורות, קישורי הביקורת
+        קובץ אחד עם כל מה שנשמר אצלנו על העסק: דף העסק והמחירים, הפניות וההודעות עם הלקוחות, הביקורות, קישורי הביקורת
         והחשבוניות. יש בו פרטים אישיים של לקוחות, אז שמרו אותו רק במקום מאובטח.
       </p>
       {exportData.isError && (
@@ -64,7 +64,12 @@ export function BusinessExportCard() {
         </div>
       )}
       <div>
-        <Button variant="secondary" icon="arrow-down" loading={exportData.isPending} onClick={() => exportData.mutate()}>
+        <Button
+          variant="secondary"
+          icon="arrow-down"
+          loading={exportData.isPending}
+          onClick={() => exportData.mutate()}
+        >
           ייצוא נתוני העסק
         </Button>
       </div>

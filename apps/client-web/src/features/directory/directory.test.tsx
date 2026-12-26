@@ -1,5 +1,5 @@
 import type { Schemas } from "@promarket/api-client";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,7 +8,9 @@ import { routes } from "../../app/routes";
 import { apiStub, json, problem } from "../../test/api";
 import { signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
+import { countText } from "./ResultsPage";
 import { priceFromText, priceSummaryLine, ratingText, responseText, resultsTitle, searchPath } from "./directory";
+import { chooseOption } from "../../test/select";
 
 const airConditioning = {
   id: "00000000-0000-7000-8000-00000000c001",
@@ -86,7 +88,7 @@ describe("the search home / (M-3)", () => {
     });
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "מוצאים בעל מקצוע מדורג, בלי עמלות" }),
+      await screen.findByRole("heading", { level: 1, name: "בעל מקצוע לבית, עם ביקורות אמיתיות" }),
     ).toBeInTheDocument();
     // The trades as tiles with their counts, and the cities as links.
     const trades = await screen.findByRole("region", { name: "תחומים באזור השרון" });
@@ -102,9 +104,9 @@ describe("the search home / (M-3)", () => {
 
     const user = userEvent.setup();
     const form = screen.getByRole("search", { name: "חיפוש בעל מקצוע" });
-    await user.selectOptions(await within(form).findByRole("combobox", { name: "תחום" }), "mizug-avir");
-    await user.selectOptions(within(form).getByRole("combobox", { name: "עיר" }), "raanana");
-    await user.type(within(form).getByRole("searchbox", { name: "מילת חיפוש (לא חובה)" }), "מזגן");
+    await chooseOption(user, await within(form).findByRole("combobox", { name: "תחום" }), "mizug-avir");
+    await chooseOption(user, within(form).getByRole("combobox", { name: "עיר" }), "raanana");
+    await user.type(within(form).getByRole("searchbox", { name: "חיפוש חופשי" }), "מזגן");
     await user.click(within(form).getByRole("button", { name: "חיפוש" }));
 
     expect(router.state.location.pathname).toBe("/mizug-avir/raanana");
@@ -153,20 +155,90 @@ describe("the trade and city list /<trade>/<city> (M-3)", () => {
 
     const first = within(cards[0]!);
     expect(first.getByRole("link", { name: "מיזוג אלון" })).toHaveAttribute("href", "/p/mizug-alon");
-    expect(first.getByText("עסק מאומת")).toBeInTheDocument();
+    expect(first.getByText("מאומת")).toBeInTheDocument();
     expect(first.getByText("4.8 (23 ביקורות)")).toBeInTheDocument();
     expect(first.getByText("12 שנים בתחום")).toBeInTheDocument();
     expect(first.getByText("רעננה, הרצליה")).toBeInTheDocument();
     expect(first.getByText(/החל מ־.*250/)).toBeInTheDocument();
-    expect(within(cards[1]!).getByText("עדיין אין ביקורות")).toBeInTheDocument();
+    expect(within(cards[1]!).getByText("אין עדיין ביקורות")).toBeInTheDocument();
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "הצגת עוד בעלי מקצוע" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "עוד בעלי מקצוע" }));
     expect(await within(list).findByRole("link", { name: "קור ברק" })).toHaveAttribute("href", "/p/kor-barak");
-    expect(screen.queryByRole("button", { name: "הצגת עוד בעלי מקצוע" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "עוד בעלי מקצוע" })).not.toBeInTheDocument();
     expect(directoryCalls(stub.requests)).toEqual([
       "?trade=mizug-avir&city=raanana&limit=20",
       "?trade=mizug-avir&city=raanana&cursor=c2&limit=20",
     ]);
+  });
+
+  it("sorts through the address and the API", async () => {
+    const { router, stub } = renderAt("/mizug-avir/raanana", {
+      "GET /api/v1/public/directory": {
+        trade: airConditioning,
+        city: raanana,
+        items: [entry("mizug-alon", "מיזוג אלון")],
+        nextCursor: null,
+      },
+    });
+
+    await screen.findAllByRole("article");
+    const sort = screen.getByRole("combobox", { name: "מיון" });
+    const user = userEvent.setup();
+    await user.click(sort);
+    expect(
+      within(await screen.findByRole("listbox"))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["מומלצים", "דירוג גבוה", "הכי הרבה ביקורות", "מענה מהיר"]);
+    await user.click(screen.getByRole("option", { name: "מענה מהיר" }));
+    expect(router.state.location.search).toBe("?sort=reply");
+    await waitFor(() =>
+      expect(directoryCalls(stub.requests).at(-1)).toBe("?trade=mizug-avir&city=raanana&sort=reply&limit=20"),
+    );
+  });
+
+  it("shows how many were found", () => {
+    expect(countText(1, false)).toBe("נמצא בעל מקצוע אחד");
+    expect(countText(7, false)).toBe("נמצאו 7 בעלי מקצוע");
+    expect(countText(20, true)).toBe("מוצגים 20 בעלי מקצוע");
+  });
+
+  it("switches between cards and a list and remembers the choice", async () => {
+    window.localStorage.removeItem("promarket.directory.view");
+    renderAt("/mizug-avir/raanana", {
+      "GET /api/v1/public/directory": {
+        trade: airConditioning,
+        city: raanana,
+        items: [entry("mizug-alon", "מיזוג אלון")],
+        nextCursor: null,
+      },
+    });
+    const user = userEvent.setup();
+    const [card] = await screen.findAllByRole("article");
+    // A computer starts with cards.
+    expect(card).toHaveAttribute("data-layout", "grid");
+    const view = screen.getByRole("group", { name: "תצוגה" });
+    await user.click(within(view).getByRole("button", { name: "רשימה" }));
+    expect(screen.getAllByRole("article")[0]).toHaveAttribute("data-layout", "list");
+    expect(window.localStorage.getItem("promarket.directory.view")).toBe("list");
+    window.localStorage.removeItem("promarket.directory.view");
+  });
+
+  it("starts with a list on a phone, and with the back arrow to the home page", async () => {
+    restoreWidth = screenWidth(360);
+    window.localStorage.removeItem("promarket.directory.view");
+    const { router } = renderAt("/mizug-avir/raanana", {
+      "GET /api/v1/public/directory": {
+        trade: airConditioning,
+        city: raanana,
+        items: [entry("mizug-alon", "מיזוג אלון")],
+        nextCursor: null,
+      },
+    });
+    expect((await screen.findAllByRole("article"))[0]).toHaveAttribute("data-layout", "list");
+    // Opened directly: no earlier page, so the arrow goes to the home page.
+    await userEvent.setup().click(screen.getByRole("button", { name: "חזרה" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
 
   it("filters by rating at once", async () => {
@@ -180,7 +252,7 @@ describe("the trade and city list /<trade>/<city> (M-3)", () => {
     });
 
     expect(await screen.findByRole("heading", { level: 1, name: "מיזוג אוויר באזור השרון" })).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("switch", { name: "דירוג 4 ומעלה" }));
+    await userEvent.setup().click(screen.getByRole("switch", { name: "דירוג 4 ומעלה בלבד" }));
     expect(router.state.location.search).toBe("?minRating=4");
     await screen.findAllByRole("article");
     expect(directoryCalls(stub.requests).at(-1)).toBe("?trade=mizug-avir&minRating=4&limit=20");
@@ -191,8 +263,8 @@ describe("the trade and city list /<trade>/<city> (M-3)", () => {
       "GET /api/v1/public/directory": { trade: plumbing, city: herzliya, items: [], nextCursor: null },
     });
 
-    expect(await screen.findByText("לא מצאנו בעלי מקצוע שמתאימים לחיפוש")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "לחיפוש חדש" })).toHaveAttribute("href", "/");
+    expect(await screen.findByText("אין תוצאות לחיפוש הזה")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "חיפוש חדש" })).toHaveAttribute("href", "/");
   });
 
   it("shows not found for an unknown trade or city", async () => {
@@ -216,7 +288,7 @@ describe("the trade and city list /<trade>/<city> (M-3)", () => {
       },
     });
 
-    expect(await screen.findByText("לא הצלחנו לטעון את התוצאות", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText("התוצאות לא נטענו", {}, { timeout: 4000 })).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "נסו שוב" }));
     expect(await screen.findByRole("link", { name: "מיזוג אלון" })).toBeInTheDocument();
   });
@@ -245,8 +317,8 @@ describe("directory helpers", () => {
     expect(ratingText({ ratingAverage: 5, ratingCount: 1 })).toBe("5.0 (ביקורת אחת)");
     expect(ratingText({ ratingAverage: null, ratingCount: 0 })).toBeNull();
     expect(responseText(null)).toBeNull();
-    expect(responseText(12)).toBe("עונה בדרך כלל תוך 15 דקות");
-    expect(responseText(130)).toBe("עונה בדרך כלל תוך 2 שעות");
+    expect(responseText(12)).toBe("משיבים תוך כ־15 דקות");
+    expect(responseText(130)).toBe("משיבים תוך כ־2 שעות");
     expect(priceFromText(null)).toBeNull();
   });
 

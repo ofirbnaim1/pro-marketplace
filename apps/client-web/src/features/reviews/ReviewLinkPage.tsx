@@ -49,17 +49,17 @@ function ReviewLink({ token, onUsed }: { token: string; onUsed: () => void }) {
   if (preview.isPending) {
     return (
       <main className="tp-page tp-page--center" aria-busy="true">
-        <span className="tp-sr-only">טוענים את הקישור…</span>
+        <span className="tp-sr-only">טוען את הקישור…</span>
         <Skeleton height={260} />
       </main>
     );
   }
   if (preview.isError) {
-    if (hasCode(preview.error, "review_request.used")) return <Done title="כבר כתבת ביקורת בקישור הזה" />;
+    if (hasCode(preview.error, "review_request.used")) return <Done title="כבר נכתבה ביקורת בקישור הזה" />;
     if (hasCode(preview.error, "review_request.expired"))
-      return <BadLink message="פג התוקף של הקישור. בקשו מבעל המקצוע קישור חדש." />;
+      return <BadLink message="פג התוקף של הקישור. בקשו מהעסק קישור חדש." />;
     if (gone) return <BadLink />;
-    return <BadLink message={errorMessage(preview.error, "לא הצלחנו לפתוח את הקישור. נסו שוב.")} />;
+    return <BadLink message={errorMessage(preview.error, "הקישור לא נפתח. נסו שוב.")} />;
   }
 
   if (!isSignedIn) {
@@ -144,12 +144,12 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
     },
   });
 
-  if (write.isSuccess) return <Done title="תודה! הביקורת פורסמה" slug={write.data.businessSlug} />;
-  if (hasCode(write.error, "review_request.used")) return <Done title="כבר כתבת ביקורת בקישור הזה" />;
+  if (write.isSuccess) return <Done title="הביקורת פורסמה" slug={write.data.businessSlug} />;
+  if (hasCode(write.error, "review_request.used")) return <Done title="כבר נכתבה ביקורת בקישור הזה" />;
   if (verifiedOnly && me.isPending) {
     return (
       <main className="tp-page tp-page--center" aria-busy="true">
-        <span className="tp-sr-only">טוענים את החשבון…</span>
+        <span className="tp-sr-only">טוען את החשבון…</span>
         <Skeleton height={260} />
       </main>
     );
@@ -211,28 +211,23 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
         ))}
         {checked && missingScore && (
           <Banner tone="warning" icon="info">
-            דרגו כל אחד מארבעת הנושאים.
+            דרגו את ארבעת הנושאים.
           </Banner>
         )}
 
-        <Field label="מה תרצו לספר?" help="לא חובה. עד 2000 תווים, בלי פרטים אישיים.">
+        <Field label="מה כדאי לדעת?" help="לא חובה. עד 2000 תווים, בלי פרטים אישיים.">
           <Textarea value={text} onChange={(event) => setText(event.target.value)} maxLength={2000} rows={5} />
         </Field>
 
         {askName && (
-          <Field
-            label="איך קוראים לך?"
-            help="בביקורת יופיעו השם הפרטי והאות הראשונה של שם המשפחה"
-            error={nameError}
-            required
-          >
+          <Field label="השם שלכם" help="בביקורת יופיעו השם הפרטי והאות הראשונה של שם המשפחה" error={nameError} required>
             <Input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={100} />
           </Field>
         )}
 
         {askPhone && (
           <Field
-            label="מספר הטלפון שלך"
+            label="מספר הטלפון שלכם"
             help="המספר שאליו בעל המקצוע שלח את הקישור. הוא לא מתפרסם."
             error={
               phoneError ??
@@ -259,7 +254,7 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
 
         {verifiedOnly && hasCode(write.error, "review_request.phone_mismatch") && (
           <Banner tone="danger" icon="info">
-            הקישור נשלח למספר אחר מזה שמאומת בחשבון שלך. רק מי שקיבל את הקישור לטלפון שלו יכול לכתוב את הביקורת: אם הוא
+            הקישור נשלח למספר אחר מזה שמאומת בחשבון שלכם. רק מי שקיבל את הקישור לטלפון שלו יכול לכתוב את הביקורת: אם הוא
             נשלח למספר אחר שלך, התחברו עם המספר ההוא.
           </Banner>
         )}
@@ -299,7 +294,7 @@ function VerifyPhoneStep({ businessName, onVerified }: { businessName: string; o
   return (
     <PhoneSignInScreen
       api={linkPhone}
-      title="רגע לפני הביקורת: אימות הטלפון"
+      title="אימות הטלפון"
       subtitle={
         <>
           כדי שהביקורות יהיו אמינות, רק מי שקיבל את הקישור לטלפון שלו כותב אותן. כתבו את המספר שאליו{" "}
@@ -326,13 +321,14 @@ async function phoneCall<T>(request: Promise<{ data?: T; error?: unknown; respon
 }
 
 function reviewError(error: unknown): string {
-  if (hasCode(error, "review.too_soon")) return "כבר כתבת ביקורת על העסק הזה ב־90 הימים האחרונים.";
+  if (hasCode(error, "review.too_soon")) return "כבר נכתבה ביקורת על העסק הזה ב־90 הימים האחרונים.";
+  if (hasCode(error, "review.name_required")) return "כתבו את השם שלכם, כדי שהביקורת תפורסם בשמכם.";
   if (hasCode(error, "review.own_business")) return "אי אפשר לכתוב ביקורת על עסק שאתם חלק מהצוות שלו.";
   if (hasCode(error, "review_request.wrong_account"))
     return "הקישור הזה שייך לחשבון אחר. התחברו עם החשבון שממנו פניתם לעסק.";
-  if (hasCode(error, "review_request.expired")) return "פג התוקף של הקישור. בקשו מבעל המקצוע קישור חדש.";
+  if (hasCode(error, "review_request.expired")) return "פג התוקף של הקישור. בקשו מהעסק קישור חדש.";
   if (hasCode(error, "review_request.unavailable")) return "אי אפשר לכתוב ביקורות כרגע. נסו שוב מאוחר יותר.";
-  return errorMessage(error, "לא הצלחנו לפרסם את הביקורת. נסו שוב.");
+  return errorMessage(error, "פרסום הביקורת נכשל. נסו שוב.");
 }
 
 function Done({ title, slug }: { title: string; slug?: string }) {
@@ -354,7 +350,7 @@ function Done({ title, slug }: { title: string; slug?: string }) {
   );
 }
 
-function BadLink({ message = "הקישור לא תקין. בקשו מבעל המקצוע קישור חדש." }: { message?: string }) {
+function BadLink({ message = "הקישור לא תקין. בקשו מהעסק קישור חדש." }: { message?: string }) {
   return (
     <main className="tp-page tp-page--center tp-stack">
       <Banner tone="danger" icon="info">

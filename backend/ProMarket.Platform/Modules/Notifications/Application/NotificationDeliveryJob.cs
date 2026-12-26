@@ -1,3 +1,4 @@
+using ProMarket.Platform.BuildingBlocks.Time;
 using System.Text.Json;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Audit;
@@ -76,7 +77,6 @@ public sealed class NotificationDeliveryJob(
                    OR (r.kind IN ('inquiry.reply', 'review.request')
                        AND EXISTS (SELECT 1 FROM notifications.account_push_subscriptions aps WHERE aps.user_account_id = pp.user_account_id)),
                    coalesce(q.starts_local, st.quiet_starts_local, '22:00'), coalesce(q.ends_local, st.quiet_ends_local, '08:00'),
-                   NULL::timestamptz,
                    EXISTS (SELECT 1 FROM notifications.deliveries w
                            WHERE w.organization_id = r.organization_id AND w.request_id = r.id AND w.channel = 'whatsapp'
                              AND w.status IN ('accepted', 'delivered'))
@@ -86,9 +86,7 @@ public sealed class NotificationDeliveryJob(
             LEFT JOIN notifications.account_preferences ap ON ap.user_account_id = pp.user_account_id
             LEFT JOIN notifications.preferences p
               ON p.organization_id = r.organization_id AND p.person_id = r.person_id AND p.channel = 'push'
-             AND p."group" = CASE WHEN r.kind LIKE 'reminder.%' THEN 'reminders'
-                                  WHEN r.kind IN ('session.message', 'studio.announcement') THEN 'studio'
-                                  ELSE 'bookings' END
+             AND p."group" = CASE WHEN r.kind = 'studio.announcement' THEN 'studio' ELSE 'bookings' END
             LEFT JOIN notifications.quiet_hours q ON q.organization_id = r.organization_id AND q.person_id = r.person_id
             LEFT JOIN notifications.studio_settings st ON st.organization_id = r.organization_id
             WHERE r.created_at > $1
@@ -115,21 +113,19 @@ public sealed class NotificationDeliveryJob(
                     reader.GetBoolean(4),
                     reader.GetBoolean(5),
                     new QuietWindow(await reader.GetFieldValueAsync<TimeOnly>(6, cancellationToken), await reader.GetFieldValueAsync<TimeOnly>(7, cancellationToken)),
-                    await reader.IsDBNullAsync(8, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(8, cancellationToken),
-                    reader.GetBoolean(9)));
+                    reader.GetBoolean(8)));
             }
         }
 
         var skipped = 0;
         foreach (var request in pending)
         {
-            if (!TimeZoneInfo.TryFindSystemTimeZoneById(request.TimeZone, out var zone))
+            if (!TimeZones.TryFind(request.TimeZone, out var zone))
             {
                 UnknownTimeZones.Add(request.TimeZone);
                 zone = TimeZoneInfo.Utc;
             }
 
-            DateTime? classStartsLocal = request.ClassStartsAt is { } starts ? TimeZoneInfo.ConvertTime(starts, zone).DateTime : null;
             var decision = request.SentByWhatsApp
                 ? new RouteDecision(NotificationRouter.Push, "skipped", "other_channel", null)
                 : NotificationRouter.RoutePush(new RouteInput(
@@ -138,8 +134,7 @@ public sealed class NotificationDeliveryJob(
                     request.HasSubscription,
                     pushAvailable,
                     request.Quiet,
-                    TimeZoneInfo.ConvertTime(now, zone).DateTime,
-                    classStartsLocal));
+                    TimeZoneInfo.ConvertTime(now, zone).DateTime));
             DateTimeOffset? nextAttempt = null;
             if (decision.Status == "queued")
             {
@@ -206,7 +201,7 @@ public sealed class NotificationDeliveryJob(
             var outcomes = new List<(Guid Subscription, bool Account, PushOutcome Outcome, int? Status)>();
             foreach (var (subscription, isAccount, target) in targets)
             {
-                var (outcome, status) = await sender.SendAsync(target, payload, NotificationGroups.IsClassService(kind), cancellationToken);
+                var (outcome, status) = await sender.SendAsync(target, payload, NotificationGroups.IsServiceNotice(kind), cancellationToken);
                 outcomes.Add((subscription, isAccount, outcome, status));
             }
 
@@ -362,7 +357,7 @@ public sealed class NotificationDeliveryJob(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private sealed record Pending(Guid OrganizationId, Guid Id, string Kind, string TimeZone, bool PushEnabled, bool HasSubscription, QuietWindow Quiet, DateTimeOffset? ClassStartsAt, bool SentByWhatsApp);
+    private sealed record Pending(Guid OrganizationId, Guid Id, string Kind, string TimeZone, bool PushEnabled, bool HasSubscription, QuietWindow Quiet, bool SentByWhatsApp);
 
     private sealed record Claimed(Guid OrganizationId, Guid Id, Guid RequestId, int Attempts);
 }
