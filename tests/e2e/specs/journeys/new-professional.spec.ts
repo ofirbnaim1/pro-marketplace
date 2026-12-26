@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 import { adminUrl, clientUrl, runTag } from "../../support/env";
-import { chooseOption } from "../../support/select";
 import {
   expectFitsWidth,
   phoneFor,
@@ -107,11 +106,7 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
     // The team's own sign-in (OPS-1): /operator/login and the operator pool, not the console's.
     await signInAsOperator(operator, adminUrl, "/operator/verifications");
     await expect(operator.getByRole("heading", { level: 1, name: "אימות עסקים" })).toBeVisible();
-    await operator
-      .getByRole("row")
-      .filter({ hasText: name })
-      .getByRole("button", { name: "פתיחה ובדיקה" })
-      .click();
+    await operator.getByRole("row").filter({ hasText: name }).getByRole("button", { name: "פתיחה ובדיקה" }).click();
     const dialog = operator.getByRole("dialog", { name });
     await expect(dialog).toContainText("514000931");
     await expectFitsWidth(operator);
@@ -132,8 +127,16 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
   await test.step("a customer writes to the new business (so the renewal is charged, not credited)", async () => {
     // docs/53 section 4: a period without a relevant inquiry earns a free month instead of a charge.
     await customer.getByRole("link", { name: "שליחת פנייה" }).click();
-    await chooseOption(customer.getByRole("combobox", { name: "עיר" }), "רעננה");
     await customer.getByRole("textbox", { name: "מה צריך לעשות?" }).fill("נזילה מתחת לכיור במטבח.");
+    await customer.getByRole("button", { name: "המשך" }).click();
+    // A business in one city skips the "where and when" step; otherwise the city is a button.
+    const lastStep = customer.getByRole("heading", { level: 2, name: "בדיקה ושליחה" });
+    const city = customer.getByRole("group", { name: "עיר" });
+    await expect(lastStep.or(city)).toBeVisible();
+    if (await city.isVisible()) {
+      await city.getByRole("button", { name: "רעננה" }).click();
+      await customer.getByRole("button", { name: "המשך" }).click();
+    }
     await customer.getByRole("button", { name: "התחברות ושליחה" }).click();
     await signInWithPhone(customer, phoneFor(testInfo, 4), width < 600 ? "אורי" : "דנית");
     await customer.getByRole("button", { name: "שליחת הפנייה" }).click();
