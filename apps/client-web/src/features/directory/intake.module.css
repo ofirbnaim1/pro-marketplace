@@ -1,4 +1,4 @@
-/* "What happened?" on the home page (direction A, 2026-12 design study). The band, blobs, buttons and fields come from
+/* "What happened?" on the home page (direction A, 2026-12 design study). The band, buttons and fields come from
    @promarket/design-system; this file places them. One column at 360 px; the box stays centred and narrow at 1280 px. */
 .stack {
   display: flex;
@@ -13,21 +13,13 @@
   text-align: center;
   padding-block: var(--space-8) var(--space-6);
 }
-.blobPink {
-  width: 260px;
-  inset-inline-end: -90px;
-  bottom: -110px;
-}
-.blobYellow {
-  width: 150px;
-  inset-inline-start: -50px;
-  top: -60px;
-}
 .area {
   margin: 0;
   padding: 4px 14px;
   border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.14);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-muted);
   font-size: 14px;
 }
 .title {
@@ -43,7 +35,7 @@
   max-width: 56ch;
   font-size: clamp(16px, 2.2vw, 19px);
   line-height: 1.55;
-  color: rgb(255 255 255 / 0.86);
+  color: var(--ink-muted);
 }
 .composer {
   width: 100%;
@@ -58,7 +50,7 @@
   background: var(--surface);
   color: var(--ink);
   text-align: start;
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-raise-sm);
 }
 .textarea {
   font-size: 18px;
@@ -87,7 +79,7 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  color: var(--taupe-ink);
+  color: var(--brand-ink);
   font-weight: 500;
 }
 .bars {
@@ -100,7 +92,7 @@
   width: 4px;
   height: 20px;
   border-radius: 2px;
-  background: var(--taupe);
+  background: var(--brand);
   animation: intake-bar 0.8s ease-in-out infinite;
 }
 .bars i:nth-child(2) {
@@ -132,19 +124,19 @@
 .example {
   min-height: var(--touch-min);
   padding: 0 var(--space-4);
-  border: 1px solid rgb(255 255 255 / 0.35);
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.1);
+  background: var(--surface);
   color: inherit;
   font: inherit;
   font-size: 15px;
   cursor: pointer;
 }
 .example:hover {
-  background: rgb(255 255 255 / 0.2);
+  background: var(--surface-hover);
 }
 .example:focus-visible {
-  outline: 2px solid var(--rose);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .result {
@@ -167,7 +159,7 @@
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: var(--taupe-ink);
+  color: var(--ink-muted);
 }
 .resultTitle {
   margin: 0;
@@ -248,8 +240,8 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--rose);
-  color: var(--on-rose);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
   font-size: 22px;
   font-weight: 800;
 }
