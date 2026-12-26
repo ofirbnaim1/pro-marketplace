@@ -3862,7 +3862,7 @@ export interface components {
             provisioningUri: string;
         };
         OperatorMfaCodeRequest: {
-            /** @description An authenticator code */
+            /** @description An authenticator code, or a recovery code when verifying. */
             code: string;
         };
         OperatorRecoveryCodes: {
@@ -3877,7 +3877,7 @@ export interface components {
             /** @description The route's stable name. */
             action: string;
             method: string;
-            /** @description The route template */
+            /** @description The route template, without values or query string. */
             route: string;
             targetType?: string | null;
             /** Format: uuid */

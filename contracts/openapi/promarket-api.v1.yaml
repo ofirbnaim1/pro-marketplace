@@ -5277,7 +5277,7 @@ components:
       type: object
       required: [code]
       properties:
-        code: { type: string, maxLength: 32, description: An authenticator code, or a recovery code when verifying. }
+        code: { type: string, maxLength: 32, description: "An authenticator code, or a recovery code when verifying." }
 
     OperatorRecoveryCodes:
       type: object
@@ -5294,7 +5294,7 @@ components:
         operatorEmail: { type: string }
         action: { type: string, description: The route's stable name. }
         method: { type: string }
-        route: { type: string, description: The route template, without values or query string. }
+        route: { type: string, description: "The route template, without values or query string." }
         targetType: { type: [string, "null"] }
         targetId: { type: [string, "null"], format: uuid }
         outcome: { type: string, enum: [allowed, mfa_required, mfa_enrollment_required, step_up_required] }
