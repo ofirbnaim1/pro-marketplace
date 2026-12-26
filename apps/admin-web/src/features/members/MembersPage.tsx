@@ -14,6 +14,7 @@ import {
   Skeleton,
   TableScroll,
   useToast,
+  PageHeader,
 } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
@@ -100,12 +101,7 @@ export function MembersPage() {
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">
-          <bdi>{studio.displayName}</bdi>
-        </span>
-        <h1>הצוות</h1>
-      </header>
+      <PageHeader eyebrow={<bdi>{studio.displayName}</bdi>} title="הצוות" />
 
       <TeamTabs />
 

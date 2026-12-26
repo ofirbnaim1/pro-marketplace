@@ -27,6 +27,11 @@ The owner made these. Don't re-open them without a new reason; record any change
   businesses (P-5), each campaign with a budget approval. A trade and city page is offered to search engines only from
   3 listed businesses. Outreach is one personal message per person (anti-spam law), never a broadcast list.
 
+- **UX-1 console and operator pass (2026-12-25):** every inner screen starts with `PageHeader` and a back arrow
+  ("חזרה": history-aware, with a parent page as fallback); the business's page is "דף העסק" in the console and the
+  operator screens (the customer app still says "עמוד העסק", to align); the operator lands on `/operator` with the
+  queue counts and works the queues as a table on a computer and cards on a phone. Wording rules:
+  `docs/design/hebrew-copy-guide-console.md`; benchmark: `docs/design/benchmark-console-2026-12.md`.
 - **UX-1 (2026-12-25, owner: "no back arrows, can't see the cards as a list, the wording looks very AI"):** every
   non-root customer screen has a back arrow (`shared/BackButton`: one step back in the app's history, else the parent
   path; label "חזרה"); directory results have a cards/list switch kept in `localStorage` (list first on a phone, cards

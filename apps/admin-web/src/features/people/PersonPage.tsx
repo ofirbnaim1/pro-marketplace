@@ -18,6 +18,7 @@ import {
   Select,
   Skeleton,
   useToast,
+  PageHeader,
 } from "../../shared/design-system";
 import { formatDate, todayIso, toIsoDate, type IsoDate } from "../../shared/utilities/dates";
 import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
@@ -113,22 +114,25 @@ function PersonCard({ person }: { person: PersonDetail }) {
 
   return (
     <>
-      <header className="tp-stack" style={{ gap: 6 }}>
-        <ButtonLink to=".." relative="path" variant="ghost" size="sm" icon="chevron-right">
-          לקוחות
-        </ButtonLink>
-        <div className="tp-row">
-          <h1>{person.displayName}</h1>
-          <Chip tone={status.tone}>{status.text}</Chip>
-          {person.hasLogin && <Chip tone="info">יש חשבון</Chip>}
-          {/* An archived record would stay hidden from the active list after the person joins, so restore it first. */}
-          {!person.hasLogin && person.status === "active" && studio.can("members.invite.staff") && (
+      <PageHeader
+        back={`/o/${studio.slug}/people`}
+        eyebrow="לקוחות"
+        title={<bdi>{person.displayName}</bdi>}
+        description={
+          <span className="tp-row" style={{ gap: 6 }}>
+            <Chip tone={status.tone}>{status.text}</Chip>
+            {person.hasLogin && <Chip tone="info">יש חשבון</Chip>}
+          </span>
+        }
+        actions={
+          // An archived record would stay hidden from the active list after the person joins, so restore it first.
+          !person.hasLogin && person.status === "active" && studio.can("members.invite.staff") ? (
             <Button variant="secondary" size="sm" icon="mail" onClick={() => setInviting(true)}>
               הזמנה לאפליקציה
             </Button>
-          )}
-        </div>
-      </header>
+          ) : undefined
+        }
+      />
 
       {wide && <PersonSummary person={person} />}
 

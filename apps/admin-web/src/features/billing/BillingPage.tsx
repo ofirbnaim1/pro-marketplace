@@ -4,7 +4,17 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { Banner, Button, Card, Chip, Dialog, EmptyState, Skeleton, useToast } from "../../shared/design-system";
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  Dialog,
+  EmptyState,
+  Skeleton,
+  useToast,
+  PageHeader,
+} from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import styles from "./billing.module.css";
 import {
@@ -57,12 +67,7 @@ export function BillingPage() {
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">
-          <bdi>{studio.displayName}</bdi>
-        </span>
-        <h1>המנוי שלי</h1>
-      </header>
+      <PageHeader back={`/o/${studio.slug}/today`} eyebrow={<bdi>{studio.displayName}</bdi>} title="המנוי שלי" />
       {checkoutId && <CheckoutResult checkoutId={checkoutId} onDone={() => setParams({}, { replace: true })} />}
       {billing.isError ? (
         <Banner tone="danger" icon="info">

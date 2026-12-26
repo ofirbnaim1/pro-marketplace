@@ -1,4 +1,5 @@
 import {
+  type Ref,
   createContext,
   useContext,
   useId,
@@ -82,6 +83,8 @@ export function useFieldControl<P extends ControlProps>(props: P): P {
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   /** The search look, with a magnifier on the leading side. */
   search?: boolean;
+  /** To focus the field from outside (a keyboard shortcut). */
+  ref?: Ref<HTMLInputElement>;
 }
 
 export function Input({ search = false, className, ...rest }: InputProps) {

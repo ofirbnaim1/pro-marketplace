@@ -44,9 +44,9 @@ function Steps() {
   return (
     <Card as="section" aria-labelledby="onboarding-card" className="tp-stack">
       <div className="tp-stack" style={{ gap: 4 }}>
-        <h2 id="onboarding-card">מעלים את העסק לאוויר</h2>
+        <h2 id="onboarding-card">השלמת דף העסק</h2>
         <p className="tp-caption">
-          {doneCount} מתוך {steps.length} שלבים. הבא בתור: {ordered[0]!.title}.
+          {doneCount} מתוך {steps.length} שלבים. השלב הבא: {ordered[0]!.title}.
         </p>
       </div>
       <ProgressBar value={doneCount} max={steps.length} label="ההתקדמות בהקמת העסק" tone="sage" />

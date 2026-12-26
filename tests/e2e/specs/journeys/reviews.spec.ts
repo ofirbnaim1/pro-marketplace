@@ -112,10 +112,13 @@ test("reviews: review link, verified review on the page and in the directory, re
     // The team's own sign-in (OPS-1): /operator/login and the operator pool, not the console's.
     await signInAsOperator(operator, adminUrl, "/operator/reviews");
     await expect(operator.getByRole("heading", { level: 1, name: "דיווחים על ביקורות" })).toBeVisible();
-    const reported = operator.getByRole("article", { name: `ביקורת על ${business.name}` }).filter({ hasText: text });
-    await expect(reported).toContainText("בדיקת e2e: דיווח לתור המפעיל");
+    const reported = operator.getByRole("row").filter({ hasText: text });
     await expectFitsWidth(operator);
-    await reported.getByRole("button", { name: "להסתיר" }).click();
+    await reported.getByRole("button", { name: "פתיחה והחלטה" }).click();
+    const dialog = operator.getByRole("dialog", { name: business.name });
+    await expect(dialog).toContainText("בדיקת e2e: דיווח לתור המפעיל");
+    await dialog.getByRole("button", { name: "הסתרה" }).click();
+    await dialog.getByRole("button", { name: "כן, להסתיר" }).click();
     await expect(operator.getByRole("region", { name: "הודעות" })).toContainText("הביקורת הוסתרה");
     await expect(reported).toBeHidden();
   });

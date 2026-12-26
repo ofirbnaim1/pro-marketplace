@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useParams } from "react-router";
 import {
   Banner,
   Button,
+  BackButton,
   ButtonLink,
   Card,
   CardTitle,
   Chip,
   EmptyState,
   Field,
-  IconButton,
   Select,
   Skeleton,
   Textarea,
@@ -70,7 +70,7 @@ export function InquiryPage() {
 }
 
 function Conversation({ organizationId, inquiry }: { organizationId: string; inquiry: Inquiry }) {
-  const navigate = useNavigate();
+  const studio = useStudio();
   const answer = useAnswer(organizationId, inquiry.id);
   const setStatus = useSetStatus(organizationId, inquiry.id);
   const { mutate: markRead } = useMarkRead(organizationId, inquiry.id);
@@ -114,8 +114,8 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
   return (
     <div className={styles.page}>
       <header className={styles.chatHead}>
-        <IconButton icon="chevron-right" label="לכל הפניות" onClick={() => void navigate("..", { relative: "path" })} />
         <div className={styles.head}>
+          <BackButton fallback={`/o/${studio.slug}/inquiries`} label="לכל הפניות" />
           <h1 className={styles.title}>
             <bdi>{customer?.displayName ?? "לקוח"}</bdi>
           </h1>

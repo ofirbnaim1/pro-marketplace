@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { meKey } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { Banner, Button, Card, Field, Input, Select, Skeleton, useToast } from "../../shared/design-system";
+import { Banner, Button, Card, Field, Input, Select, Skeleton, useToast, PageHeader } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 import { BusinessExportCard } from "./BusinessExportCard";
@@ -78,10 +78,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">ניהול</span>
-        <h1>הגדרות העסק</h1>
-      </header>
+      <PageHeader eyebrow="ניהול" title="הגדרות העסק" />
       {/* On a computer an index of the sections beside them; on a phone the wrappers are `display: contents` (#488). */}
       <div className={styles.layout}>
         <nav className={styles.index} aria-label="חלקי ההגדרות">

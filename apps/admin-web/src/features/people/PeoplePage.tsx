@@ -17,6 +17,7 @@ import {
   Select,
   Skeleton,
   TableScroll,
+  PageHeader,
 } from "../../shared/design-system";
 import { displayPhone, phoneSearchText } from "../../shared/utilities/phones";
 import { todayIso, type IsoDate } from "../../shared/utilities/dates";
@@ -43,32 +44,30 @@ export function PeoplePage() {
 
   return (
     <>
-      <header className="tp-row" style={{ justifyContent: "space-between" }}>
-        <div>
-          <span className="tp-eyebrow">
-            <bdi>{studio.displayName}</bdi>
-          </span>
-          <h1>לקוחות</h1>
-        </div>
-        <div className="tp-row" style={{ gap: 8 }}>
-          {studio.can("people.merge") && (
-            <ButtonLink to="../duplicates" relative="path" variant="ghost" icon="users">
-              כפילויות
-            </ButtonLink>
-          )}
-          {/* Importing a member list from a file (docs/34, I-1): owners and admins. */}
-          {studio.can("people.import") && (
-            <ButtonLink to="import" variant="secondary" icon="upload">
-              ייבוא מקובץ
-            </ButtonLink>
-          )}
-          {studio.can("people.manage") && (
-            <Button icon="plus" onClick={() => setAdding(true)}>
-              לקוח חדש
-            </Button>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        eyebrow={<bdi>{studio.displayName}</bdi>}
+        title="לקוחות"
+        actions={
+          <>
+            {studio.can("people.merge") && (
+              <ButtonLink to="../duplicates" relative="path" variant="ghost" icon="users">
+                כפילויות
+              </ButtonLink>
+            )}
+            {/* Importing a member list from a file (docs/34, I-1): owners and admins. */}
+            {studio.can("people.import") && (
+              <ButtonLink to="import" variant="secondary" icon="upload">
+                ייבוא מקובץ
+              </ButtonLink>
+            )}
+            {studio.can("people.manage") && (
+              <Button icon="plus" onClick={() => setAdding(true)}>
+                לקוח חדש
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <div className="tp-row" style={{ justifyContent: "space-between" }}>
         <Input
