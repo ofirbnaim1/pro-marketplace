@@ -14,11 +14,14 @@ const PROHIBITED_RESOURCE_TYPES = [
   "AWS::OpenSearchService::Domain",
   "AWS::Elasticsearch::Domain",
   "AWS::MSK::Cluster",
-  "AWS::EC2::NatGateway"
+  "AWS::EC2::NatGateway",
 ];
 
 function allTemplates() {
-  return dev.node.findAll().filter(Stack.isStack).map((stack) => Template.fromStack(stack));
+  return dev.node
+    .findAll()
+    .filter(Stack.isStack)
+    .map((stack) => Template.fromStack(stack));
 }
 
 function stackTemplate(childId: string) {
@@ -41,7 +44,9 @@ describe("SQS queues (ADR-0008, LLD section 15/34.2)", () => {
   const template = stackTemplate("Messaging");
 
   it("has exactly one work queue and its DLQ (ADR-0008 amendment)", () => {
-    const names = Object.values(template.findResources("AWS::SQS::Queue")).map((q) => q.Properties.QueueName).sort();
+    const names = Object.values(template.findResources("AWS::SQS::Queue"))
+      .map((q) => q.Properties.QueueName)
+      .sort();
     expect(names).toEqual(["promarket-dev-work", "promarket-dev-work-dlq"]);
   });
 
@@ -52,13 +57,13 @@ describe("SQS queues (ADR-0008, LLD section 15/34.2)", () => {
   it("the work queue has a DLQ with a bounded redrive policy", () => {
     template.hasResourceProperties("AWS::SQS::Queue", {
       QueueName: "promarket-dev-work",
-      RedrivePolicy: Match.objectLike({ maxReceiveCount: Match.anyValue() })
+      RedrivePolicy: Match.objectLike({ maxReceiveCount: Match.anyValue() }),
     });
   });
 
   it("visibility timeout is greater than the worker Lambda timeout (60s dev)", () => {
     const queues = template.findResources("AWS::SQS::Queue", {
-      Properties: { QueueName: "promarket-dev-work" }
+      Properties: { QueueName: "promarket-dev-work" },
     });
     const [queue] = Object.values(queues);
     expect(queue.Properties.VisibilityTimeout).toBeGreaterThan(60);
@@ -67,7 +72,7 @@ describe("SQS queues (ADR-0008, LLD section 15/34.2)", () => {
   it("long polling is enabled on the work queue", () => {
     template.hasResourceProperties("AWS::SQS::Queue", {
       QueueName: "promarket-dev-work",
-      ReceiveMessageWaitTimeSeconds: 20
+      ReceiveMessageWaitTimeSeconds: 20,
     });
   });
 });
@@ -95,7 +100,12 @@ describe("Database on Neon (ADR-0022)", () => {
 
   it("creates no AWS database, VPC or Secrets Manager secret anywhere", () => {
     for (const t of allTemplates()) {
-      for (const type of ["AWS::RDS::DBCluster", "AWS::RDS::DBInstance", "AWS::EC2::VPC", "AWS::SecretsManager::Secret"]) {
+      for (const type of [
+        "AWS::RDS::DBCluster",
+        "AWS::RDS::DBInstance",
+        "AWS::EC2::VPC",
+        "AWS::SecretsManager::Secret",
+      ]) {
         t.resourceCountIs(type, 0);
       }
     }
@@ -103,20 +113,22 @@ describe("Database on Neon (ADR-0022)", () => {
 
   it("the migrator runs outside a VPC and gets only parameter names", () => {
     const [migrator] = Object.values(
-      template.findResources("AWS::Lambda::Function", { Properties: { FunctionName: "promarket-dev-database-migrator" } })
+      template.findResources("AWS::Lambda::Function", {
+        Properties: { FunctionName: "promarket-dev-database-migrator" },
+      }),
     );
     expect(migrator.Properties.VpcConfig).toBeUndefined();
     expect(migrator.Properties.Environment.Variables).toMatchObject({
       OWNER_URL_PARAMETER: "/promarket/dev/db/neon-connection-string",
       APPLICATION_PASSWORD_PARAMETER: "/promarket/dev/db/app-password",
       PLATFORM_PASSWORD_PARAMETER: "/promarket/dev/db/platform-password",
-      MIGRATOR_PASSWORD_PARAMETER: "/promarket/dev/db/migrator-password"
+      MIGRATOR_PASSWORD_PARAMETER: "/promarket/dev/db/migrator-password",
     });
   });
 
   it("the migrator may read only its four parameters, without a wildcard", () => {
     const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>,
     );
     const ssm = statements.filter((s) => [s.Action].flat().some((a) => a.startsWith("ssm:")));
     const resources = JSON.stringify(ssm.map((s) => s.Resource));
@@ -133,22 +145,22 @@ describe("Neon usage check (ADR-0022)", () => {
   it("runs every six hours and reads the dev project", () => {
     template.hasResourceProperties("AWS::Scheduler::Schedule", {
       Name: "promarket-dev-neon-usage",
-      ScheduleExpression: "rate(6 hours)"
+      ScheduleExpression: "rate(6 hours)",
     });
     template.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "promarket-dev-neon-usage",
       Environment: {
         Variables: Match.objectLike({
           NEON_PROJECT_ID: "promarket-dev-placeholder",
-          API_KEY_PARAMETER: "/promarket/dev/neon/api-key"
-        })
-      }
+          API_KEY_PARAMETER: "/promarket/dev/neon/api-key",
+        }),
+      },
     });
   });
 
   it("may publish metrics only to the ProMarket/Database namespace", () => {
     const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Condition?: unknown }>
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Condition?: unknown }>,
     );
     const putMetric = statements.filter((s) => [s.Action].flat().includes("cloudwatch:PutMetricData"));
     expect(putMetric).toHaveLength(1);
@@ -166,7 +178,7 @@ describe("Lambda defaults (LLD section 34.3)", () => {
   it("has an explicit CloudWatch log group with finite retention", () => {
     apiTemplate.hasResourceProperties("AWS::Logs::LogGroup", {
       LogGroupName: "/aws/lambda/promarket-dev-api",
-      RetentionInDays: 14
+      RetentionInDays: 14,
     });
   });
 });
@@ -183,7 +195,7 @@ describe("Mandatory tags (LLD section 5)", () => {
       Match.objectLike({ Key: "DataClassification" }),
       Match.objectLike({ Key: "Environment", Value: "dev" }),
       Match.objectLike({ Key: "ManagedBy", Value: "AWS-CDK" }),
-      Match.objectLike({ Key: "Owner" })
+      Match.objectLike({ Key: "Owner" }),
     ]);
 
     template.hasResourceProperties("AWS::Lambda::Function", { Tags: expectedTags });
@@ -198,7 +210,7 @@ describe("Mandatory tags (LLD section 5)", () => {
         "DataClassification",
         "Environment",
         "ManagedBy",
-        "Owner"
+        "Owner",
       ]);
     }
   });

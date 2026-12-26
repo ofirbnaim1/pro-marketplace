@@ -60,7 +60,7 @@ export class ProMarketStage extends Stage {
       operatorPool: identity.operatorPool,
       operatorPoolClients: [identity.platformAdminWebClient],
       buildVersion: props.buildVersion,
-      crossRegionReferences: config.featureFlags.enableFrontendHosting
+      crossRegionReferences: config.featureFlags.enableFrontendHosting,
     });
 
     if (config.featureFlags.enableFrontendHosting) {
@@ -68,7 +68,7 @@ export class ProMarketStage extends Stage {
         config,
         env: { account: config.accountId, region: "us-east-1" },
         crossRegionReferences: true,
-        apiFunctionUrlDomain: api.functionUrlDomain
+        apiFunctionUrlDomain: api.functionUrlDomain,
       });
     }
 
@@ -84,7 +84,7 @@ export class ProMarketStage extends Stage {
         env,
         httpApi: api.httpApi,
         userPool: identity.userPool,
-        clientWebClient: identity.clientWebClient
+        clientWebClient: identity.clientWebClient,
       });
     }
 
@@ -96,7 +96,7 @@ export class ProMarketStage extends Stage {
       workerFunction: messaging.workerFunction.function,
       migratorFunction: database.migratorFunction.function,
       workQueue: messaging.workQueue.queue,
-      workDeadLetterQueue: messaging.workQueue.deadLetterQueue
+      workDeadLetterQueue: messaging.workQueue.deadLetterQueue,
     });
   }
 }

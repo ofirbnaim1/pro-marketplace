@@ -23,19 +23,19 @@ function synthesize() {
   const devWithEdge = new ProMarketStage(app, "TestProMarketDevWithEdge", {
     config: {
       ...developmentConfig,
-      featureFlags: { ...developmentConfig.featureFlags, enableFrontendHosting: true, enableWaf: true }
+      featureFlags: { ...developmentConfig.featureFlags, enableFrontendHosting: true, enableWaf: true },
     },
-    buildVersion: "test-sha"
+    buildVersion: "test-sha",
   });
   // Dev with phone sign-in on (docs/security/dast-2026-12.md F-9): its tokens' second issuer reaches the account routes.
   const devWithPhoneSignIn = new ProMarketStage(app, "TestProMarketDevWithPhoneSignIn", {
     config: { ...developmentConfig, featureFlags: { ...developmentConfig.featureFlags, enablePhoneSignIn: true } },
-    buildVersion: "test-sha"
+    buildVersion: "test-sha",
   });
   // Production with the log-event alarms on (PERF-1): off by default, since they are beyond the ten free alarms.
   const prodWithLogEventAlarms = new ProMarketStage(app, "TestProMarketProdWithLogEventAlarms", {
     config: { ...productionConfig, observability: { ...productionConfig.observability, logEventAlarmsEnabled: true } },
-    buildVersion: "test-sha"
+    buildVersion: "test-sha",
   });
   app.synth();
   return { dev, prod, devWithEdge, devWithPhoneSignIn, prodWithLogEventAlarms };

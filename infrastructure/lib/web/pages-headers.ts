@@ -7,7 +7,7 @@ import { appContentSecurityPolicy } from "../edge/edge-stack";
 const configs: Record<ProMarketEnvironmentName, ProMarketEnvironmentConfig> = {
   dev: developmentConfig,
   stg: stagingConfig,
-  prod: productionConfig
+  prod: productionConfig,
 };
 
 /**
@@ -45,7 +45,7 @@ export function pagesHeadersFile(config: ProMarketEnvironmentConfig, apiUrl: str
     "Cross-Origin-Opener-Policy: same-origin",
     // ProMarket uses no camera (the door scan left with the studio features, docs/57), microphone, location,
     // payments or devices (#541 SR-35, SEC-2).
-    "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"
+    "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()",
   ];
   // Vite puts a content hash in every file name under /assets, so a browser may keep them for a year without asking
   // again. Pages' default (max-age=0, must-revalidate) cost one round trip per file on every open (perf audit,

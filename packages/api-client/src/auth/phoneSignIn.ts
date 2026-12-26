@@ -4,6 +4,8 @@
  * The phone and the code live in the screen's memory only; nothing here logs or stores them.
  */
 
+import { TURNSTILE_HEADER } from "../turnstile";
+
 /** The code screen's facts: never the code, never whether the phone has an account. */
 export interface PhoneChallenge {
   challengeId: string;
@@ -32,6 +34,8 @@ export type PhoneSignInErrorCode =
   | "rate_limited"
   | "daily_limit"
   | "unavailable"
+  | "captcha_failed"
+  | "captcha_unavailable"
   | "delivery_failed"
   | "account_disabled"
   | "phone_in_use"
@@ -58,6 +62,11 @@ const problemCodes: Record<string, PhoneSignInErrorCode> = {
   rate_limited: "rate_limited",
   "phone_sign_in.daily_limit": "daily_limit",
   "phone_sign_in.unavailable": "unavailable",
+  // The day's send budget is used up (OPS-1): to the person it is the same as "off for now".
+  "phone_sign_in.budget_exhausted": "unavailable",
+  "captcha.required": "captcha_failed",
+  "captcha.failed": "captcha_failed",
+  "captcha.unavailable": "captcha_unavailable",
   "phone_sign_in.delivery_failed": "delivery_failed",
   "account.disabled": "account_disabled",
   "phone.in_use": "phone_in_use",
@@ -79,20 +88,24 @@ export class PhoneSignIn {
     this.fetchFn = options.fetch ?? globalThis.fetch.bind(globalThis);
   }
 
-  start(phone: string): Promise<PhoneChallenge> {
-    return this.post<PhoneChallenge>("/api/v1/auth/phone/start", { phone });
+  /** `turnstileToken`: from `getTurnstileToken` (OPS-1); the API refuses a code request without one. */
+  start(phone: string, turnstileToken?: string): Promise<PhoneChallenge> {
+    return this.post<PhoneChallenge>("/api/v1/auth/phone/start", { phone }, turnstileToken);
   }
 
   verify(challengeId: string, code: string): Promise<PhoneTokens> {
     return this.post<PhoneTokens>("/api/v1/auth/phone/verify", { challengeId, code });
   }
 
-  private async post<T>(path: string, body: unknown): Promise<T> {
+  private async post<T>(path: string, body: unknown, turnstileToken?: string): Promise<T> {
     let response: Response;
     try {
       response = await this.fetchFn(`${this.apiUrl}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(turnstileToken ? { [TURNSTILE_HEADER]: turnstileToken } : {}),
+        },
         body: JSON.stringify(body),
       });
     } catch {

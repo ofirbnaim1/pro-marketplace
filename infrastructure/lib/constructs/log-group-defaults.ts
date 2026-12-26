@@ -15,14 +15,14 @@ const RETENTION_DAYS_MAP: Record<number, RetentionDays> = {
   120: RetentionDays.FOUR_MONTHS,
   150: RetentionDays.FIVE_MONTHS,
   180: RetentionDays.SIX_MONTHS,
-  365: RetentionDays.ONE_YEAR
+  365: RetentionDays.ONE_YEAR,
 };
 
 function toRetention(days: number): RetentionDays {
   const retention = RETENTION_DAYS_MAP[days];
   if (!retention) {
     throw new Error(
-      `Unsupported log retention of ${days} days. Use one of: ${Object.keys(RETENTION_DAYS_MAP).join(", ")}`
+      `Unsupported log retention of ${days} days. Use one of: ${Object.keys(RETENTION_DAYS_MAP).join(", ")}`,
     );
   }
   return retention;
@@ -45,11 +45,11 @@ export function createLogGroup(
   scope: Construct,
   id: string,
   config: ProMarketEnvironmentConfig,
-  props: ProMarketLogGroupProps
+  props: ProMarketLogGroupProps,
 ): LogGroup {
   return new LogGroup(scope, id, {
     logGroupName: props.logGroupName,
     retention: toRetention(props.retentionDays ?? config.observability.logRetentionDays),
-    removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
   });
 }

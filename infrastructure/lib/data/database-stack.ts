@@ -25,7 +25,7 @@ export const DATABASE_PARAMETERS = {
   /** Password of `promarket_platform`, the operator console's role (ADR-0023). Letters and digits only. */
   platformPassword: "platform-password",
   /** Password of `promarket_migrator`, the schema-owning role. Letters and digits only. */
-  migratorPassword: "migrator-password"
+  migratorPassword: "migrator-password",
 } as const;
 
 /** SSM SecureString holding a Neon API key that can read the environment's project. */
@@ -51,10 +51,13 @@ export const NEON_FREE_LIMIT_TRIPWIRE_PERCENT = 70;
 export const NEON_FREE_LIMITS = {
   computeSeconds: 100 * 3600,
   storageBytes: 1024 ** 3,
-  egressBytes: 5 * 1024 ** 3
+  egressBytes: 5 * 1024 ** 3,
 } as const;
 
-export function databaseParameterName(config: ProMarketEnvironmentConfig, key: keyof typeof DATABASE_PARAMETERS): string {
+export function databaseParameterName(
+  config: ProMarketEnvironmentConfig,
+  key: keyof typeof DATABASE_PARAMETERS,
+): string {
   return `/promarket/${config.environmentName}/db/${DATABASE_PARAMETERS[key]}`;
 }
 
@@ -86,7 +89,7 @@ export class DatabaseStack extends Stack {
 
     const parameter = (key: keyof typeof DATABASE_PARAMETERS): IStringParameter =>
       StringParameter.fromSecureStringParameterAttributes(this, `${key}Parameter`, {
-        parameterName: databaseParameterName(config, key)
+        parameterName: databaseParameterName(config, key),
       });
     const ownerUrl = parameter("ownerUrl");
     const applicationPassword = parameter("applicationPassword");
@@ -108,8 +111,8 @@ export class DatabaseStack extends Stack {
         OWNER_URL_PARAMETER: ownerUrl.parameterName,
         APPLICATION_PASSWORD_PARAMETER: applicationPassword.parameterName,
         PLATFORM_PASSWORD_PARAMETER: platformPassword.parameterName,
-        MIGRATOR_PASSWORD_PARAMETER: migratorPassword.parameterName
-      }
+        MIGRATOR_PASSWORD_PARAMETER: migratorPassword.parameterName,
+      },
     });
 
     for (const p of [ownerUrl, applicationPassword, platformPassword, migratorPassword]) {
@@ -137,7 +140,7 @@ export class DatabaseStack extends Stack {
   private addUsageCheck(config: ProMarketEnvironmentConfig): LambdaFunction {
     const functionName = resourceName(config, "neon-usage");
     const apiKey = StringParameter.fromSecureStringParameterAttributes(this, "NeonApiKeyParameter", {
-      parameterName: neonApiKeyParameterName(config)
+      parameterName: neonApiKeyParameterName(config),
     });
 
     const warning = this.addUsageWarning(config);
@@ -164,11 +167,11 @@ export class DatabaseStack extends Stack {
         ...(warning && {
           WARN_PERCENT: String(NEON_FREE_LIMIT_TRIPWIRE_PERCENT),
           WARN_TOPIC_ARN: warning.topicArn,
-          WARN_STATE_PARAMETER: warning.stateName
-        })
+          WARN_STATE_PARAMETER: warning.stateName,
+        }),
       },
       handler: "index.handler",
-      code: Code.fromInline(NEON_USAGE_SOURCE)
+      code: Code.fromInline(NEON_USAGE_SOURCE),
     });
 
     apiKey.grantRead(fn);
@@ -177,8 +180,8 @@ export class DatabaseStack extends Stack {
         actions: ["cloudwatch:PutMetricData"],
         // PutMetricData has no resource-level permissions; the condition pins the namespace.
         resources: ["*"],
-        conditions: { StringEquals: { "cloudwatch:namespace": NEON_USAGE_METRIC.namespace } }
-      })
+        conditions: { StringEquals: { "cloudwatch:namespace": NEON_USAGE_METRIC.namespace } },
+      }),
     );
 
     if (warning) {
@@ -191,7 +194,7 @@ export class DatabaseStack extends Stack {
       scheduleName: functionName,
       description: "Runs the Neon usage check (ADR-0022)",
       schedule: ScheduleExpression.rate(Duration.hours(NEON_USAGE_INTERVAL_HOURS)),
-      target: new LambdaInvoke(fn, { retryAttempts: 0 })
+      target: new LambdaInvoke(fn, { retryAttempts: 0 }),
     });
 
     return fn;
@@ -210,7 +213,7 @@ export class DatabaseStack extends Stack {
     const state = new StringParameter(this, "NeonUsageWarningState", {
       parameterName: stateName,
       description: "The Neon billing period the usage check last emailed about (#97). Written by the function.",
-      stringValue: JSON.stringify({ warnedPeriodEnd: null })
+      stringValue: JSON.stringify({ warnedPeriodEnd: null }),
     });
     const topicArn = Stack.of(this).formatArn({ service: "sns", resource: devCanaryTopicName(config) });
     return { state, stateName, topicArn };

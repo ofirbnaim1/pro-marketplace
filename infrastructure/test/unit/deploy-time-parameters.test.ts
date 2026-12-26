@@ -10,12 +10,16 @@ import { dev, prod } from "./helpers/synth";
  * on board #176).
  */
 describe("no stack reads a push key at deploy time", () => {
-  for (const [name, app] of [["dev", dev], ["prod", prod]] as const) {
+  for (const [name, app] of [
+    ["dev", dev],
+    ["prod", prod],
+  ] as const) {
     for (const child of app.node.children.filter(Stack.isStack)) {
       it(`${name} ${child.node.id}`, () => {
         const parameters = Template.fromStack(child).toJSON().Parameters ?? {};
         const pushValues = Object.values(parameters as Record<string, { Type: string; Default?: string }>).filter(
-          (parameter) => parameter.Type.startsWith("AWS::SSM::Parameter::Value") && String(parameter.Default).includes("/push/")
+          (parameter) =>
+            parameter.Type.startsWith("AWS::SSM::Parameter::Value") && String(parameter.Default).includes("/push/"),
         );
         expect(pushValues).toEqual([]);
       });

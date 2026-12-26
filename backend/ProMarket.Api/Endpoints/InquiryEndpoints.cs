@@ -1,3 +1,4 @@
+using ProMarket.Api.Abuse;
 using ProMarket.Api.Middleware;
 using ProMarket.Api.Tenancy;
 using ProMarket.Contracts.Api.Marketplace;
@@ -20,7 +21,7 @@ public static class InquiryEndpoints
     public static IEndpointRouteBuilder MapInquiryEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var account = endpoints.MapAccountGroup();
-        account.MapPost("/me/inquiries", CreateAsync).WithName("createInquiry").Produces<InquiryResponse>(StatusCodes.Status201Created);
+        account.MapPost("/me/inquiries", CreateAsync).RequireTurnstile().WithName("createInquiry").Produces<InquiryResponse>(StatusCodes.Status201Created);
         account.MapGet("/me/inquiries", ListMineAsync).WithName("listMyInquiries").Produces<InquiryListResponse>();
         account.MapGet("/me/inquiries/{inquiryId:guid}", GetMineAsync).WithName("getMyInquiry").Produces<InquiryResponse>();
         account.MapPost("/me/inquiries/{inquiryId:guid}/messages", SendMineAsync).WithName("sendMyInquiryMessage").Produces<InquiryMessageResponse>(StatusCodes.Status201Created);

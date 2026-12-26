@@ -6,6 +6,7 @@ import { useApi } from "../../api/ApiProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import { errorMessage } from "../../api/errors";
 import { sendToStorage } from "../member/myProfile";
+import { turnstileParams } from "../../api/turnstile";
 
 export type Inquiry = Schemas["Inquiry"];
 export type InquirySummary = Schemas["InquirySummary"];
@@ -72,7 +73,8 @@ export function useCreateInquiry() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: CreateInquiryRequest) => unwrap(api.POST("/api/v1/me/inquiries", { body })),
+    mutationFn: async (body: CreateInquiryRequest) =>
+      unwrap(api.POST("/api/v1/me/inquiries", { params: await turnstileParams(), body })),
     onSuccess: (inquiry) => {
       queryClient.setQueryData(inquiryKey(inquiry.id), inquiry);
       void queryClient.invalidateQueries({ queryKey: myInquiriesKey, exact: true });

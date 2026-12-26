@@ -15,7 +15,7 @@ describe("Production database access (ADR-0022)", () => {
   it("the migrator reads only the production database parameters", () => {
     const template = stackTemplate("Database");
     const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-      (p) => p.Properties.PolicyDocument.Statement as Array<{ Resource: unknown }>
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Resource: unknown }>,
     );
     const resources = JSON.stringify(statements.map((s) => s.Resource));
     expect(resources).toContain("parameter/promarket/prod/db/neon-connection-string");
@@ -35,10 +35,10 @@ describe("Production GitHub deployment requires a protected environment", () => 
   it("trust condition references a GitHub Environment, not just a branch", () => {
     const template = stackTemplate("GitHubOidc");
     const roles = template.findResources("AWS::IAM::Role", {
-      Properties: { AssumeRolePolicyDocument: Match.anyValue() }
+      Properties: { AssumeRolePolicyDocument: Match.anyValue() },
     });
     const deploymentRole = Object.values(roles).find((r) =>
-      JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("AssumeRoleWithWebIdentity")
+      JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("AssumeRoleWithWebIdentity"),
     );
     expect(deploymentRole).toBeDefined();
     const sub = JSON.stringify(deploymentRole!.Properties.AssumeRolePolicyDocument);

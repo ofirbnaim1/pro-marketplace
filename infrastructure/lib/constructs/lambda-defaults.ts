@@ -7,7 +7,7 @@ import {
   LoggingFormat,
   Runtime,
   SystemLogLevel,
-  Tracing
+  Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { Construct } from "constructs";
 import { ProMarketEnvironmentConfig } from "../../config/environment-config";
@@ -47,7 +47,7 @@ export class ProMarketFunction extends Construct {
     super(scope, id);
 
     const logGroup = createLogGroup(this, "LogGroup", config, {
-      logGroupName: `/aws/lambda/${props.functionName}`
+      logGroupName: `/aws/lambda/${props.functionName}`,
     });
 
     this.function = new LambdaFunction(this, "Function", {
@@ -72,8 +72,8 @@ export class ProMarketFunction extends Construct {
         PROMARKET_REGION: config.region,
         LOG_LEVEL: config.environmentName === "prod" ? "Information" : "Debug",
         OTEL_SERVICE_NAME: props.functionName,
-        ...props.environment
-      }
+        ...props.environment,
+      },
     });
 
     applyStandardTags(this, config, props.component, props.dataClassification);

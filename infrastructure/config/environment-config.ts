@@ -50,6 +50,12 @@ export interface ObservabilityConfig {
    * the owner's approval first (ADR-0021). The metric filters and the dashboard row exist either way, at no cost.
    */
   readonly logEventAlarmsEnabled?: boolean;
+  /**
+   * OPS-1: the phone sign-in abuse alarm (a spike of refused code checks and of code requests refused with 503, which
+   * includes the daily send budget running out). Off everywhere: production already uses all ten free alarms
+   * (ADR-0012), so this one would be the eleventh, US$0.10 a month. The metric and the dashboard graph exist without it.
+   */
+  readonly signInAbuseAlarmEnabled?: boolean;
 }
 
 /** Cost guardrails per account (ADR-0020, ADR-0021). */
@@ -197,6 +203,16 @@ export interface ProMarketEnvironmentConfig {
     readonly signIn: RouteThrottle;
   };
 
+  /**
+   * OPS-1: gateway throttles for the routes that cost money or are worth abusing, so a flood is cut off before Lambda,
+   * Neon or a message bill grows. The anonymous code request is throttled by `publicThrottle.signIn`; `writes` is
+   * shared by the signed-in inquiry, review and open-a-business routes. Like `publicThrottle`, a route's
+   * limit is shared by all callers; the API's own counters limit each address and account.
+   */
+  readonly abuseThrottle: {
+    readonly writes: RouteThrottle;
+  };
+
   /** Exact, non-wildcard Cognito callback URLs, per app client. */
   readonly cognitoCallbackUrls: {
     readonly adminWeb: readonly string[];
@@ -240,22 +256,35 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
 
   const clientHosts = config.cognitoCallbackUrls.clientWeb.map((url) => new URL(url).hostname);
   if (!clientHosts.includes(config.passkeyRelyingPartyId)) {
-    errors.push(`passkeyRelyingPartyId must be the host of a members app callback (${clientHosts.join(", ")}), got "${config.passkeyRelyingPartyId}"`);
+    errors.push(
+      `passkeyRelyingPartyId must be the host of a members app callback (${clientHosts.join(", ")}), got "${config.passkeyRelyingPartyId}"`,
+    );
   }
 
   const { reads, join, signIn } = config.publicThrottle;
-  for (const [name, throttle] of [["reads", reads], ["join", join], ["signIn", signIn]] as const) {
+  for (const [name, throttle] of [
+    ["reads", reads],
+    ["join", join],
+    ["signIn", signIn],
+  ] as const) {
     if (!(throttle.rateLimit >= 1 && throttle.rateLimit <= throttle.burstLimit)) {
       errors.push(`publicThrottle.${name}: rateLimit must be at least 1 and at most burstLimit`);
     }
+  }
+  const { writes } = config.abuseThrottle;
+  if (!(writes.rateLimit >= 1 && writes.rateLimit <= writes.burstLimit)) {
+    errors.push(`abuseThrottle.writes: rateLimit must be at least 1 and at most burstLimit`);
   }
   // Anonymous bursts must leave executions for everyone else: the API answers 503 once its reserved concurrency is
   // used up (board #404, S-A).
   const anonymousBursts = reads.burstLimit + join.burstLimit + signIn.burstLimit;
   if (anonymousBursts >= config.lambda.apiReservedConcurrency) {
     errors.push(
-      `publicThrottle: the anonymous bursts (${anonymousBursts}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
+      `publicThrottle: the anonymous bursts (${anonymousBursts}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`,
     );
+  }
+  if (writes.burstLimit >= config.lambda.apiReservedConcurrency) {
+    errors.push(`abuseThrottle.writes: the burst (${writes.burstLimit}) must stay below lambda.apiReservedConcurrency`);
   }
 
   if (config.region !== "eu-central-1") {
@@ -266,7 +295,10 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
     errors.push(`neon.projectId must be a Neon project id, got "${config.neon.projectId}"`);
   }
 
-  if (config.neon.pooledHost !== undefined && !/^ep-[a-z0-9-]+-pooler\.[a-z0-9.-]+\.neon\.tech$/.test(config.neon.pooledHost)) {
+  if (
+    config.neon.pooledHost !== undefined &&
+    !/^ep-[a-z0-9-]+-pooler\.[a-z0-9.-]+\.neon\.tech$/.test(config.neon.pooledHost)
+  ) {
     errors.push(`neon.pooledHost must be a Neon pooled endpoint host, got "${config.neon.pooledHost}"`);
   }
 
@@ -294,7 +326,7 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
     errors.push(
       `cost.monthlyBudgetUsd must be at most ${1 / MIN_BUDGET_THRESHOLD}: the first-cent alert is ` +
         `${firstCentAlertPercent(config.cost.monthlyBudgetUsd)}% of the budget, and CloudFormation ` +
-        `rejects budget thresholds below ${MIN_BUDGET_THRESHOLD}`
+        `rejects budget thresholds below ${MIN_BUDGET_THRESHOLD}`,
     );
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(config.cost.alertEmail)) {
@@ -308,7 +340,7 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
     ...config.cognitoCallbackUrls.platformAdminWeb,
     ...config.cognitoLogoutUrls.adminWeb,
     ...config.cognitoLogoutUrls.clientWeb,
-    ...config.cognitoLogoutUrls.platformAdminWeb
+    ...config.cognitoLogoutUrls.platformAdminWeb,
   ]) {
     if (url.includes("*")) {
       errors.push(`wildcard URLs are prohibited, got "${url}"`);
@@ -320,7 +352,9 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
   }
 
   if (config.featureFlags.enableWaf !== config.featureFlags.enableFrontendHosting) {
-    errors.push("featureFlags.enableWaf must equal enableFrontendHosting: the edge stack always attaches the web ACL, which the Free plan covers");
+    errors.push(
+      "featureFlags.enableWaf must equal enableFrontendHosting: the edge stack always attaches the web ACL, which the Free plan covers",
+    );
   }
 
   if (config.featureFlags.enableCustomDomain && (!config.domainName || !config.hostedZoneId)) {
@@ -333,7 +367,7 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
       errors.push("production requires enableDeletionProtection = true");
     }
     if (config.operatorMfa !== "required") {
-      errors.push("production requires operatorMfa = \"required\"");
+      errors.push('production requires operatorMfa = "required"');
     }
     if (!config.observability.alarmsEnabled) {
       errors.push("production requires observability.alarmsEnabled = true");
@@ -376,6 +410,12 @@ function isPublicHttpsUrl(url: string): boolean {
   }
   // URL lowercases the scheme and the host.
   const host = parsed.hostname;
-  const local = host === "localhost" || host.endsWith(".localhost") || host.startsWith("127.") || host === "0.0.0.0" || host === "[::1]" || host === "[::]";
+  const local =
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.startsWith("127.") ||
+    host === "0.0.0.0" ||
+    host === "[::1]" ||
+    host === "[::]";
   return parsed.protocol === "https:" && !local;
 }

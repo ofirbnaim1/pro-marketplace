@@ -28,7 +28,7 @@ export function resolveDotNetLambdaCode(projectName: string): Code {
     "Release",
     "net10.0",
     "linux-arm64",
-    "publish"
+    "publish",
   );
 
   if (fs.existsSync(publishDir) && fs.readdirSync(publishDir).length > 0) {

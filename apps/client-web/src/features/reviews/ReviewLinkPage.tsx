@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { meKey, useMe } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
+import { turnstileParams } from "../../api/turnstile";
 import { useAuth } from "../../auth/AuthProvider";
 import { SignInButtons } from "../../auth/SignInButtons";
 import { PhoneSignInScreen, type PhoneSignInApi } from "../../auth/phone/PhoneSignInScreen";
@@ -113,6 +114,7 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
       if (askName) await unwrap(api.PATCH("/api/v1/me", { body: { displayName: name.trim() } }));
       return unwrap(
         api.POST("/api/v1/reviews", {
+          params: await turnstileParams(),
           body: {
             token,
             phone: askPhone ? phone : null,
@@ -286,7 +288,13 @@ function VerifyPhoneStep({ businessName, onVerified }: { businessName: string; o
   const queryClient = useQueryClient();
   const linkPhone = useMemo<PhoneSignInApi<unknown>>(
     () => ({
-      start: (phone) => phoneCall(api.POST("/api/v1/me/phone", { body: { phone } })) as Promise<PhoneChallenge>,
+      start: (phone, token) =>
+        phoneCall(
+          api.POST("/api/v1/me/phone", {
+            body: { phone },
+            params: { header: { "X-Turnstile-Token": token || undefined } },
+          }),
+        ) as Promise<PhoneChallenge>,
       verify: (challengeId, code) => phoneCall(api.POST("/api/v1/me/phone/verify", { body: { challengeId, code } })),
     }),
     [api],

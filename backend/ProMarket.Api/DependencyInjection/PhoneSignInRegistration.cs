@@ -1,4 +1,6 @@
 using ProMarket.Api.Identity.PhoneSignIn;
+using ProMarket.Platform.BuildingBlocks.Persistence;
+using ProMarket.Platform.BuildingBlocks.RateLimits;
 using ProMarket.Platform.Modules.Identity.Application;
 using ProMarket.Platform.Modules.Identity.PhoneSignIn;
 
@@ -64,7 +66,15 @@ public static class PhoneSignInRegistration
         services.AddSingleton(sp => sp.GetRequiredService<IPhoneSessionIssuer>().Validation is { } validation
             ? new PhoneSignInIssuers(new HashSet<string>(StringComparer.Ordinal) { validation.Issuer })
             : PhoneSignInIssuers.None);
-        services.AddSingleton<IPhoneSignInService, PhoneSignInService>();
+        // OPS-1: the pumping guard sits in front of the service, so a send is capped per day before it can be billed.
+        services.AddSingleton<PhoneSignInService>();
+        services.AddSingleton<IDailyCounter>(sp => new DailyCounter(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IPhoneSignInService>(sp => new SmsPumpingGuard(
+            sp.GetRequiredService<PhoneSignInService>(),
+            sp.GetRequiredService<IDailyCounter>(),
+            sp.GetRequiredService<PhoneSignInSettings>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<Serilog.ILogger>()));
         return services;
     }
 
