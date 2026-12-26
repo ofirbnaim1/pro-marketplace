@@ -1,0 +1,14 @@
+/* A QR code a phone camera reads: dark modules on a light card in either theme. */
+.qr {
+  display: block;
+  width: 168px;
+  height: 168px;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-flat);
+}
+:global([data-theme="dark"]) .qr {
+  color: var(--ink-inverse);
+  background: var(--ink);
+}

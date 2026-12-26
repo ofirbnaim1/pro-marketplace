@@ -101,5 +101,5 @@ Lead guarantee: a month with no relevant inquiry gives the next month free (docs
 
 ## 6. Out of scope for launch
 
-Online payment from customer to professional, booking calendars, quotes and invoices inside the app, native store
-apps, paid leads (phase 3 option, P-3), more areas (phase 4).
+Online payment from customer to professional, booking calendars, quotes and invoices inside the app, App Store
+apps (Google Play and the install page are in scope, D-6 and docs/61), paid leads (phase 3 option, P-3), more areas (phase 4).

@@ -1,3 +1,4 @@
+import { isStandalone } from "../app/install";
 import { useEffect, type MouseEvent } from "react";
 import { buildLegalMode } from "../features/legal/legalMode";
 
@@ -34,6 +35,7 @@ export function SkipLink() {
 /**
  * The footer at the end of every page with the professionals' page (MKT-1), how it works for customers, the terms and privacy pages (LEGAL-1, only where the build shows them) and the accessibility statement (A11Y-1). Outside the router, so a plain link
  * (the statement is a public page of its own).
+ * In a browser it also links the download page (docs/61), a public page of its own.
  */
 export function SiteFooter() {
   const legal = buildLegalMode() !== "hidden";
@@ -44,6 +46,7 @@ export function SiteFooter() {
       {legal && <a href="/terms">תקנון</a>}
       {legal && <a href="/privacy">מדיניות פרטיות</a>}
       <a href="/accessibility">הצהרת נגישות</a>
+      {!isStandalone() && <a href="/app">הורדת האפליקציה</a>}
       <span>
         © <bdi>ProMarket</bdi>
       </span>

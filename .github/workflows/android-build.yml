@@ -1,0 +1,95 @@
+# Builds a signed Android App Bundle for Google Play from one of the two PWAs (docs/61 section 4). By hand only: it
+# needs the upload key a person stored in the repository's secrets, and the site it wraps must already be live with
+# its /.well-known/assetlinks.json. The bundle is an artifact of the run; a person uploads it in the Play Console.
+#
+# Secrets (written by a person, never by Claude; docs/61 section 4.3):
+#   ANDROID_UPLOAD_KEYSTORE_BASE64  the upload key's .jks file, base64
+#   ANDROID_UPLOAD_KEYSTORE_PASSWORD, ANDROID_UPLOAD_KEY_PASSWORD
+name: android-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Which app: customer (apps/client-web) or business (apps/admin-web)"
+        required: true
+        type: choice
+        options: [customer, business]
+      version_code:
+        description: "Play version code: a whole number higher than the last uploaded bundle's"
+        required: true
+        type: string
+      version_name:
+        description: "Version name people see, e.g. 1.0.1"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUBBLEWRAP_VERSION: "1.28.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Check the inputs
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "version_code must be a whole number"; exit 1; }
+          [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "version_name must look like 1.0.1"; exit 1; }
+
+      - name: Prepare the Bubblewrap project
+        env:
+          APP: ${{ inputs.app }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "ANDROID_UPLOAD_KEYSTORE_BASE64 is not set (docs/61 section 4.3)"; exit 1; }
+          npm install --global "@bubblewrap/cli@$BUBBLEWRAP_VERSION"
+          # The runner's own JDK 17 and Android SDK; without this file Bubblewrap asks to download them.
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME_17_X64" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          mkdir -p build/android && cd build/android
+          node -e '
+            const fs = require("fs");
+            const twa = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            twa.appVersionCode = Number(process.argv[2]);
+            twa.appVersionName = twa.appVersion = process.argv[3];
+            twa.signingKey = { path: "./upload-key.jks", alias: "upload" };
+            fs.writeFileSync("twa-manifest.json", JSON.stringify(twa, null, 2));
+          ' "$GITHUB_WORKSPACE/mobile/android/$APP/twa-manifest.json" "$VERSION_CODE" "$VERSION_NAME"
+          echo "$KEYSTORE_BASE64" | base64 --decode > upload-key.jks
+          bubblewrap update --skipVersionUpgrade
+
+      - name: Build and sign the bundle
+        working-directory: build/android
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          bubblewrap build --skipPwaValidation
+          rm -f upload-key.jks
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: promarket-${{ inputs.app }}-${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: |
+            build/android/app-release-bundle.aab
+            build/android/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -142,6 +142,8 @@ export const routes: RouteObject[] = [
     path: "/accessibility",
     ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
   },
+  // Downloading the app (docs/61 section 2): public, so the link works on a new phone before signing in.
+  { path: "/app", ...lazyScreen(() => import("../features/download/BusinessDownloadPage"), "BusinessDownloadPage") },
   // The terms of use and the privacy policy (task LEGAL-1): one Hebrew text for both apps; hidden unless the build publishes them.
   { path: "/terms", ...lazyScreen(() => import("../features/legal/LegalPages"), "TermsPage") },
   { path: "/privacy", ...lazyScreen(() => import("../features/legal/LegalPages"), "PrivacyPage") },

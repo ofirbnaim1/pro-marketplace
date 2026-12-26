@@ -44,6 +44,8 @@
 | M-7 | WhatsApp channel: built 2026-12-25 (migration 0163, opt-in, templates, webhook, push fallback), **off until D-5**; turning it on is a config PR after the owner approves the cost | 56 section 2.1 |
 | M-8 | Reviews, review requests, moderation, verification queue | 55 |
 | M-9 | ProMarket plans, lead guarantee, provider adapter (after D-4) | 53 |
+| A-1 | Download page `/app` in both apps (D-6, built 2026-12-25) | 61 |
+| A-2 | Both apps on Google Play as TWAs (after D-1 and E-1; $25 once) | 61 section 4 |
 
 ### Phase 3
 

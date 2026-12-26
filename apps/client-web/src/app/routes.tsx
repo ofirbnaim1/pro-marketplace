@@ -89,6 +89,11 @@ export const routes: RouteObject[] = [
       // A review link, <app>/r#<token> (docs/55 section 3, task M-8): public; writing asks to sign in first, and the token
       // waits in sessionStorage.
       { path: "/r", ...lazyScreen(() => import("../features/reviews/ReviewLinkPage"), "ReviewLinkPage") },
+      // Downloading the app (docs/61 section 2): one link for every phone and computer, open to anyone.
+      {
+        path: "/app",
+        ...lazyScreen(() => import("../features/download/CustomerDownloadPage"), "CustomerDownloadPage"),
+      },
     ],
   },
   // The directory (docs/51 section 3.1, task M-3), open to anyone: a search without a trade, a trade's landing list
