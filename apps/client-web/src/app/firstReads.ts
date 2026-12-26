@@ -8,11 +8,9 @@ import { readChosenStudio } from "../features/member/studioChoice";
 export interface FirstReads {
   queryClient: QueryClient;
   api: ProMarketClient;
-  /** The page's path inside the app, without a studio's own basename. */
+  /** The page's path inside the app. */
   pathname: string;
   search: string;
-  /** The studio of a studio's own app (`/s/<slug>/`); null for the generic app. */
-  studioSlug: string | null;
   now?: Date;
 }
 
@@ -22,16 +20,16 @@ export interface FirstReads {
  * the screen's reads for the account, the layout and the screen to render. A screen this doesn't know, or a member
  * with no business, reads nothing ahead; the screen reads as usual.
  */
-export function startFirstReads({ queryClient, api, pathname, search, studioSlug, now }: FirstReads): void {
+export function startFirstReads({ queryClient, api, pathname, search, now }: FirstReads): void {
   queryClient
     .fetchQuery(meQuery(api))
-    .then((me) => readScreen({ queryClient, api, pathname, search, studioSlug, now }, me))
+    .then((me) => readScreen({ queryClient, api, pathname, search, now }, me))
     // A failed session is the account's to show when it renders; nothing reads ahead.
     .catch(() => undefined);
 }
 
-function readScreen({ queryClient, api, pathname, studioSlug }: FirstReads, me: Me): void {
-  const studio = pickStudio(activeMemberships(me), studioSlug, studioSlug ? null : readChosenStudio());
+function readScreen({ queryClient, api, pathname }: FirstReads, me: Me): void {
+  const studio = pickStudio(activeMemberships(me), readChosenStudio());
   if (!studio) return;
   const id = studio.id;
 

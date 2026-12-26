@@ -103,6 +103,19 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
         Slugs(two).Should().Equal(b.Slug);
         two.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
 
+        // 3b. Sorts (the customer's choice): rating, most reviews, fastest reply; each pages by its own key.
+        await db.AsMasterAsync("UPDATE marketplace.directory_entries SET rating_avg = 4.0, rating_count = 2, response_minutes_p50 = 60 WHERE organization_id = $1", a.Id);
+        await db.AsMasterAsync("UPDATE marketplace.directory_entries SET rating_avg = 4.9, rating_count = 1, response_minutes_p50 = 10 WHERE organization_id = $1", b.Id);
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=rating")).Should().Equal(b.Slug, a.Slug);
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=reviews")).Should().Equal(a.Slug, b.Slug);
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=reply")).Should().Equal(b.Slug, a.Slug);
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=recommended")).Should().Equal(a.Slug, b.Slug);
+        var byRating = await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=rating&limit=1");
+        Slugs(byRating).Should().Equal(b.Slug);
+        var ratingCursor = byRating.GetProperty("nextCursor").GetString()!;
+        Slugs(await SearchAsync(client, $"/api/v1/public/directory?trade=mizug-avir&sort=rating&limit=1&cursor={Uri.EscapeDataString(ratingCursor)}")).Should().Equal(a.Slug);
+        await ProblemAsync(client, "/api/v1/public/directory?sort=cheapest", HttpStatusCode.BadRequest, "directory.sort_invalid");
+
         // 4. Errors: unknown trade or city 404, a bad cursor or limit 400.
         await ProblemAsync(client, "/api/v1/public/directory?trade=no-such-trade", HttpStatusCode.NotFound, "trade.not_found");
         await ProblemAsync(client, "/api/v1/public/directory?city=eilat", HttpStatusCode.NotFound, "city.not_found");

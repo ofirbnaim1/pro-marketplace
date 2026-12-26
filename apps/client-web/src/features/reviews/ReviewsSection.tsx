@@ -35,7 +35,7 @@ import styles from "./reviews.module.css";
 
 /** The rating in one line, for the business page's header: "4.5 ★ · 12 ביקורות". */
 export function RatingLine({ rating }: { rating: Rating }) {
-  if (rating.count === 0 || rating.overall === null) return <p className="tp-muted">עוד אין ביקורות</p>;
+  if (rating.count === 0 || rating.overall === null) return <p className="tp-muted">אין עדיין ביקורות</p>;
   return (
     <p className={styles.who}>
       <strong>{scoreText(rating.overall)}</strong>
@@ -64,7 +64,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
   if (reviews.isError) {
     return (
       <Banner tone="warning" icon="info">
-        לא הצלחנו לטעון את הביקורות.
+        הביקורות לא נטענו.
       </Banner>
     );
   }
@@ -76,7 +76,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
     <Card as="section" aria-labelledby="business-reviews">
       <CardTitle id="business-reviews">ביקורות</CardTitle>
       {rating.count === 0 || rating.overall === null ? (
-        <EmptyState icon="star" title="עוד אין ביקורות">
+        <EmptyState icon="star" title="אין עדיין ביקורות">
           רק לקוחות שהעסק עבד איתם יכולים לכתוב ביקורת.
         </EmptyState>
       ) : (
@@ -129,7 +129,7 @@ function ReviewItem({ review, onReport }: { review: PublicReview; onReport: () =
       <div className={styles.reviewHead}>
         <span className={styles.who}>
           <strong>
-            <bdi>{review.reviewerName ?? "לקוח/ה לשעבר"}</bdi>
+            <bdi>{review.reviewerName ?? "לקוח מאומת"}</bdi>
           </strong>
           {review.invited && <Chip plain>בהזמנת העסק</Chip>}
         </span>
@@ -171,7 +171,7 @@ function ReportDialog({ slug, review, onClose }: { slug: string; review: PublicR
         }),
       ),
     onSuccess: () => {
-      toast.show({ tone: "success", icon: "check", message: "תודה. צוות ProMarket יבדוק את הדיווח תוך 3 ימים." });
+      toast.show({ tone: "success", icon: "check", message: "הדיווח התקבל. צוות ProMarket יבדוק אותו תוך 3 ימים." });
       close();
     },
   });
@@ -219,8 +219,8 @@ function ReportDialog({ slug, review, onClose }: { slug: string; review: PublicR
           {report.isError && (
             <Banner tone="danger" icon="info">
               {hasCode(report.error, "review.already_reported")
-                ? "כבר דיווחת על הביקורת הזו, והדיווח בבדיקה."
-                : errorMessage(report.error, "לא הצלחנו לשלוח את הדיווח. נסו שוב.")}
+                ? "הביקורת כבר דווחה והדיווח בבדיקה."
+                : errorMessage(report.error, "שליחת הדיווח נכשלה. נסו שוב.")}
             </Banner>
           )}
         </>

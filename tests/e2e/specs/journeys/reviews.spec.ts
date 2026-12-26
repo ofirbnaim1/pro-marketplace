@@ -72,10 +72,10 @@ test("reviews: review link, verified review on the page and in the directory, re
         .getByRole("radio", { name: "5 מתוך 5" })
         .check({ force: true });
     }
-    await customer.getByRole("textbox", { name: "מה תרצו לספר?" }).fill(text);
+    await customer.getByRole("textbox", { name: "מה כדאי לדעת?" }).fill(text);
     await expectFitsWidth(customer);
     await customer.getByRole("button", { name: "פרסום הביקורת" }).click();
-    await expect(customer.getByRole("heading", { level: 1, name: "תודה! הביקורת פורסמה" })).toBeVisible();
+    await expect(customer.getByRole("heading", { level: 1, name: "הביקורת פורסמה" })).toBeVisible();
   });
 
   await test.step("the review and the new count are on the business page", async () => {

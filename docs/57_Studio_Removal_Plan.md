@@ -35,3 +35,17 @@ column and the `bookings` preference group id. Docs 01 to 28 wording is still to
 No reference to scheduling, sessions, classes, passes, bookings, waitlists, check-in, spots, buddies or health
 declarations remains outside docs/ADR history; the five CI jobs are green; the client and console apps build within
 their bundle budgets.
+
+## SR-7b as built (2026-12-25)
+
+Decided per the plan's SR-3 note ("PublicStudio becomes the business page"): the business page `/p/<slug>` (docs/52)
+replaces the studio's public face, so the rest of it left too. Gone: the customer app's own-business shell `/s/<slug>/`
+(basename, manifest, icons, accent, branded sign-in, public studio page, open join, `?src=` capture), every
+`/api/v1/public/studios/{slug}` route, the Marketing module (public page settings, share links with source codes, the
+member's referral link, the source report) and the studio app's brand (`/brand`, console brand card, logo and icon
+pictures, `Brand.cs` accents, `StudioIcons`). Migration 0162 drops `marketing.links`, `memberships.source_link_id`,
+`organizations.public_pages` and `organizations.brands`, removes the permissions `marketing.publish` and `reports.view`,
+and renames the client role "לקוח". Old `/s/<slug>` links answer 301 to `/p/<slug>` (Pages worker; the app's router
+does the same). Share links with sources for the business page can return later as their own task if the owner wants
+them. Left as they are: the console hook `useStudio` and the `studio.*` names in code (renaming them now would touch
+every console screen while other PRs are open), `studio_cover` media purpose, consent purpose `reminders`.

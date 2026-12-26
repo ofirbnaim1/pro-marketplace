@@ -6,7 +6,7 @@ import { DirectoryFrame } from "../features/directory/DirectoryFrame";
 import { MemberLayout } from "../features/member/MemberLayout";
 import { lazyScreen } from "./lazyScreen";
 import { memberScreens } from "./memberScreens";
-import { KeepQueryRedirect } from "./KeepQueryRedirect";
+import { KeepQueryRedirect, StudioLinkRedirect } from "./KeepQueryRedirect";
 import { NotFoundPage } from "./NotFoundPage";
 
 // Every screen is its own chunk (board #511, S-3); the frame, the guards and the sign-in callback stay in the entry.
@@ -43,7 +43,9 @@ export const routes: RouteObject[] = [
       },
     ],
   },
-  // A business's own app is `/s/<slug>/`: its public page is `/` for a visitor, from <RequireAuth> (docs/37).
+  // Tempo's studio app paths go to the business page (docs/57 SR-7); the Pages worker sends 301 for them first.
+  { path: "/s/:slug", element: <StudioLinkRedirect /> },
+  { path: "/s/:slug/*", element: <StudioLinkRedirect /> },
   // Tempo's paths, kept for links already sent (notification texts still carry `/profile/notifications`) (C-4).
   { path: "/profile", element: <KeepQueryRedirect to="/me" /> },
   { path: "/profile/notifications", element: <KeepQueryRedirect to="/me/notifications" /> },

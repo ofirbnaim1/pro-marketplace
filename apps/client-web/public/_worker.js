@@ -3,18 +3,18 @@
 // 1. SEO pages (M-4, docs/54 section 5): `/<trade>/<city>`, `/<trade>` and `/p/<slug>` get the app's own index.html
 //    with a server-written head (title, description, canonical, hreflang, Open Graph, JSON-LD) and a small pre-rendered
 //    body inside #root, for every visitor; the SPA replaces that body when it starts. Plus `/sitemap.xml`,
-//    `/sitemaps/*.xml` and `/robots.txt`. API reads are cached at the edge (Cache API, free).
-// 2. Link previews for shared studio links (SL-9, board SO6), inherited from Tempo:
+//    `/sitemaps/*.xml` and `/robots.txt`. API reads are cached at the edge (Cache API, free). A link preview of a
+//    business is its `/p/<slug>` page's Open Graph head.
+// 2. Old studio links (docs/57 SR-7): Tempo's studio app lived at `/s/<slug>/...`; the business page `/p/<slug>`
+//    replaced it, so `/s/<slug>` and anything under it answer 301 to `/p/<slug>`.
 //
-// Crawlers do not run JavaScript, so a link to /s/<slug>/... shows a bare address. A request to /s/* from a known
-// preview crawler gets a small HTML page with Open Graph tags built from the public API. Every other request, and
-// any API failure, goes to the static app untouched (env.ASSETS.fetch), so the `_headers` Content-Security-Policy
-// and the single-page-app fallback are exactly the ones Pages applies today.
+// Every other request, and any API failure, goes to the static app untouched (env.ASSETS.fetch), so the `_headers`
+// Content-Security-Policy and the single-page-app fallback are exactly the ones Pages applies today.
 //
 // The API origin is written into API_BASE at build time by the `promarketPreviewWorker` plugin in vite.config.ts, from
-// VITE_API_URL (the variable the app already uses). Without it the worker serves robots.txt and passes everything else
-// through. `_routes.json` keeps the static files and the signed-in screens away from the worker, so they cost no
-// Functions request.
+// VITE_API_URL (the variable the app already uses). Without it the worker serves robots.txt and the old-link
+// redirects and passes everything else through. `_routes.json` keeps the static files and the signed-in screens away
+// from the worker, so they cost no Functions request.
 
 const API_BASE = "__PROMARKET_API_URL__";
 // The IndexNow key (MKT-1, docs/61 section 2): search engines that support IndexNow (Bing, Yandex, Seznam, Naver) read
@@ -22,104 +22,19 @@ const API_BASE = "__PROMARKET_API_URL__";
 // VITE_INDEXNOW_KEY. Unset, no key file is served.
 const INDEXNOW_KEY = "__PROMARKET_INDEXNOW_KEY__";
 
-const CRAWLER_PATTERN =
-  /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Slack-ImgProxy|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Viber|Signal/i;
-
-/** True for the link-preview fetchers of the chat and social apps. Googlebot is left out on purpose (SEO stays with the app). */
-export function isPreviewCrawler(userAgent) {
-  return typeof userAgent === "string" && CRAWLER_PATTERN.test(userAgent);
-}
-
 /**
- * Parses /s/<slug>/, the business's public page, the one shared-link target. Returns null for anything else.
- * @returns {{ slug: string, kind: "page" } | null}
+ * The business page an old studio link (`/s/<slug>`, `/s/<slug>/...`) now leads to, or null for any other path.
+ * @returns {string | null}
  */
-export function previewRoute(pathname) {
-  const match = /^\/s\/([a-z0-9][a-z0-9-]{0,62})(\/.*)?$/.exec(pathname);
-  if (!match) return null;
-  const rest = (match[2] ?? "").replace(/\/+$/, "");
-  return rest === "" ? { slug: match[1], kind: "page" } : null;
+export function studioRedirect(pathname) {
+  const match = /^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])(\/.*)?$/.exec(pathname);
+  return match ? `/p/${match[1]}` : null;
 }
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 export function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]);
-}
-
-/**
- * The preview page. Every interpolated value is HTML-escaped; studio text is data, never markup (S-C).
- * `largeImage` is true for a real cover; the icon fallback is square, so it gets the small Twitter card.
- * @param {{ title: string, description: string, image: string | null, largeImage?: boolean, url: string, siteName?: string }} data
- */
-export function renderPreview(data) {
-  const tags = [
-    ["og:type", "website"],
-    ["og:title", data.title],
-    ["og:description", data.description],
-    ["og:url", data.url],
-    ["twitter:card", data.image && data.largeImage !== false ? "summary_large_image" : "summary"],
-    ["twitter:title", data.title],
-    ["twitter:description", data.description],
-  ];
-  if (data.siteName) tags.push(["og:site_name", data.siteName]);
-  if (data.image) {
-    tags.push(["og:image", data.image], ["twitter:image", data.image]);
-  }
-  const metas = tags.map(([k, v]) => `<meta property="${k}" content="${escapeHtml(v)}">`).join("\n");
-  return `<!doctype html>
-<html lang="he" dir="rtl">
-<head>
-<meta charset="utf-8">
-<title>${escapeHtml(data.title)}</title>
-<meta name="description" content="${escapeHtml(data.description)}">
-${metas}
-</head>
-<body><h1>${escapeHtml(data.title)}</h1><p>${escapeHtml(data.description)}</p></body>
-</html>
-`;
-}
-
-// Pages applies `_headers` to static files only, so a worker response repeats the ones a preview needs (#541 SR-36).
-const PREVIEW_HEADERS = {
-  "content-type": "text/html; charset=utf-8",
-  "cache-control": "public, max-age=300",
-  "content-security-policy": "default-src 'none'; img-src https:; frame-ancestors 'none'; base-uri 'none'",
-  "x-content-type-options": "nosniff",
-  "strict-transport-security": "max-age=31536000",
-  "referrer-policy": "strict-origin-when-cross-origin",
-};
-
-async function getJson(fetchFn, url) {
-  const response = await fetchFn(url, { headers: { accept: "application/json" } });
-  if (!response.ok) return null;
-  return response.json();
-}
-
-/** Builds the preview data for a route, or null when the API has nothing to show. */
-async function buildPreview(route, url, apiBase, fetchFn) {
-  const studioPath = `${apiBase}/api/v1/public/studios/${encodeURIComponent(route.slug)}`;
-  const src = url.searchParams.get("src");
-  const [studio, link] = await Promise.all([
-    getJson(fetchFn, studioPath),
-    src && /^[A-Za-z0-9_-]{1,40}$/.test(src)
-      ? getJson(fetchFn, `${studioPath}/links/${encodeURIComponent(src)}`).catch(() => null)
-      : Promise.resolve(null),
-  ]);
-  if (!studio || typeof studio.name !== "string") return null;
-
-  const inviter = typeof link?.inviterFirstName === "string" && link.inviterFirstName ? link.inviterFirstName : null;
-  const headline = (name) => (inviter ? `${inviter} מזמינה אותך · ${name}` : name);
-  // C-2: always an image. Without a cover the API's /cover redirects to the studio's 512 px icon (its logo, or its
-  // initials on its accent), so every preview has a picture at no cost of its own.
-  return {
-    title: headline(studio.name),
-    description: `הצטרפות ל${studio.name}`,
-    image: `${studioPath}/cover`,
-    largeImage: Boolean(studio.coverUrl),
-    url: `${url.origin}/s/${route.slug}/`,
-    siteName: studio.appName || studio.name,
-  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -422,7 +337,7 @@ export function businessPage({ origin, business }) {
     business.about ? `<p>${escapeHtml(business.about)}</p>` : ""
   }${priceList ? `<h2>מחירון</h2><ul>${priceList}</ul>` : ""}<p><a href="/p/${escapeHtml(
     business.slug,
-  )}/contact">פנייה לעסק</a></p></main>`;
+  )}/contact">שליחת פנייה</a></p></main>`;
 
   return {
     head: {
@@ -799,7 +714,7 @@ const defaultCache = () => globalThis.caches?.default;
 
 /**
  * The Pages worker. `apiBase` is the API origin; `fetchFn` and `cache` are injectable for tests.
- * SEO routes, the sitemaps and robots.txt are served here; a preview crawler on a /s/ link gets the studio preview;
+ * SEO routes, the sitemaps and robots.txt are served here, and an old /s/ studio link is sent to its business page;
  * anything else, and any failure, is the static app untouched.
  */
 export function createHandler({
@@ -832,6 +747,13 @@ export function createHandler({
       if (url.pathname === "/pros" || url.pathname === "/pros/") {
         return serveStatic(request, env, prosPage({ origin: url.origin }));
       }
+      const moved = studioRedirect(url.pathname);
+      if (moved) {
+        return new Response(null, {
+          status: 301,
+          headers: { location: `${url.origin}${moved}`, "cache-control": "public, max-age=86400" },
+        });
+      }
       if (!configured) return passthrough();
 
       const edge = typeof cache === "function" ? cache() : cache;
@@ -850,16 +772,7 @@ export function createHandler({
       const seo = seoRoute(url.pathname);
       if (seo) return serveSeo(request, env, seo, url.origin, read);
 
-      if (!isPreviewCrawler(request.headers.get("user-agent"))) return passthrough();
-      const route = previewRoute(url.pathname);
-      if (!route) return passthrough();
-      try {
-        const data = await buildPreview(route, url, base, fetchFn);
-        if (!data) return passthrough();
-        return new Response(renderPreview(data), { status: 200, headers: PREVIEW_HEADERS });
-      } catch {
-        return passthrough();
-      }
+      return passthrough();
     },
   };
 }

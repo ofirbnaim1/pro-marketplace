@@ -2,7 +2,7 @@
 
 exports[`businessPage > renders the business with AggregateRating and breadcrumbs (snapshot) 1`] = `
 {
-  "body": "<main><nav aria-label="פירורי לחם"><a href="/">ראשי</a> › <a href="/mizug-avir">מיזוג אוויר</a> › <a href="/mizug-avir/raanana">מיזוג אוויר ברעננה</a> › מיזוג השרון</nav><h1>מיזוג השרון</h1><p>מיזוג אוויר ברעננה, כפר סבא</p><p>דירוג 4.8 מתוך 5 (23 ביקורות) · עסק מאומת · 12 שנות ניסיון</p><p>התקנה, תיקון ותחזוקה של מזגנים ברעננה ובסביבה, עם אחריות על כל עבודה.</p><h2>מחירון</h2><ul><li>ביקור טכנאי · החל מ־₪250</li><li>התקנת מזגן · ₪900–₪1,500</li></ul><p><a href="/p/mizug-hasharon/contact">פנייה לעסק</a></p></main>",
+  "body": "<main><nav aria-label="פירורי לחם"><a href="/">ראשי</a> › <a href="/mizug-avir">מיזוג אוויר</a> › <a href="/mizug-avir/raanana">מיזוג אוויר ברעננה</a> › מיזוג השרון</nav><h1>מיזוג השרון</h1><p>מיזוג אוויר ברעננה, כפר סבא</p><p>דירוג 4.8 מתוך 5 (23 ביקורות) · עסק מאומת · 12 שנות ניסיון</p><p>התקנה, תיקון ותחזוקה של מזגנים ברעננה ובסביבה, עם אחריות על כל עבודה.</p><h2>מחירון</h2><ul><li>ביקור טכנאי · החל מ־₪250</li><li>התקנת מזגן · ₪900–₪1,500</li></ul><p><a href="/p/mizug-hasharon/contact">שליחת פנייה</a></p></main>",
   "head": {
     "canonical": "https://app.example/p/mizug-hasharon",
     "description": "התקנה, תיקון ותחזוקה של מזגנים ברעננה ובסביבה, עם אחריות על כל עבודה.",

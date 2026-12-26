@@ -1,182 +1,57 @@
 import { describe, expect, it, vi } from "vitest";
-import worker, { createHandler, escapeHtml, isPreviewCrawler, previewRoute, renderPreview } from "../public/_worker.js";
+import worker, { createHandler, escapeHtml, studioRedirect } from "../public/_worker.js";
 
 const API = "https://api.example";
-const SESSION = "11111111-2222-3333-4444-555555555555";
 // Built by concatenation so no literal script tag sits in the source.
 const HOSTILE = "<" + "script>alert(1)</" + 'script>"';
 
-const WHATSAPP = "WhatsApp/2.23.20.0 A";
-const CHROME =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
-
-const studio = {
-  slug: "demo",
-  name: "Demo Studio",
-  appName: "Demo",
-  timeZone: "Asia/Jerusalem",
-  coverUrl: "https://x/c.jpg",
-};
-
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-}
-
-function setup(routes) {
-  const fetchFn = vi.fn(async (url) => {
-    const path = String(url).replace(API, "");
-    const hit = routes[path];
-    return hit === undefined ? json({}, 404) : hit instanceof Response ? hit : json(hit);
-  });
+function setup() {
+  const fetchFn = vi.fn(async () => new Response("{}", { status: 404 }));
   const assets = vi.fn(async () => new Response("static app", { status: 200, headers: { "x-from": "assets" } }));
   const handler = createHandler({ apiBase: API, fetchFn });
-  const call = (path, ua = WHATSAPP, method = "GET") =>
-    handler.fetch(new Request(`https://app.example${path}`, { method, headers: { "user-agent": ua } }), {
-      ASSETS: { fetch: assets },
-    });
+  const call = (path, method = "GET") =>
+    handler.fetch(new Request(`https://app.example${path}`, { method }), { ASSETS: { fetch: assets } });
   return { call, assets, fetchFn };
 }
 
-describe("isPreviewCrawler", () => {
+describe("escapeHtml", () => {
+  it("escapes markup", () => {
+    expect(escapeHtml(HOSTILE)).toBe("&lt;script&gt;alert(1)&lt;/script&gt;&quot;");
+  });
+});
+
+describe("old studio links (docs/57 SR-7)", () => {
   it.each([
-    WHATSAPP,
-    "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
-    "facebookexternalhit/1.1 Facebot Twitterbot/1.0",
-    "TelegramBot (like TwitterBot)",
-    "Slackbot-LinkExpanding 1.0",
-    "Mozilla/5.0 (compatible; Discordbot/2.0)",
-  ])("accepts %s", (ua) => expect(isPreviewCrawler(ua)).toBe(true));
-  it.each([
-    CHROME,
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-    "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Instagram 300.0",
-    "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-    null,
-  ])("rejects %s", (ua) => expect(isPreviewCrawler(ua)).toBe(false));
-});
+    ["/s/demo-studio", "/p/demo-studio"],
+    ["/s/demo-studio/", "/p/demo-studio"],
+    ["/s/demo-studio/login", "/p/demo-studio"],
+    ["/s/demo-studio/c/11111111-2222-3333-4444-555555555555", "/p/demo-studio"],
+  ])("sends %s to %s", (from, to) => expect(studioRedirect(from)).toBe(to));
 
-describe("previewRoute", () => {
-  it("parses the public page", () => {
-    expect(previewRoute("/s/demo")).toEqual({ slug: "demo", kind: "page" });
-    expect(previewRoute("/s/demo/")).toEqual({ slug: "demo", kind: "page" });
-  });
-  it("ignores everything else, the studio's old class, offer and price links included", () => {
-    const old = ["/s/demo/prices", `/s/demo/c/${SESSION}`, "/s/demo/o/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"];
-    for (const p of ["/", "/home", "/s/", "/s/demo/login", "/s/Bad_Slug/", "/sx/demo", ...old]) {
-      expect(previewRoute(p)).toBeNull();
-    }
-  });
-});
+  it.each(["/", "/s", "/s/", "/s/Demo", "/s/-bad", "/p/demo-studio", "/search"])("leaves %s alone", (path) =>
+    expect(studioRedirect(path)).toBeNull(),
+  );
 
-describe("renderPreview", () => {
-  it("escapes hostile text everywhere", () => {
-    const html = renderPreview({
-      title: HOSTILE,
-      description: HOSTILE,
-      image: null,
-      url: "https://a/?x=1&y=2",
-      siteName: HOSTILE,
-    });
-    expect(html).not.toContain("<" + "script");
-    expect(html).toContain("&lt;" + "script&gt;");
-    expect(html).toContain("&quot;");
-    expect(html).toContain("x=1&amp;y=2");
-    expect(escapeHtml(`&<>"'`)).toBe("&amp;&lt;&gt;&quot;&#39;");
+  it("answers 301 to the business page, without the old query and without calling the API", async () => {
+    const { call, assets, fetchFn } = setup();
+    const res = await call("/s/demo-studio/?src=abc123");
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe("https://app.example/p/demo-studio");
+    expect(assets).not.toHaveBeenCalled();
+    expect(fetchFn).not.toHaveBeenCalled();
   });
-  it("carries the og and twitter tags", () => {
-    const html = renderPreview({ title: "T", description: "D", image: "https://api/cover", url: "https://a/s/x/" });
-    expect(html).toContain('<html lang="he" dir="rtl">');
-    for (const t of [
-      'og:title" content="T"',
-      'og:description" content="D"',
-      'og:image" content="https://api/cover"',
-      'og:url" content="https://a/s/x/"',
-      'og:type" content="website"',
-      'twitter:card" content="summary_large_image"',
-    ]) {
-      expect(html).toContain(t);
-    }
-  });
-});
 
-describe("handler", () => {
-  const base = { "/api/v1/public/studios/demo": studio };
-
-  it("renders the public page preview for a crawler", async () => {
-    const { call, assets } = setup(base);
-    const res = await call("/s/demo/");
-    expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
-    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
-    expect(res.headers.get("content-security-policy")).toBe(
-      "default-src 'none'; img-src https:; frame-ancestors 'none'; base-uri 'none'",
-    );
-    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(res.headers.get("strict-transport-security")).toBe("max-age=31536000");
-    expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
-    const html = await res.text();
-    expect(html).toContain("Demo Studio");
-    expect(html).toContain(`${API}/api/v1/public/studios/demo/cover`);
+  it("redirects even when the API base was not injected", async () => {
+    const assets = vi.fn(async () => new Response("app"));
+    const res = await worker.fetch(new Request("https://app.example/s/demo-studio/"), { ASSETS: { fetch: assets } });
+    expect(res.status).toBe(301);
     expect(assets).not.toHaveBeenCalled();
   });
 
-  it("escapes a hostile studio name", async () => {
-    const { call } = setup({ "/api/v1/public/studios/demo": { ...studio, name: HOSTILE } });
-    const html = await (await call("/s/demo/")).text();
-    expect(html).not.toContain("<" + "script");
-  });
-
-  it("names the inviter for ?src=", async () => {
-    const { call } = setup({
-      ...base,
-      "/api/v1/public/studios/demo/links/abc123": { target: { kind: "studio", id: null }, inviterFirstName: "נגה" },
-    });
-    const html = await (await call("/s/demo/?src=abc123")).text();
-    expect(html).toContain("נגה מזמינה אותך · Demo Studio");
-  });
-
-  it("still sends an image without a cover: the API's /cover falls back to the studio's icon (C-2)", async () => {
-    const { call } = setup({ "/api/v1/public/studios/demo": { ...studio, coverUrl: null } });
-    const html = await (await call("/s/demo/")).text();
-    expect(html).toContain(`og:image" content="${API}/api/v1/public/studios/demo/cover"`);
-    expect(html).toContain(`twitter:image" content="${API}/api/v1/public/studios/demo/cover"`);
-    // The icon is square, so the small card; a real cover keeps the large one.
-    expect(html).toContain('twitter:card" content="summary"');
-  });
-
-  it("passes browsers, other paths and other methods to the static app", async () => {
-    const cases = [
-      ["/s/demo/", CHROME],
-      ["/favicon.svg", WHATSAPP],
-      ["/s/demo/login", WHATSAPP],
-      ["/s/demo/", WHATSAPP, "POST"],
-    ];
-    for (const [path, ua, method] of cases) {
-      const { call, assets, fetchFn } = setup(base);
-      const res = await call(path, ua, method);
-      expect(res.headers.get("x-from")).toBe("assets");
-      expect(assets).toHaveBeenCalledTimes(1);
-      expect(fetchFn).not.toHaveBeenCalled();
-    }
-  });
-
-  it("passes through on API 404, 500, an old class link and a thrown error", async () => {
-    for (const routes of [{}, { "/api/v1/public/studios/demo": json({}, 500) }]) {
-      const { call } = setup(routes);
-      expect((await call("/s/demo/")).headers.get("x-from")).toBe("assets");
-    }
-    const { call } = setup(base);
-    expect((await call(`/s/demo/c/${SESSION}`)).headers.get("x-from")).toBe("assets");
-    const assets = vi.fn(async () => new Response("app"));
-    const boom = createHandler({ apiBase: API, fetchFn: () => Promise.reject(new Error("net")) });
-    const req = new Request("https://app.example/s/demo/", { headers: { "user-agent": WHATSAPP } });
-    await boom.fetch(req, { ASSETS: { fetch: assets } });
-    expect(assets).toHaveBeenCalledTimes(1);
-  });
-
-  it("passes through when the API base was not injected", async () => {
-    const assets = vi.fn(async () => new Response("app"));
-    const req = new Request("https://app.example/s/demo/", { headers: { "user-agent": WHATSAPP } });
-    await worker.fetch(req, { ASSETS: { fetch: assets } });
-    expect(assets).toHaveBeenCalledTimes(1);
+  it("passes other methods and other paths to the static app", async () => {
+    const { call, assets } = setup();
+    expect((await call("/s/demo-studio/", "POST")).headers.get("x-from")).toBe("assets");
+    expect((await call("/favicon.svg")).headers.get("x-from")).toBe("assets");
+    expect(assets).toHaveBeenCalledTimes(2);
   });
 });

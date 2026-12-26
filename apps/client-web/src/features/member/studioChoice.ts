@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-// The studio the generic app (`/`) shows to a member of two or more, as chosen in the switcher (docs/35 W-5). One
-// answer per device; a studio's own app (`/s/<slug>/`) ignores it. An id, not a secret.
+// The business the app shows to a member of two or more, as chosen in the switcher (docs/35 W-5). One answer per
+// device. An id, not a secret.
 
 export const STUDIO_CHOICE_KEY = "promarket.client-web.studio";
 

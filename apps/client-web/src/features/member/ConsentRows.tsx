@@ -18,7 +18,7 @@ interface Choice {
 
 // Draft wording until the consent texts are written (docs/27 P-4); see consentTextVersion.
 const choices: Choice[] = [
-  { purpose: "reminders", channel: "push", label: "התראות בדחיפה", hint: "עדכונים על הפניות שלך ותשובות מבעלי מקצוע" },
+  { purpose: "reminders", channel: "push", label: "התראות בדחיפה", hint: "עדכונים על פניות ותשובות מבעלי מקצוע" },
   { purpose: "reminders", channel: "email", label: "תזכורות במייל" },
   { purpose: "marketing", channel: "email", label: "עדכונים ומבצעים במייל", hint: "לא חובה. אפשר לבטל בכל עת" },
 ];
@@ -40,7 +40,7 @@ export function ConsentRows({
     return <p className="tp-caption tp-muted">ההגדרות יופיעו אחרי ההצטרפות לעסק.</p>;
   }
   if (profile.isError) {
-    return <p className="tp-caption tp-muted">{errorMessage(profile.error, "לא הצלחנו לטעון את ההגדרות.")}</p>;
+    return <p className="tp-caption tp-muted">{errorMessage(profile.error, "ההגדרות לא נטענו.")}</p>;
   }
   if (!profile.data) {
     // The same rows with a placeholder where each switch goes, so nothing below moves when the choices arrive.
@@ -106,7 +106,7 @@ function ConsentRow({ organizationId, choice, granted }: { organizationId: strin
                   toast.show({
                     tone: "danger",
                     icon: "info",
-                    message: errorMessage(error, "לא הצלחנו לשמור את הבחירה. נסו שוב."),
+                    message: errorMessage(error, "הבחירה לא נשמרה. נסו שוב."),
                   }),
               },
             )
