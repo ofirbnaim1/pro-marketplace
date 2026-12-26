@@ -3324,7 +3324,7 @@ h1,
   min-height: 420px;
   box-shadow: var(--shadow-float);
   color: #ffffff;
-  background: linear-gradient(160deg, var(--taupe), var(--taupe-deep));
+  background: linear-gradient(160deg, var(--brand-solid), color-mix(in srgb, var(--brand-solid) 70%, #000000));
   isolation: isolate;
 }
 .tp-hero__photo {
@@ -4130,19 +4130,20 @@ h1,
   font-weight: 800;
 }
 
-/* A brand band: a navy section with white text, for heroes and promos. <em> inside a title is yellow. */
+/* A brand band: a soft lavender section for heroes and promos (calm palette, 2026-12-26; it was solid navy).
+   <em> inside a title takes the brand colour. */
 .tp-band {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  color: #ffffff;
-  background: var(--brand-solid);
+  color: var(--ink);
+  background: var(--brand-soft);
   border-radius: 28px;
   padding: 24px;
 }
 .tp-band em {
   font-style: normal;
-  color: var(--rose);
+  color: var(--brand-ink);
 }
 @media (min-width: 768px) {
   .tp-band {
