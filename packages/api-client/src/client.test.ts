@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createProMarketClient, ProMarketApiError, unwrap } from "./index";
+import { newCorrelationId } from "./client";
 
 function fakeFetch(response: () => Response) {
   const requests: Request[] = [];
@@ -117,5 +118,19 @@ describe("unwrap", () => {
       correlationId: "edge-1",
       retryAfterSeconds: null,
     });
+  });
+});
+
+describe("newCorrelationId", () => {
+  it("makes a UUID v4 where crypto.randomUUID is missing (a page served over plain http)", () => {
+    const original = crypto.randomUUID;
+    Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true });
+    try {
+      const id = newCorrelationId();
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(newCorrelationId()).not.toBe(id);
+    } finally {
+      Object.defineProperty(crypto, "randomUUID", { value: original, configurable: true });
+    }
   });
 });
