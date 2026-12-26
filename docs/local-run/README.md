@@ -96,8 +96,10 @@ with `PROMARKET_DB_ROLE_PASSWORD`, letters and digits only). Other settings: `PR
 - **Sign-in:** `PROMARKET_LOCAL_SIGN_IN=true` makes the API serve a stand-in for the Cognito Hosted UI at
   `/local-auth` and sign RS256 tokens itself (key in your user's local app-data folder, not the repo). The apps are
   unchanged: their `VITE_COGNITO_DOMAIN` points at `/local-auth`.
-- **Pictures:** `MEDIA_LOCAL_DIRECTORY` keeps uploads in `.local/media` (served at `/local-media`); a demo picture
-  with no file shows a generated placeholder.
+- **Pictures:** `MEDIA_LOCAL_DIRECTORY` keeps uploads in `.local/media` (served at `/local-media`). `pnpm dev:all`
+  writes real trade photographs for the twenty demo businesses there (tools/local/demo-photos.mjs; credits and
+  licences in tools/local/demo-photos/manifest.json); into a stack that is already up:
+  `node tools/local/demo-photos.mjs`. Any other picture with no file shows a generated placeholder.
 - **Daily run:** `PROMARKET_LOCAL_DAILY_RUN=true` (set by `pnpm dev:all`) maps `POST /local-dev/daily-run` on the
   API, which runs the Worker's daily `retention.daily` work (retention, privacy retention, the local picture sweep,
   review requests after won inquiries, rule R-7's pause for unanswered inquiries, the directory rebuild) and then
