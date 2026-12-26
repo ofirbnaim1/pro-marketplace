@@ -29,7 +29,7 @@ export function SearchForm({ initial = empty, withFilters = false, className }: 
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void navigate(searchPath({ trade, city, q, minRating: topRated ? 4 : null }));
+    void navigate(searchPath({ trade, city, q, minRating: topRated ? 4 : null, sort: initial.sort }));
   }
 
   return (
@@ -55,13 +55,13 @@ export function SearchForm({ initial = empty, withFilters = false, className }: 
             ))}
           </Select>
         </Field>
-        <Field label="מילת חיפוש (לא חובה)">
+        <Field label="חיפוש חופשי">
           <Input
             search
             type="search"
             value={q}
             maxLength={60}
-            placeholder="שם העסק או סוג העבודה"
+            placeholder="שם העסק או סוג העבודה (לא חובה)"
             onChange={(event) => setQ(event.target.value)}
           />
         </Field>
@@ -72,7 +72,7 @@ export function SearchForm({ initial = empty, withFilters = false, className }: 
       {withFilters && (
         <div className={styles.filters}>
           <Toggle
-            label="דירוג 4 ומעלה"
+            label="דירוג 4 ומעלה בלבד"
             checked={topRated}
             onChange={(event) => {
               const checked = event.target.checked;

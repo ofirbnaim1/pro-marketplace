@@ -71,7 +71,7 @@ describe("/invite", () => {
       "PATCH /api/v1/me": { ...sampleMe, displayName: "מאיה ברק" },
       "POST /api/v1/invitations/accept": membership,
     });
-    await userEvent.type(await screen.findByRole("textbox", { name: /איך קוראים לך/ }), "מאיה ברק");
+    await userEvent.type(await screen.findByRole("textbox", { name: /השם שלכם/ }), "מאיה ברק");
     await userEvent.click(screen.getByRole("button", { name: "אישור ההצטרפות" }));
     await waitFor(() => expect(api.requests.some((request) => request.url.endsWith("/invitations/accept"))).toBe(true));
     const patch = api.requests.findIndex((request) => request.method === "PATCH");
@@ -153,12 +153,12 @@ describe("/join", () => {
       "POST /api/v1/join": membership,
     });
     await userEvent.click(await screen.findByRole("button", { name: "הצטרפות" }));
-    expect(screen.getByRole("textbox", { name: /איך קוראים לך/ })).toHaveAccessibleDescription(
+    expect(screen.getByRole("textbox", { name: /השם שלכם/ })).toHaveAccessibleDescription(
       "כתבו את השם שלכם, כך העסק יידע מי הצטרף.",
     );
     expect(api.requests.some((request) => request.url.endsWith("/api/v1/join"))).toBe(false);
 
-    await userEvent.type(screen.getByRole("textbox", { name: /איך קוראים לך/ }), " מאיה ברק ");
+    await userEvent.type(screen.getByRole("textbox", { name: /השם שלכם/ }), " מאיה ברק ");
     await userEvent.click(screen.getByRole("button", { name: "הצטרפות" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     const paths = api.requests.map((request) => `${request.method} ${new URL(request.url).pathname}`);
@@ -170,7 +170,7 @@ describe("/join", () => {
   it("does not ask an account that has a name", async () => {
     renderAt(`/join#${code}`, signedInAuth(), { "POST /api/v1/join/preview": { organization: studio } });
     await screen.findByRole("heading", { name: "הצטרפות לנשימה מיזוג אוויר" });
-    expect(screen.queryByRole("textbox", { name: /איך קוראים לך/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /השם שלכם/ })).not.toBeInTheDocument();
   });
 
   it("says when the link was replaced", async () => {

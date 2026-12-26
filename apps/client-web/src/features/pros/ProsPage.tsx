@@ -92,7 +92,7 @@ export function ProsPage() {
 
   return (
     <div className={styles.shell}>
-      <DirectoryHeader />
+      <DirectoryHeader back="/" />
       <main className={`tp-page ${styles.page}`}>
         <header className={styles.hero}>
           <p className={styles.eyebrow}>לבעלי מקצוע</p>

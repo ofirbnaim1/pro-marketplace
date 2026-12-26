@@ -51,13 +51,13 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
   });
 
   await test.step("fill the contact form signed out", async () => {
-    await customer.getByRole("link", { name: "שליחת פנייה לעסק" }).click();
+    await customer.getByRole("link", { name: "שליחת פנייה" }).click();
     await expect(customer).toHaveURL(new RegExp(`/p/${business.slug}/contact$`));
     await chooseOption(customer.getByRole("combobox", { name: "עיר" }), "רעננה");
     await customer.getByRole("textbox", { name: "מה צריך לעשות?" }).fill(description);
     await customer.getByRole("button", { name: "גמיש" }).click();
     await expectFitsWidth(customer);
-    await customer.getByRole("button", { name: "המשך לשליחה" }).click();
+    await customer.getByRole("button", { name: "התחברות ושליחה" }).click();
   });
 
   await test.step("sign in by phone (the code from the API log) and come back to the form", async () => {

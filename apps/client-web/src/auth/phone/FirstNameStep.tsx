@@ -26,7 +26,7 @@ export function FirstNameStep({ onDone }: { onDone: () => void }) {
         <span className="tp-rail__logo" aria-hidden="true">
           P
         </span>
-        <h1>איך קוראים לך?</h1>
+        <h1>השם שלכם</h1>
         <p className="tp-muted">בעלי המקצוע יראו את השם כשתפנו אליהם. אפשר לשנות אותו אחר כך בפרופיל.</p>
         <form className="tp-stack" onSubmit={submit} noValidate>
           <Field label="שם פרטי" error={error}>

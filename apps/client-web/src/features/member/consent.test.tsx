@@ -67,7 +67,7 @@ describe("notification consent", () => {
   it("puts the switch back and says so when the choice is not saved", async () => {
     renderProfile({ [consents]: problem(503, "http.503") });
     await userEvent.click(await screen.findByRole("switch", { name: "תזכורות במייל" }));
-    expect(await screen.findByText("לא הצלחנו לשמור את הבחירה. נסו שוב.")).toBeInTheDocument();
+    expect(await screen.findByText("הבחירה לא נשמרה. נסו שוב.")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "תזכורות במייל" })).toBeChecked();
   });
 

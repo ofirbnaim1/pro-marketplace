@@ -114,7 +114,7 @@ function renderAt(url: string, api: Record<string, unknown>, signedIn = true, wi
 describe("contacting a business (M-5)", () => {
   it("links the business page to its contact form", async () => {
     renderAt("/p/mizug-hasharon", { "GET /api/v1/public/businesses/mizug-hasharon": business }, false);
-    expect(await screen.findByRole("link", { name: "שליחת פנייה לעסק" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "שליחת פנייה" })).toHaveAttribute(
       "href",
       "/p/mizug-hasharon/contact",
     );
@@ -127,12 +127,12 @@ describe("contacting a business (M-5)", () => {
       false,
     );
     expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "המשך לשליחה" }));
+    await userEvent.click(screen.getByRole("button", { name: "התחברות ושליחה" }));
     expect(screen.getByText("בחרו עיר.")).toBeInTheDocument();
 
     await chooseOption(userEvent, screen.getByLabelText(/עיר/), raanana.id);
     await userEvent.type(screen.getByLabelText(/מה צריך לעשות/), "המזגן בסלון מטפטף מים");
-    await userEvent.click(screen.getByRole("button", { name: "המשך לשליחה" }));
+    await userEvent.click(screen.getByRole("button", { name: "התחברות ושליחה" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(router.state.location.search).toContain(encodeURIComponent("/p/mizug-hasharon/contact"));
     expect(sessionStorage.getItem("promarket.inquiry-draft.mizug-hasharon")).toContain("מטפטף");
@@ -184,9 +184,9 @@ describe("contacting a business (M-5)", () => {
       [`POST /api/v1/me/inquiries/${id}/read`]: new Response(null, { status: 204 }),
       "GET /api/v1/me/inquiries": list,
     });
-    const field = await screen.findByLabelText(/איך קוראים לך/);
+    const field = await screen.findByLabelText(/השם שלכם/);
     await userEvent.click(screen.getByRole("button", { name: "שליחת הפנייה" }));
-    expect(screen.getByText("כתבו את השם שלכם, כדי שבעל המקצוע יידע למי הוא עונה.")).toBeInTheDocument();
+    expect(screen.getByText("כתבו את השם שלכם, כדי שהעסק יידע למי לענות.")).toBeInTheDocument();
     expect(stub.requests.some((request) => request.url.endsWith("/me/inquiries") && request.method === "POST")).toBe(
       false,
     );
@@ -212,7 +212,7 @@ describe("contacting a business (M-5)", () => {
       "POST /api/v1/me/inquiries": problem(429, "inquiry.business_limit", { "Retry-After": "86400" }),
     });
     await userEvent.click(await screen.findByRole("button", { name: "שליחת הפנייה" }));
-    expect(await screen.findByText(/כבר פנית לעסק הזה השבוע/)).toBeInTheDocument();
+    expect(await screen.findByText(/כבר נשלחה פנייה לעסק הזה השבוע/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "הפניות שלי" })).toHaveAttribute("href", "/me/inquiries");
   });
 });
@@ -232,7 +232,7 @@ describe("My inquiries and the chat (M-5)", () => {
 
   it("shows an empty list with a way to find a professional", async () => {
     renderAt("/me/inquiries", { "GET /api/v1/me/inquiries": { items: [], unreadConversations: 0, newCount: 0 } });
-    expect(await screen.findByText("עוד לא שלחת פניות")).toBeInTheDocument();
+    expect(await screen.findByText("עוד לא נשלחו פניות")).toBeInTheDocument();
   });
 
   it.each([360, 1280])("opens the chat, reads it and sends a message, at %i px", async (width) => {
