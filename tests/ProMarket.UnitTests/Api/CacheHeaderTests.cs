@@ -6,7 +6,7 @@ namespace ProMarket.UnitTests.Api;
 
 /// <summary>
 /// K5 (board #404): an API answer that doesn't say how it may be cached is `private, no-store`, so a browser or a
-/// proxy never keeps a person's data; the public routes set their own `public` caching (PublicStudioFlowTests).
+/// proxy never keeps a person's data; the public routes set their own `public` caching (MarketplaceFlowTests).
 /// </summary>
 [Collection(ApiHostGroup.Name)]
 public sealed class CacheHeaderTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
@@ -23,5 +23,17 @@ public sealed class CacheHeaderTests(WebApplicationFactory<Program> factory) : I
         response.Headers.CacheControl.NoStore.Should().BeTrue();
         response.Headers.CacheControl.Private.Should().BeTrue();
         response.Headers.CacheControl.Public.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("/api/v1/health")]
+    [InlineData("/api/v1/me")]
+    [InlineData("/api/v1/public/businesses/no-such-business")]
+    public async Task EveryAnswer_TellsTheBrowserNotToSniffItsType(string path)
+    {
+        // SEC-1 F-6: an answer is never read as HTML or script, whatever it holds.
+        var response = await factory.CreateClient().GetAsync(path);
+
+        response.Headers.GetValues("X-Content-Type-Options").Should().ContainSingle().Which.Should().Be("nosniff");
     }
 }

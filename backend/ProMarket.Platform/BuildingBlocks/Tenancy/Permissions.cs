@@ -27,9 +27,6 @@ public static class Permissions
     public const string BillingView = "billing.view";
     public const string BillingManage = "billing.manage";
 
-    // Owner reports (docs/32 section 3) for the owner and admin roles.
-    public const string ReportsView = "reports.view";
-
     // Member import from a file (docs/34 section 3) for the owner and admin roles.
     public const string PeopleImport = "people.import";
 
@@ -38,9 +35,6 @@ public static class Permissions
     public const string PeopleNotesView = "people.notes.view";
     public const string PeopleNotesManage = "people.notes.manage";
     public const string PeopleNotesModerate = "people.notes.moderate";
-
-    // Share links (docs/37 section 5) for owner and admin.
-    public const string MarketingPublish = "marketing.publish";
 
     // The business page in the marketplace (docs/52 section 4) for the owner role only.
     public const string MarketplacePageEdit = "marketplace.page.edit";
@@ -52,17 +46,20 @@ public static class Permissions
     // The business's inquiries and their chat (docs/56 section 1), seeded by migration 0105 for owner, admin and staff.
     public const string InquiriesManage = "inquiries.manage";
 
+    // The owner's copy of the business's data (task PRIV-1, privacy), seeded by migration 0150 for the owner role only.
+    public const string BusinessExport = "business.export";
+
     /// <summary>Every key with what it allows, for the role screen (`GET /permissions`).</summary>
     public static readonly IReadOnlyDictionary<string, string> Catalog = new Dictionary<string, string>
     {
-        [OrganizationView] = "Read the studio",
-        [OrganizationSettingsManage] = "Edit the studio's name, locale and time zone",
+        [OrganizationView] = "Read the business",
+        [OrganizationSettingsManage] = "Edit the business's name, locale and time zone",
         [MembersView] = "List members",
         [MembersInviteStaff] = "Invite staff and clients, manage the join link",
         [MembersInviteAdmin] = "Invite admins",
         [MembersManage] = "Change a member's status and assign roles weaker than your own",
         [RolesManage] = "Create and edit custom roles, assign any role but owner",
-        [AuditView] = "Read the studio's audit log",
+        [AuditView] = "Read the business's audit log",
         [PeopleView] = "List and read person records",
         [PeopleManage] = "Create and edit people, contact points and relationships",
         [PeopleMerge] = "Resolve duplicate people",
@@ -70,22 +67,21 @@ public static class Permissions
         [PeopleErase] = "Anonymize a person",
         [ConsentManage] = "Record consent on someone's behalf",
         [OwnershipTransfer] = "Start an owner transfer",
-        [BillingView] = "See the studio's plan and billing details",
-        [BillingManage] = "Change the studio's billing details",
-        [ReportsView] = "See the studio's reports",
+        [BillingView] = "See the business's plan and billing details",
+        [BillingManage] = "Change the business's billing details",
         [PeopleImport] = "Import people from a file",
-        [PeopleTagsManage] = "Create, rename and delete the studio's tags",
+        [PeopleTagsManage] = "Create, rename and delete the business's tags",
         [PeopleNotesView] = "Read staff notes on people",
         [PeopleNotesManage] = "Add staff notes and delete your own",
         [PeopleNotesModerate] = "Delete anyone's staff note",
-        [MarketingPublish] = "Make the studio's share links",
         [MarketplacePageEdit] = "Edit the business page, its trades and service cities",
         [MarketplaceReviewsReply] = "Read the business's reviews, reply, report one and send review requests",
-        [InquiriesManage] = "Read and answer the business's inquiries, and set their status"
+        [InquiriesManage] = "Read and answer the business's inquiries, and set their status",
+        [BusinessExport] = "Download a copy of all the business's data"
     };
 }
 
-/// <summary>One of the four roles every studio has (docs/27 section 3.2), with its fixed id from the baseline migration.</summary>
+/// <summary>One of the four roles every business has (docs/27 section 3.2), with its fixed id from the baseline migration.</summary>
 public sealed record SystemRole(Guid Id, MembershipRole Role, string Key, string DisplayName, IReadOnlySet<string> Permissions);
 
 public static class SystemRoles
@@ -107,9 +103,8 @@ public static class SystemRoles
             Permissions.OrganizationView, Permissions.OrganizationSettingsManage, Permissions.MembersView,
             Permissions.MembersInviteStaff, Permissions.MembersManage, Permissions.AuditView, Permissions.PeopleView,
             Permissions.PeopleManage, Permissions.PeopleMerge, Permissions.PeopleExport, Permissions.ConsentManage,
-            Permissions.BillingView, Permissions.ReportsView, Permissions.PeopleImport, Permissions.PeopleTagsManage,
-            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.PeopleNotesModerate, Permissions.MarketingPublish,
-            Permissions.InquiriesManage
+            Permissions.BillingView, Permissions.PeopleImport, Permissions.PeopleTagsManage,
+            Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.PeopleNotesModerate, Permissions.InquiriesManage
         });
 
     public static readonly SystemRole Staff = new(
@@ -127,7 +122,7 @@ public static class SystemRoles
         Guid.Parse("00000000-0000-7000-8000-000000000004"),
         MembershipRole.Client,
         "client",
-        "מתאמן",
+        "לקוח",
         new HashSet<string> { Permissions.OrganizationView });
 
     public static readonly IReadOnlyList<SystemRole> All = [Owner, Admin, Staff, Client];

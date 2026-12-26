@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
 import { activeMemberships, useAccount } from "../../account/account";
 import {
   useAccountNotificationPreferences,
@@ -10,14 +9,13 @@ import {
   type NotificationGroup,
   type NotificationPreferences,
   type QuietHours,
-  type ReminderSwitches,
 } from "../../account/notificationPreferences";
 import { errorMessage, hasCode } from "../../api/errors";
 import {
+  BackHeader,
   Banner,
   Button,
   Card,
-  IconButton,
   isTimeWindowValid,
   Radio,
   Skeleton,
@@ -26,25 +24,21 @@ import {
   useToast,
 } from "../../shared/design-system";
 import { ACCOUNT_SCOPE } from "../../account/push";
+
+import { useGoBack } from "../../shared/BackButton";
 import { DevicePush } from "./DevicePush";
+import { WhatsAppCard } from "./WhatsAppCard";
 import styles from "./member.module.css";
 
 const groupText: Record<NotificationGroup, { label: string; hint: string }> = {
-  bookings: { label: "הפניות שלי", hint: "תשובות ועדכונים על פניות ששלחת לבעלי מקצוע" },
-  reminders: { label: "תזכורות", hint: "למשל בקשה לכתוב ביקורת אחרי שהעבודה הסתיימה" },
+  bookings: { label: "הפניות שלי", hint: "תשובות ועדכונים על פניות לבעלי מקצוע" },
   studio: { label: "הודעות מהעסק", hint: "הודעות ועדכונים מבעלי המקצוע" },
-  celebrations: { label: "חגיגות", hint: "" },
 };
 
-/**
- * The groups this app offers. `celebrations` (class milestones, referrals) and the studio reminder switches (class,
- * pass) left with the studio vertical (docs/57, C-4); the API still keeps them, and a save sends them back as stored.
- */
-const shownGroups: NotificationGroup[] = ["bookings", "reminders", "studio"];
+const shownGroups: NotificationGroup[] = ["bookings", "studio"];
 
 interface Draft {
   push: Record<NotificationGroup, boolean>;
-  reminders: ReminderSwitches;
   /** null: the studio's window. */
   quietHours: QuietHours | null;
 }
@@ -52,12 +46,10 @@ interface Draft {
 function draftOf(preferences: NotificationPreferences): Draft {
   const push: Record<NotificationGroup, boolean> = {
     bookings: true,
-    reminders: true,
     studio: true,
-    celebrations: true,
   };
   for (const group of preferences.groups) push[group.group] = group.channels.push;
-  return { push, reminders: preferences.reminders, quietHours: preferences.quietHours ?? null };
+  return { push, quietHours: preferences.quietHours ?? null };
 }
 
 /**
@@ -70,24 +62,22 @@ export function NotificationsScreen() {
   const me = useAccount();
   const studio = activeMemberships(me)[0];
   const preferences = useNotificationPreferences(studio?.organization.id);
-  const navigate = useNavigate();
-  const location = useLocation();
-  const back = () => (location.key === "default" ? navigate("/me") : navigate(-1));
+  const back = useGoBack("/me");
 
   return (
     <main
       className={`tp-page tp-page--tabbar ${styles.screen}`}
       aria-busy={studio && !preferences.data && !preferences.isError}
     >
-      <div className={styles.header}>
-        <IconButton icon="chevron-right" label="חזרה" onClick={back} />
+      <BackHeader label="חזרה" onBack={back}>
         <h1 className={styles.title}>העדפות התראות</h1>
-      </div>
+      </BackHeader>
+      <WhatsAppCard />
       {!studio ? (
         <AccountPreferences />
       ) : preferences.isError ? (
         <Banner tone="danger" icon="info">
-          {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
+          {errorMessage(preferences.error, "ההעדפות לא נטענו. נסו שוב.")}
         </Banner>
       ) : !preferences.data ? (
         <Skeleton height={320} />
@@ -127,7 +117,6 @@ function PreferencesForm({
           group,
           channels: { inbox: true, push: draft.push[group] },
         })),
-        reminders: draft.reminders,
         quietHours: draft.quietHours,
       },
       {
@@ -138,7 +127,7 @@ function PreferencesForm({
             icon: "info",
             message: hasCode(error, "concurrency.conflict")
               ? "ההעדפות השתנו במכשיר אחר. טענו את העמוד מחדש ונסו שוב."
-              : errorMessage(error, "לא הצלחנו לשמור את ההעדפות. נסו שוב."),
+              : errorMessage(error, "ההעדפות לא נשמרו. נסו שוב."),
           }),
       },
     );
@@ -223,12 +212,12 @@ const accountSwitches: { field: keyof Omit<AccountNotificationPreferences, "vers
     {
       field: "inquiryRepliesPush",
       label: "תשובות לפניות שלי",
-      hint: "כשבעל מקצוע עונה לפנייה ששלחת",
+      hint: "כשבעל מקצוע עונה לפנייה",
     },
     {
       field: "reviewRequestsPush",
       label: "בקשות לביקורת",
-      hint: "כשבעל מקצוע מבקש שתכתבו ביקורת אחרי העבודה",
+      hint: "כשבעל מקצוע מבקש ביקורת אחרי העבודה",
     },
   ];
 
@@ -238,7 +227,7 @@ function AccountPreferences() {
   if (preferences.isError)
     return (
       <Banner tone="danger" icon="info">
-        {errorMessage(preferences.error, "לא הצלחנו לטעון את ההעדפות. נסו שוב מאוחר יותר.")}
+        {errorMessage(preferences.error, "ההעדפות לא נטענו. נסו שוב.")}
       </Banner>
     );
   if (!preferences.data) return <Skeleton height={240} />;
@@ -265,7 +254,7 @@ function AccountPreferencesForm({ preferences }: { preferences: AccountNotificat
           icon: "info",
           message: hasCode(error, "concurrency.conflict")
             ? "ההעדפות השתנו במכשיר אחר. טענו את העמוד מחדש ונסו שוב."
-            : errorMessage(error, "לא הצלחנו לשמור את ההעדפות. נסו שוב."),
+            : errorMessage(error, "ההעדפות לא נשמרו. נסו שוב."),
         }),
     });
 

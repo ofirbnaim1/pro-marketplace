@@ -7,7 +7,7 @@ export function needsName(displayName: string | null | undefined): boolean {
 
 export const nameMissing = "כתבו את השם שלכם, כך העסק יידע מי הצטרף.";
 
-/** "איך קוראים לך?" on a join or an invitation, for an account that has no name yet. */
+/** "השם שלכם" on a join or an invitation, for an account that has no name yet. */
 export function NameField({
   value,
   onChange,
@@ -18,7 +18,7 @@ export function NameField({
   error?: string;
 }) {
   return (
-    <Field label="איך קוראים לך?" help="השם שהעסק יראה" error={error} required>
+    <Field label="השם שלכם" help="השם שהעסק יראה" error={error} required>
       <Input value={value} onChange={(event) => onChange(event.target.value)} autoComplete="name" maxLength={100} />
     </Field>
   );

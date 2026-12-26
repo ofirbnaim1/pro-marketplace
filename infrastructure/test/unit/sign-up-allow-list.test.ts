@@ -21,11 +21,11 @@ describe("Dev sign-up allow list (#97 option B, board #651 EV-4)", () => {
   it("the dev customer pool runs a pre-sign-up trigger; the operator pool has none", () => {
     template.hasResourceProperties("AWS::Cognito::UserPool", {
       UserPoolName: "promarket-dev-users",
-      LambdaConfig: { PreSignUp: Match.anyValue() }
+      LambdaConfig: { PreSignUp: Match.anyValue() },
     });
     template.hasResourceProperties("AWS::Cognito::UserPool", {
       UserPoolName: "promarket-dev-operators",
-      LambdaConfig: Match.absent()
+      LambdaConfig: Match.absent(),
     });
   });
 
@@ -41,13 +41,18 @@ describe("Dev sign-up allow list (#97 option B, board #651 EV-4)", () => {
     template.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "promarket-dev-sign-up-allow-list",
       Timeout: 5,
-      Environment: { Variables: { ALLOW_LIST_PARAMETER: PARAMETER } }
+      Environment: { Variables: { ALLOW_LIST_PARAMETER: PARAMETER } },
     });
     const statements = Object.values(template.findResources("AWS::IAM::Policy"))
       .filter((policy) => JSON.stringify(policy.Properties.Roles).includes("SignUpAllowListFunction"))
       .flatMap((policy) => policy.Properties.PolicyDocument.Statement);
     expect(statements).toHaveLength(1);
-    expect(statements[0].Action).toEqual(["ssm:DescribeParameters", "ssm:GetParameter", "ssm:GetParameterHistory", "ssm:GetParameters"]);
+    expect(statements[0].Action).toEqual([
+      "ssm:DescribeParameters",
+      "ssm:GetParameter",
+      "ssm:GetParameterHistory",
+      "ssm:GetParameters",
+    ]);
     expect(JSON.stringify(statements[0].Resource)).toContain(`:parameter${PARAMETER}`);
   });
 
@@ -58,7 +63,11 @@ describe("Dev sign-up allow list (#97 option B, board #651 EV-4)", () => {
   it("production has no trigger", () => {
     const prodIdentity = identity(prod);
     expect(JSON.stringify(prodIdentity.findResources("AWS::Cognito::UserPool"))).not.toContain("PreSignUp");
-    prodIdentity.resourcePropertiesCountIs("AWS::Lambda::Function", { FunctionName: "promarket-prod-sign-up-allow-list" }, 0);
+    prodIdentity.resourcePropertiesCountIs(
+      "AWS::Lambda::Function",
+      { FunctionName: "promarket-prod-sign-up-allow-list" },
+      0,
+    );
   });
 });
 
@@ -81,7 +90,7 @@ describe("Allow-list matching", () => {
     ["owner@studio.example.org.attacker.test", false],
     ["@example.com", false],
     ["", false],
-    [undefined, false]
+    [undefined, false],
   ])("%s is allowed: %s", (email, allowed) => {
     expect(isAllowed(email, entries)).toBe(allowed);
   });

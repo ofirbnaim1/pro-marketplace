@@ -31,10 +31,20 @@ public sealed class PhoneSignInUnitTests
     [InlineData("")]
     [InlineData(null)]
     [InlineData("0502345678901234567890123456789012345")]
+    [InlineData("050-1234567")] // An unassigned range: it was the screens' example until 2026-12-25.
     public void AnythingElse_IsPhoneInvalid(string? input)
     {
         var act = () => IsraeliMobile.Normalize(input);
         act.Should().Throw<DomainRuleViolationException>().Which.Code.Should().Be("phone.invalid");
+    }
+
+    [Fact]
+    public void TheExampleInTheError_IsItselfAValidNumber()
+    {
+        var error = ((Action)(() => IsraeliMobile.Normalize("x"))).Should().Throw<DomainRuleViolationException>().Which.Message;
+        var example = error.Split("like ")[1].TrimEnd('.');
+
+        IsraeliMobile.Normalize(example).Should().Be("+972502345678");
     }
 
     [Fact]
@@ -174,6 +184,9 @@ public sealed class PhoneSignInUnitTests
         PhoneSignInSettings.Defaults.MaxAttempts.Should().Be(5);
         PhoneSignInSettings.Defaults.CodeLifetimeSeconds.Should().Be(300);
         PhoneSignInSettings.Defaults.ResendCooldownSeconds.Should().Be(60);
+        PhoneSignInSettings.Defaults.SendsPerPhonePerDay.Should().Be(10);
+        PhoneSignInSettings.Defaults.WrongCodesPerPhonePerDay.Should().Be(15);
+        PhoneSignInSettings.From(name => name == "PhoneSignIn:SendsPerPhonePerDay" ? "4" : null).SendsPerPhonePerDay.Should().Be(4);
         PhoneSignInSettings.From(name => name == "PhoneSignIn:MaxAttempts" ? "3" : "nope").MaxAttempts.Should().Be(3);
     }
 }

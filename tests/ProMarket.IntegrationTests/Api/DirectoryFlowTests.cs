@@ -38,7 +38,7 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
     private const string Herzliya = "00000000-0000-7000-8000-00000000d004";
 
     private static readonly string[] EntryKeys =
-        ["slug", "displayName", "summary", "coverUrl", "ratingAverage", "ratingCount", "yearsInBusiness", "verified", "priceFromIls", "responseMinutes", "trades", "cities"];
+        ["slug", "displayName", "summary", "coverUrl", "ratingAverage", "ratingCount", "yearsInBusiness", "verified", "priceFromIls", "responseMinutes", "trades", "cities", "emergency", "openNow", "licenceLabel"];
 
     private readonly RSA rsa = RSA.Create(2048);
 
@@ -103,6 +103,19 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
         Slugs(two).Should().Equal(b.Slug);
         two.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
 
+        // 3b. Sorts (the customer's choice): rating, most reviews, fastest reply; each pages by its own key.
+        await db.AsMasterAsync("UPDATE marketplace.directory_entries SET rating_avg = 4.0, rating_count = 2, response_minutes_p50 = 60 WHERE organization_id = $1", a.Id);
+        await db.AsMasterAsync("UPDATE marketplace.directory_entries SET rating_avg = 4.9, rating_count = 1, response_minutes_p50 = 10 WHERE organization_id = $1", b.Id);
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=rating")).Should().Equal(b.Slug, a.Slug);
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=reviews")).Should().Equal(a.Slug, b.Slug);
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=reply")).Should().Equal(b.Slug, a.Slug);
+        Slugs(await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=recommended")).Should().Equal(a.Slug, b.Slug);
+        var byRating = await SearchAsync(client, "/api/v1/public/directory?trade=mizug-avir&sort=rating&limit=1");
+        Slugs(byRating).Should().Equal(b.Slug);
+        var ratingCursor = byRating.GetProperty("nextCursor").GetString()!;
+        Slugs(await SearchAsync(client, $"/api/v1/public/directory?trade=mizug-avir&sort=rating&limit=1&cursor={Uri.EscapeDataString(ratingCursor)}")).Should().Equal(a.Slug);
+        await ProblemAsync(client, "/api/v1/public/directory?sort=cheapest", HttpStatusCode.BadRequest, "directory.sort_invalid");
+
         // 4. Errors: unknown trade or city 404, a bad cursor or limit 400.
         await ProblemAsync(client, "/api/v1/public/directory?trade=no-such-trade", HttpStatusCode.NotFound, "trade.not_found");
         await ProblemAsync(client, "/api/v1/public/directory?city=eilat", HttpStatusCode.NotFound, "city.not_found");
@@ -114,9 +127,25 @@ public sealed class DirectoryFlowTests(PostgresFixture postgres) : IClassFixture
             .Select(c => $"{c.GetProperty("trade").GetString()}/{c.GetProperty("city").GetString()}={c.GetProperty("businesses").GetInt32()}");
         counts.Should().Equal("mizug-avir/raanana=2", "mizug-avir/herzliya=1", "instalator/raanana=1", "instalator/herzliya=1");
 
+        // 5b. The sitemap's slug list (PERF-1): listed businesses only, in slug order, keyset pages, slugs and nothing else.
+        var expected = new[] { a.Slug, b.Slug }.Order(StringComparer.Ordinal).ToArray();
+        var slugList = await SearchAsync(client, "/api/v1/public/directory/slugs");
+        slugList.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("items", "nextCursor");
+        slugList.GetProperty("items").EnumerateArray().Select(s => s.GetString()).Should().Equal(expected);
+        slugList.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
+        var slugOne = await SearchAsync(client, "/api/v1/public/directory/slugs?limit=1");
+        slugOne.GetProperty("items").EnumerateArray().Select(s => s.GetString()).Should().Equal(expected[0]);
+        var slugCursor = slugOne.GetProperty("nextCursor").GetString()!;
+        var slugTwo = await SearchAsync(client, $"/api/v1/public/directory/slugs?limit=1&cursor={Uri.EscapeDataString(slugCursor)}");
+        slugTwo.GetProperty("items").EnumerateArray().Select(s => s.GetString()).Should().Equal(expected[1]);
+        slugTwo.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
+        await ProblemAsync(client, "/api/v1/public/directory/slugs?limit=1001", HttpStatusCode.BadRequest, "directory.limit_invalid");
+        await ProblemAsync(client, "/api/v1/public/directory/slugs?cursor=%25%25", HttpStatusCode.BadRequest, "directory.cursor_invalid");
+
         // 6. Public is checked at read time: a suspended approval hides B at once though its row is still there.
         await db.AsMasterAsync("UPDATE marketplace.businesses SET verification_status = 'suspended' WHERE organization_id = $1", b.Id);
         Slugs(await SearchAsync(client, "/api/v1/public/directory")).Should().Equal(a.Slug);
+        (await SearchAsync(client, "/api/v1/public/directory/slugs")).GetProperty("items").EnumerateArray().Select(s => s.GetString()).Should().Equal(a.Slug);
         (await db.AsMasterAsync("SELECT count(*) FROM marketplace.directory_entries WHERE organization_id = $1", b.Id)).Should().Be(1L);
 
         // ... and the daily rebuild removes the stale row; an owner's change that unlists A removes A's in the same transaction.

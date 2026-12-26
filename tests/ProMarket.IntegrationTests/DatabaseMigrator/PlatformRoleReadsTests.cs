@@ -28,7 +28,9 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
         "notifications.quiet_hours", // delivery
         "notifications.requests", // delivery, retention
         "notifications.studio_settings", // delivery
-        "notifications.templates" // notification texts
+        "notifications.templates", // notification texts
+        "notifications.whatsapp_consents", // WhatsApp delivery and the STOP answer (migration 0163)
+        "notifications.whatsapp_messages" // WhatsApp delivery, its caps and the status webhook (migration 0163)
     ];
 
     // Tables the platform role reads only some columns of.
@@ -80,7 +82,7 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
     [InlineData("SELECT count(*) FROM people.contact_points")]
     [InlineData("SELECT count(*) FROM people.consents")]
     [InlineData("SELECT count(*) FROM people.person_notes")]
-    [InlineData("SELECT count(*) FROM notifications.reminder_switches")]
+    [InlineData("SELECT count(*) FROM notifications.preference_versions")]
     [InlineData("SELECT given_name FROM people.people")]
     public async Task Platform_IsRefusedWhatItsCodeDoesNotRead(string sql)
     {

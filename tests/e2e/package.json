@@ -2,7 +2,7 @@
   "name": "@promarket/e2e",
   "version": "0.1.0",
   "private": true,
-  "description": "End-to-end and accessibility (axe) tests for admin-web and client-web against the dev API. Local only, not run in CI.",
+  "description": "End-to-end journeys and accessibility (axe) tests for admin-web and client-web on the local stack (docs/local-run), run in CI.",
   "type": "module",
   "scripts": {
     "e2e": "playwright test",

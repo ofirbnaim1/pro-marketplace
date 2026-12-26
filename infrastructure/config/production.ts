@@ -34,7 +34,7 @@ const productionConfig: ProMarketEnvironmentConfig = {
     workerMemoryMb: 1024,
     workerTimeoutSeconds: 120,
     apiReservedConcurrency: 50,
-    workerReservedConcurrency: 20
+    workerReservedConcurrency: 20,
   },
 
   observability: {
@@ -44,12 +44,12 @@ const productionConfig: ProMarketEnvironmentConfig = {
     alarmNotificationsEnabled: true,
     alarmEmail: "aws-alerts@promarket.example",
     // OPS-1: needs the owner's approval (US$0.10 a month); see docs/runbooks/abuse-protection.md.
-    signInAbuseAlarmEnabled: false
+    signInAbuseAlarmEnabled: false,
   },
 
   cost: {
     monthlyBudgetUsd: 1,
-    alertEmail: "aws-alerts@promarket.example"
+    alertEmail: "aws-alerts@promarket.example",
   },
 
   github: {
@@ -58,13 +58,13 @@ const productionConfig: ProMarketEnvironmentConfig = {
     repo: "pro-marketplace",
     repoId: 1509686202,
     allowedBranch: "main",
-    githubEnvironment: "production"
+    githubEnvironment: "production",
   },
 
   featureFlags: {
     enableCustomDomain: false,
     enableFrontendHosting: true,
-    enableWaf: true
+    enableWaf: true,
   },
 
   // Below the stage's 50 and 100 (board #404, S-A), and both bursts together below the API's reserved concurrency,
@@ -72,13 +72,13 @@ const productionConfig: ProMarketEnvironmentConfig = {
   // limits are the API's own counters.
   publicThrottle: {
     reads: { rateLimit: 10, burstLimit: 12 },
-    join: { rateLimit: 2, burstLimit: 4 }
+    join: { rateLimit: 2, burstLimit: 4 },
+    signIn: { rateLimit: 1, burstLimit: 2 },
   },
 
   // OPS-1: a code request is a billed message; the API's daily caps (docs/runbooks/abuse-protection.md) sit behind this.
   abuseThrottle: {
-    phoneSignIn: { rateLimit: 2, burstLimit: 5 },
-    writes: { rateLimit: 5, burstLimit: 10 }
+    writes: { rateLimit: 5, burstLimit: 10 },
   },
 
   corsAllowedOrigins: ["https://app.promarket.example", "https://client.promarket.example"],
@@ -89,18 +89,18 @@ const productionConfig: ProMarketEnvironmentConfig = {
   cognitoCallbackUrls: {
     adminWeb: ["https://app.promarket.example/auth/callback"],
     clientWeb: ["https://client.promarket.example/auth/callback"],
-    platformAdminWeb: ["https://platform.promarket.example/auth/callback"]
+    platformAdminWeb: ["https://app.promarket.example/operator/auth/callback"],
   },
   cognitoLogoutUrls: {
     adminWeb: ["https://app.promarket.example/"],
     clientWeb: ["https://client.promarket.example/"],
-    platformAdminWeb: ["https://platform.promarket.example/"]
+    platformAdminWeb: ["https://app.promarket.example/operator/login"],
   },
 
   tags: {
     owner: "Platform",
-    costCenter: "ProMarket"
-  }
+    costCenter: "ProMarket",
+  },
 };
 
 export default validateEnvironmentConfig(productionConfig);

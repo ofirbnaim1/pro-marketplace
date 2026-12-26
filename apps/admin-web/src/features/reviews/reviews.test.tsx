@@ -6,9 +6,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, problem, sampleMe } from "../../test/api";
-import { signedInAuth } from "../../test/auth";
+import { signedInAuth, signedInOperatorAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
 import { requestMessage, whatsAppNumber } from "./ReviewRequests";
+import { chooseOption } from "../../test/select";
 
 const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}/business`;
@@ -47,7 +48,15 @@ function renderAt(url: string, routesForApi: Record<string, unknown>, width = 12
   restore = screenWidth(width);
   const api = apiStub({ "POST /api/v1/session": owner, ...routesForApi });
   const router = createMemoryRouter(routes, { initialEntries: [url] });
-  render(<App router={router} auth={signedInAuth()} apiUrl="https://api.test" fetch={api.fetch} />);
+  render(
+    <App
+      router={router}
+      auth={signedInAuth()}
+      operatorAuth={signedInOperatorAuth()}
+      apiUrl="https://api.test"
+      fetch={api.fetch}
+    />,
+  );
   return { api, router };
 }
 
@@ -95,7 +104,7 @@ describe("the business's reviews (M-8)", () => {
       [`POST ${base}/reviews/${review.id}/reports`]: { ...review, reportedByBusiness: true, openReports: 1 },
     });
     await userEvent.click(await screen.findByRole("button", { name: "דיווח" }));
-    await userEvent.selectOptions(await screen.findByLabelText(/מה הבעיה/), "not_a_customer");
+    await chooseOption(userEvent, await screen.findByLabelText(/מה הבעיה/), "not_a_customer");
     await userEvent.click(screen.getByRole("button", { name: "שליחת הדיווח" }));
     await waitFor(() => expect(api.requests.some((r) => r.url.endsWith("/reports"))).toBe(true));
     const sent = api.requests.findIndex((r) => r.url.endsWith("/reports"));
@@ -195,7 +204,7 @@ describe("the business's verification (M-8)", () => {
         },
         width,
       );
-      expect(await screen.findByText("עוד לא נשלחו פרטים. העמוד יופיע בחיפוש רק אחרי האימות.")).toBeInTheDocument();
+      expect(await screen.findByText("עוד לא נשלחו פרטים. הדף יופיע בחיפוש רק אחרי האימות.")).toBeInTheDocument();
       await userEvent.type(screen.getByLabelText(/מספר עוסק/), "512345678");
       await userEvent.type(screen.getByLabelText(/מספר רישיון/), "40123");
       await userEvent.click(screen.getByRole("button", { name: "שליחה לאימות" }));
@@ -240,7 +249,7 @@ describe("the operator's queues (M-8)", () => {
     "opens a case, shows the numbers and approves, at %i px",
     async (width) => {
       const { api } = renderAt(
-        "/operator",
+        "/operator/verifications",
         {
           "GET /api/v1/platform/marketplace/verifications": { items: [item] },
           [`GET /api/v1/platform/marketplace/verifications/${item.organizationId}`]: {
@@ -298,12 +307,26 @@ describe("the operator's queues (M-8)", () => {
         status: "hidden_by_operator",
       },
     });
-    const card = await screen.findByRole("article", { name: "ביקורת על חשמל השרון" });
+    await userEvent.click(await screen.findByRole("button", { name: "פתיחה והחלטה" }));
+    const card = await screen.findByRole("dialog", { name: "חשמל השרון" });
     expect(within(card).getByText(/יש בה פרטים אישיים/)).toBeInTheDocument();
-    await userEvent.click(within(card).getByRole("button", { name: "להסתיר" }));
+    await userEvent.click(within(card).getByRole("button", { name: "הסתרה" }));
+    expect(api.requests.some((r) => r.url.endsWith("/decision"))).toBe(false);
+    await userEvent.click(within(card).getByRole("button", { name: "כן, להסתיר" }));
     await waitFor(() => expect(api.requests.some((r) => r.url.endsWith("/decision"))).toBe(true));
     const sent = api.requests.findIndex((r) => r.url.endsWith("/decision"));
     expect(api.bodies[sent]).toEqual({ decision: "hide" });
+  }, 20_000);
+
+  it("lands on what waits, with a count for each queue", async () => {
+    renderAt("/operator", {
+      "GET /api/v1/platform/marketplace/verifications": { items: [item, { ...item, organizationId: "x2" }] },
+      "GET /api/v1/platform/marketplace/review-reports": { items: [] },
+      "GET /api/v1/platform/subscriptions": { items: [] },
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "מה מחכה לטיפול" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "אימות עסקים" })).toHaveTextContent("2");
+    expect(screen.getByRole("region", { name: "דיווחים על ביקורות" })).toHaveTextContent("0");
   }, 20_000);
 
   it.each([360, 1280])(
@@ -315,10 +338,11 @@ describe("the operator's queues (M-8)", () => {
     20_000,
   );
 
-  it("tells a console user who is not an operator, and keeps them signed in", async () => {
+  it("tells an operator-pool sign-in that is not a registered operator, and keeps them signed in", async () => {
     renderAt("/operator/reviews", {
-      "GET /api/v1/platform/marketplace/review-reports": problem(401, "auth.unauthorized"),
+      "GET /api/v1/platform/marketplace/review-reports": problem(403, "operator.not_registered"),
     });
-    expect(await screen.findByText("המסך הזה לצוות ProMarket בלבד. התחברו עם חשבון מפעיל רשום.")).toBeInTheDocument();
+    expect(await screen.findByText(/עדיין לא רשום כמפעיל/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "התנתקות" })).toBeInTheDocument();
   }, 20_000);
 });

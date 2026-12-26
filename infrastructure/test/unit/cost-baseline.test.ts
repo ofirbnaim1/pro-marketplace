@@ -10,7 +10,7 @@ describe("Cost baseline: $1 budget that alerts on the first cent (ADR-0020, ADR-
 
   it("budgets $1 a month", () => {
     template.hasResourceProperties("AWS::Budgets::Budget", {
-      Budget: Match.objectLike({ BudgetLimit: { Amount: 1, Unit: "USD" }, TimeUnit: "MONTHLY", BudgetType: "COST" })
+      Budget: Match.objectLike({ BudgetLimit: { Amount: 1, Unit: "USD" }, TimeUnit: "MONTHLY", BudgetType: "COST" }),
     });
   });
 
@@ -19,16 +19,16 @@ describe("Cost baseline: $1 budget that alerts on the first cent (ADR-0020, ADR-
     const notifications = budget.Properties.NotificationsWithSubscribers.map(
       (n: { Notification: Record<string, unknown>; Subscribers: Array<{ Address: string }> }) => ({
         ...n.Notification,
-        to: n.Subscribers.map((s) => s.Address)
-      })
+        to: n.Subscribers.map((s) => s.Address),
+      }),
     );
 
     expect(notifications).toEqual(
       expect.arrayContaining([
         // 1% of the $1 budget is the first cent.
         expect.objectContaining({ NotificationType: "ACTUAL", Threshold: 1, ThresholdType: "PERCENTAGE" }),
-        expect.objectContaining({ NotificationType: "FORECASTED", Threshold: 100, ThresholdType: "PERCENTAGE" })
-      ])
+        expect.objectContaining({ NotificationType: "FORECASTED", Threshold: 100, ThresholdType: "PERCENTAGE" }),
+      ]),
     );
     for (const n of notifications) {
       expect(n.to).toEqual(["alerts@example.com"]);
@@ -38,7 +38,7 @@ describe("Cost baseline: $1 budget that alerts on the first cent (ADR-0020, ADR-
   it("subscribes to cost anomalies of $1 or more", () => {
     const subscription = Object.values(template.findResources("AWS::CE::AnomalySubscription"))[0];
     expect(JSON.parse(subscription.Properties.ThresholdExpression)).toEqual({
-      Dimensions: { Key: "ANOMALY_TOTAL_IMPACT_ABSOLUTE", Values: ["1"], MatchOptions: ["GREATER_THAN_OR_EQUAL"] }
+      Dimensions: { Key: "ANOMALY_TOTAL_IMPACT_ABSOLUTE", Values: ["1"], MatchOptions: ["GREATER_THAN_OR_EQUAL"] },
     });
   });
 
@@ -46,7 +46,7 @@ describe("Cost baseline: $1 budget that alerts on the first cent (ADR-0020, ADR-
     template.resourceCountIs("AWS::CE::AnomalyMonitor", 0);
     const subscription = Object.values(template.findResources("AWS::CE::AnomalySubscription"))[0];
     expect(subscription.Properties.MonitorArnList).toEqual([
-      "arn:aws:ce::111111111111:anomalymonitor/00000000-0000-0000-0000-000000000000"
+      "arn:aws:ce::111111111111:anomalymonitor/00000000-0000-0000-0000-000000000000",
     ]);
   });
 });

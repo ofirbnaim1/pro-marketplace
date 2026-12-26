@@ -34,10 +34,10 @@ describe("Alarm budget (ADR-0012 amendment, ADR-0021)", () => {
         "neon-free-limit",
         "ses-bounce-rate",
         "ses-complaint-rate",
-        "canary-failure"
+        "canary-failure",
       ]
         .map((name) => `promarket-prod-${name}`)
-        .sort()
+        .sort(),
     );
   });
 });
@@ -45,8 +45,11 @@ describe("Alarm budget (ADR-0012 amendment, ADR-0021)", () => {
 describe("The optional sign-in abuse alarm (OPS-1)", () => {
   it("is the eleventh alarm, so it exists only behind its flag, and then is a plain threshold alarm on the filter's metric", () => {
     const withAlarm = new ProMarketStage(new App({ context: cdkJson.context }), "ProdWithSignInAlarm", {
-      config: { ...productionConfig, observability: { ...productionConfig.observability, signInAbuseAlarmEnabled: true } },
-      buildVersion: "test-sha"
+      config: {
+        ...productionConfig,
+        observability: { ...productionConfig.observability, signInAbuseAlarmEnabled: true },
+      },
+      buildVersion: "test-sha",
     });
     const names = alarmNames(withAlarm);
     expect(names).toHaveLength(11);
@@ -57,7 +60,7 @@ describe("The optional sign-in abuse alarm (OPS-1)", () => {
       Namespace: "ProMarket/Abuse",
       MetricName: "PhoneSignInRefused",
       Statistic: "Sum",
-      Threshold: 50
+      Threshold: 50,
     });
   });
 });

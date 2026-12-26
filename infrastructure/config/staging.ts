@@ -31,7 +31,7 @@ const stagingConfig: ProMarketEnvironmentConfig = {
     workerMemoryMb: 1024,
     workerTimeoutSeconds: 120,
     apiReservedConcurrency: 20,
-    workerReservedConcurrency: 10
+    workerReservedConcurrency: 10,
   },
 
   observability: {
@@ -41,12 +41,12 @@ const stagingConfig: ProMarketEnvironmentConfig = {
     alarmNotificationsEnabled: true,
     alarmEmail: "aws-alerts@promarket.example",
     // OPS-1: needs the owner's approval (US$0.10 a month); see docs/runbooks/abuse-protection.md.
-    signInAbuseAlarmEnabled: false
+    signInAbuseAlarmEnabled: false,
   },
 
   cost: {
     monthlyBudgetUsd: 1,
-    alertEmail: "aws-alerts@promarket.example"
+    alertEmail: "aws-alerts@promarket.example",
   },
 
   github: {
@@ -55,13 +55,13 @@ const stagingConfig: ProMarketEnvironmentConfig = {
     repo: "pro-marketplace",
     repoId: 1509686202,
     allowedBranch: "main",
-    githubEnvironment: "staging"
+    githubEnvironment: "staging",
   },
 
   featureFlags: {
     enableCustomDomain: false,
     enableFrontendHosting: false,
-    enableWaf: false
+    enableWaf: false,
   },
 
   // Below the stage's 50 and 100 (board #404, S-A), and both bursts together below the API's reserved concurrency,
@@ -69,13 +69,13 @@ const stagingConfig: ProMarketEnvironmentConfig = {
   // limits are the API's own counters.
   publicThrottle: {
     reads: { rateLimit: 10, burstLimit: 12 },
-    join: { rateLimit: 2, burstLimit: 4 }
+    join: { rateLimit: 2, burstLimit: 4 },
+    signIn: { rateLimit: 1, burstLimit: 2 },
   },
 
   // OPS-1: as development; the three anonymous bursts (12 + 4 + 2) stay below the API's 20 reserved executions.
   abuseThrottle: {
-    phoneSignIn: { rateLimit: 1, burstLimit: 2 },
-    writes: { rateLimit: 2, burstLimit: 4 }
+    writes: { rateLimit: 2, burstLimit: 4 },
   },
 
   corsAllowedOrigins: ["https://staging-admin.promarket.example", "https://staging-client.promarket.example"],
@@ -86,18 +86,18 @@ const stagingConfig: ProMarketEnvironmentConfig = {
   cognitoCallbackUrls: {
     adminWeb: ["https://staging-admin.promarket.example/auth/callback"],
     clientWeb: ["https://staging-client.promarket.example/auth/callback"],
-    platformAdminWeb: ["https://staging-platform.promarket.example/auth/callback"]
+    platformAdminWeb: ["https://staging-admin.promarket.example/operator/auth/callback"],
   },
   cognitoLogoutUrls: {
     adminWeb: ["https://staging-admin.promarket.example/"],
     clientWeb: ["https://staging-client.promarket.example/"],
-    platformAdminWeb: ["https://staging-platform.promarket.example/"]
+    platformAdminWeb: ["https://staging-admin.promarket.example/operator/login"],
   },
 
   tags: {
     owner: "Platform",
-    costCenter: "ProMarket"
-  }
+    costCenter: "ProMarket",
+  },
 };
 
 export default validateEnvironmentConfig(stagingConfig);

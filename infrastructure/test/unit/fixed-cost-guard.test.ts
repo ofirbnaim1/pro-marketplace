@@ -29,7 +29,7 @@ const FIXED_COST_TYPES: Record<string, string> = {
   "AWS::ElasticLoadBalancingV2::LoadBalancer": "load balancer hours",
   "AWS::GuardDuty::Detector": "per-event analysis charges",
   "AWS::Config::ConfigurationRecorder": "per configuration item",
-  "AWS::SecurityHub::Hub": "per check"
+  "AWS::SecurityHub::Hub": "per check",
 };
 
 interface AllowedFixedCost {
@@ -68,7 +68,9 @@ function fixedCostResources(stage: typeof dev) {
   for (const stack of stage.node.findAll().filter(Stack.isStack)) {
     const resources = Template.fromStack(stack).toJSON().Resources ?? {};
     const freePlan = coveredByFreePlan(resources);
-    for (const [logicalId, resource] of Object.entries<{ Type: string; Properties?: Record<string, unknown> }>(resources)) {
+    for (const [logicalId, resource] of Object.entries<{ Type: string; Properties?: Record<string, unknown> }>(
+      resources,
+    )) {
       // Provisioned concurrency bills by the hour whether or not it is used.
       const provisioned =
         (resource.Type === "AWS::Lambda::Version" || resource.Type === "AWS::Lambda::Alias") &&
@@ -85,12 +87,12 @@ function fixedCostResources(stage: typeof dev) {
 describe("No fixed-cost resources outside the allowlist (ADR-0021)", () => {
   const stages = [
     ["dev", dev],
-    ["prod", prod]
+    ["prod", prod],
   ] as const;
 
   it.each(stages)("%s has no fixed-cost resource outside the allowlist", (_name, stage) => {
     const unexpected = fixedCostResources(stage).filter(
-      (r) => !ALLOWED.some((a) => a.stack === r.stack && a.type === r.type)
+      (r) => !ALLOWED.some((a) => a.stack === r.stack && a.type === r.type),
     );
     expect(unexpected, JSON.stringify(unexpected, null, 2)).toEqual([]);
   });
@@ -105,7 +107,7 @@ describe("No fixed-cost resources outside the allowlist (ADR-0021)", () => {
 describe("No paid CloudWatch metrics from API Gateway (ADR-0021)", () => {
   it.each([
     ["dev", dev],
-    ["prod", prod]
+    ["prod", prod],
   ] as const)("%s keeps HTTP API detailed (per-route) metrics off", (_name, stage) => {
     const enabled: string[] = [];
     for (const stack of stage.node.findAll().filter(Stack.isStack)) {

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
+  BackHeader,
   Banner,
   Button,
   ButtonLink,
   Chip,
   EmptyState,
-  IconButton,
   Skeleton,
   Textarea,
 } from "../../shared/design-system";
@@ -23,7 +23,11 @@ import {
   useSendMessage,
   type Inquiry,
 } from "./inquiries";
+
 import styles from "./inquiries.module.css";
+import { useGoBack } from "../../shared/BackButton";
+import { MessagePhoto, PhotoPicker } from "./ChatPhotos";
+import { ComplaintsPanel } from "../complaints/ComplaintsPanel";
 
 /**
  * `/me/inquiries/<id>` (docs/51 section 3.1, task M-5): the chat with the business, oldest first, the read receipt under
@@ -55,7 +59,7 @@ export function InquiryChatScreen() {
             </ButtonLink>
           }
         >
-          {inquiryError(inquiry.error, "בדקו את החיבור לאינטרנט ונסו שוב.")}
+          {inquiryError(inquiry.error, "בדקו שיש חיבור לאינטרנט ונסו שוב.")}
         </EmptyState>
       </main>
     );
@@ -65,12 +69,19 @@ export function InquiryChatScreen() {
 
 function Chat({ inquiry }: { inquiry: Inquiry }) {
   const navigate = useNavigate();
+  // Always the list: one step back would be the contact form after a first message.
+  const back = useGoBack("/me/inquiries", true);
   const send = useSendMessage(inquiry.id);
   const close = useCloseInquiry(inquiry.id);
   const reviewLink = useOpenReviewLink(inquiry.id);
   const { mutate: markRead } = useMarkInquiryRead(inquiry.id);
   const [text, setText] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  // Back from the contact form when its photos could not be sent (the inquiry itself was).
+  const location = useLocation();
+  const [failure, setFailure] = useState<string | null>(
+    (location.state as { photoFailure?: string } | null)?.photoFailure ?? null,
+  );
   const end = useRef<HTMLDivElement>(null);
   const lastBusiness = [...inquiry.messages].reverse().find((m) => m.author === "business")?.id;
   const lastMine = [...inquiry.messages].reverse().find((m) => m.author === "customer");
@@ -89,11 +100,12 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const body = text.trim();
-    if (!body) return;
+    if (!body && files.length === 0) return;
     setFailure(null);
     try {
-      await send.mutateAsync(body);
+      await send.mutateAsync({ body, files });
       setText("");
+      setFiles([]);
     } catch (error) {
       setFailure(inquiryError(error));
     }
@@ -108,8 +120,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
   const business = inquiry.business;
   return (
     <main className={`tp-page tp-page--tabbar ${styles.chatPage}`}>
-      <header className={styles.chatHead}>
-        <IconButton icon="chevron-right" label="חזרה להפניות שלי" onClick={() => void navigate("/me/inquiries")} />
+      <BackHeader label="חזרה להפניות שלי" onBack={back}>
         <div className={styles.chatTitle}>
           <h1 className={styles.title}>
             {business?.slug ? (
@@ -135,18 +146,26 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
             </span>
           </span>
         </div>
-      </header>
+      </BackHeader>
 
       <ol className={styles.messages} aria-label="ההודעות בפנייה">
         {inquiry.messages.map((message) => (
           <li key={message.id} className={styles.message} data-mine={message.author === "customer" || undefined}>
             <span className="tp-sr-only">
-              {message.author === "customer" ? "את/ה:" : `${business?.displayName ?? "העסק"}:`}
+              {message.author === "customer" ? "אתם:" : `${business?.displayName ?? "העסק"}:`}
             </span>
             {message.photoUrl && (
-              <img className={styles.photo} src={message.photoUrl} alt="תמונה מהשיחה" loading="lazy" />
+              <MessagePhoto
+                url={message.photoUrl}
+                thumbnailUrl={message.photoThumbnailUrl}
+                title={message.author === "customer" ? "תמונה ששלחת" : `תמונה מ${business?.displayName ?? "העסק"}`}
+              />
             )}
-            {message.body && <p className={styles.body}>{message.body}</p>}
+            {message.body && (
+              <p className={styles.body}>
+                <bdi>{message.body}</bdi>
+              </p>
+            )}
             <time className={styles.time} dateTime={message.createdAt}>
               {clockText(message.createdAt)}
             </time>
@@ -168,12 +187,14 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
         </section>
       )}
 
+      <ComplaintsPanel inquiryId={inquiry.id} businessName={business?.displayName ?? "העסק"} />
+
       {closed ? (
         <Banner tone="info" icon="info">
           הפנייה סגורה. כדי לחדש אותה, פנו לעסק דרך העמוד שלו.
         </Banner>
       ) : (
-        <form className={styles.composer} onSubmit={(event) => void submit(event)}>
+        <form className={`tp-composer ${styles.composer}`} onSubmit={(event) => void submit(event)}>
           {failure && (
             <Banner tone="danger" icon="info">
               {failure}
@@ -185,14 +206,16 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
           <Textarea
             id="inquiry-message"
             rows={2}
+            growTo={160}
             maxLength={2000}
-            placeholder="כתבו הודעה…"
+            placeholder="כתבו הודעה"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
+          <PhotoPicker files={files} onChange={setFiles} max={inquiry.maxPhotosPerMessage} disabled={send.isPending} />
           <div className={styles.composerActions}>
-            <Button type="submit" disabled={send.isPending || text.trim() === ""}>
-              שליחה
+            <Button type="submit" loading={send.isPending} disabled={text.trim() === "" && files.length === 0}>
+              {files.length > 0 ? "שליחה עם התמונות" : "שליחה"}
             </Button>
             <Button
               type="button"

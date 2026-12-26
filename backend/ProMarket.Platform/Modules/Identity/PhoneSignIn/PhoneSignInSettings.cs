@@ -18,7 +18,8 @@ public sealed record PhoneSignInSettings(
     int SendsPerPhonePerHour,
     int SendsPerIpPerHour,
     int VerifiesPerIpPerHour,
-    int SendsPerPhonePerDay = 10,
+    int SendsPerPhonePerDay,
+    int WrongCodesPerPhonePerDay,
     int SendsPerIpPerDay = 40,
     int DailySendBudget = 500,
     bool SendsDisabled = false)
@@ -32,7 +33,10 @@ public sealed record PhoneSignInSettings(
         SendsPerPhonePerHour: 5,
         SendsPerIpPerHour: 20,
         VerifiesPerIpPerHour: 60,
+        // SEC-1 F-5 (2026-12-25): a day's ceiling per phone, on codes sent and on wrong codes across all its codes, so
+        // tries spread over many addresses still stop (and stop costing WhatsApp messages).
         SendsPerPhonePerDay: 10,
+        WrongCodesPerPhonePerDay: 15,
         SendsPerIpPerDay: 40,
         DailySendBudget: 500,
         SendsDisabled: false);
@@ -45,6 +49,7 @@ public sealed record PhoneSignInSettings(
         Read(setting, nameof(SendsPerIpPerHour), Defaults.SendsPerIpPerHour),
         Read(setting, nameof(VerifiesPerIpPerHour), Defaults.VerifiesPerIpPerHour),
         Read(setting, nameof(SendsPerPhonePerDay), Defaults.SendsPerPhonePerDay),
+        Read(setting, nameof(WrongCodesPerPhonePerDay), Defaults.WrongCodesPerPhonePerDay),
         Read(setting, nameof(SendsPerIpPerDay), Defaults.SendsPerIpPerDay),
         Read(setting, nameof(DailySendBudget), Defaults.DailySendBudget),
         bool.TryParse(setting($"PhoneSignIn:{nameof(SendsDisabled)}"), out var disabled) && disabled);

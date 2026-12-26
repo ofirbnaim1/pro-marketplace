@@ -3,3 +3,5 @@
 test-results/
 playwright-report/
 blob-report/
+# The journeys stack: its output (with sign-in codes), pictures and demo state.
+.stack/

@@ -32,6 +32,7 @@ export type PhoneSignInErrorCode =
   | "too_many_attempts"
   | "resend_too_soon"
   | "rate_limited"
+  | "daily_limit"
   | "unavailable"
   | "captcha_failed"
   | "captcha_unavailable"
@@ -59,6 +60,7 @@ const problemCodes: Record<string, PhoneSignInErrorCode> = {
   "phone_sign_in.too_many_attempts": "too_many_attempts",
   "phone_sign_in.resend_too_soon": "resend_too_soon",
   rate_limited: "rate_limited",
+  "phone_sign_in.daily_limit": "daily_limit",
   "phone_sign_in.unavailable": "unavailable",
   // The day's send budget is used up (OPS-1): to the person it is the same as "off for now".
   "phone_sign_in.budget_exhausted": "unavailable",
@@ -113,6 +115,14 @@ export class PhoneSignIn {
   }
 }
 
+/** The {@link PhoneSignInError} a Problem code of a phone route stands for (`failed` for any other code). */
+export function phoneSignInError(
+  code: string | null | undefined,
+  retryAfterSeconds: number | null = null,
+): PhoneSignInError {
+  return new PhoneSignInError((code && problemCodes[code]) || "failed", retryAfterSeconds);
+}
+
 /** The answer of a phone route, or the {@link PhoneSignInError} its Problem Details stand for. */
 export async function readAnswer<T>(response: Response): Promise<T> {
   if (response.ok) return (await response.json()) as T;
@@ -124,10 +134,7 @@ export async function readAnswer<T>(response: Response): Promise<T> {
     // Not Problem Details: an outage or a proxy page.
   }
   const retryAfter = Number(response.headers.get("Retry-After"));
-  throw new PhoneSignInError(
-    (code && problemCodes[code]) || "failed",
-    Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null,
-  );
+  throw phoneSignInError(code, Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null);
 }
 
 /**

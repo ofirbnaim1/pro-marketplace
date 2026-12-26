@@ -29,7 +29,7 @@ export class SecurityStack extends Stack {
 
     new CfnAnalyzer(this, "AccountAccessAnalyzer", {
       analyzerName: resourceName(config, "access-analyzer"),
-      type: "ACCOUNT"
+      type: "ACCOUNT",
     });
 
     applyStandardTags(this, config, "security");

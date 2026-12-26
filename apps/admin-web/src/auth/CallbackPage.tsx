@@ -4,8 +4,11 @@ import { useLocation, useNavigate } from "react-router";
 import { Banner, ButtonLink, Skeleton } from "../shared/design-system";
 import { useAuth } from "./AuthProvider";
 
-/** `/auth/callback`: the Hosted UI returns here with `?code&state`. */
-export function CallbackPage() {
+/**
+ * `/auth/callback`: the Hosted UI returns here with `?code&state`. The operator's sign-in (task OPS-1) returns to
+ * `/operator/auth/callback` and goes back to `/operator/login` when it fails.
+ */
+export function CallbackPage({ loginPath = "/login" }: { loginPath?: string }) {
   const { client } = useAuth();
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -42,7 +45,7 @@ export function CallbackPage() {
       <Banner tone="danger" icon="info">
         {failed === "denied" ? "ההתחברות בוטלה." : "ההתחברות נכשלה. נסו שוב."}
       </Banner>
-      <ButtonLink to="/login" replace variant="secondary">
+      <ButtonLink to={loginPath} replace variant="secondary">
         חזרה להתחברות
       </ButtonLink>
     </main>

@@ -40,6 +40,8 @@ public sealed class LocalDevelopmentModeTests
 
         FluentActions.Invoking(() => LocalDevelopmentMode.SignInEnabled(configuration)).Should().Throw<InvalidOperationException>();
         FluentActions.Invoking(() => LocalDevelopmentMode.MediaDirectoryOf(configuration)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => LocalDevelopmentMode.DailyRunEnabled(Configuration(environment, lambda, ("PROMARKET_LOCAL_DAILY_RUN", "true"))))
+            .Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
@@ -47,6 +49,30 @@ public sealed class LocalDevelopmentModeTests
     {
         LocalDevelopmentMode.SignInEnabled(Configuration("prod", "promarket-prod-api")).Should().BeFalse();
         LocalDevelopmentMode.MediaDirectoryOf(Configuration("prod", "promarket-prod-api")).Should().BeNull();
+        LocalDevelopmentMode.DailyRunEnabled(Configuration("prod", "promarket-prod-api")).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("dev")]
+    [InlineData("prod")]
+    [InlineData("staging")]
+    public void TheApi_RefusesToStart_WithTheLocalDailyRun_InADeployedEnvironment(string environment)
+    {
+        using var factory = Host(("PROMARKET_ENVIRONMENT", environment), ("PROMARKET_LOCAL_DAILY_RUN", "true"));
+
+        FluentActions.Invoking(() => factory.CreateClient()).Should().Throw<InvalidOperationException>().WithMessage("*PROMARKET_LOCAL_DAILY_RUN*local development only*");
+    }
+
+    [Fact]
+    public async Task WithoutTheSwitch_TheDailyRunRoute_DoesNotExist()
+    {
+        using var factory = Host(("PROMARKET_ENVIRONMENT", "local"));
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsync("/local-dev/daily-run", null);
+
+        // Not mapped: the fallback policy answers for an unknown route.
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -110,6 +136,45 @@ public sealed class LocalDevelopmentModeTests
         refreshed.StatusCode.Should().Be(HttpStatusCode.OK);
         var other = await client.PostAsync("/local-auth/oauth2/token", Form(("grant_type", "refresh_token"), ("client_id", "local-admin-web"), ("refresh_token", body.GetProperty("refresh_token").GetString()!)));
         other.StatusCode.Should().Be(HttpStatusCode.BadRequest, "a refresh token works only for its own client");
+    }
+
+    [Fact]
+    public async Task InALocalRun_TheOperatorSignIn_IsItsOwnClient_AndEachTokenWorksOnlyOnItsOwnRoutes()
+    {
+        // Task OPS-1: like Cognito's two pools (ADR-0023), a console token never reaches /api/v1/platform/*, and the
+        // operator's token never reaches the customer routes.
+        using var factory = Host(("PROMARKET_ENVIRONMENT", "local"), ("PROMARKET_LOCAL_SIGN_IN", "true"), ("PROMARKET_LOCAL_SIGN_IN_KEY_FILE", "none"));
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        const string operatorRedirect = "http://localhost:5173/operator/auth/callback";
+
+        var page = await (await client.GetAsync(Authorize(LocalSignIn.OperatorWebClientId, operatorRedirect))).Content.ReadAsStringAsync();
+        page.Should().Contain("operator.demo@example.com").And.NotContain("dana.demo@example.com");
+        var consolePage = await (await client.GetAsync(Authorize(LocalSignIn.AdminWebClientId, "http://localhost:5173/auth/callback"))).Content.ReadAsStringAsync();
+        consolePage.Should().Contain("avi.demo@example.com").And.NotContain("operator.demo@example.com");
+
+        var operatorToken = await TokenAsync(client, LocalSignIn.OperatorWebClientId, operatorRedirect, LocalSignIn.OperatorSubject);
+        var consoleToken = await TokenAsync(client, LocalSignIn.AdminWebClientId, "http://localhost:5173/auth/callback", LocalSignIn.OperatorSubject);
+
+        (await SendAsync(client, HttpMethod.Get, "/api/v1/platform/subscriptions", consoleToken)).StatusCode
+            .Should().Be(HttpStatusCode.Unauthorized, "the console's client is not the operator pool's");
+        (await SendAsync(client, HttpMethod.Post, "/api/v1/session", operatorToken)).StatusCode
+            .Should().Be(HttpStatusCode.Unauthorized, "the operator's client is not the customer pool's");
+    }
+
+    private static async Task<string> TokenAsync(HttpClient client, string clientId, string redirect, string subject)
+    {
+        var chosen = await client.GetAsync($"/local-auth/choose?client_id={clientId}&redirect_uri={Uri.EscapeDataString(redirect)}&state=s&user={subject}");
+        var code = Uri.UnescapeDataString(chosen.Headers.Location!.ToString().Split("code=")[1].Split('&')[0]);
+        var token = await client.PostAsync("/local-auth/oauth2/token", Form(("grant_type", "authorization_code"), ("client_id", clientId), ("code", code), ("redirect_uri", redirect)));
+        token.StatusCode.Should().Be(HttpStatusCode.OK);
+        return JsonSerializer.Deserialize<JsonElement>(await token.Content.ReadAsStringAsync()).GetProperty("access_token").GetString()!;
+    }
+
+    private static Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path, string token)
+    {
+        var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        return client.SendAsync(request);
     }
 
     private static string Authorize(string clientId, string redirect) =>

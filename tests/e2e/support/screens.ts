@@ -88,6 +88,8 @@ export function measureFit(page: Page, screen: Screen): Promise<Fit> {
         if (element.closest(".tp-sr-only, [aria-hidden='true'], [inert]")) continue;
         const style = getComputedStyle(element);
         if (style.visibility === "hidden" || style.display === "none") continue;
+        // A card's link stretched over the whole card by an absolute ::after: the card is the target.
+        if (element.tagName === "A" && getComputedStyle(element, "::after").position === "absolute") continue;
         const parentText = element.parentElement?.textContent?.trim().length ?? 0;
         if (
           element.tagName === "A" &&

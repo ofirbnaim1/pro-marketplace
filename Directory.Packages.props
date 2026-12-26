@@ -43,13 +43,14 @@
 
     <!-- Database / migrator (ADR-0022) -->
     <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="TimeZoneConverter" Version="7.0.0" />
     <!-- Israeli phone normalization, docs/27 section 4.2; approved by Kris 2026-10-15 -->
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.44" />
     <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
 
     <!-- Tests -->
     <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <!-- Pinned below v8: FluentAssertions v8+ requires a paid commercial license -->
     <PackageVersion Include="FluentAssertions" Version="7.2.2" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />

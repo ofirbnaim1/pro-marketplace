@@ -1,7 +1,10 @@
 import { Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
-import { dev, prod } from "./helpers/synth";
+import developmentConfig from "../../config/development";
+import productionConfig from "../../config/production";
+import stagingConfig from "../../config/staging";
+import { dev, devWithPhoneSignIn, prod } from "./helpers/synth";
 
 function stackTemplate(childId: string, stage: typeof dev = dev) {
   const child = stage.node.findChild(childId);
@@ -28,7 +31,7 @@ describe("API Gateway is an HTTP API, never a REST API (ADR-0004)", () => {
   it("declares GET /api/v1/me protected by a JWT authorizer", () => {
     template.hasResourceProperties("AWS::ApiGatewayV2::Route", {
       RouteKey: "GET /api/v1/me",
-      AuthorizationType: "JWT"
+      AuthorizationType: "JWT",
     });
     template.hasResourceProperties("AWS::ApiGatewayV2::Authorizer", { AuthorizerType: "JWT" });
   });
@@ -58,8 +61,8 @@ describe("API Gateway is an HTTP API, never a REST API (ADR-0004)", () => {
     template.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
       AccessLogSettings: Match.objectLike({
         DestinationArn: Match.anyValue(),
-        Format: Match.anyValue()
-      })
+        Format: Match.anyValue(),
+      }),
     });
   });
 });
@@ -68,8 +71,12 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
   const template = stackTemplate("Api");
   const stage = () => Object.values(template.findResources("AWS::ApiGatewayV2::Stage"))[0].Properties;
 
-  it("routes public reads and the public join on their own route keys, to the same function, without an authorizer", () => {
-    for (const key of ["GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+  it("routes public reads, public POSTs and phone sign-in on their own route keys, to the same function, without an authorizer", () => {
+    for (const key of [
+      "GET /api/v1/public/{proxy+}",
+      "POST /api/v1/public/{proxy+}",
+      "POST /api/v1/auth/phone/{proxy+}",
+    ]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
   });
@@ -78,12 +85,12 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
     expect(stage().DefaultRouteSettings).toMatchObject({ ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 });
     expect(stage().RouteSettings).toEqual({
       "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 12 },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
-      // OPS-1: the phone code request and the signed-in writes worth abusing.
+      "POST /api/v1/public/{proxy+}": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
       "POST /api/v1/auth/phone/{proxy+}": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 2 },
+      // OPS-1: the signed-in writes worth abusing.
       "POST /api/v1/me/inquiries": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
       "POST /api/v1/reviews": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
-      "POST /api/v1/organizations": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 }
+      "POST /api/v1/organizations": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
     });
   });
 
@@ -109,7 +116,7 @@ describe("The API validates Cognito access tokens itself (ADR-0004 amendment)", 
 
   it("passes the user pool issuer and the accepted app clients to the API function", () => {
     const functions = Object.values(template.findResources("AWS::Lambda::Function")).filter(
-      (f) => f.Properties.FunctionName === "promarket-dev-api"
+      (f) => f.Properties.FunctionName === "promarket-dev-api",
     );
     expect(functions).toHaveLength(1);
     const variables = functions[0].Properties.Environment.Variables;
@@ -121,7 +128,7 @@ describe("The API validates Cognito access tokens itself (ADR-0004 amendment)", 
 
   it("allows the X-ProMarket-Authorization header in CORS", () => {
     template.hasResourceProperties("AWS::ApiGatewayV2::Api", {
-      CorsConfiguration: Match.objectLike({ AllowHeaders: Match.arrayWith(["X-ProMarket-Authorization"]) })
+      CorsConfiguration: Match.objectLike({ AllowHeaders: Match.arrayWith(["X-ProMarket-Authorization"]) }),
     });
   });
 });
@@ -132,7 +139,9 @@ describe("Phase 1 routes and database access (docs/26)", () => {
   // #560 (SR-8): an anonymous request to a signed-in route stops at the gateway, before the function's
   // concurrency. Each pool gets its own JWT authorizer, so operator tokens still reach /api/v1/platform/*.
   function authorizerOf(routeKey: string): string {
-    const routes = Object.values(template.findResources("AWS::ApiGatewayV2::Route", { Properties: { RouteKey: routeKey } }));
+    const routes = Object.values(
+      template.findResources("AWS::ApiGatewayV2::Route", { Properties: { RouteKey: routeKey } }),
+    );
     expect(routes, routeKey).toHaveLength(1);
     const route = routes[0] as { Properties: { AuthorizationType: string; AuthorizerId?: { Ref?: string } } };
     expect(route.Properties.AuthorizationType, routeKey).toBe("JWT");
@@ -140,7 +149,9 @@ describe("Phase 1 routes and database access (docs/26)", () => {
   }
 
   function issuerOf(authorizerLogicalId: string): unknown {
-    const authorizer = template.toJSON().Resources[authorizerLogicalId] as { Properties: { JwtConfiguration: { Issuer: unknown } } };
+    const authorizer = template.toJSON().Resources[authorizerLogicalId] as {
+      Properties: { JwtConfiguration: { Issuer: unknown } };
+    };
     return authorizer.Properties.JwtConfiguration.Issuer;
   }
 
@@ -151,7 +162,9 @@ describe("Phase 1 routes and database access (docs/26)", () => {
   });
 
   it("puts the operator pool's own JWT authorizer on /api/v1/platform/* (#560, ADR-0023)", () => {
-    const ids = ["GET", "POST", "PUT", "PATCH", "DELETE"].map((method) => authorizerOf(`${method} /api/v1/platform/{proxy+}`));
+    const ids = ["GET", "POST", "PUT", "PATCH", "DELETE"].map((method) =>
+      authorizerOf(`${method} /api/v1/platform/{proxy+}`),
+    );
     expect(new Set(ids).size).toBe(1);
     const customer = authorizerOf("GET /api/v1/{proxy+}");
     expect(ids[0]).not.toBe(customer);
@@ -159,16 +172,39 @@ describe("Phase 1 routes and database access (docs/26)", () => {
     expect(JSON.stringify(issuerOf(customer))).not.toContain("OperatorPool");
   });
 
-  it("keeps the health check and the public routes anonymous", () => {
-    for (const key of ["GET /api/v1/health", "GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+  it("keeps the health check, the public routes, phone sign-in and the provider webhooks anonymous (F-9, M-7)", () => {
+    // Every one is AllowAnonymous in the API: phone start/verify/refresh, the review-link preview, the fake payment
+    // page and the providers' webhooks would otherwise answer 401 at the gateway once deployed.
+    for (const key of [
+      "GET /api/v1/health",
+      "GET /api/v1/public/{proxy+}",
+      "POST /api/v1/public/{proxy+}",
+      "POST /api/v1/auth/phone/{proxy+}",
+      "POST /api/v1/webhooks/billing/{provider}",
+      "GET /api/v1/webhooks/whatsapp",
+      "POST /api/v1/webhooks/whatsapp",
+    ]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
+  });
+
+  it("lets the API read the review phone pepper by name, and nothing else under that path (SEC-1 F-7)", () => {
+    template.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "promarket-dev-api",
+      Environment: {
+        Variables: Match.objectLike({ REVIEW_PHONE_PEPPER_PARAMETER: "/promarket/dev/review-phone-pepper" }),
+      },
+    });
+    const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>,
+    );
+    expect(JSON.stringify(statements)).toContain("parameter/promarket/dev/review-phone-pepper");
   });
 
   it("leaves CORS preflights to the gateway: no ANY or OPTIONS route", () => {
     // ANY includes OPTIONS, so a preflight would reach the function and get 405 (#60, 2026-10-15).
     const routeKeys = Object.values(template.findResources("AWS::ApiGatewayV2::Route")).map(
-      (route) => route.Properties.RouteKey as string
+      (route) => route.Properties.RouteKey as string,
     );
     expect(routeKeys.filter((key) => key.startsWith("ANY ") || key.startsWith("OPTIONS "))).toEqual([]);
   });
@@ -182,19 +218,19 @@ describe("Phase 1 routes and database access (docs/26)", () => {
           DATABASE_NAME: "neondb",
           DATABASE_APP_PASSWORD_PARAMETER: "/promarket/dev/db/app-password",
           DATABASE_PLATFORM_PASSWORD_PARAMETER: "/promarket/dev/db/platform-password",
-          ADMIN_APP_URL: "https://promarket-studio-console.pages.dev",
-          CLIENT_APP_URL: "https://promarket-members.pages.dev"
-        })
-      }
+          ADMIN_APP_URL: "https://promarket-console-placeholder.pages.dev",
+          CLIENT_APP_URL: "https://promarket-customer-placeholder.pages.dev",
+        }),
+      },
     });
   });
 
   it("the API may read only the two runtime passwords, never the owner URL or the migrator's", () => {
     const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>,
     );
     const resources = JSON.stringify(
-      statements.filter((s) => [s.Action].flat().some((a) => a.startsWith("ssm:"))).map((s) => s.Resource)
+      statements.filter((s) => [s.Action].flat().some((a) => a.startsWith("ssm:"))).map((s) => s.Resource),
     );
     expect(resources).toContain("parameter/promarket/dev/db/app-password");
     expect(resources).toContain("parameter/promarket/dev/db/platform-password");
@@ -222,12 +258,12 @@ describe("The 10-studio tripwire (docs/26 section 10.2)", () => {
       Environment: {
         Variables: Match.objectLike({
           DATABASE_PLATFORM_PASSWORD_PARAMETER: "/promarket/dev/db/platform-password",
-          DATABASE_NAME: "neondb"
-        })
-      }
+          DATABASE_NAME: "neondb",
+        }),
+      },
     });
     const [worker] = Object.values(
-      messaging.findResources("AWS::Lambda::Function", { Properties: { FunctionName: "promarket-dev-worker-outbox" } })
+      messaging.findResources("AWS::Lambda::Function", { Properties: { FunctionName: "promarket-dev-worker-outbox" } }),
     );
     expect(worker.Properties.Environment.Variables.ALARM_TOPIC_ARN).toBeUndefined();
     expect(JSON.stringify(messaging.toJSON())).not.toContain("sns:Publish");
@@ -241,7 +277,9 @@ describe("The tripwire alerts the owner in production only", () => {
 
   it("the prod worker may publish to the existing alarm topic, and only to it", () => {
     const [worker] = Object.values(
-      messaging.findResources("AWS::Lambda::Function", { Properties: { FunctionName: "promarket-prod-worker-outbox" } })
+      messaging.findResources("AWS::Lambda::Function", {
+        Properties: { FunctionName: "promarket-prod-worker-outbox" },
+      }),
     );
     expect(JSON.stringify(worker.Properties.Environment.Variables.ALARM_TOPIC_ARN)).toContain("promarket-prod-alarms");
 
@@ -257,8 +295,14 @@ describe("the media bucket takes browser uploads only from the apps (docs/33 sec
   const template = stackTemplate("Api");
 
   it("CORS allows the presigned POST and, for the story canvas, the presigned GET, from the app origins only", () => {
-    const [bucket] = Object.values(template.findResources("AWS::S3::Bucket", { Properties: { CorsConfiguration: Match.anyValue() } }));
-    const rules = bucket.Properties.CorsConfiguration.CorsRules as Array<{ AllowedMethods: string[]; AllowedOrigins: string[]; AllowedHeaders?: string[] }>;
+    const [bucket] = Object.values(
+      template.findResources("AWS::S3::Bucket", { Properties: { CorsConfiguration: Match.anyValue() } }),
+    );
+    const rules = bucket.Properties.CorsConfiguration.CorsRules as Array<{
+      AllowedMethods: string[];
+      AllowedOrigins: string[];
+      AllowedHeaders?: string[];
+    }>;
     expect(rules.map((rule) => rule.AllowedMethods)).toEqual([["POST"], ["GET"]]);
     for (const rule of rules) {
       expect(rule.AllowedOrigins.length).toBeGreaterThan(0);
@@ -270,12 +314,42 @@ describe("the media bucket takes browser uploads only from the apps (docs/33 sec
   });
 });
 
+describe("Phone sign-in's tokens reach the account routes where it is on (docs/security/dast-2026-12.md F-9)", () => {
+  const template = stackTemplate("Api", devWithPhoneSignIn);
+  const route = (key: string) => {
+    const routes = Object.values(template.findResources("AWS::ApiGatewayV2::Route", { Properties: { RouteKey: key } }));
+    expect(routes, key).toHaveLength(1);
+    return routes[0].Properties as { AuthorizationType: string; AuthorizerId?: unknown };
+  };
+
+  it("has no gateway authorizer on the account routes: a second issuer, so the API's account scheme decides", () => {
+    for (const key of [
+      "GET /api/v1/me",
+      ...["GET", "POST", "PUT", "PATCH", "DELETE"].map((m) => `${m} /api/v1/{proxy+}`),
+    ]) {
+      expect(route(key).AuthorizationType, key).toBe("NONE");
+    }
+  });
+
+  it("keeps the operator pool's authorizer on /api/v1/platform/*", () => {
+    for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"]) {
+      expect(route(`${method} /api/v1/platform/{proxy+}`).AuthorizationType).toBe("JWT");
+    }
+  });
+
+  it("is off in every environment until phone sign-in is approved and built (E-1, D-5)", () => {
+    for (const config of [developmentConfig, stagingConfig, productionConfig]) {
+      expect(config.featureFlags.enablePhoneSignIn ?? false, config.environmentName).toBe(false);
+    }
+  });
+});
+
 describe("Abuse throttles (OPS-1)", () => {
   const template = stackTemplate("Api");
   const routeKeys = () =>
     Object.values(template.findResources("AWS::ApiGatewayV2::Route")).map((r) => ({
       key: r.Properties.RouteKey as string,
-      auth: r.Properties.AuthorizationType as string
+      auth: r.Properties.AuthorizationType as string,
     }));
 
   it("keeps phone sign-in anonymous (it makes the token) and the three signed-in writes behind the JWT authorizer", () => {
@@ -286,10 +360,16 @@ describe("Abuse throttles (OPS-1)", () => {
     }
   });
 
-  it("throttles the production code request lower than the stage default, with every route below the stage's 50 and 100", () => {
+  it("throttles the production code request at the signIn limit, lower than the stage default, with every route below the stage's 50 and 100", () => {
     const prodStage = Object.values(stackTemplate("Api", prod).findResources("AWS::ApiGatewayV2::Stage"))[0].Properties;
-    expect(prodStage.RouteSettings["POST /api/v1/auth/phone/{proxy+}"]).toEqual({ ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5 });
-    for (const limits of Object.values(prodStage.RouteSettings) as Array<{ ThrottlingRateLimit: number; ThrottlingBurstLimit: number }>) {
+    expect(prodStage.RouteSettings["POST /api/v1/auth/phone/{proxy+}"]).toEqual({
+      ThrottlingRateLimit: 1,
+      ThrottlingBurstLimit: 2,
+    });
+    for (const limits of Object.values(prodStage.RouteSettings) as Array<{
+      ThrottlingRateLimit: number;
+      ThrottlingBurstLimit: number;
+    }>) {
       expect(limits.ThrottlingRateLimit).toBeLessThan(50);
       expect(limits.ThrottlingBurstLimit).toBeLessThan(100);
     }

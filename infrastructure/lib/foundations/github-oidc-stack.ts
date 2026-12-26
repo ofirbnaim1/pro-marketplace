@@ -30,7 +30,7 @@ export class GitHubOidcStack extends Stack {
 
     const provider = new OpenIdConnectProvider(this, "GitHubOidcProvider", {
       url: GITHUB_OIDC_URL,
-      clientIds: [GITHUB_OIDC_AUDIENCE]
+      clientIds: [GITHUB_OIDC_AUDIENCE],
     });
 
     // Trust is restricted to this exact repository and the exact branch (or
@@ -51,10 +51,10 @@ export class GitHubOidcStack extends Stack {
         provider.openIdConnectProviderArn,
         {
           StringEquals: { [`${GITHUB_OIDC_URL.replace("https://", "")}:aud`]: GITHUB_OIDC_AUDIENCE },
-          StringLike: { [`${GITHUB_OIDC_URL.replace("https://", "")}:sub`]: subClaim }
+          StringLike: { [`${GITHUB_OIDC_URL.replace("https://", "")}:sub`]: subClaim },
         },
-        "sts:AssumeRoleWithWebIdentity"
-      )
+        "sts:AssumeRoleWithWebIdentity",
+      ),
     });
 
     // CDK deploy needs to assume the CDK bootstrap roles (file publishing,
@@ -68,8 +68,8 @@ export class GitHubOidcStack extends Stack {
       new PolicyStatement({
         sid: "AssumeCdkBootstrapRoles",
         actions: ["sts:AssumeRole"],
-        resources: [`arn:aws:iam::${config.accountId}:role/cdk-*`]
-      })
+        resources: [`arn:aws:iam::${config.accountId}:role/cdk-*`],
+      }),
     );
 
     // After `cdk deploy`, the workflow runs two steps with this role's own
@@ -81,24 +81,24 @@ export class GitHubOidcStack extends Stack {
         sid: "InvokeDatabaseMigrator",
         actions: ["lambda:InvokeFunction"],
         resources: [
-          `arn:aws:lambda:${config.region}:${config.accountId}:function:${resourceName(config, "database-migrator")}`
-        ]
-      })
+          `arn:aws:lambda:${config.region}:${config.accountId}:function:${resourceName(config, "database-migrator")}`,
+        ],
+      }),
     );
     this.deploymentRole.addToPolicy(
       new PolicyStatement({
         sid: "SmokeTestWorkQueue",
         actions: ["sqs:GetQueueUrl", "sqs:SendMessage", "sqs:GetQueueAttributes"],
-        resources: [`arn:aws:sqs:${config.region}:${config.accountId}:${resourceName(config, "work")}`]
-      })
+        resources: [`arn:aws:sqs:${config.region}:${config.accountId}:${resourceName(config, "work")}`],
+      }),
     );
     // The smoke test fails when its message lands in the DLQ instead of being processed.
     this.deploymentRole.addToPolicy(
       new PolicyStatement({
         sid: "SmokeTestDeadLetterQueue",
         actions: ["sqs:GetQueueUrl", "sqs:GetQueueAttributes"],
-        resources: [`arn:aws:sqs:${config.region}:${config.accountId}:${resourceName(config, "work-dlq")}`]
-      })
+        resources: [`arn:aws:sqs:${config.region}:${config.accountId}:${resourceName(config, "work-dlq")}`],
+      }),
     );
 
     applyStandardTags(this, config, "github-oidc");

@@ -54,15 +54,25 @@ production).
 
 ## 3. API
 
-- `GET /api/v1/public/directory?trade=<slug>&city=<slug>&q=<text>&minRating=<1..5>&cursor=&limit=` returns up to
+- `GET /api/v1/public/directory?trade=<slug>&city=<slug>&q=<text>&minRating=<1..5>&openNow=true&emergency=true&cursor=&limit=` returns up to
   `limit` (default 20, at most 50) entries, ordered by `rank_score` descending then slug, with keyset paging on
   `(rank_score, slug)`; the cursor is opaque base64url and carries no id. Trade and city are each optional (a trade's or
   a city's landing list); an unknown one is 404 `trade.not_found` or `city.not_found`. `q` matches the name or the
   summary (case-insensitive, its own `%` and `_` searched as text). The response carries the resolved trade and city,
   the entries (slug, name, summary, signed cover URL, rating, years, verified, starting price, response minutes,
   trades, cities) and `nextCursor`. Never the organization id.
+- `openNow=true` keeps businesses whose weekly hours (docs/52 section 7.1) cover the current minute in Asia/Jerusalem;
+  `emergency=true` keeps businesses with the 24/7 emergency flag (`directory_entries.emergency`, partial index). They
+  are separate on purpose: emergency does **not** make a business "open now", and a business with no hours is unknown,
+  so it matches neither the badge nor the filter. Entries carry `emergency` and `openNow` (null when no hours); the
+  60-second response cache bounds how stale a badge can be. The search form has two filter chips ("פתוח עכשיו",
+  "חירום 24/7") and the URL keeps them as `openNow=1`, `emergency=1`.
 - `GET /api/v1/public/directory/counts` lists every trade and city pair with at least one listed business, for the home
-  page's tiles, the landing pages and the sitemap (M-4).
+  page's tiles, the landing pages and the sitemap (M-4). It groups the membership rows by id before naming the pairs
+  (PERF-1: 56 ms instead of 88 ms at 20,000 businesses).
+- `GET /api/v1/public/directory/slugs?cursor=&limit=` lists the listed businesses' slugs only, in slug order, up to
+  1,000 a page (default 1,000) with a keyset cursor (the last slug, base64url): the sitemap's list (PERF-1). Same live
+  test as the search.
 - Cache: `public, max-age=60`. Rate limits as Tempo D24.
 
 ## 4. Ranking (v1, simple and explainable)
@@ -101,11 +111,17 @@ pages and business pages are rendered on the edge by the Cloudflare Pages worker
   name, url, description, up to three pictures, `areaServed` cities and a `priceRange`, plus `AggregateRating` only when
   it has published reviews, and a `BreadcrumbList`. No address, phone, person or review text: public fields only.
 - An API 404 (unknown trade, city or business) answers 404 with the app's shell and `noindex`, so the SPA still shows
-  its own "not found". An empty list is `noindex, follow`. Any other API failure (5xx, 429, network) serves the plain
+  its own "not found". A list with fewer than 3 listed businesses (`MIN_INDEXABLE_BUSINESSES`, MKT-1) is
+  `noindex, follow`: served, but not offered to search engines until it fills up. A list with at least 3 published
+  starting prices also carries the "how much does it cost" sentence (lowest, highest, median), in the pre-rendered
+  body and in the app (docs/61 section 2). Any other API failure (5xx, 429, network) serves the plain
   app untouched.
-- `GET /sitemap.xml` is a sitemap index of `/sitemaps/places.xml` (home, each trade with a listed business, each trade
-  and city pair from `/directory/counts`) and `/sitemaps/businesses.xml` (every `/p/<slug>`, paging the directory 50 at
-  a time, at most 40 pages, so 2,000 businesses, inside the free plan's 50 subrequests). `robots.txt` allows the public
+- `GET /pros`, the professionals' landing page (MKT-1, docs/61 section 3), is pre-rendered from constant text with no
+  API read. `GET /<key>.txt` answers the IndexNow key when client-web is built with `VITE_INDEXNOW_KEY`.
+- `GET /sitemap.xml` is a sitemap index of `/sitemaps/places.xml` (home, `/pros`, and each trade and city pair from
+  `/directory/counts` with at least 3 businesses, each such trade's landing page first) and `/sitemaps/businesses.xml` (every `/p/<slug>`, paging
+  `/directory/slugs` 1,000 at a time, at most 40 pages, so 40,000 businesses, inside the free plan's 50 subrequests;
+  until PERF-1 it paged the directory's cards 50 at a time, which used the Free plan's 10 ms of CPU at 1,500 businesses). `robots.txt` allows the public
   pages, disallows `/me`, `/inbox`, `/login`, `/auth/`, `/invite`, `/join`, `/r`, `/search` and `/p/*/contact`, and
   names the sitemap. The console is a separate origin.
 - Edge cache (Cache API, `caches.default`, free): API reads for 120 s (directory), 600 s (counts), 3600 s (cities),
@@ -117,6 +133,11 @@ pages and business pages are rendered on the edge by the Cloudflare Pages worker
   `/inbox`, `/login`, `/auth/*`, `/invite`, `/join`, `/r`, `/search`, `/profile`), so those cost no Functions request.
 - Cost stays $0: Cloudflare Pages Functions free tier (100,000 requests a day, ADR-0021). The API sees the worker's
   Cloudflare addresses, so an uncached crawl shares one rate-limit bucket (120 a minute); a 429 serves the plain app.
+
+### 5.1 Opening hours and phone in the SEO head
+
+The worker adds `openingHoursSpecification` (one entry per range, schema.org day names) and `telephone` (E.164, only
+when the owner shows the phone) to the LocalBusiness JSON-LD, and pre-renders a "שעות פעילות" list in the page body.
 
 ## 6. Tests
 

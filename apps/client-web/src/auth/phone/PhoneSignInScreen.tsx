@@ -4,7 +4,6 @@ import {
   israeliMobileE164,
   PhoneSignInError,
   type PhoneChallenge,
-  type PhoneSignIn,
   type PhoneSignInErrorCode,
   type PhoneTokens,
 } from "@promarket/api-client/auth";
@@ -22,15 +21,23 @@ import { Banner, Button, Field, Input } from "../../shared/design-system";
 import { turnstileToken } from "../../api/turnstile";
 import styles from "./phone.module.css";
 
-/** The two calls the screen makes, so a test can hand it a fake API. */
-export type PhoneSignInApi = Pick<PhoneSignIn, "start" | "verify">;
+/**
+ * The two calls the screen makes, so a test can hand it a fake API. Sign-in answers the session's tokens; adding a
+ * phone to a signed-in account (`/me/phone`) answers the account.
+ */
+export interface PhoneSignInApi<T = PhoneTokens> {
+  start(phone: string, turnstileToken?: string): Promise<PhoneChallenge>;
+  verify(challengeId: string, code: string): Promise<T>;
+}
 
-export interface PhoneSignInScreenProps {
-  api: PhoneSignInApi;
+export interface PhoneSignInScreenProps<T = PhoneTokens> {
+  api: PhoneSignInApi<T>;
   title: ReactNode;
   subtitle: ReactNode;
-  /** Gets the tokens once the code is right; the page adopts them. */
-  onSignedIn: (tokens: PhoneTokens) => void;
+  /** Gets the answer of `verify` once the code is right: the tokens the page adopts, or the account. */
+  onSignedIn: (result: T) => void;
+  /** The code step's button: "כניסה" for sign-in, "אימות" when a signed-in account adds its phone. */
+  submitLabel?: string;
   /** Another way in (email and password), when this environment has one. */
   other?: ReactNode;
   /** Tests drive the resend timer. */
@@ -41,7 +48,7 @@ export interface PhoneSignInScreenProps {
 export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: number | null = null): string {
   switch (code) {
     case "phone_invalid":
-      return "זה לא נראה כמו מספר נייד ישראלי. כתבו למשל 050-1234567.";
+      return "זה לא נראה כמו מספר נייד ישראלי. כתבו למשל 050-2345678.";
     case "code_invalid":
       return "הקוד הוא 6 ספרות.";
     case "code_mismatch":
@@ -54,6 +61,8 @@ export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: nu
       return retryAfterSeconds ? `אפשר לבקש קוד חדש בעוד ${retryAfterSeconds} שניות.` : "אפשר לבקש קוד חדש בעוד רגע.";
     case "rate_limited":
       return "יותר מדי בקשות. נסו שוב בעוד כמה דקות.";
+    case "daily_limit":
+      return "נשלחו יותר מדי קודים למספר הזה היום. נסו שוב מחר.";
     case "unavailable":
       return "הכניסה עם הטלפון לא זמינה כרגע. נסו שוב מאוחר יותר.";
     case "captcha_failed":
@@ -78,7 +87,15 @@ type Step = { name: "phone" } | { name: "code"; challenge: PhoneChallenge; phone
  * themselves, take a pasted code whole, send when the last digit is in, and offer a new code when the wait is over.
  * The phone and the code live in this component's memory only.
  */
-export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tickMs = 1000 }: PhoneSignInScreenProps) {
+export function PhoneSignInScreen<T = PhoneTokens>({
+  api,
+  title,
+  subtitle,
+  onSignedIn,
+  other,
+  submitLabel = "כניסה",
+  tickMs = 1000,
+}: PhoneSignInScreenProps<T>) {
   const [step, setStep] = useState<Step>({ name: "phone" });
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -126,7 +143,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
                   autoComplete="tel-national"
                   dir="ltr"
                   className="tp-ltr"
-                  placeholder="050-1234567"
+                  placeholder="050-2345678"
                   value={phone}
                   onChange={(event) => setPhone(formatIsraeliMobileInput(event.target.value))}
                 />
@@ -140,7 +157,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
                 שליחת קוד
               </Button>
             </form>
-            {other}
+            {other && <div className={styles.other}>{other}</div>}
           </>
         ) : (
           <CodeStep
@@ -149,6 +166,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
             notice={notice}
             busy={busy}
             tickMs={tickMs}
+            submitLabel={submitLabel}
             onBack={() => {
               setStep({ name: "phone" });
               setNotice(null);
@@ -178,13 +196,14 @@ interface CodeStepProps {
   notice: { tone: "danger" | "info" | "success"; text: string } | null;
   busy: boolean;
   tickMs: number;
+  submitLabel: string;
   onBack: () => void;
   onResend: () => void;
   /** Null when signed in; the error code otherwise. */
   onVerify: (code: string) => Promise<PhoneSignInErrorCode | null>;
 }
 
-function CodeStep({ challenge, notice, busy, tickMs, onBack, onResend, onVerify }: CodeStepProps) {
+function CodeStep({ challenge, notice, busy, tickMs, submitLabel, onBack, onResend, onVerify }: CodeStepProps) {
   const length = challenge.codeLength || 6;
   const [digits, setDigits] = useState<string[]>(() => Array.from({ length }, () => ""));
   const [checking, setChecking] = useState(false);
@@ -296,7 +315,7 @@ function CodeStep({ challenge, notice, busy, tickMs, onBack, onResend, onVerify 
         )}
       </div>
       <Button type="submit" block loading={checking} disabled={spent || digits.some((digit) => digit === "")}>
-        כניסה
+        {submitLabel}
       </Button>
       <div className={styles.actions}>
         <Button type="button" variant="ghost" onClick={onBack}>

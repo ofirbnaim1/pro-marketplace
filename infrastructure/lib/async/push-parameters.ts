@@ -8,7 +8,7 @@ import { ProMarketEnvironmentConfig } from "../../config/environment-config";
  */
 const PUSH_PARAMETERS = {
   publicKey: "vapid-public-key",
-  privateKey: "vapid-private-key"
+  privateKey: "vapid-private-key",
 } as const;
 
 export function pushParameterName(config: ProMarketEnvironmentConfig, key: keyof typeof PUSH_PARAMETERS): string {

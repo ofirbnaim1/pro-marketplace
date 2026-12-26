@@ -20,28 +20,45 @@ function baseConfig(overrides: Partial<ProMarketEnvironmentConfig> = {}): ProMar
       workerMemoryMb: 1024,
       workerTimeoutSeconds: 60,
       apiReservedConcurrency: 10,
-      workerReservedConcurrency: 5
+      workerReservedConcurrency: 5,
     },
-    observability: { enableTracing: true, logRetentionDays: 14, alarmsEnabled: false, alarmNotificationsEnabled: false, alarmEmail: undefined },
+    observability: {
+      enableTracing: true,
+      logRetentionDays: 14,
+      alarmsEnabled: false,
+      alarmNotificationsEnabled: false,
+      alarmEmail: undefined,
+    },
     cost: { monthlyBudgetUsd: 1, alertEmail: "alerts@example.com" },
-    github: { owner: "ofirbnaim1", ownerId: 238946999, repo: "pro-marketplace", repoId: 1509686202, allowedBranch: "main", githubEnvironment: undefined },
+    github: {
+      owner: "ofirbnaim1",
+      ownerId: 238946999,
+      repo: "pro-marketplace",
+      repoId: 1509686202,
+      allowedBranch: "main",
+      githubEnvironment: undefined,
+    },
     featureFlags: { enableCustomDomain: false, enableFrontendHosting: false, enableWaf: false },
     corsAllowedOrigins: ["http://localhost:5173"],
     passkeyRelyingPartyId: "localhost",
-    publicThrottle: { reads: { rateLimit: 5, burstLimit: 6 }, join: { rateLimit: 1, burstLimit: 2 } },
-    abuseThrottle: { phoneSignIn: { rateLimit: 1, burstLimit: 1 }, writes: { rateLimit: 1, burstLimit: 2 } },
+    publicThrottle: {
+      reads: { rateLimit: 5, burstLimit: 6 },
+      join: { rateLimit: 1, burstLimit: 2 },
+      signIn: { rateLimit: 1, burstLimit: 1 },
+    },
+    abuseThrottle: { writes: { rateLimit: 1, burstLimit: 2 } },
     cognitoCallbackUrls: {
       adminWeb: ["http://localhost:5173/auth/callback"],
       clientWeb: ["http://localhost:5174/auth/callback"],
-      platformAdminWeb: ["http://localhost:5175/auth/callback"]
+      platformAdminWeb: ["http://localhost:5175/auth/callback"],
     },
     cognitoLogoutUrls: {
       adminWeb: ["http://localhost:5173/"],
       clientWeb: ["http://localhost:5174/"],
-      platformAdminWeb: ["http://localhost:5175/"]
+      platformAdminWeb: ["http://localhost:5175/"],
     },
     tags: { owner: "Platform", costCenter: "ProMarket" },
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -62,7 +79,6 @@ describe("validateEnvironmentConfig", () => {
     expect(() => validateEnvironmentConfig(baseConfig({ region: "us-east-1" }))).toThrow();
   });
 
-
   it("rejects a wildcard Cognito callback URL", () => {
     expect(() =>
       validateEnvironmentConfig(
@@ -70,10 +86,10 @@ describe("validateEnvironmentConfig", () => {
           cognitoCallbackUrls: {
             adminWeb: ["https://*.promarket.example/auth/callback"],
             clientWeb: [],
-            platformAdminWeb: []
-          }
-        })
-      )
+            platformAdminWeb: [],
+          },
+        }),
+      ),
     ).toThrow(/wildcard/);
   });
 
@@ -81,21 +97,39 @@ describe("validateEnvironmentConfig", () => {
     const https = {
       adminWeb: ["https://console.promarket.example/auth/callback"],
       clientWeb: ["https://app.promarket.example/auth/callback"],
-      platformAdminWeb: ["https://ops.promarket.example/auth/callback"]
+      platformAdminWeb: ["https://ops.promarket.example/auth/callback"],
     };
     const logout = {
       adminWeb: ["https://console.promarket.example/"],
       clientWeb: ["https://app.promarket.example/"],
-      platformAdminWeb: ["https://ops.promarket.example/"]
+      platformAdminWeb: ["https://ops.promarket.example/"],
     };
     const staging = (overrides: Partial<ProMarketEnvironmentConfig>) =>
-      baseConfig({ environmentName: "stg", corsAllowedOrigins: ["https://app.promarket.example"], cognitoCallbackUrls: https, cognitoLogoutUrls: logout, passkeyRelyingPartyId: "app.promarket.example", ...overrides });
+      baseConfig({
+        environmentName: "stg",
+        corsAllowedOrigins: ["https://app.promarket.example"],
+        cognitoCallbackUrls: https,
+        cognitoLogoutUrls: logout,
+        passkeyRelyingPartyId: "app.promarket.example",
+        ...overrides,
+      });
 
     expect(() => validateEnvironmentConfig(staging({}))).not.toThrow();
-    expect(() => validateEnvironmentConfig(staging({ corsAllowedOrigins: ["http://app.promarket.example"] }))).toThrow(/only https/);
-    expect(() => validateEnvironmentConfig(staging({ cognitoLogoutUrls: { ...logout, clientWeb: ["https://localhost:5174/"] } }))).toThrow(/never localhost/);
+    expect(() => validateEnvironmentConfig(staging({ corsAllowedOrigins: ["http://app.promarket.example"] }))).toThrow(
+      /only https/,
+    );
+    expect(() =>
+      validateEnvironmentConfig(staging({ cognitoLogoutUrls: { ...logout, clientWeb: ["https://localhost:5174/"] } })),
+    ).toThrow(/never localhost/);
     // Any case, any loopback or unspecified address (#180).
-    for (const local of ["https://LOCALHOST:5173", "HTTP://app.promarket.example", "https://[::1]", "https://0.0.0.0", "https://127.0.0.2", "https://app.localhost"]) {
+    for (const local of [
+      "https://LOCALHOST:5173",
+      "HTTP://app.promarket.example",
+      "https://[::1]",
+      "https://0.0.0.0",
+      "https://127.0.0.2",
+      "https://app.localhost",
+    ]) {
       expect(() => validateEnvironmentConfig(staging({ corsAllowedOrigins: [local] })), local).toThrow(/only https/);
     }
     expect(() => validateEnvironmentConfig(baseConfig())).not.toThrow();
@@ -107,14 +141,25 @@ describe("validateEnvironmentConfig", () => {
         baseConfig({
           environmentName: "prod",
           enableDeletionProtection: false,
-          observability: { enableTracing: true, logRetentionDays: 90, alarmsEnabled: true, alarmNotificationsEnabled: true, alarmEmail: "a@b.com" },
-          github: { owner: "x", ownerId: 1, repo: "y", repoId: 2, allowedBranch: "main", githubEnvironment: "production" }
-        })
-      )
+          observability: {
+            enableTracing: true,
+            logRetentionDays: 90,
+            alarmsEnabled: true,
+            alarmNotificationsEnabled: true,
+            alarmEmail: "a@b.com",
+          },
+          github: {
+            owner: "x",
+            ownerId: 1,
+            repo: "y",
+            repoId: 2,
+            allowedBranch: "main",
+            githubEnvironment: "production",
+          },
+        }),
+      ),
     ).toThrow(/deletionProtection/i);
   });
-
-
 
   it("rejects production without an alarm notification channel", () => {
     expect(() =>
@@ -122,10 +167,23 @@ describe("validateEnvironmentConfig", () => {
         baseConfig({
           environmentName: "prod",
           enableDeletionProtection: true,
-          observability: { enableTracing: true, logRetentionDays: 90, alarmsEnabled: true, alarmNotificationsEnabled: false, alarmEmail: undefined },
-          github: { owner: "x", ownerId: 1, repo: "y", repoId: 2, allowedBranch: "main", githubEnvironment: "production" }
-        })
-      )
+          observability: {
+            enableTracing: true,
+            logRetentionDays: 90,
+            alarmsEnabled: true,
+            alarmNotificationsEnabled: false,
+            alarmEmail: undefined,
+          },
+          github: {
+            owner: "x",
+            ownerId: 1,
+            repo: "y",
+            repoId: 2,
+            allowedBranch: "main",
+            githubEnvironment: "production",
+          },
+        }),
+      ),
     ).toThrow(/alarmNotificationsEnabled/);
   });
 
@@ -135,16 +193,24 @@ describe("validateEnvironmentConfig", () => {
         baseConfig({
           environmentName: "prod",
           enableDeletionProtection: true,
-          observability: { enableTracing: true, logRetentionDays: 90, alarmsEnabled: true, alarmNotificationsEnabled: true, alarmEmail: "a@b.com" },
-          github: { owner: "x", ownerId: 1, repo: "y", repoId: 2, allowedBranch: "main", githubEnvironment: undefined }
-        })
-      )
+          observability: {
+            enableTracing: true,
+            logRetentionDays: 90,
+            alarmsEnabled: true,
+            alarmNotificationsEnabled: true,
+            alarmEmail: "a@b.com",
+          },
+          github: { owner: "x", ownerId: 1, repo: "y", repoId: 2, allowedBranch: "main", githubEnvironment: undefined },
+        }),
+      ),
     ).toThrow(/githubEnvironment/);
   });
 
   it("rejects enableCustomDomain without a domain name and hosted zone", () => {
     expect(() =>
-      validateEnvironmentConfig(baseConfig({ featureFlags: { enableCustomDomain: true, enableFrontendHosting: false, enableWaf: false } }))
+      validateEnvironmentConfig(
+        baseConfig({ featureFlags: { enableCustomDomain: true, enableFrontendHosting: false, enableWaf: false } }),
+      ),
     ).toThrow(/domainName/);
   });
 
@@ -155,10 +221,23 @@ describe("validateEnvironmentConfig", () => {
           environmentName: "prod",
           enableDeletionProtection: true,
           operatorMfa: "optional",
-          observability: { enableTracing: true, logRetentionDays: 90, alarmsEnabled: true, alarmNotificationsEnabled: true, alarmEmail: "a@b.com" },
-          github: { owner: "x", ownerId: 1, repo: "y", repoId: 2, allowedBranch: "main", githubEnvironment: "production" }
-        })
-      )
+          observability: {
+            enableTracing: true,
+            logRetentionDays: 90,
+            alarmsEnabled: true,
+            alarmNotificationsEnabled: true,
+            alarmEmail: "a@b.com",
+          },
+          github: {
+            owner: "x",
+            ownerId: 1,
+            repo: "y",
+            repoId: 2,
+            allowedBranch: "main",
+            githubEnvironment: "production",
+          },
+        }),
+      ),
     ).toThrow(/production requires operatorMfa/);
   });
 
@@ -168,32 +247,61 @@ describe("validateEnvironmentConfig", () => {
         baseConfig({
           environmentName: "prod",
           enableDeletionProtection: true,
-          observability: { enableTracing: true, logRetentionDays: 90, alarmsEnabled: false, alarmNotificationsEnabled: false, alarmEmail: undefined },
-          github: { owner: "x", ownerId: 1, repo: "y", repoId: 2, allowedBranch: "main", githubEnvironment: "production" }
-        })
-      )
+          observability: {
+            enableTracing: true,
+            logRetentionDays: 90,
+            alarmsEnabled: false,
+            alarmNotificationsEnabled: false,
+            alarmEmail: undefined,
+          },
+          github: {
+            owner: "x",
+            ownerId: 1,
+            repo: "y",
+            repoId: 2,
+            allowedBranch: "main",
+            githubEnvironment: "production",
+          },
+        }),
+      ),
     ).toThrow(/production requires observability.alarmsEnabled/);
   });
 
   it("rejects alarm notifications when alarms are turned off", () => {
     expect(() =>
       validateEnvironmentConfig(
-        baseConfig({ observability: { enableTracing: true, logRetentionDays: 14, alarmsEnabled: false, alarmNotificationsEnabled: true, alarmEmail: "a@b.com" } })
-      )
+        baseConfig({
+          observability: {
+            enableTracing: true,
+            logRetentionDays: 14,
+            alarmsEnabled: false,
+            alarmNotificationsEnabled: true,
+            alarmEmail: "a@b.com",
+          },
+        }),
+      ),
     ).toThrow(/requires observability.alarmsEnabled/);
   });
 
   it("rejects alarmNotificationsEnabled without an alarm email", () => {
     expect(() =>
       validateEnvironmentConfig(
-        baseConfig({ observability: { enableTracing: true, logRetentionDays: 14, alarmsEnabled: true, alarmNotificationsEnabled: true, alarmEmail: undefined } })
-      )
+        baseConfig({
+          observability: {
+            enableTracing: true,
+            logRetentionDays: 14,
+            alarmsEnabled: true,
+            alarmNotificationsEnabled: true,
+            alarmEmail: undefined,
+          },
+        }),
+      ),
     ).toThrow(/alarmEmail/);
   });
 
   it("rejects a budget whose first-cent alert falls below CloudFormation's 0.1 threshold minimum", () => {
     expect(() =>
-      validateEnvironmentConfig(baseConfig({ cost: { monthlyBudgetUsd: 20, alertEmail: "alerts@example.com" } }))
+      validateEnvironmentConfig(baseConfig({ cost: { monthlyBudgetUsd: 20, alertEmail: "alerts@example.com" } })),
     ).toThrow(/at most 10/);
   });
 });
@@ -202,7 +310,9 @@ describe("dev's reserved concurrency fits the account's quota of 40 (case 179192
   it("gives the API 20, so parallel e2e runs aren't throttled, and leaves at least 10 unreserved", () => {
     // One API function and one worker (worker-outbox) reserve concurrency; AWS keeps 10 unreserved at least.
     expect(development.lambda.apiReservedConcurrency).toBe(20);
-    expect(development.lambda.apiReservedConcurrency + development.lambda.workerReservedConcurrency).toBeLessThanOrEqual(40 - 10);
+    expect(
+      development.lambda.apiReservedConcurrency + development.lambda.workerReservedConcurrency,
+    ).toBeLessThanOrEqual(40 - 10);
   });
 });
 
@@ -215,24 +325,48 @@ describe("the passkey's relying party is named, not derived (#386 review)", () =
   it("stays the same when the callbacks are reordered", () => {
     const reordered = baseConfig({
       passkeyRelyingPartyId: "localhost",
-      cognitoCallbackUrls: { ...baseConfig().cognitoCallbackUrls, clientWeb: ["http://localhost:5173/auth/callback"] }
+      cognitoCallbackUrls: { ...baseConfig().cognitoCallbackUrls, clientWeb: ["http://localhost:5173/auth/callback"] },
     });
     expect(() => validateEnvironmentConfig(reordered)).not.toThrow();
   });
 
-  it("is promarket-members.pages.dev on dev, whatever comes first in the callbacks", () => {
-    expect(development.passkeyRelyingPartyId).toBe("promarket-members.pages.dev");
+  it("is promarket-customer-placeholder.pages.dev on dev, whatever comes first in the callbacks", () => {
+    expect(development.passkeyRelyingPartyId).toBe("promarket-customer-placeholder.pages.dev");
   });
 });
 
 describe("the public routes' throttle (board #404, S-A)", () => {
-  it("keeps both public bursts together below the API's reserved concurrency", () => {
-    const tooWide = baseConfig({ publicThrottle: { reads: { rateLimit: 10, burstLimit: 8 }, join: { rateLimit: 2, burstLimit: 2 } } });
+  it("keeps the anonymous bursts together below the API's reserved concurrency", () => {
+    const tooWide = baseConfig({
+      publicThrottle: {
+        reads: { rateLimit: 10, burstLimit: 8 },
+        join: { rateLimit: 2, burstLimit: 2 },
+        signIn: { rateLimit: 1, burstLimit: 1 },
+      },
+    });
     expect(() => validateEnvironmentConfig(tooWide)).toThrow(/publicThrottle/);
   });
 
+  it("counts phone sign-in's burst with the other anonymous ones (F-9)", () => {
+    // reads 6 + join 2 + sign-in 2 = 10, at the reserved concurrency of the base config.
+    const signIn = baseConfig({
+      publicThrottle: {
+        reads: { rateLimit: 5, burstLimit: 6 },
+        join: { rateLimit: 1, burstLimit: 2 },
+        signIn: { rateLimit: 1, burstLimit: 2 },
+      },
+    });
+    expect(() => validateEnvironmentConfig(signIn)).toThrow(/anonymous bursts/);
+  });
+
   it("never lets a rate exceed its burst", () => {
-    const odd = baseConfig({ publicThrottle: { reads: { rateLimit: 5, burstLimit: 4 }, join: { rateLimit: 1, burstLimit: 1 } } });
+    const odd = baseConfig({
+      publicThrottle: {
+        reads: { rateLimit: 5, burstLimit: 4 },
+        join: { rateLimit: 1, burstLimit: 1 },
+        signIn: { rateLimit: 1, burstLimit: 1 },
+      },
+    });
     expect(() => validateEnvironmentConfig(odd)).toThrow(/publicThrottle/);
   });
 
@@ -242,13 +376,8 @@ describe("the public routes' throttle (board #404, S-A)", () => {
 });
 
 describe("the abuse throttles (OPS-1)", () => {
-  it("refuses a code-request burst that, with the public bursts, could take every API execution", () => {
-    const tooWide = baseConfig({ abuseThrottle: { phoneSignIn: { rateLimit: 1, burstLimit: 3 }, writes: { rateLimit: 1, burstLimit: 2 } } });
-    expect(() => validateEnvironmentConfig(tooWide)).toThrow(/abuseThrottle/);
-  });
-
   it("refuses a rate above its burst", () => {
-    const odd = baseConfig({ abuseThrottle: { phoneSignIn: { rateLimit: 1, burstLimit: 1 }, writes: { rateLimit: 5, burstLimit: 2 } } });
+    const odd = baseConfig({ abuseThrottle: { writes: { rateLimit: 5, burstLimit: 2 } } });
     expect(() => validateEnvironmentConfig(odd)).toThrow(/abuseThrottle.writes/);
   });
 });

@@ -1,7 +1,8 @@
 import { Stack } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
-import { dev, prod } from "./helpers/synth";
+import { LOG_EVENT_METRICS, LOG_EVENT_NAMESPACE, anyTermPattern } from "../../lib/observability/observability-stack";
+import { dev, prod, prodWithLogEventAlarms } from "./helpers/synth";
 
 function observabilityStack(stage: typeof dev): Stack {
   const child = stage.node.tryFindChild("Observability");
@@ -29,7 +30,7 @@ describe("Dashboard (night board #136, B3)", () => {
       "AWS/Scheduler",
       "promarket-dev-neon-usage",
       "promarket-dev-api-canary",
-      "NeonFreeLimitPercent"
+      "NeonFreeLimitPercent",
     ]) {
       expect(body).toContain(expected);
     }
@@ -57,7 +58,7 @@ function apiFunctionLogging(stage: typeof dev): Record<string, unknown> {
   const child = stage.node.findChild("Api");
   if (!Stack.isStack(child)) throw new Error("stage has no Api stack");
   const functions = Object.values(Template.fromStack(child).findResources("AWS::Lambda::Function")).filter(
-    (fn) => fn.Properties.Runtime === "dotnet10"
+    (fn) => fn.Properties.Runtime === "dotnet10",
   );
   expect(functions).toHaveLength(1);
   return functions[0].Properties.LoggingConfig;
@@ -73,20 +74,80 @@ describe("Cold starts are measurable on dev (board #686 W-6)", () => {
   });
 });
 
+describe("Log-event metrics (PERF-1, docs/19 section 6)", () => {
+  function filters(stage: typeof dev) {
+    return Object.values(Template.fromStack(observabilityStack(stage)).findResources("AWS::Logs::MetricFilter")).filter(
+      (f) => f.Properties.MetricTransformations[0].MetricNamespace === LOG_EVENT_NAMESPACE,
+    );
+  }
+
+  it("counts API 5xx, phone sign-in failures, webhook failures, failed jobs and app errors in every environment", () => {
+    for (const stage of [dev, prod]) {
+      const found = filters(stage);
+      expect(found.map((f) => f.Properties.MetricTransformations[0].MetricName).sort()).toEqual(
+        LOG_EVENT_METRICS.map((m) => m.id).sort(),
+      );
+      for (const f of found) {
+        const [transformation] = f.Properties.MetricTransformations;
+        expect(transformation.MetricNamespace).toBe(LOG_EVENT_NAMESPACE);
+        expect(transformation.MetricValue).toBe("1");
+        // No default value: nothing is published (or billed) while nothing matches; no dimensions, one metric each.
+        expect(transformation.DefaultValue).toBeUndefined();
+        expect(transformation.Dimensions).toBeUndefined();
+      }
+    }
+  });
+
+  it("matches quoted terms, so the pattern works on JSON lines and on lines Lambda wraps", () => {
+    expect(anyTermPattern(["job.failed"])).toBe('"job.failed"');
+    expect(anyTermPattern(["a.b", "c.d"])).toBe('?"a.b" ?"c.d"');
+    const phone = filters(prod).find((f) => f.Properties.MetricTransformations[0].MetricName === "PhoneSignInFailures");
+    expect(phone?.Properties.FilterPattern).toContain('?"phone_sign_in.verify.rejected"');
+    // Failed jobs are counted on the worker's log group, the rest on the API's.
+    const groupOf = (id: string) =>
+      JSON.stringify(
+        filters(prod).find((f) => f.Properties.MetricTransformations[0].MetricName === id)?.Properties.LogGroupName,
+      );
+    expect(groupOf("JobFailures")).not.toBe(groupOf("ApiServerErrors"));
+    expect(groupOf("PhoneSignInFailures")).toBe(groupOf("ApiServerErrors"));
+  });
+
+  it("stays at most ten custom metrics with Neon's and the sign-in abuse metric (OPS-1), the free tier", () => {
+    expect(LOG_EVENT_METRICS.length + 2).toBeLessThanOrEqual(10);
+  });
+
+  it("puts the events on the dashboard", () => {
+    const body = dashboardBody(prod);
+    for (const metric of LOG_EVENT_METRICS) expect(body).toContain(metric.id);
+  });
+
+  it("adds the log-event alarms only when the owner turns them on, each on one metric", () => {
+    const names = Object.values(
+      Template.fromStack(observabilityStack(prodWithLogEventAlarms)).findResources("AWS::CloudWatch::Alarm"),
+    ).map((a) => a.Properties.AlarmName as string);
+    for (const name of ["api-5xx", "phone-sign-in-failures", "billing-webhook-failures", "job-failures"]) {
+      expect(names).toContain(`promarket-prod-${name}`);
+    }
+    expect(names).toHaveLength(10);
+  });
+});
+
 describe("Phone sign-in abuse signal (OPS-1)", () => {
   it("builds one custom metric from two free metric filters on the API's log, in every environment", () => {
     for (const stage of [dev, prod]) {
       const template = Template.fromStack(observabilityStack(stage));
-      const filters = Object.values(template.findResources("AWS::Logs::MetricFilter"));
+      const filters = Object.values(template.findResources("AWS::Logs::MetricFilter")).filter(
+        (f) => f.Properties.MetricTransformations[0].MetricNamespace === "ProMarket/Abuse",
+      );
       expect(filters).toHaveLength(2);
       for (const filter of filters) {
         expect(filter.Properties.MetricTransformations).toEqual([
-          { MetricNamespace: "ProMarket/Abuse", MetricName: "PhoneSignInRefused", MetricValue: "1" }
+          { MetricNamespace: "ProMarket/Abuse", MetricName: "PhoneSignInRefused", MetricValue: "1" },
         ]);
       }
       expect(filters.map((f) => f.Properties.FilterPattern).sort()).toEqual([
         '{ $.RequestPath = "/api/v1/auth/phone/start" && $.StatusCode = 503 }',
-        '{ $.RequestPath = "/api/v1/auth/phone/verify" && $.StatusCode >= 400 }'
+        '{ $.RequestPath = "/api/v1/auth/phone/verify" && $.StatusCode >= 400 }',
       ]);
     }
   });

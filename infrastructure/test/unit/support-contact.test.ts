@@ -12,7 +12,7 @@ describe("the support contact (board #584, PL-4)", () => {
 
   it("names the parameter for the API and grants reading that one name only", () => {
     const fn = Object.values(api.findResources("AWS::Lambda::Function")).find((f) =>
-      String(f.Properties.FunctionName).endsWith("-api")
+      String(f.Properties.FunctionName).endsWith("-api"),
     );
     expect(fn?.Properties.Environment.Variables.SUPPORT_CONTACT_PARAMETER).toBe("/promarket/dev/support/contact");
 

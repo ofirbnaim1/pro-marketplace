@@ -10,7 +10,7 @@ import { dev, prod } from "./helpers/synth";
  */
 describe.each([
   ["dev", dev],
-  ["prod", prod]
+  ["prod", prod],
 ])("Account-level S3 Block Public Access (%s)", (_name, stage) => {
   const child = stage.node.findChild("AccountBaseline");
   if (!Stack.isStack(child)) throw new Error("AccountBaseline is not a Stack");
@@ -18,7 +18,7 @@ describe.each([
   const calls = Object.values(template.findResources("Custom::AWS")).map((r) => ({
     create: JSON.stringify(r.Properties.Create ?? "").replace(/\\/g, ""),
     update: JSON.stringify(r.Properties.Update ?? "").replace(/\\/g, ""),
-    remove: r.Properties.Delete
+    remove: r.Properties.Delete,
   }));
   const block = calls.filter((c) => c.create.includes('"action":"PutPublicAccessBlock"'));
 
@@ -28,7 +28,7 @@ describe.each([
       expect(call).toContain('"service":"S3Control"');
       expect(call).toContain('"action":"PutPublicAccessBlock"');
       expect(call).toContain(
-        '"PublicAccessBlockConfiguration":{"BlockPublicAcls":true,"IgnorePublicAcls":true,"BlockPublicPolicy":true,"RestrictPublicBuckets":true}'
+        '"PublicAccessBlockConfiguration":{"BlockPublicAcls":true,"IgnorePublicAcls":true,"BlockPublicPolicy":true,"RestrictPublicBuckets":true}',
       );
     }
   });
@@ -39,7 +39,7 @@ describe.each([
 
   it("its function may only put the account's public access block", () => {
     const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[] }>
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[] }>,
     );
     const actions = statements.flatMap((s) => (Array.isArray(s.Action) ? s.Action : [s.Action]));
     expect(actions).toContain("s3:PutAccountPublicAccessBlock");

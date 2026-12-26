@@ -41,7 +41,7 @@ export class SecureQueue extends Construct {
       encryption: QueueEncryption.SQS_MANAGED,
       enforceSSL: true,
       retentionPeriod: Duration.days(14),
-      fifo: props.fifo
+      fifo: props.fifo,
     });
 
     this.queue = new Queue(this, "Queue", {
@@ -54,8 +54,8 @@ export class SecureQueue extends Construct {
       fifo: props.fifo,
       deadLetterQueue: {
         queue: this.deadLetterQueue,
-        maxReceiveCount
-      }
+        maxReceiveCount,
+      },
     });
 
     if (config.observability.alarmsEnabled) {
@@ -71,12 +71,12 @@ export class SecureQueue extends Construct {
       alarmDescription: `One or more messages landed in the DLQ for ${queueName}`,
       metric: this.deadLetterQueue.metricApproximateNumberOfMessagesVisible({
         period: Duration.minutes(5),
-        statistic: "Maximum"
+        statistic: "Maximum",
       }),
       threshold: 0,
       evaluationPeriods: 1,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      treatMissingData: TreatMissingData.NOT_BREACHING
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     });
 
     new Alarm(this, "OldestMessageAgeAlarm", {
@@ -84,12 +84,12 @@ export class SecureQueue extends Construct {
       alarmDescription: `Oldest message in ${queueName} is not being processed in time`,
       metric: this.queue.metricApproximateAgeOfOldestMessage({
         period: Duration.minutes(5),
-        statistic: "Maximum"
+        statistic: "Maximum",
       }),
       threshold: visibilityTimeout.toSeconds() * 2,
       evaluationPeriods: 3,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      treatMissingData: TreatMissingData.NOT_BREACHING
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     });
   }
 }

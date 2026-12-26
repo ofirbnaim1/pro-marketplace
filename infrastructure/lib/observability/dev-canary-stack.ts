@@ -76,8 +76,8 @@ export class DevCanaryStack extends Stack {
         SMOKE_PARAMETER_PATH: smokePath,
         STATE_PARAMETER_PREFIX: statePrefix,
         TOPIC_ARN: topic.topicArn,
-        LOG_GROUP: logGroup.logGroupName
-      }
+        LOG_GROUP: logGroup.logGroupName,
+      },
     });
 
     // One state parameter per check: the 5-minute and the hourly run can overlap.
@@ -85,7 +85,7 @@ export class DevCanaryStack extends Stack {
       const state = new StringParameter(this, `${check[0].toUpperCase()}${check.slice(1)}State`, {
         parameterName: `${statePrefix}/${check}`,
         description: `Last three results of the ${check} check (Q10). Written by the canary.`,
-        stringValue: JSON.stringify({ results: [], alerting: false })
+        stringValue: JSON.stringify({ results: [], alerting: false }),
       });
       state.grantRead(canary);
       state.grantWrite(canary);
@@ -93,20 +93,20 @@ export class DevCanaryStack extends Stack {
 
     StringParameter.fromStringParameterName(this, "SmokeEmail", `${smokePath}/email`).grantRead(canary);
     StringParameter.fromSecureStringParameterAttributes(this, "SmokePassword", {
-      parameterName: `${smokePath}/password`
+      parameterName: `${smokePath}/password`,
     }).grantRead(canary);
     props.userPool.grant(canary, "cognito-idp:AdminInitiateAuth");
     topic.grantPublish(canary);
 
     for (const [check, minutes] of [
       ["health", DEV_CANARY_HEALTH_MINUTES],
-      ["deep", DEV_CANARY_DEEP_MINUTES]
+      ["deep", DEV_CANARY_DEEP_MINUTES],
     ] as const) {
       new Schedule(this, `${check === "health" ? "Health" : "Deep"}Schedule`, {
         scheduleName: `${functionName}-${check}`,
         description: `Runs the development canary's ${check} check (Q10)`,
         schedule: ScheduleExpression.rate(Duration.minutes(minutes)),
-        target: new LambdaInvoke(canary, { input: ScheduleTargetInput.fromObject({ mode: check }), retryAttempts: 0 })
+        target: new LambdaInvoke(canary, { input: ScheduleTargetInput.fromObject({ mode: check }), retryAttempts: 0 }),
       });
     }
 

@@ -258,3 +258,44 @@
     grid-template-columns: 300px minmax(0, 1fr);
   }
 }
+
+/* Opening hours: one row per weekday, the name beside its ranges; stacked on a phone (D15). */
+.hoursList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hoursDay {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-thin) solid var(--line);
+}
+.hoursName {
+  font-weight: 600;
+}
+.hoursRanges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.hoursRange {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: nowrap;
+}
+.hoursRange > :is(input, div) {
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .hoursDay {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: start;
+  }
+}

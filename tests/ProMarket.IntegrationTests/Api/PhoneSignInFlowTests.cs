@@ -184,6 +184,47 @@ public sealed class PhoneSignInFlowTests(PostgresFixture postgres) : IClassFixtu
     }
 
     [Fact]
+    public async Task APhone_HasADailyCeiling_OnCodes_AndOnWrongCodes_AcrossAddresses()
+    {
+        // SEC-1 F-5: the hour's limits per phone and per address still let many addresses guess for a whole day.
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(
+            db,
+            ("PhoneSignIn:ResendCooldownSeconds", "1"),
+            ("PhoneSignIn:SendsPerPhonePerHour", "50"),
+            ("PhoneSignIn:SendsPerPhonePerDay", "3"),
+            ("PhoneSignIn:WrongCodesPerPhonePerDay", "4"));
+        var client = factory.CreateClient();
+
+        for (var i = 0; i < 3; i++)
+        {
+            await StartAsync(client, Maya, ip: $"198.51.100.{20 + i}");
+            await Task.Delay(1100);
+        }
+
+        var daily = await PostAsync(client, "/api/v1/auth/phone/start", new { phone = Maya }, ip: "198.51.100.30");
+        await ShouldBeProblemAsync(daily, (HttpStatusCode)429, "phone_sign_in.daily_limit");
+        daily.Headers.RetryAfter!.Delta!.Value.Should().BeGreaterThan(TimeSpan.FromHours(23));
+
+        // Wrong codes add up over a phone's codes: three on one, one on the next, then even the right code is refused.
+        const string Noa = "052-7654321";
+        var first = await StartAsync(client, Noa, ip: "198.51.100.40");
+        var wrong = Wrong(CodeOf(factory, "+972527654321"));
+        for (var i = 0; i < 3; i++)
+        {
+            await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/verify", new { challengeId = Id(first), code = wrong }, ip: $"198.51.100.{41 + i}"), HttpStatusCode.BadRequest, "phone_sign_in.code_mismatch");
+        }
+
+        await Task.Delay(1100);
+        var second = await StartAsync(client, Noa, ip: "198.51.100.50");
+        var right = CodeOf(factory, "+972527654321");
+        await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/verify", new { challengeId = Id(second), code = Wrong(right) }, ip: "198.51.100.51"), HttpStatusCode.BadRequest, "phone_sign_in.code_mismatch");
+        await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/verify", new { challengeId = Id(second), code = right }, ip: "198.51.100.52"), (HttpStatusCode)429, "phone_sign_in.daily_limit");
+        await Task.Delay(1100);
+        await ShouldBeProblemAsync(await PostAsync(client, "/api/v1/auth/phone/start", new { phone = Noa }, ip: "198.51.100.53"), (HttpStatusCode)429, "phone_sign_in.daily_limit");
+    }
+
+    [Fact]
     public async Task TheDailyCaps_AndTheDaysSendBudget_StopSendsBeforeAnyCodeIsMade()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
@@ -192,7 +233,7 @@ public sealed class PhoneSignInFlowTests(PostgresFixture postgres) : IClassFixtu
             ("PhoneSignIn:ResendCooldownSeconds", "1"),
             ("PhoneSignIn:SendsPerPhonePerDay", "2"),
             ("PhoneSignIn:SendsPerIpPerDay", "50"),
-            ("PhoneSignIn:DailySendBudget", "4"));
+            ("PhoneSignIn:DailySendBudget", "5"));
         var client = factory.CreateClient();
 
         // A phone: two codes a day, the third is refused with 429 (OPS-1).
@@ -201,10 +242,10 @@ public sealed class PhoneSignInFlowTests(PostgresFixture postgres) : IClassFixtu
         await StartAsync(client, Maya, ip: "198.51.100.22");
         await Task.Delay(1100);
         var phoneCap = await PostAsync(client, "/api/v1/auth/phone/start", new { phone = Maya }, ip: "198.51.100.23");
-        await ShouldBeProblemAsync(phoneCap, (HttpStatusCode)429, "rate_limited");
+        await ShouldBeProblemAsync(phoneCap, (HttpStatusCode)429, "phone_sign_in.daily_limit");
         phoneCap.Headers.RetryAfter.Should().NotBeNull();
 
-        // The day's budget is 4 sends: two used, two more, then everyone gets 503 until midnight UTC.
+        // The day's budget is 5 sends: three used (the third was refused by the phone's own daily limit, which still counts), two more, then everyone gets 503 until midnight UTC.
         await StartAsync(client, "052-7654321", ip: "198.51.100.24");
         await StartAsync(client, "054-4567890", ip: "198.51.100.25");
         var exhausted = await PostAsync(client, "/api/v1/auth/phone/start", new { phone = "053-9998877" }, ip: "198.51.100.26");

@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { errorMessage } from "../../api/errors";
-import { Banner, ButtonLink, EmptyState, Skeleton } from "../../shared/design-system";
+import { Banner, ButtonLink, EmptyState, Skeleton, PageHeader } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import styles from "./business.module.css";
 import { publicPageUrl, useBusinessPage } from "./businessPage";
+import { ContactSection, HoursSection } from "./ContactHoursSections";
 import { AreasSection, DetailsSection, ListingStatus, PagePreview, PicturesSection, PricesSection } from "./sections";
 
 /**
@@ -33,22 +34,22 @@ export function BusinessPageEditor() {
   }
 
   const header = (
-    <header className="tp-row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
-      <div>
-        <span className="tp-eyebrow">{studio.displayName}</span>
-        <h1>דף העסק</h1>
-      </div>
-      {page.data?.listing.listed && publicPageUrl(page.data.slug) && (
-        <a
-          className="tp-btn tp-btn--secondary tp-btn--sm"
-          href={publicPageUrl(page.data.slug)!}
-          target="_blank"
-          rel="noreferrer"
-        >
-          לעמוד הציבורי
-        </a>
-      )}
-    </header>
+    <PageHeader
+      eyebrow={<bdi>{studio.displayName}</bdi>}
+      title="דף העסק"
+      actions={
+        page.data?.listing.listed && publicPageUrl(page.data.slug) ? (
+          <a
+            className="tp-btn tp-btn--secondary tp-btn--sm"
+            href={publicPageUrl(page.data.slug)!}
+            target="_blank"
+            rel="noreferrer"
+          >
+            לדף הציבורי
+          </a>
+        ) : undefined
+      }
+    />
   );
 
   if (page.isError) {
@@ -86,7 +87,7 @@ export function BusinessPageEditor() {
       {fresh && (
         <Banner tone="info" icon="info">
           <span>
-            עמוד חדש? אפשר למלא אותו שלב אחר שלב.{" "}
+            דף חדש? אפשר למלא אותו שלב אחר שלב.{" "}
             <ButtonLink to={`/o/${studio.slug}/start`} size="sm" variant="ghost">
               למדריך ההקמה
             </ButtonLink>
@@ -105,6 +106,12 @@ export function BusinessPageEditor() {
               key={`${data.trades.map((t) => t.id).join()}|${data.cities.map((c) => c.id).join()}`}
               page={data}
             />
+          </div>
+          <div id="contact" className={styles.anchor}>
+            <ContactSection />
+          </div>
+          <div id="hours" className={styles.anchor}>
+            <HoursSection />
           </div>
           <div id="prices" className={styles.anchor}>
             <PricesSection key={data.version} page={data} />

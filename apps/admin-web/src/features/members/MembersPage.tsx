@@ -14,11 +14,12 @@ import {
   Skeleton,
   TableScroll,
   useToast,
+  PageHeader,
 } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 import { OutgoingTransferBanner, TransferDialog } from "../ownership/Ownership";
-import { SetupChecklist } from "../setup/SetupChecklist";
+import { TeamTabs } from "./TeamTabs";
 import { RemoveDialog, RoleDialog, nameOfMember, useUpdateMember } from "./MemberDialogs";
 import { assignableRoles, canOfferOwnership, canReactivate, canRemove, canSuspend } from "./rules";
 
@@ -100,14 +101,11 @@ export function MembersPage() {
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">ניהול</span>
-        <h1>הצוות</h1>
-      </header>
+      <PageHeader eyebrow={<bdi>{studio.displayName}</bdi>} title="הצוות" />
+
+      <TeamTabs />
 
       <OutgoingTransferBanner />
-
-      <SetupChecklist />
 
       {members.isError ? (
         <Banner tone="danger" icon="info">

@@ -17,6 +17,7 @@ import {
   Select,
   TableScroll,
   type ChipTone,
+  PageHeader,
 } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import { TagDialog } from "../tags/TagDialog";
@@ -57,7 +58,7 @@ export function ImportPage() {
   const studio = useStudio();
   if (!studio.can("people.import")) {
     return (
-      <EmptyState title="אין לך הרשאה לייבא אנשים" titleAs="h1" icon="shield">
+      <EmptyState title="אין לך הרשאה לייבא לקוחות" titleAs="h1" icon="shield">
         ייבוא מקובץ פתוח לבעלים ולמנהלים של העסק.
       </EmptyState>
     );
@@ -153,15 +154,7 @@ function Importer() {
 
   return (
     <>
-      <header className={styles.header}>
-        <div className={styles.heading}>
-          <span className="tp-eyebrow">אנשים</span>
-          <h1>ייבוא מקובץ</h1>
-        </div>
-        <ButtonLink to=".." relative="path" variant="ghost" size="sm" icon="chevron-right">
-          לרשימת האנשים
-        </ButtonLink>
-      </header>
+      <PageHeader back={`/o/${studio.slug}/people`} eyebrow="לקוחות" title="ייבוא מקובץ" />
 
       {commit.data ? (
         <Done result={commit.data} rows={rows} tag={batchTag} onAgain={startOver} />
@@ -247,7 +240,7 @@ function nameOf(row: ImportRow | undefined): string | null {
 }
 
 function peopleCount(count: number): string {
-  return count === 1 ? "אדם אחד" : `${count.toLocaleString("he-IL")} אנשים`;
+  return count === 1 ? "לקוח אחד" : `${count.toLocaleString("he-IL")} לקוחות`;
 }
 
 function ColumnsCard({
@@ -500,7 +493,7 @@ function CheckCard({
           </Button>
         </div>
       ) : (
-        <p>אין בקובץ אנשים חדשים לייבא.</p>
+        <p>אין בקובץ לקוחות חדשים לייבא.</p>
       )}
     </Card>
   );
@@ -526,7 +519,11 @@ function Done({
   return (
     <Card as="section" aria-labelledby={titleId} className={styles.card}>
       <h2 id={titleId} ref={title} tabIndex={-1} className="tp-card__title">
-        {created === 0 ? "לא נוספו אנשים" : created === 1 ? "אדם אחד נוסף לעסק" : `${peopleCount(created)} נוספו לעסק`}
+        {created === 0
+          ? "לא נוספו לקוחות"
+          : created === 1
+            ? "לקוח אחד נוסף לעסק"
+            : `${peopleCount(created)} נוספו לעסק`}
       </h2>
       <p className="tp-caption tp-muted">
         לא נשלחו הזמנות או הודעות, ולא נרשמה הסכמה לדיוור. הזמנה לאפליקציה נשלחת מכרטיס האדם.
@@ -544,7 +541,7 @@ function Done({
       <Results result={result} rows={rows} />
       <div className="tp-row" style={{ gap: 8 }}>
         <ButtonLink to=".." relative="path" icon="users">
-          לרשימת האנשים
+          לרשימת הלקוחות
         </ButtonLink>
         <Button variant="secondary" icon="upload" onClick={onAgain}>
           ייבוא קובץ נוסף

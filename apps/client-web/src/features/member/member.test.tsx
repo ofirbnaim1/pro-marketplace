@@ -25,7 +25,6 @@ function renderAt(url: string, { auth = signedInAuth(), ...options }: StudioOpti
 const announcement = (id: string, extra: Partial<Schemas["InboxItem"]> = {}): Schemas["InboxItem"] => ({
   id,
   kind: "studio.announcement",
-  data: {},
   createdAt: "2026-10-13T08:30:00Z",
   readAt: null,
   title: "שעות פתיחה חדשות",
@@ -130,7 +129,7 @@ describe("profile", () => {
   it("says when an action is not built yet", async () => {
     renderAt("/me");
     await userEvent.click(await screen.findByRole("button", { name: "קבלות ותשלומים" }));
-    expect(await screen.findByText("האפשרות הזו תגיע בקרוב")).toBeInTheDocument();
+    expect(await screen.findByText("האפשרות הזו עדיין לא זמינה")).toBeInTheDocument();
   });
 
   it("signs out through the Hosted UI and lands on the sign-in page", async () => {

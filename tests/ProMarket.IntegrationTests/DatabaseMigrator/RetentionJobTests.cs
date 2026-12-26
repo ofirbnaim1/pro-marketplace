@@ -28,10 +28,10 @@ public sealed class RetentionJobTests(PostgresFixture postgres) : IClassFixture<
 
         // Inbox items: one from 200 days ago (goes, read or not), one from yesterday (stays).
         await db.AsMasterAsync(
-            "INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, data, read_at, created_at) VALUES ($1, $2, $3, 'booking.created', '{}', now() - interval '199 days', now() - interval '200 days')",
+            "INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, data, read_at, created_at) VALUES ($1, $2, $3, 'inquiry.new', '{}', now() - interval '199 days', now() - interval '200 days')",
             owner.OrganizationId, Guid.CreateVersion7(), person);
         await db.AsMasterAsync(
-            "INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, data, created_at) VALUES ($1, $2, $3, 'booking.created', '{}', now() - interval '1 day')",
+            "INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, data, created_at) VALUES ($1, $2, $3, 'inquiry.new', '{}', now() - interval '1 day')",
             owner.OrganizationId, Guid.CreateVersion7(), person);
 
         // Notification requests: one from 100 days ago with two deliveries (all go), one from yesterday with one
@@ -40,7 +40,7 @@ public sealed class RetentionJobTests(PostgresFixture postgres) : IClassFixture<
         await RequestAsync(db, owner.OrganizationId, person, "now() - interval '1 day'", "inbox");
         var linkedItem = Guid.CreateVersion7();
         await db.AsMasterAsync(
-            "INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, data, request_id, created_at) VALUES ($1, $2, $3, 'booking.promoted', '{}', $4, now() - interval '100 days')",
+            "INSERT INTO notifications.inbox_items (organization_id, id, person_id, kind, data, request_id, created_at) VALUES ($1, $2, $3, 'inquiry.reply', '{}', $4, now() - interval '100 days')",
             owner.OrganizationId, linkedItem, person, oldRequest);
 
         // Announcements: one sent 200 days ago (goes, with its inbox items), one from yesterday (stays).
@@ -69,8 +69,8 @@ public sealed class RetentionJobTests(PostgresFixture postgres) : IClassFixture<
     {
         var id = Guid.CreateVersion7();
         await db.AsMasterAsync(
-            $"INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES ($1, $2, 'booking.promoted', $3, 'person', $4, $5, {createdAt})",
-            org, id, person, person, $"booking.promoted:{id}");
+            $"INSERT INTO notifications.requests (organization_id, id, kind, person_id, subject_type, subject_id, dedupe_key, created_at) VALUES ($1, $2, 'inquiry.reply', $3, 'person', $4, $5, {createdAt})",
+            org, id, person, person, $"inquiry.reply:{id}");
         foreach (var channel in channels)
         {
             await db.AsMasterAsync(

@@ -16,7 +16,7 @@ export function applyStandardTags(
   scope: Construct,
   config: ProMarketEnvironmentConfig,
   component: string,
-  dataClassification: DataClassification = "Internal"
+  dataClassification: DataClassification = "Internal",
 ): void {
   const tags: Record<string, string> = {
     Application: "ProMarket",
@@ -25,7 +25,7 @@ export function applyStandardTags(
     Owner: config.tags.owner,
     CostCenter: config.tags.costCenter,
     DataClassification: dataClassification,
-    Component: component
+    Component: component,
   };
   for (const [key, value] of Object.entries(tags)) {
     Tags.of(scope).add(key, value);

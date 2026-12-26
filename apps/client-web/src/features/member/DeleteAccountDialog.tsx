@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
-import { useLocation } from "react-router";
 import { confirmsAccount, contactOf, useAccount } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { forgetPersonOnDevice } from "../../account/signOut";
 import { errorMessage, hasCode } from "../../api/errors";
 import { useAuth } from "../../auth/AuthProvider";
+import { useReauthenticate } from "../../auth/reauthenticate";
 import { Banner, Button, Dialog, Field, Input } from "../../shared/design-system";
 
 /** The studios a 409 `account.sole_owner` names, by their names from GET /me (ids for any it doesn't know). */
@@ -34,7 +34,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const me = useAccount();
   const queryClient = useQueryClient();
   const { client } = useAuth();
-  const { pathname } = useLocation();
+  const reauthenticate = useReauthenticate();
   const [typed, setTyped] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const remove = useMutation({
@@ -131,7 +131,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           )
         )}
         {stepUp && (
-          <Button variant="secondary" icon="user" onClick={() => void client?.signIn(pathname, "reauthenticate")}>
+          <Button variant="secondary" icon="user" onClick={reauthenticate}>
             התחברות מחדש
           </Button>
         )}

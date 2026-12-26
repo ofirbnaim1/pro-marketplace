@@ -69,25 +69,6 @@ public sealed partial class AbuseGuardTests
     }
 
     [Fact]
-    public async Task APhone_GetsAtMostItsDailyCap_AndTheRefusalWaitsUntilMidnightUtc()
-    {
-        var rig = new Rig();
-        var guard = rig.Guard(Settings(perPhone: 3, perIp: 100, budget: 100));
-
-        for (var i = 0; i < 3; i++)
-        {
-            await Rig.Start(guard, address: $"203.0.113.{i}");
-        }
-
-        var act = () => Rig.Start(guard, address: "203.0.113.200");
-        var refused = (await act.Should().ThrowAsync<DomainRuleViolationException>()).Which;
-        refused.Kind.Should().Be(ViolationKind.TooManyRequests);
-        refused.Code.Should().Be("rate_limited");
-        refused.RetryAfter.Should().Be(TimeSpan.FromHours(6));
-        await rig.Inner.ReceivedWithAnyArgs(3).StartAsync(default, default, default, default!, default);
-    }
-
-    [Fact]
     public async Task AnAddress_GetsAtMostItsDailyCap_AcrossManyNumbers()
     {
         var rig = new Rig();
@@ -311,6 +292,8 @@ public sealed partial class AbuseGuardTests
         var offenders = types
             .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance), (t, p) => (Type: t.Name, Property: p.Name))
             .Where(x => ContactProperty().IsMatch(x.Property))
+            // The business's own contact phone, shown only while its owner switched it on (task CONTACT-1); never a customer's.
+            .Where(x => !(x.Type is "PublicBusinessResponse" or "PublicBusinessView" && x.Property == "Phone"))
             .Select(x => $"{x.Type}.{x.Property}")
             .ToList();
 

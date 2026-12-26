@@ -12,7 +12,7 @@ function databaseTemplate(stage: typeof dev) {
 
 function usageFunctionEnvironment(stage: typeof dev): Record<string, unknown> {
   const functions = Object.values(databaseTemplate(stage).findResources("AWS::Lambda::Function")).filter(
-    (f) => f.Properties.FunctionName === `promarket-${stage === dev ? "dev" : "prod"}-neon-usage`
+    (f) => f.Properties.FunctionName === `promarket-${stage === dev ? "dev" : "prod"}-neon-usage`,
   );
   expect(functions).toHaveLength(1);
   return functions[0].Properties.Environment.Variables;
@@ -27,7 +27,10 @@ describe("Neon usage warning in development (#97, R-4)", () => {
     const template = databaseTemplate(dev);
     template.resourceCountIs("AWS::CloudWatch::Alarm", 0);
     template.resourceCountIs("AWS::SNS::Topic", 0);
-    template.hasResourceProperties("AWS::SSM::Parameter", { Name: "/promarket/dev/neon/usage-warning", Type: "String" });
+    template.hasResourceProperties("AWS::SSM::Parameter", {
+      Name: "/promarket/dev/neon/usage-warning",
+      Type: "String",
+    });
   });
 
   it("production keeps its alarm and gets no email path from the function", () => {
@@ -39,11 +42,11 @@ describe("Neon usage warning in development (#97, R-4)", () => {
   it("the function may publish only to the canary topic and write only its own state", () => {
     const template = databaseTemplate(dev);
     const [stateId] = Object.keys(
-      template.findResources("AWS::SSM::Parameter", { Properties: { Name: "/promarket/dev/neon/usage-warning" } })
+      template.findResources("AWS::SSM::Parameter", { Properties: { Name: "/promarket/dev/neon/usage-warning" } }),
     );
     expect(stateId).toBeDefined();
     const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>,
     );
     const publish = statements.filter((s) => [s.Action].flat().includes("sns:Publish"));
     expect(publish).toHaveLength(1);
@@ -86,10 +89,13 @@ async function runUsageCheck(options: {
     "@aws-sdk/client-ssm": {
       SSMClient: client("ssm"),
       GetParameterCommand: command("GetParameter"),
-      PutParameterCommand: command("PutParameter")
+      PutParameterCommand: command("PutParameter"),
     },
-    "@aws-sdk/client-cloudwatch": { CloudWatchClient: client("cloudwatch"), PutMetricDataCommand: command("PutMetricData") },
-    "@aws-sdk/client-sns": { SNSClient: client("sns"), PublishCommand: command("Publish") }
+    "@aws-sdk/client-cloudwatch": {
+      CloudWatchClient: client("cloudwatch"),
+      PutMetricDataCommand: command("PutMetricData"),
+    },
+    "@aws-sdk/client-sns": { SNSClient: client("sns"), PublishCommand: command("Publish") },
   };
   const env: Record<string, string> = {
     API_KEY_PARAMETER: "/key",
@@ -98,7 +104,9 @@ async function runUsageCheck(options: {
     LIMIT_COMPUTE_SECONDS: String(100 * 3600),
     LIMIT_STORAGE_BYTES: String(1024 ** 3),
     LIMIT_EGRESS_BYTES: String(5 * 1024 ** 3),
-    ...(options.warn === false ? {} : { WARN_PERCENT: "70", WARN_TOPIC_ARN: "arn:topic", WARN_STATE_PARAMETER: "/state" })
+    ...(options.warn === false
+      ? {}
+      : { WARN_PERCENT: "70", WARN_TOPIC_ARN: "arn:topic", WARN_STATE_PARAMETER: "/state" }),
   };
   const fetch = async () => ({
     ok: true,
@@ -107,9 +115,9 @@ async function runUsageCheck(options: {
         compute_time_seconds: options.computeSeconds,
         synthetic_storage_size: 0,
         data_transfer_bytes: 0,
-        consumption_period_end: options.periodEnd
-      }
-    })
+        consumption_period_end: options.periodEnd,
+      },
+    }),
   });
   const exports: { handler?: (event?: unknown) => Promise<void> } = {};
   new Function("require", "exports", "process", "fetch", "console", NEON_USAGE_SOURCE)(
@@ -117,7 +125,7 @@ async function runUsageCheck(options: {
     exports,
     { env },
     fetch,
-    { log: () => undefined }
+    { log: () => undefined },
   );
   await (exports.handler as (event?: unknown) => Promise<void>)(options.event);
   return { sent, state: JSON.parse(state) as { warnedPeriodEnd: string | null } };
@@ -142,7 +150,7 @@ describe("Neon usage function's warning", () => {
     expect(state.warnedPeriodEnd).toBe("2026-11-14T00:00:00Z");
     // The metric goes out before the email, so a failed email never loses it.
     expect(sent.findIndex((s) => s.command === "PutMetricData")).toBeLessThan(
-      sent.findIndex((s) => s.command === "Publish")
+      sent.findIndex((s) => s.command === "Publish"),
     );
   });
 
@@ -150,13 +158,13 @@ describe("Neon usage function's warning", () => {
     const same = await runUsageCheck({
       computeSeconds: hours(90),
       periodEnd: "2026-11-14T00:00:00Z",
-      warnedPeriodEnd: "2026-11-14T00:00:00Z"
+      warnedPeriodEnd: "2026-11-14T00:00:00Z",
     });
     expect(same.sent.map((s) => s.command)).not.toContain("Publish");
     const next = await runUsageCheck({
       computeSeconds: hours(75),
       periodEnd: "2026-12-14T00:00:00Z",
-      warnedPeriodEnd: "2026-11-14T00:00:00Z"
+      warnedPeriodEnd: "2026-11-14T00:00:00Z",
     });
     expect(next.sent.map((s) => s.command)).toContain("Publish");
   });
@@ -195,7 +203,7 @@ describe("Neon usage function's self-test (#97 follow-up)", () => {
   it("has room for the email path: more than the 128 MB it nearly filled without it", () => {
     for (const stage of [dev, prod]) {
       const fn = Object.values(databaseTemplate(stage).findResources("AWS::Lambda::Function")).find((f) =>
-        String(f.Properties.FunctionName).endsWith("-neon-usage")
+        String(f.Properties.FunctionName).endsWith("-neon-usage"),
       );
       expect(fn?.Properties.MemorySize).toBe(256);
     }

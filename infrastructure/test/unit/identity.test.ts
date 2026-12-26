@@ -21,7 +21,7 @@ function poolLogicalId(template: Template, poolName: string): string {
 
 function clientNamesOf(template: Template, poolLogicalIdValue: string): string[] {
   const clients = template.findResources("AWS::Cognito::UserPoolClient", {
-    Properties: { UserPoolId: { Ref: poolLogicalIdValue } }
+    Properties: { UserPoolId: { Ref: poolLogicalIdValue } },
   });
   return Object.values(clients)
     .map((client) => client.Properties.ClientName as string)
@@ -30,7 +30,7 @@ function clientNamesOf(template: Template, poolLogicalIdValue: string): string[]
 
 describe.each([
   ["dev", dev, "OPTIONAL"],
-  ["prod", prod, "ON"]
+  ["prod", prod, "ON"],
 ] as const)("Identity pools in %s (ADR-0023)", (env, stage, operatorMfa) => {
   const template = stackTemplate(stage, "Identity");
 
@@ -42,7 +42,7 @@ describe.each([
     template.hasResourceProperties("AWS::Cognito::UserPool", {
       UserPoolName: `promarket-${env}-users`,
       AdminCreateUserConfig: { AllowAdminCreateUserOnly: false },
-      MfaConfiguration: "OPTIONAL"
+      MfaConfiguration: "OPTIONAL",
     });
   });
 
@@ -51,7 +51,7 @@ describe.each([
       UserPoolName: `promarket-${env}-operators`,
       AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
       MfaConfiguration: operatorMfa,
-      EnabledMfas: ["SOFTWARE_TOKEN_MFA"]
+      EnabledMfas: ["SOFTWARE_TOKEN_MFA"],
     });
   });
 
@@ -59,7 +59,9 @@ describe.each([
     const pools = Object.values(template.findResources("AWS::Cognito::UserPool"));
     expect(pools).toHaveLength(2);
     for (const pool of pools) {
-      expect(pool.Properties.UserAttributeUpdateSettings).toEqual({ AttributesRequireVerificationBeforeUpdate: ["email"] });
+      expect(pool.Properties.UserAttributeUpdateSettings).toEqual({
+        AttributesRequireVerificationBeforeUpdate: ["email"],
+      });
     }
   });
 
@@ -87,7 +89,7 @@ describe.each([
     template.hasResourceProperties("AWS::Cognito::UserPoolClient", {
       ClientName: `promarket-${env}-client-web`,
       WriteAttributes: ["email"],
-      ReadAttributes: Match.arrayEquals(["email", "email_verified"])
+      ReadAttributes: Match.arrayEquals(["email", "email_verified"]),
     });
   });
 
@@ -96,13 +98,15 @@ describe.each([
       UserPoolName: `promarket-${env}-users`,
       UserPoolTier: "ESSENTIALS",
       Policies: Match.objectLike({ SignInPolicy: { AllowedFirstAuthFactors: ["PASSWORD", "WEB_AUTHN"] } }),
-      WebAuthnRelyingPartyID: env === "dev" ? "promarket-members.pages.dev" : "client.promarket.example",
-      WebAuthnUserVerification: "preferred"
+      WebAuthnRelyingPartyID: env === "dev" ? "promarket-customer-placeholder.pages.dev" : "client.promarket.example",
+      WebAuthnUserVerification: "preferred",
     });
   });
 
   it("the operator pool keeps password sign-in only", () => {
-    const pools = template.findResources("AWS::Cognito::UserPool", { Properties: { UserPoolName: `promarket-${env}-operators` } });
+    const pools = template.findResources("AWS::Cognito::UserPool", {
+      Properties: { UserPoolName: `promarket-${env}-operators` },
+    });
     const pool = Object.values(pools)[0].Properties;
     expect(pool.WebAuthnRelyingPartyID).toBeUndefined();
     expect(pool.Policies?.SignInPolicy?.AllowedFirstAuthFactors ?? ["PASSWORD"]).toEqual(["PASSWORD"]);
@@ -110,10 +114,7 @@ describe.each([
 
   it("the customer pool has only admin-web and client-web", () => {
     const pool = poolLogicalId(template, `promarket-${env}-users`);
-    expect(clientNamesOf(template, pool)).toEqual([
-      `promarket-${env}-admin-web`,
-      `promarket-${env}-client-web`
-    ]);
+    expect(clientNamesOf(template, pool)).toEqual([`promarket-${env}-admin-web`, `promarket-${env}-client-web`]);
   });
 
   it("admin-web may manage its own MFA, write only email and read only email and its verification", () => {
@@ -121,13 +122,13 @@ describe.each([
       ClientName: `promarket-${env}-admin-web`,
       AllowedOAuthScopes: Match.arrayWith(["aws.cognito.signin.user.admin"]),
       WriteAttributes: ["email"],
-      ReadAttributes: Match.arrayEquals(["email", "email_verified"])
+      ReadAttributes: Match.arrayEquals(["email", "email_verified"]),
     });
   });
 
   it("client-web does not ask for the user-admin scope through OAuth", () => {
     const clients = template.findResources("AWS::Cognito::UserPoolClient", {
-      Properties: { ClientName: `promarket-${env}-client-web` }
+      Properties: { ClientName: `promarket-${env}-client-web` },
     });
     const scopes = Object.values(clients)[0].Properties.AllowedOAuthScopes as string[];
     expect(scopes).not.toContain("aws.cognito.signin.user.admin");
@@ -141,8 +142,30 @@ describe.each([
       GenerateSecret: false,
       AccessTokenValidity: 15,
       RefreshTokenValidity: 720,
-      TokenValidityUnits: Match.objectLike({ AccessToken: "minutes", RefreshToken: "minutes" })
+      TokenValidityUnits: Match.objectLike({ AccessToken: "minutes", RefreshToken: "minutes" }),
     });
+  });
+});
+
+describe("operator sign-in in the console (OPS-1)", () => {
+  const template = stackTemplate(dev, "Identity");
+
+  it("returns the team to the console's /operator screens, and nowhere else", () => {
+    template.hasResourceProperties("AWS::Cognito::UserPoolClient", {
+      ClientName: "promarket-dev-operators-platform-admin-web",
+      CallbackURLs: Match.arrayEquals([
+        "https://promarket-console-placeholder.pages.dev/operator/auth/callback",
+        "http://localhost:5173/operator/auth/callback",
+      ]),
+      LogoutURLs: Match.arrayEquals([
+        "https://promarket-console-placeholder.pages.dev/operator/login",
+        "http://localhost:5173/operator/login",
+      ]),
+    });
+  });
+
+  it("hands the deploy workflow the operator client's id", () => {
+    template.hasOutput("OperatorWebClientId", {});
   });
 });
 
@@ -157,20 +180,26 @@ describe("API configuration for two pools (ADR-0023)", () => {
           COGNITO_ISSUER: Match.anyValue(),
           COGNITO_CLIENT_IDS: Match.anyValue(),
           COGNITO_OPERATOR_ISSUER: Match.anyValue(),
-          COGNITO_OPERATOR_CLIENT_IDS: Match.anyValue()
-        })
-      }
+          COGNITO_OPERATOR_CLIENT_IDS: Match.anyValue(),
+        }),
+      },
     });
   });
 
   it("the API may read and delete users in the customer pool and do nothing else in Cognito", () => {
     const policies = Object.values(template.findResources("AWS::IAM::Policy"));
     const cognitoStatements = policies
-      .flatMap((policy) => policy.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>)
+      .flatMap(
+        (policy) =>
+          policy.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>,
+      )
       .filter((statement) => [statement.Action].flat().some((action) => action.startsWith("cognito-idp:")));
 
     expect(cognitoStatements).toHaveLength(1);
-    expect([cognitoStatements[0].Action].flat().sort()).toEqual(["cognito-idp:AdminDeleteUser", "cognito-idp:AdminGetUser"]);
+    expect([cognitoStatements[0].Action].flat().sort()).toEqual([
+      "cognito-idp:AdminDeleteUser",
+      "cognito-idp:AdminGetUser",
+    ]);
     expect(JSON.stringify(cognitoStatements[0].Resource)).toContain("UserPool");
     expect(JSON.stringify(cognitoStatements[0].Resource)).not.toContain("OperatorPool");
   });

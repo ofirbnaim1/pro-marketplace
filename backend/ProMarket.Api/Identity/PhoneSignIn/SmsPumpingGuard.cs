@@ -12,8 +12,9 @@ namespace ProMarket.Api.Identity.PhoneSignIn;
 /// <list type="number">
 ///   <item>The manual kill switch (`PhoneSignIn:SendsDisabled=true`): 503 `phone_sign_in.unavailable`.</item>
 ///   <item>Israeli mobile numbers only (400 `phone.invalid`): no premium or foreign number can be reached.</item>
-///   <item>Per address per day (`SendsPerIpPerDay`) and per number per day (`SendsPerPhonePerDay`): 429 `rate_limited`
-///   with `Retry-After` to the next 00:00 UTC. The hourly limits of the service itself stay in force.</item>
+///   <item>Per address per day (`SendsPerIpPerDay`): 429 `rate_limited` with `Retry-After` to the next 00:00 UTC. The
+///   hourly limits of the service itself stay in force, and so does its daily limit per number
+///   (`SendsPerPhonePerDay`, 429 `phone_sign_in.daily_limit`, SEC-1 F-5), which counts real codes.</item>
 ///   <item>The day's send budget for everyone (`DailySendBudget`): past it, every send is refused until 00:00 UTC (503
 ///   `phone_sign_in.budget_exhausted`) and a warning is logged for the alarm filter. A flood from many addresses can
 ///   therefore stop sign-in for the day, which costs the owner a day of sign-ins instead of a bill.</item>
@@ -35,14 +36,9 @@ public sealed class SmsPumpingGuard(
             throw Unavailable("phone_sign_in.unavailable", "Phone sign-in is not available right now.");
         }
 
-        var e164 = IsraeliMobile.Normalize(phone);
+        _ = IsraeliMobile.Normalize(phone);
 
         if (clientAddress is not null && await counter.HitAsync("phone.send.ip", clientAddress, cancellationToken) > settings.SendsPerIpPerDay)
-        {
-            throw TooMany();
-        }
-
-        if (await counter.HitAsync("phone.send.phone", e164, cancellationToken) > settings.SendsPerPhonePerDay)
         {
             throw TooMany();
         }
