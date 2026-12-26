@@ -22,21 +22,29 @@ public sealed record LocalDemoUser(string Subject, string Email, string Label, s
 /// `VITE_COGNITO_DOMAIN` at `/local-auth`; this serves the same routes the apps call on Cognito
 /// (`oauth2/authorize`, `signup`, `oauth2/token` with PKCE and refresh, `oauth2/revoke`, `logout`), with a page that
 /// signs in as one of the demo people or as any email. The API signs RS256 access tokens shaped like Cognito's
-/// (`sub`, `username`, `token_use`, `client_id`, `auth_time`) and accepts them on both the customer and the operator
-/// scheme, so the demo operator reaches `/api/v1/platform/*` from the console.
+/// (`sub`, `username`, `token_use`, `client_id`, `auth_time`). As with Cognito's two pools (ADR-0023), the client
+/// decides the scheme: the apps' clients are accepted only on the customer scheme and <see cref="OperatorWebClientId"/>
+/// (the console's `/operator/login`, task OPS-1) only on the operator scheme, so the demo operator reaches
+/// `/api/v1/platform/*` with an operator sign-in and a console token never does.
 /// </summary>
 public static class LocalSignIn
 {
     public const string Issuer = "urn:promarket:local-sign-in";
     public const string ClientWebClientId = "local-client-web";
     public const string AdminWebClientId = "local-admin-web";
+
+    /// <summary>The stand-in for the operator pool's `platform-admin-web` client (task OPS-1).</summary>
+    public const string OperatorWebClientId = "local-operator-web";
     public const string RoutePrefix = "/local-auth";
+
+    /// <summary>The demo operator, registered in platform_admin.operators by the local seed.</summary>
+    public const string OperatorSubject = "local-demo-operator";
 
     public static readonly IReadOnlyList<LocalDemoUser> DemoUsers =
     [
         new("local-demo-customer", "dana.demo@example.com", "דנה – לקוחה", "פניות, צ׳אט וכתיבת ביקורת"),
         new("local-demo-pro", "avi.demo@example.com", "אבי – בעל מקצוע", "בעלים של \"קור השרון מיזוג אוויר\": פניות, ביקורות, דף העסק"),
-        new("local-demo-operator", "operator.demo@example.com", "צוות ProMarket – מפעיל", "תורי אימות עסקים ודיווחים על ביקורות (/operator)"),
+        new(OperatorSubject, "operator.demo@example.com", "צוות ProMarket – מפעיל", "תורי אימות עסקים ודיווחים על ביקורות (/operator)"),
         new("local-demo-customer-2", "yossi.demo@example.com", "יוסי – לקוח נוסף", "לקוח שני, לבדיקות בין שני משתמשים"),
         new("local-demo-pro-2", "ronit.demo@example.com", "רונית – בעלת עסק בהמתנה לאימות", "בעלים של \"קשר חשמל\", שעדיין לא אושר"),
     ];
@@ -54,12 +62,16 @@ public static class LocalSignIn
         services.AddSingleton<ICognitoUserReader, LocalUserReader>();
         services.AddSingleton<ICognitoUserDeleter, LocalUserDeleter>();
 
-        foreach (var scheme in new[] { CognitoAuthentication.CustomerScheme, CognitoAuthentication.OperatorScheme })
+        foreach (var (scheme, clientIds) in new (string, string[])[]
+                 {
+                     (CognitoAuthentication.CustomerScheme, [ClientWebClientId, AdminWebClientId]),
+                     (CognitoAuthentication.OperatorScheme, [OperatorWebClientId])
+                 })
         {
             services.Configure<CognitoOptions>(scheme, options =>
             {
                 options.Issuer = Issuer;
-                options.ClientIds = [ClientWebClientId, AdminWebClientId];
+                options.ClientIds = clientIds;
             });
             services.Configure<JwtBearerOptions>(scheme, jwt =>
             {
@@ -158,7 +170,7 @@ public static class LocalSignIn
 
     private static IResult TokenError(string error) => Results.Json(new { error }, statusCode: StatusCodes.Status400BadRequest);
 
-    private static bool IsClient(string clientId) => clientId is ClientWebClientId or AdminWebClientId;
+    private static bool IsClient(string clientId) => clientId is ClientWebClientId or AdminWebClientId or OperatorWebClientId;
 
     private static bool IsEmail(string email) =>
         email.Length is > 3 and <= 254 && email.IndexOf('@', StringComparison.Ordinal) is > 0 && !email.Any(char.IsWhiteSpace);
@@ -185,8 +197,11 @@ public static class LocalSignIn
             keep.Append(CultureInfo.InvariantCulture, $"<input type=\"hidden\" name=\"{name}\" value=\"{WebUtility.HtmlEncode(query[name].ToString())}\">");
         }
 
+        var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
         var buttons = new StringBuilder();
-        foreach (var user in DemoUsers)
+        // The operator pool has only the team in it: its sign-in offers the demo operator, the apps' offer everyone else.
+        var operatorSignIn = query["client_id"].ToString() == OperatorWebClientId;
+        foreach (var user in DemoUsers.Where(u => (u.Subject == OperatorSubject) == operatorSignIn))
         {
             buttons.Append(CultureInfo.InvariantCulture,
                 $"<form method=\"get\" action=\"{RoutePrefix}/choose\">{keep}<input type=\"hidden\" name=\"user\" value=\"{user.Subject}\"><button type=\"submit\"><strong>{WebUtility.HtmlEncode(user.Label)}</strong><span>{WebUtility.HtmlEncode(user.Description)}</span><small dir=\"ltr\">{user.Email}</small></button></form>");
@@ -199,7 +214,7 @@ public static class LocalSignIn
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>התחברות מקומית – ProMarket</title>
-            <style>
+            <style nonce="{{nonce}}">
               body { font-family: system-ui, sans-serif; background: #f4f2fb; color: #1d1b4c; margin: 0; padding: 24px 16px; }
               main { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
               h1 { font-size: 22px; margin: 0; }
@@ -229,6 +244,8 @@ public static class LocalSignIn
             </body>
             </html>
             """;
+        // The page's own style block (by nonce) and nothing else; it is never framed (SEC-2).
+        context.Response.Headers.ContentSecurityPolicy = $"default-src 'none'; style-src 'nonce-{nonce}'; frame-ancestors 'none'; base-uri 'none'";
         return Results.Content(html, "text/html; charset=utf-8");
     }
 

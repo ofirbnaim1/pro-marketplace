@@ -44,6 +44,12 @@ export interface ObservabilityConfig {
   readonly alarmNotificationsEnabled: boolean;
   /** Email subscribed to the alarm SNS topic. Required when alarmNotificationsEnabled is true. */
   readonly alarmEmail?: string;
+  /**
+   * PERF-1: alarms on the log-event metrics (phone sign-in failure spike, billing webhook failures, API 5xx, failed
+   * jobs). Off everywhere: production already uses the ten free alarms, so each of these costs $0.10 a month and needs
+   * the owner's approval first (ADR-0021). The metric filters and the dashboard row exist either way, at no cost.
+   */
+  readonly logEventAlarmsEnabled?: boolean;
 }
 
 /** Cost guardrails per account (ADR-0020, ADR-0021). */
@@ -117,6 +123,15 @@ export interface FeatureFlags {
    * list is written by a person and never lives in the repo. Admin-created users always pass. Never in production.
    */
   readonly enableSignUpAllowList?: boolean;
+  /**
+   * Phone sign-in works in this environment (docs/56 section 3.5: the phone pool and the WhatsApp sender, decisions
+   * E-1 and D-5). Its access tokens come from another issuer than the customer pool, and an API Gateway JWT authorizer
+   * trusts exactly one, so with this on the account routes (`/api/v1/{proxy+}`, `GET /api/v1/me`) reach the function
+   * without a gateway authorizer and the API's own `account` scheme validates every token, Cognito or phone (ADR-0004
+   * amendment; docs/security/dast-2026-12.md F-9). Off: the customer pool's authorizer stays on them. Operator routes
+   * keep their authorizer either way.
+   */
+  readonly enablePhoneSignIn?: boolean;
 }
 
 /** Steady requests per second and the burst API Gateway allows on one route. */
@@ -174,8 +189,12 @@ export interface ProMarketEnvironmentConfig {
    * limit each source IP and each user.
    */
   readonly publicThrottle: {
+    /** `GET /api/v1/public/{proxy+}`: the directory, business pages, reviews. */
     readonly reads: RouteThrottle;
+    /** `POST /api/v1/public/{proxy+}`: review-link previews, the fake payment page, the public join. */
     readonly join: RouteThrottle;
+    /** `POST /api/v1/auth/phone/{proxy+}`: phone sign-in's code, check and refresh (each code may cost a message). */
+    readonly signIn: RouteThrottle;
   };
 
   /** Exact, non-wildcard Cognito callback URLs, per app client. */
@@ -224,17 +243,18 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
     errors.push(`passkeyRelyingPartyId must be the host of a members app callback (${clientHosts.join(", ")}), got "${config.passkeyRelyingPartyId}"`);
   }
 
-  const { reads, join } = config.publicThrottle;
-  for (const [name, throttle] of [["reads", reads], ["join", join]] as const) {
+  const { reads, join, signIn } = config.publicThrottle;
+  for (const [name, throttle] of [["reads", reads], ["join", join], ["signIn", signIn]] as const) {
     if (!(throttle.rateLimit >= 1 && throttle.rateLimit <= throttle.burstLimit)) {
       errors.push(`publicThrottle.${name}: rateLimit must be at least 1 and at most burstLimit`);
     }
   }
   // Anonymous bursts must leave executions for everyone else: the API answers 503 once its reserved concurrency is
   // used up (board #404, S-A).
-  if (reads.burstLimit + join.burstLimit >= config.lambda.apiReservedConcurrency) {
+  const anonymousBursts = reads.burstLimit + join.burstLimit + signIn.burstLimit;
+  if (anonymousBursts >= config.lambda.apiReservedConcurrency) {
     errors.push(
-      `publicThrottle: the two bursts (${reads.burstLimit + join.burstLimit}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
+      `publicThrottle: the anonymous bursts (${anonymousBursts}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
     );
   }
 
@@ -260,6 +280,9 @@ export function validateEnvironmentConfig(config: ProMarketEnvironmentConfig): P
 
   if (config.observability.alarmNotificationsEnabled && !config.observability.alarmEmail) {
     errors.push("observability.alarmEmail is required when alarmNotificationsEnabled is true");
+  }
+  if (config.observability.logEventAlarmsEnabled && !config.observability.alarmsEnabled) {
+    errors.push("observability.logEventAlarmsEnabled requires observability.alarmsEnabled");
   }
   if (config.observability.alarmNotificationsEnabled && !config.observability.alarmsEnabled) {
     errors.push("observability.alarmNotificationsEnabled requires observability.alarmsEnabled");

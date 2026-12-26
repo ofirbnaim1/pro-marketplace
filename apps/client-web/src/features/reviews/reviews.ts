@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ProMarketApiError, unwrap, type Schemas } from "@promarket/api-client";
 import { useApi } from "../../api/ApiProvider";
+import { formatInstant } from "../../shared/utilities/dates";
 
 export type Rating = Schemas["Rating"];
 export type PublicReview = Schemas["PublicReview"];
@@ -56,6 +57,4 @@ export const scoreText = (score: number | null | undefined) =>
 /** "ביקורת אחת", "12 ביקורות". */
 export const reviewCountText = (count: number) => (count === 1 ? "ביקורת אחת" : `${count} ביקורות`);
 
-const dateFormat = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "long", year: "numeric" });
-
-export const reviewDate = (iso: string) => dateFormat.format(new Date(iso));
+export const reviewDate = (iso: string) => formatInstant(iso);

@@ -84,7 +84,8 @@ Decision D-4: the adapter is built with a fake provider now; Grow or PayPlus is 
   (`X-Fake-Signature`, key `PROMARKET_FAKE_PAYMENTS_SECRET` or random per process). `GrowPaymentProvider` and
   `PayPlusPaymentProvider` are shapes with the D-4 steps as comments, never enabled. `PROMARKET_PAYMENT_PROVIDER`:
   `fake` by default locally, on dev and in tests, `manual` elsewhere (checkout answers 503
-  `billing.provider_unavailable`; operators record payments).
+  `billing.provider_unavailable`; operators record payments). `fake` set anywhere else (staging, production, or a
+  Lambda without an environment name) stops the API and the worker at startup (SEC-1 F-2): its hosted page is anonymous.
 - **Webhooks**: `POST /api/v1/webhooks/billing/{provider}`, written to `billing.webhook_inbox` (unique per provider
   event) and applied in the same transaction (no queue locally; a deployed real provider may hand rows to the worker).
 - **Payment history**: `billing.invoices` (subscription, proration, credit, manual; paid, failed, credited) with the
@@ -97,3 +98,12 @@ Decision D-4: the adapter is built with a fake provider now; Grow or PayPlus is 
   operator routes `GET /platform/subscriptions`, set plan, record payment, grant credit, run the job, and (fake
   provider only) simulate `renewal_due`, `payment_succeeded`, `payment_failed`. Console: `/o/:slug/billing`
   (owner acts, admin reads) and `/operator/subscriptions`.
+
+## 9. Contact clicks are not inquiries (task CONTACT-1, 2026-12-25)
+
+The "התקשרו" and WhatsApp taps on a public page (docs/52 section 7.1) are counted for the owner's information only.
+They do **not** count as inquiries for the lead guarantee (section 4) and do not feed rule R-7 (answer time and pause):
+a call or a WhatsApp chat happens outside the platform, so the platform cannot see whether it was answered or even
+that a customer was real. **Owner decision needed:** keep it so (a business that gets calls but no inquiries still
+earns the credit), or later count a tap as a lead with a cap per address. The code keeps the two apart, so changing
+the choice touches only the guarantee query.

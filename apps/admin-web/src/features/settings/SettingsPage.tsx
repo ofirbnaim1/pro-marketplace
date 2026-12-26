@@ -4,15 +4,16 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { meKey } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { Banner, Button, Card, Field, Input, Select, Skeleton, useToast } from "../../shared/design-system";
+import { Banner, Button, Card, Field, Input, Select, Skeleton, useToast, PageHeader } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
-import { BrandCard } from "./BrandCard";
+import { BusinessExportCard } from "./BusinessExportCard";
 import { InstallAppCard } from "./InstallAppCard";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
 import { PlanCard } from "./PlanCard";
 import { TagsCard } from "./TagsCard";
 import { TemplatesCard } from "./TemplatesCard";
+import { WhatsAppCard } from "./WhatsAppCard";
 import styles from "./settings.module.css";
 
 type Organization = Schemas["Organization"];
@@ -25,9 +26,8 @@ const locales = [
 const timeZones = [{ value: "Asia/Jerusalem", label: "ישראל (Asia/Jerusalem)" }];
 
 /**
- * `/o/:slug/settings`: the studio's name, language and time zone (GET and PATCH /organizations/{id}), its brand for
- * members (WL3), its notification settings, the words of its notifications, its tags and its plan. The public page
- * returns as the business page (docs/52).
+ * `/o/:slug/settings`: the business's name, language and time zone (GET and PATCH /organizations/{id}), its quiet
+ * hours, the words of its notifications, its tags and its plan. The public face is the business page (docs/52).
  */
 export function SettingsPage() {
   const api = useApi();
@@ -53,23 +53,32 @@ export function SettingsPage() {
         <SettingsForm key={organization.data.version} organization={organization.data} />
       ),
     },
-    { id: "settings-brand", label: "מיתוג", card: <BrandCard /> },
-    { id: "settings-notifications", label: "התראות", card: <NotificationSettingsCard /> },
+    {
+      id: "settings-notifications",
+      label: "התראות",
+      card: (
+        <div className="tp-stack">
+          <NotificationSettingsCard />
+          {/* The person's own WhatsApp opt-in (M-7); renders nothing where WhatsApp is off. */}
+          <WhatsAppCard />
+        </div>
+      ),
+    },
     // The cards that render nothing without a permission have no place in the index either.
     ...(studio.can("organization.settings.manage")
       ? [{ id: "settings-templates", label: "נוסחי ההודעות", card: <TemplatesCard /> }]
       : []),
     ...(studio.can("people.tags.manage") ? [{ id: "settings-tags", label: "תגיות", card: <TagsCard /> }] : []),
     ...(studio.can("billing.view") ? [{ id: "settings-plan", label: "המנוי ל־ProMarket", card: <PlanCard /> }] : []),
+    ...(studio.can("business.export")
+      ? [{ id: "settings-export", label: "ייצוא נתוני העסק", card: <BusinessExportCard /> }]
+      : []),
   ];
   const current = useCurrentSection(sections.map((section) => section.id));
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">ניהול</span>
-        <h1>הגדרות העסק</h1>
-      </header>
+      <PageHeader eyebrow="ניהול" title="הגדרות העסק" />
       {/* On a computer an index of the sections beside them; on a phone the wrappers are `display: contents` (#488). */}
       <div className={styles.layout}>
         <nav className={styles.index} aria-label="חלקי ההגדרות">

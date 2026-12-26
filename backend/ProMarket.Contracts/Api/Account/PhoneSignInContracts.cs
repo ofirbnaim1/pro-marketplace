@@ -1,6 +1,6 @@
 namespace ProMarket.Contracts.Api.Account;
 
-/// <summary>`PhoneCodeRequest`: the phone as typed (`050-1234567`, `+972501234567`).</summary>
+/// <summary>`PhoneCodeRequest`: the phone as typed (`050-2345678`, `+972502345678`).</summary>
 public sealed record PhoneCodeRequest(string? Phone);
 
 /// <summary>`PhoneChallenge`: a code was sent. `MaskedPhone` like `050-***-4567`; `Channel` `whatsapp` or `local`.</summary>

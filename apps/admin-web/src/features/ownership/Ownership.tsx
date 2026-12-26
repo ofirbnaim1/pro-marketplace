@@ -57,7 +57,7 @@ export function TransferDialog({ member, name, onClose }: { member: Member; name
       open
       onClose={onClose}
       title="העברת הבעלות"
-      description={`${name} יקבל/תקבל הצעה להיות הבעלים של ${displayName}. אחרי האישור התפקיד שלך יהיה מנהל.`}
+      description={`תישלח הצעה ל${name} להיות הבעלים של ${displayName}. אחרי האישור התפקיד שלך יהיה מנהל.`}
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>

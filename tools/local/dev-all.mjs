@@ -7,8 +7,8 @@
 //
 // Runs on Windows (PowerShell, cmd, Git Bash), macOS and Linux with Node 22+, pnpm and the .NET 10 SDK. PostgreSQL 18
 // comes from Docker (docker-compose.local.yml) when Docker is there, otherwise from PROMARKET_DB_* (see below).
-// Development only: it turns on PROMARKET_ENVIRONMENT=local, the local sign-in page and the local picture folder,
-// which the API refuses anywhere else.
+// Development only: it turns on PROMARKET_ENVIRONMENT=local, the local sign-in page, the local picture folder and the
+// local daily run (`pnpm dev:daily`), which the API refuses anywhere else.
 //
 // Environment (all optional):
 //   PROMARKET_DB_HOST, PROMARKET_DB_PORT, PROMARKET_DB_NAME           default localhost, 5432, promarket
@@ -18,6 +18,7 @@
 //   PROMARKET_API_PORT           default 5080
 //   PROMARKET_CLIENT_PORT, PROMARKET_ADMIN_PORT   default 5174 and 5173 (the API's links follow them)
 //   PROMARKET_DOTNET_CONFIGURATION  default Debug
+//   PROMARKET_LOCAL_DIR          default .local (pictures and demo state; the e2e suite keeps its own)
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
@@ -45,7 +46,7 @@ const db = {
   masterPassword: env.PROMARKET_DB_MASTER_PASSWORD ?? "promarket",
   rolePassword: env.PROMARKET_DB_ROLE_PASSWORD ?? "promarketlocaldev",
 };
-const localDir = join(root, ".local");
+const localDir = env.PROMARKET_LOCAL_DIR ?? join(root, ".local");
 const children = [];
 
 const say = (text) => console.log(`\x1b[36m[dev:all]\x1b[0m ${text}`);
@@ -54,12 +55,17 @@ const fail = (text) => {
   stopAll(1);
 };
 
+// Semgrep spawn-shell-true: a shell only on Windows, where pnpm and docker are .cmd shims that Node 22 refuses to
+// spawn without one (CVE-2024-27980). Every command and argument is a literal from this file (configuration and ports
+// come from the developer's own environment), never input from outside the machine.
 function has(command, versionArgs = ["--version"]) {
+  // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
   return spawnSync(command, versionArgs, { stdio: "ignore", shell: isWindows }).status === 0;
 }
 
 function run(command, commandArgs, extraEnv = {}, label = command) {
   say(`${label}…`);
+  // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
   const result = spawnSync(command, commandArgs, {
     cwd: root,
     stdio: "inherit",
@@ -70,6 +76,7 @@ function run(command, commandArgs, extraEnv = {}, label = command) {
 }
 
 function start(name, command, commandArgs, extraEnv, color) {
+  // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
   const child = spawn(command, commandArgs, { cwd: root, shell: isWindows, env: { ...env, ...extraEnv } });
   const prefix = `\x1b[${color}m[${name}]\x1b[0m `;
   const forward = (stream, out) => {
@@ -199,6 +206,8 @@ start(
     PROMARKET_LOCAL_PHONE_SIGN_IN: "true",
     PROMARKET_LOCAL_API_URL: apiUrl,
     MEDIA_LOCAL_DIRECTORY: join(localDir, "media"),
+    // The Worker's daily jobs on demand: `pnpm dev:daily` (POST /local-dev/daily-run, loopback only).
+    PROMARKET_LOCAL_DAILY_RUN: "true",
     CLIENT_APP_URL: clientUrl,
     ADMIN_APP_URL: adminUrl,
     DATABASE_APP_CONNECTION_STRING: `${connection};Username=promarket_app;Password=${db.rolePassword}`,
@@ -236,6 +245,12 @@ if (!args.has("--no-apps")) {
         VITE_COGNITO_CLIENT_ID: clientId,
         // Phone sign-in first (M-6), as the API runs with PROMARKET_LOCAL_PHONE_SIGN_IN; email stays one tap away.
         VITE_PHONE_SIGN_IN: "true",
+        // The customer app's "for professionals" page (MKT-1) sends a professional to the console's sign-up.
+        VITE_CONSOLE_URL: adminUrl,
+        // The team's sign-in at /operator/login (OPS-1): the local stand-in for the operator pool's client.
+        ...(name === "admin-web"
+          ? { VITE_OPERATOR_COGNITO_DOMAIN: `${url}/local-auth`, VITE_OPERATOR_COGNITO_CLIENT_ID: "local-operator-web" }
+          : {}),
       },
       color,
     );
@@ -249,13 +264,13 @@ console.log(`
 
   Customer app (client-web):  ${clientUrl}
   Console (admin-web):        ${adminUrl}
-  Operator queues:            ${adminUrl}/operator
+  Operator queues:            ${adminUrl}/operator/login  (the team's own sign-in)
   API:                        ${apiUrl}/api/v1/health   (OpenAPI: ${apiUrl}/openapi/v1.json)
 
   Sign in: the "התחברות" button opens a local page; pick a demo person (no password):
     דנה – לקוחה                 dana.demo@example.com     customer: inquiries, reviews
     אבי – בעל מקצוע             avi.demo@example.com      owns "קור השרון מיזוג אוויר" (console)
-    צוות ProMarket – מפעיל      operator.demo@example.com operator queues (/operator in the console)
+    צוות ProMarket – מפעיל      operator.demo@example.com operator queues: sign in at /operator/login
     יוסי – לקוח נוסף            yossi.demo@example.com    a second customer
   ${reviewLink ? `Open review link: ${reviewLink.replace("http://localhost:5174", clientUrl)}  (phone 050-000-0103)` : ""}
 `);

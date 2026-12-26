@@ -1,4 +1,5 @@
 using ProMarket.Platform.BuildingBlocks.Persistence;
+using ProMarket.Platform.Modules.Marketplace.Domain;
 
 namespace ProMarket.Platform.Modules.Marketplace.Application;
 
@@ -22,14 +23,18 @@ public sealed record PublicBusinessView(
     IReadOnlyList<PriceLineView> PriceLines,
     IReadOnlyList<PublicPictureView> Pictures,
     RatingView Rating,
-    int? ResponseMinutes = null);
+    int? ResponseMinutes = null,
+    string? Phone = null,
+    bool Emergency = false,
+    IReadOnlyList<HoursDay>? Hours = null,
+    IReadOnlyList<LicenceBadge>? Licences = null);
 
 /// <summary>A published business, as the reviews routes find it by its slug (task M-8).</summary>
 public sealed record PublishedBusiness(Guid Id, string Slug, string DisplayName);
 
 /// <summary>
 /// Finds a published business page by its slug for `GET /api/v1/public/businesses/{slug}`. Read as the platform role,
-/// since no tenant is known, like <c>PublicStudioDirectory</c> and <see cref="MarketplaceReferenceData"/>; every
+/// since no tenant is known, like <see cref="MarketplaceReferenceData"/>; every
 /// statement names the one organization the slug resolved to, so nothing of another business is read.
 /// </summary>
 public interface IPublicBusinessPages
@@ -48,7 +53,8 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
     private const string PageSql =
         $"""
         SELECT o.id, o.slug, o.display_name, b.about, b.years_in_business,
-               (SELECT d.response_minutes_p50 FROM marketplace.directory_entries d WHERE d.organization_id = o.id)
+               (SELECT d.response_minutes_p50 FROM marketplace.directory_entries d WHERE d.organization_id = o.id),
+               CASE WHEN b.show_phone THEN b.contact_phone END, b.emergency_24_7
         {PublishedFrom}
         """;
 
@@ -93,6 +99,8 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
         string? about;
         int? years;
         int? responseMinutes;
+        string? phone;
+        bool emergency;
         await using (var read = unitOfWork.Command(PageSql, slug))
         await using (var reader = await read.ExecuteReaderAsync(cancellationToken))
         {
@@ -107,6 +115,8 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
             about = reader.IsDBNull(3) ? null : reader.GetString(3);
             years = reader.IsDBNull(4) ? null : reader.GetInt16(4);
             responseMinutes = reader.IsDBNull(5) ? null : reader.GetInt32(5);
+            phone = reader.IsDBNull(6) ? null : reader.GetString(6);
+            emergency = reader.GetBoolean(7);
         }
 
         var trades = await ListAsync(
@@ -140,7 +150,11 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
             cancellationToken);
 
         var rating = await ReviewService.RatingAsync(unitOfWork, id, cancellationToken);
-        return new PublicBusinessView(id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures, rating, responseMinutes);
+        var licences = await BusinessLicences.BadgesAsync(unitOfWork, id, cancellationToken);
+        var hours = (await BusinessContactService.ReadHoursAsync(unitOfWork, id, cancellationToken)).Days;
+        return new PublicBusinessView(
+            id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures, rating, responseMinutes,
+            phone, emergency, hours.Any(d => d.Ranges.Count > 0) ? hours : null, licences);
     }
 
     private static async Task<List<T>> ListAsync<T>(UnitOfWork unitOfWork, string sql, Guid organizationId, Func<Npgsql.NpgsqlDataReader, T> map, CancellationToken cancellationToken)

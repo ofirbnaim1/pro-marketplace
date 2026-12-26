@@ -66,9 +66,9 @@
       },
       "xunit.runner.visualstudio": {
         "type": "Direct",
-        "requested": "[3.1.5, )",
-        "resolved": "3.1.5",
-        "contentHash": "tKi7dSTwP4m5m9eXPM2Ime4Kn7xNf4x4zT9sdLO/G4hZVnQCRiMTWoSZqI/pYTVeI27oPPqHBKYI/DjJ9GsYgA=="
+        "requested": "[4.0.2, )",
+        "resolved": "4.0.2",
+        "contentHash": "zRaPcOvd5MTEJlYqRVf4J3zgr2yNL/QDUV13hNJAumjHOwEXvAnSBqSoWTkILdFXbWyQ+VJki7eTWoLJwv5AhQ=="
       },
       "Amazon.Lambda.APIGatewayEvents": {
         "type": "Transitive",
@@ -710,11 +710,11 @@
           "Amazon.Lambda.AspNetCoreServer.Hosting": "[2.2.1, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
+          "ProMarket.Contracts": "[1.0.0, )",
+          "ProMarket.Platform": "[1.0.0, )",
           "Serilog.AspNetCore": "[10.0.0, )",
           "Serilog.Formatting.Compact": "[3.0.0, )",
-          "Serilog.Sinks.Console": "[6.1.1, )",
-          "ProMarket.Contracts": "[1.0.0, )",
-          "ProMarket.Platform": "[1.0.0, )"
+          "Serilog.Sinks.Console": "[6.1.1, )"
         }
       },
       "promarket.contracts": {
@@ -741,6 +741,7 @@
           "Npgsql": "[11.0.0, )",
           "SkiaSharp": "[4.157.0, )",
           "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.157.0, )",
+          "TimeZoneConverter": "[7.0.0, )",
           "libphonenumber-csharp": "[9.0.44, )"
         }
       },
@@ -969,6 +970,12 @@
           "SSH.NET": "2026.0.0",
           "SharpZipLib": "1.4.2"
         }
+      },
+      "TimeZoneConverter": {
+        "type": "CentralTransitive",
+        "requested": "[7.0.0, )",
+        "resolved": "7.0.0",
+        "contentHash": "sFbY65N/5GdsHx7nkdHFHUG+5Ar4W0w6Aks7Y2X+Q4NOTw6XyX2Il7jm+4tPkc//4mA3nG0RdxI8gKgoJitdLw=="
       }
     }
   }

@@ -29,7 +29,7 @@ namespace ProMarket.IntegrationTests.Api;
 /// and report, the operator's moderation and verification queues, and one business never seeing another's reviews.
 /// Fictional businesses and people only.
 /// </summary>
-public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
+public sealed partial class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
     private const string CustomerIssuer = "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_Customers";
     private const string OperatorIssuer = "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_Operators";
@@ -181,6 +181,88 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
+    public async Task WithPhoneSignIn_OnlyTheAccountThatVerifiedTheLinksPhone_Writes()
+    {
+        // Rule R-4 (SEC-1 F-4, decided 2026-12-25): phone sign-in is on, so a typed number counts for nothing.
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db, (PhoneSignInRegistration.LocalSwitch, "true"), ("PHONE_SIGN_IN_LOCAL_KEY_FILE", "none"), ("PhoneSignIn:ResendCooldownSeconds", "1"));
+        var client = factory.CreateClient();
+        const string Mobile = "054-4567890"; // A real mobile range: the code is sent by phone sign-in's own rules.
+        var (business, _, _) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        var token = (await SendAsync(client, HttpMethod.Post, $"{business}/business/review-requests", Customer("owner"), new { phone = Mobile }, HttpStatusCode.Created))
+            .GetProperty("link").GetString()!.Split('#')[^1];
+        var preview = await SendAsync(client, HttpMethod.Post, "/api/v1/public/review-links/preview", token: null, new { token });
+        preview.GetProperty("needsPhone").GetBoolean().Should().BeTrue();
+        preview.GetProperty("needsVerifiedPhone").GetBoolean().Should().BeTrue();
+        var review = new { token, phone = (string?)Mobile, scoreQuality = 4, scorePrice = 4, scoreTime = 4, scoreAttitude = 4, text = (string?)null };
+
+        // An email account that types the right number is sent to verify its phone first.
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("dana"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("dana"), new { displayName = "דנה כהן" });
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("dana"), review, HttpStatusCode.Forbidden, "review_request.phone_unverified");
+
+        // Another account that verified another number, and types this one: refused.
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("tal"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("tal"), new { displayName = "טל לוי" });
+        await VerifyPhoneAsync(factory, client, Customer("tal"), "052-7654321", "+972527654321");
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("tal"), review, HttpStatusCode.Forbidden, "review_request.phone_mismatch");
+
+        // Dana verifies the number by a code (the screen's "verify your phone" step) and writes; nothing typed is needed.
+        await VerifyPhoneAsync(factory, client, Customer("dana"), Mobile, "+972544567890");
+        await SendAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("dana"), review with { phone = null }, HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task ReviewRequestPhones_AreHashedWithTheServerPepper()
+    {
+        // SEC-1 F-7: the stored hash is not HMAC(business id, phone), which anyone with the table could reverse.
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        var pepper = RandomNumberGenerator.GetBytes(32);
+        using var factory = Factory(db, ("REVIEW_PHONE_PEPPER", Convert.ToBase64String(pepper)));
+        var client = factory.CreateClient();
+        var (business, businessId, _) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        await SendAsync(client, HttpMethod.Post, $"{business}/business/review-requests", Customer("owner"), new { phone = Phone }, HttpStatusCode.Created);
+
+        var stored = (byte[])(await db.AsMasterAsync("SELECT phone_hash FROM marketplace.review_requests WHERE organization_id = $1", businessId))!;
+        stored.Should().Equal(ProMarket.Platform.Modules.Marketplace.Domain.ReviewRules.PhoneHash(pepper, businessId, "+972501112233"));
+        stored.Should().NotEqual(HMACSHA256.HashData(businessId.ToByteArray(), System.Text.Encoding.UTF8.GetBytes("+972501112233")));
+    }
+
+    [Fact]
+    public async Task AForwardedLink_DoesNotOpenForAnotherAccount_ThatTypesTheVerifiedPhone_AndGuessesAreLimited()
+    {
+        // SEC-1 F-3: knowing the number is not enough once that number signs in to its own account.
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var (business, _, _) = await PublishedBusinessAsync(db, client, "owner", "מיזוג השרון");
+        var token = (await SendAsync(client, HttpMethod.Post, $"{business}/business/review-requests", Customer("owner"), new { phone = Phone }, HttpStatusCode.Created))
+            .GetProperty("link").GetString()!.Split('#')[^1];
+        var review = new { token, phone = Phone, scoreQuality = 1, scorePrice = 1, scoreTime = 1, scoreAttitude = 1, text = (string?)null };
+
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("dana"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("dana"), new { displayName = "דנה כהן" });
+        await db.AsMasterAsync("UPDATE identity.user_accounts SET phone_e164 = '+972501112233', phone_verified_at = now() WHERE email = 'dana@example.com'");
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("tal"));
+        await SendAsync(client, HttpMethod.Patch, "/api/v1/me", Customer("tal"), new { displayName = "טל לוי" });
+
+        // Tal got the forwarded link and types Dana's number: refused, as for a wrong number.
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("tal"), review, HttpStatusCode.Forbidden, "review_request.phone_mismatch");
+
+        // Guessing the number from many accounts stops at the link's hourly limit, before any rule runs.
+        for (var i = 0; i < 9; i++)
+        {
+            var guesser = $"guess{i}";
+            await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer(guesser));
+            (await RawAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer(guesser), review with { phone = $"05099999{i:D2}" })).StatusCode
+                .Should().NotBe(HttpStatusCode.Created);
+        }
+
+        await ProblemAsync(client, HttpMethod.Post, "/api/v1/reviews", Customer("dana"), review, (HttpStatusCode)429, "rate_limited");
+        (await db.AsMasterAsync("SELECT count(*) FROM marketplace.reviews")).Should().Be(0L);
+    }
+
+    [Fact]
     public async Task OneBusiness_NeverSeesOrAnswersAnothersReviews()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
@@ -255,6 +337,15 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         await ProblemAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/decision", Operator("kris"), new { decision = "reject" }, HttpStatusCode.BadRequest, "reason.length");
         var approved = await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/decision", Operator("kris"), new { decision = "approve" });
         approved.GetProperty("status").GetString().Should().Be("approved");
+
+        // Task TRUST-1: an electrician is verified, but R-1 also wants a licence in force (an approved licence record).
+        (await db.AsMasterAsync("SELECT listed FROM marketplace.businesses WHERE organization_id = $1", businessId)).Should().Be(false, "a licensed trade needs an approved licence");
+        var licence = await SendAsync(client, HttpMethod.Post, $"{business}/business/licences", Customer("owner"),
+            new { tradeId = Electrical, licenceType = "רישיון חשמלאי", number = "40123", holderName = "דנה כהן", expiresOn = DateTime.UtcNow.AddYears(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) });
+        licence.GetProperty("licence").GetProperty("status").GetString().Should().Be("pending");
+        var cases = await SendAsync(client, HttpMethod.Get, $"/api/v1/platform/marketplace/verifications/{businessId}/licences", Operator("kris"));
+        var licenceId = cases.GetProperty("items").EnumerateArray().Single().GetProperty("id").GetString();
+        await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/licences/{licenceId}/decision", Operator("kris"), new { decision = "approve" });
         (await db.AsMasterAsync("SELECT listed FROM marketplace.businesses WHERE organization_id = $1", businessId)).Should().Be(true);
         (await db.AsMasterAsync("SELECT count(*) FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(1L, "the directory follows the approval at once");
         (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}", token: null)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -346,11 +437,16 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         await SendAsync(client, HttpMethod.Post, "/api/v1/invitations/accept", Customer(subject), new { token = invitation.GetProperty("link").GetString()!.Split('#')[^1] });
     }
 
-    private WebApplicationFactory<Program> Factory(MigratedDatabase db)
+    private WebApplicationFactory<Program> Factory(MigratedDatabase db, params (string Key, string Value)[] settings)
     {
         var key = new RsaSecurityKey(rsa) { KeyId = "test-key" };
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
+            foreach (var (name, value) in settings)
+            {
+                builder.UseSetting(name, value);
+            }
+
             builder.UseSetting("DATABASE_APP_CONNECTION_STRING", db.ConnectionString(DatabaseRole.Application));
             builder.UseSetting("DATABASE_PLATFORM_CONNECTION_STRING", db.ConnectionString(DatabaseRole.Platform));
             builder.UseSetting("COGNITO_CLIENT_IDS", "customer-client");
@@ -377,6 +473,13 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
                 services.AddSingleton<ICognitoUserReader, FakeCognito>();
             });
         });
+    }
+
+    private static async Task VerifyPhoneAsync(WebApplicationFactory<Program> factory, HttpClient client, string token, string phone, string e164)
+    {
+        var challenge = await SendAsync(client, HttpMethod.Post, "/api/v1/me/phone", token, new { phone }, HttpStatusCode.Accepted);
+        var code = factory.Services.GetRequiredService<ProMarket.Api.Identity.PhoneSignIn.LocalCodeSender>().Last[e164];
+        await SendAsync(client, HttpMethod.Post, "/api/v1/me/phone/verify", token, new { challengeId = challenge.GetProperty("challengeId").GetGuid(), code });
     }
 
     private string Customer(string subject) => Token(CustomerIssuer, "customer-client", subject);

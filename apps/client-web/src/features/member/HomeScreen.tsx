@@ -1,9 +1,7 @@
 import { Link } from "react-router";
 import { Avatar, IconButtonLink, initials } from "../../shared/design-system";
 import { nameOf, useAccount } from "../../account/account";
-import { useStudioPath } from "../../app/studioPath";
 import { SearchPanel } from "../directory/SearchPanel";
-import { PublicStudioPage } from "../public/lazyPages";
 import { useNow } from "./clock";
 import { knownNotices } from "./InboxScreen";
 import { useMyProfile } from "./myProfile";
@@ -26,13 +24,10 @@ function greeting(now: Date): string {
 }
 
 /**
- * The signed-in customer's home: a greeting, then the search for a professional (docs/51 section 3.1, M-3). A
- * business's own app (`/s/<slug>/`) shows a visitor who has not joined it the business's public page, with the join button.
+ * The signed-in customer's home: a greeting, then the search for a professional (docs/51 section 3.1, M-3).
  */
 export function HomeScreen() {
   const studio = useStudio();
-  const studioPath = useStudioPath();
-  if (!studio && studioPath) return <PublicStudioPage />;
   return <Home studio={studio} />;
 }
 
@@ -52,7 +47,11 @@ function Home({ studio }: { studio: Studio | null }) {
         </Link>
         <div className={styles.heading}>
           {switching && <StudioSwitcher studio={studio} />}
-          {studio && !switching && <span className="tp-eyebrow">{studio.name}</span>}
+          {studio && !switching && (
+            <span className="tp-eyebrow">
+              <bdi>{studio.name}</bdi>
+            </span>
+          )}
           <h1 className={styles.title}>
             {greeting(now)}, {firstName}
           </h1>

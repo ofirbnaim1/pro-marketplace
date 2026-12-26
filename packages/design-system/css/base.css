@@ -147,9 +147,32 @@ bdi {
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* "Skip to content" (WCAG 2.4.1, IS 5568): the first stop of the Tab key on every page, hidden until it has focus. */
+.tp-skip-link {
+  position: fixed;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 1000;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.tp-skip-link:focus,
+.tp-skip-link:focus-visible {
+  transform: none;
 }
 
 /* An embossed hairline: the only divider the system draws. */
@@ -160,14 +183,21 @@ bdi {
   background: var(--line);
 }
 
-/* One focus ring for everything interactive: the reference's blue glow (3px halo + 14px glow). */
+/* One focus ring for everything interactive (docs/25 section 5): a 2px solid --focus outline, offset 2px, which keeps
+   at least 3:1 against the page in both themes (WCAG 2.4.7, 1.4.11) and survives Windows high-contrast mode, where box
+   shadows are dropped; the reference's blue glow sits around it. */
 :focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   box-shadow: var(--shadow-focus);
-  border-radius: inherit;
 }
 :focus:not(:focus-visible) {
   outline: none;
+}
+/* The main content that the skip link focuses is a target, not a control: no ring around the whole page. */
+main[tabindex="-1"]:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 ::selection {
@@ -227,10 +257,31 @@ bdi {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows high-contrast and other forced colours: system colours replace the palette, so controls drawn only by a
+   fill or a shadow get a real border, and the focus ring uses the system highlight. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .tp-btn,
+  .tp-chip,
+  .tp-card,
+  .tp-input,
+  .tp-select,
+  .tp-textarea {
+    border: 1px solid CanvasText;
   }
 }

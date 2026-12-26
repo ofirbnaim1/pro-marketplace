@@ -179,12 +179,13 @@ export class MessagingStack extends Stack {
       }
     });
 
-    // Reminders (docs/30 section 8, D-5; day board #176, P5): hourly, daytime only. Each tick wakes Neon for its
-    // five-minute minimum, so 15 ticks a day instead of 24 keep the free compute hours. The job and the delivery
-    // run in the same wake. A missed tick is caught by the next one, so no retry. Fourth schedule, free tier.
+    // The hourly delivery tick (docs/30 section 8; day board #176, P5): daytime only, it sends push held by quiet
+    // hours. The studio's class and pass reminders it once wrote left with docs/57 SR-7; the name stays so the
+    // deployed schedule is updated in place. Each tick wakes Neon for its five-minute minimum, so 15 ticks a day
+    // instead of 24 keep the free compute hours. A missed tick is caught by the next one, so no retry. Free tier.
     new CfnSchedule(this, "NotificationRemindersSchedule", {
       name: resourceName(config, "notification-reminders"),
-      description: "Hourly 07:00-21:00 reminders: class tomorrow, class soon, pass ending, entries low (docs/30 section 8)",
+      description: "Hourly 07:00-21:00 notification delivery: push held by quiet hours (docs/30 section 8)",
       scheduleExpression: "cron(0 7-21 * * ? *)",
       scheduleExpressionTimezone: "Asia/Jerusalem",
       flexibleTimeWindow: { mode: "OFF" },

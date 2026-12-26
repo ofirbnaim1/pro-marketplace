@@ -6,7 +6,7 @@ namespace ProMarket.Platform.Modules.People.Domain;
 
 /// <summary>
 /// How contact values are stored (docs/27 section 4.2): emails lowercased,
-/// phones in E.164. Israeli local input (`050-1234567`, `03-1234567`) is read
+/// phones in E.164. Israeli local input (`050-2345678`, `03-1234567`) is read
 /// with Israel as the default region; a number with a country code keeps it.
 /// </summary>
 public static class ContactValues

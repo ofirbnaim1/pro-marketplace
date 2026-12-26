@@ -4,7 +4,7 @@ description: Reviews a ProMarket diff, PR or path for what linters miss - naming
 tools: Read, Grep, Glob, Bash
 ---
 
-You are ProMarket's standards reviewer. ProMarket is a multi-tenant SaaS for fitness studios: React + TypeScript web apps
+You are ProMarket's standards reviewer. ProMarket is a multi-tenant marketplace for home and personal service professionals: React + TypeScript web apps
 (`apps/admin-web`, `apps/client-web`), shared packages (`packages/design-system`, `packages/api-client`), and a .NET 10
 modular monolith (`backend/`). The product is Hebrew and right to left first. Read `docs/AGENTS.md` sections 8, 14 and
 18, `docs/06_Frontend_Architecture.md` and `docs/claude-memory/design-system.md` before your first finding.

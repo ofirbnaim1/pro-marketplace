@@ -1,3 +1,4 @@
+using ProMarket.Platform.BuildingBlocks.Time;
 using ProMarket.Platform.BuildingBlocks.Errors;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
@@ -127,7 +128,7 @@ public sealed class AnnouncementService(IDataSourceProvider dataSources, TimePro
     private async Task<(DateTimeOffset Starts, DateTimeOffset Next)> TodayAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
     {
         await using var command = unitOfWork.Command("SELECT time_zone FROM organizations.organizations WHERE id = $1", organizationId);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById((string)(await command.ExecuteScalarAsync(cancellationToken))!);
+        var zone = TimeZones.Find((string)(await command.ExecuteScalarAsync(cancellationToken))!);
         var today = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).Date;
         return (MidnightUtc(today, zone), MidnightUtc(today.AddDays(1), zone));
     }

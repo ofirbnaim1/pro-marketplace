@@ -12,3 +12,6 @@ tests/e2e/.auth/
 tests/e2e/test-results/
 tests/e2e/playwright-report/
 tests/e2e/blob-report/
+tests/e2e/.stack/
+# Generated from docs/legal/*.he.md by packages/legal/scripts/generate.mjs.
+packages/legal/src/generated/

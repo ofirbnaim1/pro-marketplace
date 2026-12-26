@@ -61,11 +61,22 @@
   font-weight: 700;
 }
 .settings {
-  padding-block: 8px;
-  padding-inline: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 18px 8px;
+  padding-inline: 20px;
 }
 .settingsTitle {
-  padding-top: 10px;
+  margin: 0;
+}
+/* Each switch row has room above and below, and the divider sits between the rows rather than against them. */
+.settings :global(.tp-setting) {
+  padding-block: 10px;
+  min-height: 56px;
+}
+.settings :global(.tp-divider) {
+  margin-block: 0;
 }
 /* At 320px the text wraps and the switch keeps its size. */
 .settingText {

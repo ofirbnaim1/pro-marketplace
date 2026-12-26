@@ -99,7 +99,108 @@
   flex: none;
   white-space: nowrap;
 }
+/* The inquiry button and, when the business shows its phone, the call and WhatsApp buttons: one row that wraps. */
 .contact {
-  max-width: 320px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: 4px;
+}
+.contact > :global(.tp-btn) {
+  flex: 1 1 140px;
+  max-width: 240px;
+}
+@media (max-width: 480px) {
+  .contact > :global(.tp-btn) {
+    max-width: none;
+  }
+}
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.hoursLine {
+  margin: 0 0 var(--space-2);
+}
+.openNow {
+  color: var(--success-ink, var(--ink));
+}
+.hours {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hoursRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: 8px;
+}
+.hoursRow + .hoursRow {
+  border-top: 1px solid var(--line);
+}
+.hoursValue {
+  direction: ltr;
+  unicode-bidi: plaintext;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.today {
+  font-weight: 700;
+}
+
+.anchors {
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  padding-block: 4px;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.anchors a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.anchors a:hover {
+  text-decoration: underline;
+}
+.page:has(.stickyBar) {
+  padding-bottom: 88px;
+}
+@media (max-width: 899px) {
+  .stickyBar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
+  }
+  .stickyInfo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .stickyInfo strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

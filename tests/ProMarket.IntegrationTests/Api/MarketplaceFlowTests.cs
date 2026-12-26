@@ -56,8 +56,8 @@ public sealed class MarketplaceFlowTests(PostgresFixture postgres) : IClassFixtu
         tradesResponse.Headers.CacheControl!.ToString().Should().Be("public, max-age=3600");
         var trades = (await tradesResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray().ToList();
         trades.Select(t => $"{t.GetProperty("slug").GetString()} {t.GetProperty("name").GetString()} {t.GetProperty("licensed").GetBoolean()}")
-            .Should().Equal("mizug-avir מיזוג אוויר False", "instalator אינסטלציה False", "chashmal חשמל True");
-        trades.Select(t => t.GetProperty("id").GetString()).Should().Equal(AirConditioning, Plumbing, Electrical);
+            .Should().Equal("mizug-avir מיזוג אוויר False", "instalator אינסטלציה False", "chashmal חשמל True", "gaz טכנאי גז (גפ\"מ) True");
+        trades.Select(t => t.GetProperty("id").GetString()).Should().Equal(AirConditioning, Plumbing, Electrical, "00000000-0000-7000-8000-00000000c004");
         trades[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("id", "slug", "name", "licensed");
 
         citiesResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -124,11 +124,17 @@ public sealed class MarketplaceFlowTests(PostgresFixture postgres) : IClassFixtu
         withTrades.GetProperty("trades").EnumerateArray().Select(t => t.GetProperty("slug").GetString()).Should().Equal("mizug-avir", "chashmal");
         var withCities = await SendAsync(client, HttpMethod.Put, $"{business}/business/cities", Customer("owner"), new { cityIds = new[] { Raanana } });
         withCities.GetProperty("cities").EnumerateArray().Select(c => c.GetProperty("slug").GetString()).Should().Equal("raanana");
-        Missing(withCities).Should().Equal("verification", "picture");
+        Missing(withCities).Should().Equal("verification", "licence", "picture");
         withCities.GetProperty("version").GetString().Should().Be("1", "the version covers the page's own fields");
 
         // 6. Once approved with a picture, the next change lists the business, and the stored flag follows.
         await db.AsMasterAsync("UPDATE marketplace.businesses SET verification_status = 'approved' WHERE organization_id = $1", businessId);
+        // The business has an electrical trade: R-1 also wants a licence in force (task TRUST-1).
+        await db.AsMasterAsync(
+            "INSERT INTO marketplace.business_licences (organization_id, id, trade_id, licence_type, number_enc, key_version, holder_name, expires_on, status, submitted_at, created_at, updated_at) VALUES ($1, $2, $3, 'רישיון חשמלאי', '\\x01', 1, 'דנה כהן', current_date + 365, 'approved', now(), now(), now())",
+            businessId,
+            Guid.CreateVersion7(),
+            Guid.Parse(Electrical));
         var picture = Guid.CreateVersion7();
         await db.AsMasterAsync(
             "INSERT INTO media.media_objects (organization_id, id, purpose, owner_id, status, content_type, declared_bytes, created_by, created_at, updated_at) VALUES ($1, $2, 'studio_cover', $1, 'ready', 'image/webp', 100, $1, now(), now())",
@@ -254,7 +260,7 @@ public sealed class MarketplaceFlowTests(PostgresFixture postgres) : IClassFixtu
     }
 
     private static readonly string[] PublicBusinessKeys =
-        ["slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating", "responseMinutes"];
+        ["slug", "displayName", "about", "yearsInBusiness", "verified", "trades", "cities", "priceLines", "pictures", "rating", "responseMinutes", "phone", "emergency", "hours", "licences"];
 
     private static object Page(string about) => new
     {

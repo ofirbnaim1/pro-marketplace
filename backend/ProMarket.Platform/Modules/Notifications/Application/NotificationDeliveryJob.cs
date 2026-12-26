@@ -1,3 +1,4 @@
+using ProMarket.Platform.BuildingBlocks.Time;
 using System.Text.Json;
 using ProMarket.Platform.BuildingBlocks.Persistence;
 using ProMarket.Platform.Modules.Audit;
@@ -17,8 +18,19 @@ public sealed record DeliveryRun(int Routed, int Skipped, int Accepted, int Retr
 /// 1 minute, 10 minutes and 1 hour, then the line is dead. Without VAPID keys (no sender) nothing leaves the app
 /// and every line is skipped as `channel_unavailable`. Safe to run twice: a request gets one line per channel and
 /// a claimed line is not claimed again for ten minutes.
+/// <para>
+/// WhatsApp (docs/56 section 2.1, task M-7) runs first when a sender is given and available
+/// (<see cref="WhatsAppDelivery"/>): the push line of a marketplace request waits while its WhatsApp line is queued or
+/// sending, is skipped as `other_channel` once WhatsApp took the notice, and is routed as usual when WhatsApp was
+/// skipped, dead or reported failed (the fallback). Without a WhatsApp sender nothing changes.
+/// </para>
 /// </summary>
-public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, TimeProvider clock, Func<CancellationToken, Task<IPushSender?>>? pushSender = null)
+public sealed class NotificationDeliveryJob(
+    IDataSourceProvider dataSources,
+    TimeProvider clock,
+    Func<CancellationToken, Task<IPushSender?>>? pushSender = null,
+    Func<CancellationToken, Task<IWhatsAppSender?>>? whatsAppSender = null,
+    WhatsAppLimits? whatsAppLimits = null)
 {
     private const int BatchSize = 500;
 
@@ -28,9 +40,18 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
     private static readonly TimeSpan[] Backoff = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(10), TimeSpan.FromHours(1)];
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    /// <summary>The WhatsApp pass of the last run, or null when no WhatsApp sender was available.</summary>
+    public WhatsAppRun? LastWhatsApp { get; private set; }
+
     public async Task<DeliveryRun> RunAsync(CancellationToken cancellationToken)
     {
         UnknownTimeZones.Clear();
+        LastWhatsApp = null;
+        if (whatsAppSender is not null && whatsAppLimits?.SendsDisabled != true && await whatsAppSender(cancellationToken) is { IsAvailable: true } whatsApp)
+        {
+            LastWhatsApp = await new WhatsAppDelivery(dataSources, clock, whatsApp, whatsAppLimits ?? WhatsAppLimits.Defaults).RunAsync(UnknownTimeZones, cancellationToken);
+        }
+
         var sender = pushSender is null ? null : await pushSender(cancellationToken);
         var (routed, skipped) = await RouteAsync(sender is not null, cancellationToken);
         if (sender is null)
@@ -56,25 +77,30 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
                    OR (r.kind IN ('inquiry.reply', 'review.request')
                        AND EXISTS (SELECT 1 FROM notifications.account_push_subscriptions aps WHERE aps.user_account_id = pp.user_account_id)),
                    coalesce(q.starts_local, st.quiet_starts_local, '22:00'), coalesce(q.ends_local, st.quiet_ends_local, '08:00'),
-                   NULL::timestamptz
+                   EXISTS (SELECT 1 FROM notifications.deliveries w
+                           WHERE w.organization_id = r.organization_id AND w.request_id = r.id AND w.channel = 'whatsapp'
+                             AND w.status IN ('accepted', 'delivered'))
             FROM notifications.requests r
             JOIN organizations.organizations o ON o.id = r.organization_id
             LEFT JOIN people.people pp ON pp.organization_id = r.organization_id AND pp.id = r.person_id
             LEFT JOIN notifications.account_preferences ap ON ap.user_account_id = pp.user_account_id
             LEFT JOIN notifications.preferences p
               ON p.organization_id = r.organization_id AND p.person_id = r.person_id AND p.channel = 'push'
-             AND p."group" = CASE WHEN r.kind LIKE 'reminder.%' THEN 'reminders'
-                                  WHEN r.kind IN ('session.message', 'studio.announcement') THEN 'studio'
-                                  ELSE 'bookings' END
+             AND p."group" = CASE WHEN r.kind = 'studio.announcement' THEN 'studio' ELSE 'bookings' END
             LEFT JOIN notifications.quiet_hours q ON q.organization_id = r.organization_id AND q.person_id = r.person_id
             LEFT JOIN notifications.studio_settings st ON st.organization_id = r.organization_id
             WHERE r.created_at > $1
               AND NOT EXISTS (SELECT 1 FROM notifications.deliveries d
                               WHERE d.organization_id = r.organization_id AND d.request_id = r.id AND d.channel = 'push')
+              -- WhatsApp still on its way: push waits for its outcome (the fallback).
+              -- (Only while a WhatsApp sender runs: with the channel switched off, push goes as before.)
+              AND NOT ($3 AND EXISTS (SELECT 1 FROM notifications.deliveries w
+                              WHERE w.organization_id = r.organization_id AND w.request_id = r.id AND w.channel = 'whatsapp'
+                                AND w.status IN ('queued', 'sending', 'retry_scheduled')))
             ORDER BY r.created_at
             LIMIT $2
             """,
-            now.AddDays(-2), BatchSize))
+            now.AddDays(-2), BatchSize, LastWhatsApp is not null))
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
             while (await reader.ReadAsync(cancellationToken))
@@ -87,27 +113,28 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
                     reader.GetBoolean(4),
                     reader.GetBoolean(5),
                     new QuietWindow(await reader.GetFieldValueAsync<TimeOnly>(6, cancellationToken), await reader.GetFieldValueAsync<TimeOnly>(7, cancellationToken)),
-                    await reader.IsDBNullAsync(8, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(8, cancellationToken)));
+                    reader.GetBoolean(8)));
             }
         }
 
         var skipped = 0;
         foreach (var request in pending)
         {
-            if (!TimeZoneInfo.TryFindSystemTimeZoneById(request.TimeZone, out var zone))
+            if (!TimeZones.TryFind(request.TimeZone, out var zone))
             {
                 UnknownTimeZones.Add(request.TimeZone);
                 zone = TimeZoneInfo.Utc;
             }
 
-            var decision = NotificationRouter.RoutePush(new RouteInput(
-                request.Kind,
-                request.PushEnabled,
-                request.HasSubscription,
-                pushAvailable,
-                request.Quiet,
-                TimeZoneInfo.ConvertTime(now, zone).DateTime,
-                request.ClassStartsAt is { } starts ? TimeZoneInfo.ConvertTime(starts, zone).DateTime : null));
+            var decision = request.SentByWhatsApp
+                ? new RouteDecision(NotificationRouter.Push, "skipped", "other_channel", null)
+                : NotificationRouter.RoutePush(new RouteInput(
+                    request.Kind,
+                    request.PushEnabled,
+                    request.HasSubscription,
+                    pushAvailable,
+                    request.Quiet,
+                    TimeZoneInfo.ConvertTime(now, zone).DateTime));
             DateTimeOffset? nextAttempt = null;
             if (decision.Status == "queued")
             {
@@ -174,7 +201,7 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
             var outcomes = new List<(Guid Subscription, bool Account, PushOutcome Outcome, int? Status)>();
             foreach (var (subscription, isAccount, target) in targets)
             {
-                var (outcome, status) = await sender.SendAsync(target, payload, NotificationGroups.IsClassService(kind), cancellationToken);
+                var (outcome, status) = await sender.SendAsync(target, payload, NotificationGroups.IsServiceNotice(kind), cancellationToken);
                 outcomes.Add((subscription, isAccount, outcome, status));
             }
 
@@ -330,7 +357,7 @@ public sealed class NotificationDeliveryJob(IDataSourceProvider dataSources, Tim
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private sealed record Pending(Guid OrganizationId, Guid Id, string Kind, string TimeZone, bool PushEnabled, bool HasSubscription, QuietWindow Quiet, DateTimeOffset? ClassStartsAt);
+    private sealed record Pending(Guid OrganizationId, Guid Id, string Kind, string TimeZone, bool PushEnabled, bool HasSubscription, QuietWindow Quiet, bool SentByWhatsApp);
 
     private sealed record Claimed(Guid OrganizationId, Guid Id, Guid RequestId, int Attempts);
 }

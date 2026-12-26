@@ -46,6 +46,9 @@ export function ConsoleNotices() {
             <div>
               <ButtonLink to={`/o/${slug}/billing`} variant="secondary" size="sm" icon="credit-card">
                 למנוי ולתשלום
+              </ButtonLink>{" "}
+              <ButtonLink to={`/o/${slug}/rules#billing`} variant="ghost" size="sm" icon="info">
+                מה הכלל
               </ButtonLink>
             </div>
           </div>

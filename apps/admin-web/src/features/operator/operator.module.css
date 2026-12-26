@@ -1,0 +1,151 @@
+/* The operator's back office: a table on a computer, one card per row on a phone (D15). Colours come from the design
+   system's tokens; this file only places things. */
+.frame {
+  max-width: 1120px;
+  margin-inline: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.barEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+}
+.search {
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+.count {
+  margin-inline-start: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th {
+  text-align: start;
+  font-weight: 500;
+  color: var(--ink-muted);
+  padding: 10px 12px;
+  white-space: nowrap;
+}
+.table td {
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.table tbody tr:hover {
+  background: var(--surface-hover);
+}
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.muted {
+  color: var(--ink-muted);
+}
+.end {
+  text-align: end;
+  white-space: nowrap;
+}
+.clip {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  max-width: 46ch;
+}
+@media (max-width: 767px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+  .table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table tr {
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: var(--shadow-raise-sm);
+  }
+  .table td {
+    border: 0;
+    padding: 4px 0;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--ink-muted);
+    flex: none;
+  }
+  .table td.end {
+    text-align: start;
+    padding-top: 10px;
+    justify-content: flex-start;
+  }
+  .clip {
+    max-width: none;
+  }
+}
+.tiles {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 768px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.tileNumber {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}

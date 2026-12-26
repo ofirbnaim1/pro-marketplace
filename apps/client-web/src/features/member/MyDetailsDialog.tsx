@@ -72,7 +72,7 @@ export function MyDetailsDialog({ organizationId, studioName, profile, onClose }
         </Field>
         {update.isError && (
           <Banner tone="danger" icon="info">
-            {errorMessage(update.error, "לא הצלחנו לשמור. נסו שוב.")}
+            {errorMessage(update.error, "השמירה נכשלה. נסו שוב.")}
           </Banner>
         )}
       </form>

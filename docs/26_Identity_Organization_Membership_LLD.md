@@ -47,7 +47,7 @@ Out of scope, and where it goes:
 | Pool | Users | Sign-up | MFA | App clients |
 |---|---|---|---|---|
 | `promarket-{env}-users` | Studio owners, admins, staff, clients | Self sign-up, verified email | Optional TOTP | `admin-web`, `client-web` |
-| `promarket-{env}-operators` | The ProMarket team | Admin-created only | Required, TOTP | `platform-admin-web` |
+| `promarket-{env}-operators` | The ProMarket team | Admin-created only | Required, TOTP | `platform-admin-web` (admin-web's `/operator`, section 9.1) |
 
 The operator pool uses shorter sessions: access token 15 minutes, refresh token 12 hours. Customer pool sessions stay
 as in Phase 0 (1 hour, 30 days).
@@ -478,6 +478,37 @@ LLD, before the implementation. The frontend builds against it (`docs/claude-mem
 - Why not link by email on the first session: access tokens carry no email, and reading it would need
   `AdminGetUser` on the operator pool. The API's role keeps that right on the customer pool only.
 - In Tempo, Kris was the first operator. ProMarket's operators are registered the same way by its owner.
+
+### 9.1 Signing in to the operator screens (task OPS-1, 2026-12-25)
+
+ProMarket has no separate platform-admin app: the operator screens are admin-web's `/operator/*` (verification queue,
+review reports, subscriptions). They sign in on their own, with the operator pool, never with the console's users pool.
+
+| Step | What happens |
+|---|---|
+| Entry | `/operator/login` ("כניסת צוות ProMarket"). Any `/operator/*` screen without an operator session goes there with `returnTo` (operator screens only). |
+| Sign-in | The operator pool's Hosted UI (`promarket-{env}-ops-{account}` domain, client `promarket-{env}-operators-platform-admin-web`): password, and TOTP where `operatorMfa` is `required` (staging, production). |
+| Callback | `/operator/auth/callback`, then back to `returnTo`. |
+| Session | Its own storage key (`promarket.admin-web-operator.session`), apart from the console's: an owner signed in to the console is not an operator, and signing out of one leaves the other. Access token 15 minutes, refreshed; the session ends after the refresh token's 12 hours. |
+| Expiry | A refused refresh or a 401 from the API drops the session; the screen goes back to `/operator/login?expired=1` ("החיבור הסתיים"). |
+| Not registered | A valid operator-pool sign-in with no active row in `platform_admin.operators` gets 403 `operator.not_registered`; the screens say the account is not a registered operator and keep the session. |
+| Sign-out | "התנתקות" revokes the refresh token and ends the Hosted UI session (`/logout`), back to `/operator/login`. |
+| Token scope | admin-web keeps two API clients: the console's never calls `/api/v1/platform/*`, the operator's calls nothing else; a request outside its scope is refused in the browser (401 `auth.wrong_sign_in`) and never sent. The API enforces the same split by issuer and client (section 2.2). |
+
+Configuration: `VITE_OPERATOR_COGNITO_DOMAIN` and `VITE_OPERATOR_COGNITO_CLIENT_ID` (`apps/admin-web/.env.example`);
+the deploy workflow reads the client id from the Identity stack's `OperatorWebClientId` output. The client's callback
+and logout URLs are the console's `/operator/auth/callback` and `/operator/login`
+(`infrastructure/config/<env>.ts`, `cognitoCallbackUrls.platformAdminWeb`); the operator pool's domain is in the apps'
+CSP `connect-src`. Cost $0: the pool, its domain and the client already existed.
+
+Adding an operator: a person creates the user in the `promarket-{env}-operators` pool (AWS console or
+`aws cognito-idp admin-create-user`), reads its `sub`, and inserts `platform_admin.operators` (issuer
+`https://cognito-idp.{region}.amazonaws.com/{operator pool id}`, `sub`, email, `active`) as above. The operator then
+signs in at `/operator/login`, sets a password and, where required, TOTP.
+
+Locally (`pnpm dev:all`): the local sign-in page stands in for both pools. Client `local-operator-web` is the operator
+pool's stand-in and is accepted only on the operator scheme; `local-admin-web` and `local-client-web` only on the
+customer scheme. `/operator/login` offers the demo operator (operator.demo@example.com), seeded as a registered operator.
 
 ## 10. Cross-cutting
 

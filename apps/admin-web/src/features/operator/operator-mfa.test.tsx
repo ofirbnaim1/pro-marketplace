@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, problem } from "../../test/api";
-import { signedInAuth } from "../../test/auth";
+import { signedInAuth, signedInOperatorAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
 
 let restore: (() => void) | undefined;
@@ -28,6 +28,7 @@ function renderAt(url: string, routesForApi: Record<string, unknown>, width = 12
     <App
       router={createMemoryRouter(routes, { initialEntries: [url] })}
       auth={signedInAuth()}
+      operatorAuth={signedInOperatorAuth()}
       apiUrl="https://api.test"
       fetch={api.fetch}
     />,

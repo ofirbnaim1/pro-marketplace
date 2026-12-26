@@ -176,4 +176,19 @@ SELECT ('00000000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, t, c
 FROM demo_business, unnest(trades) t, unnest(cities) c
 ON CONFLICT DO NOTHING;
 
+-- Task TRUST-1: electricians need an approved licence to be listed (rule R-1). Fictional licences, a placeholder in place
+-- of the encrypted number, valid for a year; the directory card shows the "מורשה" label as the rebuild writes it.
+INSERT INTO marketplace.business_licences (organization_id, id, trade_id, licence_type, number_enc, key_version, holder_name, expires_on, status,
+                                           submitted_at, decided_at, created_at, updated_at)
+SELECT ('00000000-0000-7000-9000-' || lpad(n::text, 12, '0'))::uuid, ('00000000-0000-7000-9400-' || lpad(n::text, 12, '0'))::uuid,
+       '00000000-0000-7000-8000-00000000c003', 'רישיון חשמלאי', '\x00', 1, 'בעל רישיון לדוגמה', current_date + 365, 'approved',
+       now(), now(), now(), now()
+FROM demo_business
+WHERE '00000000-0000-7000-8000-00000000c003'::uuid = ANY (trades)
+ON CONFLICT DO NOTHING;
+
+UPDATE marketplace.directory_entries SET licence_label = 'רישיון חשמלאי'
+WHERE organization_id IN (SELECT organization_id FROM marketplace.business_licences WHERE status = 'approved'
+                          AND id::text LIKE '00000000-0000-7000-9400-%');
+
 COMMIT;
