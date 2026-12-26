@@ -155,6 +155,11 @@ describe("/r: writing a review from a link (M-8)", () => {
       });
 
       const submit = await screen.findByRole("button", { name: "פרסום הביקורת" });
+      // One line on who may review and what is shown (LEGAL-1).
+      expect(screen.getByRole("link", { name: "מי יכול לכתוב ביקורת" })).toHaveAttribute(
+        "href",
+        "/how-it-works#reviews",
+      );
       await userEvent.click(submit);
       expect(await screen.findByText("דרגו את ארבעת הנושאים.")).toBeInTheDocument();
       expect(api.requests.some((r) => r.url.endsWith("/api/v1/reviews"))).toBe(false);

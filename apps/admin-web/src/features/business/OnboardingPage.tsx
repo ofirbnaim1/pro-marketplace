@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { errorMessage } from "../../api/errors";
 import {
   Banner,
@@ -40,11 +40,17 @@ export function OnboardingPage() {
   }
 
   const header = (
-    <PageHeader
-      back={`/o/${studio.slug}/today`}
-      eyebrow={<bdi>{studio.displayName}</bdi>}
-      title="הקמת העסק ב־ProMarket"
-    />
+    <>
+      <PageHeader
+        back={`/o/${studio.slug}/today`}
+        eyebrow={<bdi>{studio.displayName}</bdi>}
+        title="הקמת העסק ב־ProMarket"
+      />
+      <p className="tp-caption tp-muted">
+        לפני שמתחילים, כדאי לקרוא את <Link to={`/o/${studio.slug}/rules`}>הכללים שלך</Link>: איך העמוד מופיע, מענה
+        לפניות, ביקורות ותשלום.
+      </p>
+    </>
   );
 
   if (page.isError) {

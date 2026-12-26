@@ -14,4 +14,10 @@
     <PackageReference Include="libphonenumber-csharp" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The version of the terms and privacy texts an acceptance is recorded against (task LEGAL-1); the web apps build their
+         pages from the same docs/legal files, and a test keeps this file's hash in step with them. -->
+    <EmbeddedResource Include="../../docs/legal/terms-version.json" LogicalName="ProMarket.Platform.Legal.terms-version.json" />
+  </ItemGroup>
+
 </Project>

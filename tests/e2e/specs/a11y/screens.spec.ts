@@ -59,6 +59,13 @@ async function open(page: Page, origin: string, path: string, subject: string | 
   await signInLocally(page, origin, subject);
   await page.goto(origin + path);
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  // A demo person who has not accepted the terms yet meets the terms screen first; accepting is stored per account.
+  const terms = page.getByRole("checkbox", { name: "קראתי ואני מסכים/ה לתקנון ולמדיניות הפרטיות" });
+  if (await terms.isVisible()) {
+    await terms.check();
+    await page.getByRole("button", { name: "המשך" }).click();
+    await page.waitForLoadState("networkidle").catch(() => undefined);
+  }
   await expect(page.locator("[aria-busy='true'], .tp-skeleton")).toHaveCount(0, { timeout: 15_000 });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }

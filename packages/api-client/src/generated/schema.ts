@@ -1697,6 +1697,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The current terms of use and privacy policy version, and whether I accepted it
+         * @description Task LEGAL-1. `version`, `effectiveDate` and `contentHash` come from `docs/legal/terms-version.json`. The apps show a blocking screen while `accepted` is false (a first sign-up, or a newer version than the one in `acceptedVersion`).
+         */
+        get: operations["getMyTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/terms/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the current terms of use and privacy policy
+         * @description Records the account, the version, its content hash, the time, the app and why (`sign_up` for the first acceptance, `new_version` after an older one) and audits `terms.accepted`; no IP address. Accepting the version already accepted changes nothing. 409 `terms.version_outdated` when `version` is not the current one (the page shown was out of date).
+         */
+        post: operations["acceptMyTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/whatsapp-consent": {
         parameters: {
             query?: never;
@@ -3062,6 +3102,26 @@ export interface components {
             granted: boolean;
             /** @enum {string} */
             source: "customer_settings" | "console_settings";
+        };
+        TermsStatus: {
+            /** @description The current version id of the terms and the privacy policy. */
+            version: string;
+            /** Format: date */
+            effectiveDate: string;
+            /** @description SHA-256 of both Hebrew texts, as hex. */
+            contentHash: string;
+            /** @description The account accepted the current version. */
+            accepted: boolean;
+            /** @description The newest version the account accepted (may be an older one). */
+            acceptedVersion: string | null;
+            /** Format: date-time */
+            acceptedAt: string | null;
+        };
+        AcceptTermsRequest: {
+            /** @description The version shown to the person. */
+            version: string;
+            /** @enum {string} */
+            app: "client_web" | "console";
         };
         WhatsAppWebhookAck: {
             /** @enum {string} */
@@ -7807,6 +7867,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountNotificationPreferences"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getMyTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermsStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    acceptMyTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermsStatus"];
                 };
             };
             400: components["responses"]["BadRequest"];

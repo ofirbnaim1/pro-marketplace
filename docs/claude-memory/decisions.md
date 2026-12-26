@@ -50,6 +50,7 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **D-2 (2026-12-24):** phone sign-in with a six-digit code sent by WhatsApp, for customers and professionals; email
   and passkey stay (docs/56 section 3). The WhatsApp sender stays off until the owner approves its cost (D-5).
 
+- **2026-12-25 (TERMS-1):** terms and privacy come from one Hebrew source in docs/legal (generated into `packages/legal`); acceptance is stored per account and version with a content hash, no IP; a newer version blocks until accepted; pages stay hidden unless `VITE_LEGAL_PUBLISHED` is `true` or `draft`.
 ## UI wording and patterns (2026-12-25)
 
 One term and one pattern for one thing across the whole app:
