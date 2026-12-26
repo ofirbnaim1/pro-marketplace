@@ -10,12 +10,29 @@ describe("readProblem (the free, on-device reading of 'what happened?')", () => 
     ["נזילה מתחת לכיור במטבח", "instalator"],
     ["האסלה סתומה", "instalator"],
     ["הדוד לא מחמם מים חמים", "instalator"],
+    ["צריך אינסטלטור", "instalator"],
+    ["מחפש שרברב", "instalator"],
+    ["צריך חשמלאי", "chashmal"],
+    ["טכנאי מזגנים", "mizug-avir"],
   ])("reads %s as %s", (text, trade) => {
     expect(readProblem(text).trade).toBe(trade);
   });
 
   it("lets the air conditioner win over water words when both appear", () => {
     expect(readProblem("מים נוזלים מהמזגן על הקיר").trade).toBe("mizug-avir");
+  });
+
+  it.each([
+    ["אימסטלטור", "instalator"],
+    ["אינסטלאטור דחוף", "instalator"],
+    ["צריך חשנלאי", "chashmal"],
+    ["האסלה סתומע", "instalator"],
+  ])("reads the typo %s as %s", (text, trade) => {
+    expect(readProblem(text).trade).toBe(trade);
+  });
+
+  it("lets a word spelled right beat a typo", () => {
+    expect(readProblem("המזגן נוזל ליד הצינור הציבורי").trade).toBe("mizug-avir");
   });
 
   it("returns no trade for words it does not know", () => {

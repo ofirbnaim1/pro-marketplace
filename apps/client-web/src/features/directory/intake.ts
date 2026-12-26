@@ -21,6 +21,7 @@ export interface ProblemReading {
 const tradeWords: Record<IntakeTrade, ReadonlyArray<readonly [string, number]>> = {
   "mizug-avir": [
     ["מזגן", 3],
+    ["טכנאי מזג", 3],
     ["מזגנ", 3],
     ["מיזוג", 3],
     ["מדחס", 3],
@@ -32,6 +33,8 @@ const tradeWords: Record<IntakeTrade, ReadonlyArray<readonly [string, number]>> 
     ["שלט", 1],
   ],
   instalator: [
+    ["אינסטל", 3],
+    ["שרברב", 3],
     ["נזיל", 2],
     ["דולף", 2],
     ["דליפ", 1],
@@ -57,6 +60,7 @@ const tradeWords: Record<IntakeTrade, ReadonlyArray<readonly [string, number]>> 
   ],
   chashmal: [
     ["חשמל", 3],
+    ["חשמלאי", 1],
     ["קצר", 3],
     ["פקק", 3],
     ["מפסק", 3],
@@ -124,16 +128,53 @@ const finalToRegular: Record<string, string> = { ך: "כ", ם: "מ", ן: "נ", �
 
 const has = (text: string, stem: string) => text.includes(normalise(stem));
 
+/** The shortest one-word stem read with a typo; shorter ones would match too many unrelated words. */
+const typoStemLength = 5;
+
+/**
+ * Whether some word of the text holds the stem with at most one letter wrong, missing or extra ("אימסטלטור" for
+ * "אינסטל"). Approximate substring matching (Sellers): the edit distance to the best-matching part of the word.
+ */
+function hasWithTypo(text: string, stem: string): boolean {
+  const target = normalise(stem);
+  if (target.length < typoStemLength || target.includes(" ")) return false;
+  return text.split(" ").some((word) => {
+    let previous = Array.from({ length: target.length + 1 }, (_, index) => index);
+    for (const letter of word) {
+      const current = [0];
+      for (let index = 1; index <= target.length; index++) {
+        const cost = target[index - 1] === letter ? 0 : 1;
+        current.push(Math.min(previous[index - 1]! + cost, previous[index]! + 1, current[index - 1]! + 1));
+      }
+      if (current[target.length]! <= 1) return true;
+      previous = current;
+    }
+    return false;
+  });
+}
+
+/** Each trade's score: the weights of the stems found in the text, highest first. */
+function tradeScores(text: string, matches: (text: string, stem: string) => boolean) {
+  return (Object.keys(tradeWords) as IntakeTrade[])
+    .map((trade) => ({
+      trade,
+      score: tradeWords[trade].reduce((sum, [stem, weight]) => (matches(text, stem) ? sum + weight : sum), 0),
+    }))
+    .sort((a, b) => b.score - a.score);
+}
+
+/** The leading trade, or null when nothing matched or two trades tie. */
+function leader(scores: ReturnType<typeof tradeScores>): IntakeTrade | null {
+  const [first, second] = scores;
+  return first && first.score > 0 && first.score !== second?.score ? first.trade : null;
+}
+
 /** Reads a problem described in free Hebrew text: the likely trade, the urgency and any safety warning. */
 export function readProblem(input: string): ProblemReading {
   const text = normalise(input);
-  const scores = (Object.keys(tradeWords) as IntakeTrade[]).map((trade) => ({
-    trade,
-    score: tradeWords[trade].reduce((sum, [stem, weight]) => (has(text, stem) ? sum + weight : sum), 0),
-  }));
-  scores.sort((a, b) => b.score - a.score);
-  const [first, second] = scores;
-  const trade = first && first.score > 0 && first.score !== second?.score ? first.trade : null;
+  const exact = tradeScores(text, has);
+  // Typos count only when the exact words point nowhere, so a near-miss never outvotes a word spelled right.
+  const trade = exact[0]!.score > 0 ? leader(exact) : leader(tradeScores(text, hasWithTypo));
 
   const safety = safetyWords.find(([, stems]) => stems.some((stem) => has(text, stem)))?.[0] ?? null;
   const flexible = flexibleWords.some((stem) => has(text, stem));

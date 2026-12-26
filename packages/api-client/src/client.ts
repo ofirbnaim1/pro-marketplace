@@ -48,6 +48,19 @@ export function isProblem(body: unknown): body is Problem {
   );
 }
 
+/**
+ * A random UUID v4. `crypto.randomUUID` exists only on secure origins (https, localhost) and from Safari 15.4, so a
+ * phone opening a dev server by its LAN address, or an older iPhone, gets one built from `getRandomValues` instead.
+ */
+export function newCorrelationId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function createProMarketClient(options: ProMarketClientOptions) {
   const client = createClient<paths>({ baseUrl: options.baseUrl, fetch: options.fetch });
   const authHeader = options.authHeader ?? "Authorization";
@@ -56,7 +69,7 @@ export function createProMarketClient(options: ProMarketClientOptions) {
     async onRequest({ request }) {
       const token = await options.getAccessToken();
       if (token) request.headers.set(authHeader, `Bearer ${token}`);
-      if (!request.headers.has("X-Correlation-Id")) request.headers.set("X-Correlation-Id", crypto.randomUUID());
+      if (!request.headers.has("X-Correlation-Id")) request.headers.set("X-Correlation-Id", newCorrelationId());
       return request;
     },
   };
