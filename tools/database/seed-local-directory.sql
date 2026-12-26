@@ -5,8 +5,8 @@
 --   psql "<local connection>" -v ON_ERROR_STOP=1 -c "SET promarket.allow_demo_seed = 'on'" -f tools/database/seed-local-directory.sql
 --
 -- Run it as the database owner (master), after the migrations. It is idempotent: fixed ids, ON CONFLICT DO NOTHING
--- for the businesses and a recomputed directory. Pictures are media rows without bytes, so a card shows the
--- business's initial instead (rule R-1 needs a picture to list a business). The directory rows use ranking v1
+-- for the businesses and a recomputed directory. Pictures are media rows without bytes (rule R-1 needs a picture to
+-- list a business); tools/local/demo-photos.mjs writes their files into the local picture store. The directory rows use ranking v1
 -- (docs/54 section 4) as DirectoryRanking computes it; the next page change or the daily rebuild rewrites them
 -- (DirectoryFlowTests.TheLocalDemoSeed_ListsTwentyBusinesses_AsTheRebuildWould checks that they agree).
 

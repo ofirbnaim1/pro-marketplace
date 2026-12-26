@@ -24,6 +24,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { delimiter, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { installDemoPhotos } from "./demo-photos.mjs";
 import { seedDemoActivity } from "./seed-demo-activity.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -191,6 +192,9 @@ run(
 
 // 4. The API, as a normal Kestrel app (it switches to Lambda hosting only on Lambda).
 mkdirSync(join(localDir, "media"), { recursive: true });
+if (!args.has("--no-seed")) {
+  say(`Demo photos: ${installDemoPhotos(join(localDir, "media"))} business pictures in the local picture store`);
+}
 const connection = `Host=${db.host};Port=${db.port};Database=${db.name};SSL Mode=Disable`;
 start(
   "api",
