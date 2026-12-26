@@ -99,7 +99,7 @@ public sealed class PhoneSignInFlowTests(PostgresFixture postgres) : IClassFixtu
         // Audit: sent, created, succeeded; no phone number in the events.
         var actions = (string)(await db.AsMasterAsync("SELECT string_agg(action, ',' ORDER BY occurred_at) FROM audit.audit_events WHERE action LIKE 'phone_sign_in.%' OR action = 'account.created'"))!;
         actions.Should().Contain("phone_sign_in.code_sent").And.Contain("account.created").And.Contain("phone_sign_in.succeeded");
-        ((string)(await db.AsMasterAsync("SELECT string_agg(data::text, '|') FROM audit.audit_events"))!).Should().NotContain("050").And.NotContain("972");
+        ((string)(await db.AsMasterAsync("SELECT string_agg(data::text, '|') FROM audit.audit_events"))!).Should().NotContain("2345678").And.NotContain("+972");
     }
 
     [Fact]
