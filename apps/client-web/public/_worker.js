@@ -170,6 +170,28 @@ export function businessType(trades) {
   return TRADE_TYPES[trades?.[0]?.slug] ?? "LocalBusiness";
 }
 
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const HEBREW_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+
+/**
+ * schema.org `openingHoursSpecification` for the weekly hours (task HOURS-1): one entry per distinct range, listing the
+ * weekdays that share it ("24:00", the end of the day, is written 23:59). Empty without hours.
+ */
+export function openingHoursSpecification(hours) {
+  const byRange = new Map();
+  for (const day of hours ?? []) {
+    for (const range of day.ranges ?? []) {
+      const closes = range.closes === "24:00" ? "23:59" : range.closes;
+      const key = `${range.opens}|${closes}`;
+      byRange.set(key, [...(byRange.get(key) ?? []), DAY_NAMES[day.weekday]]);
+    }
+  }
+  return [...byRange].map(([key, days]) => {
+    const [opens, closes] = key.split("|");
+    return { "@type": "OpeningHoursSpecification", dayOfWeek: days, opens, closes };
+  });
+}
+
 function breadcrumbs(items) {
   return {
     "@context": "https://schema.org",
@@ -302,6 +324,10 @@ export function businessPage({ origin, business }) {
     const high = Math.max(...prices);
     entity.priceRange = low === high ? ils(low) : `${ils(low)}–${ils(high)}`;
   }
+  // The business's own phone, only when its owner switched it on; and its weekly hours (tasks CONTACT-1, HOURS-1).
+  if (typeof business.phone === "string" && business.phone) entity.telephone = business.phone;
+  const hoursSpec = openingHoursSpecification(business.hours);
+  if (hoursSpec.length) entity.openingHoursSpecification = hoursSpec;
   if (hasRating) {
     entity.aggregateRating = {
       "@type": "AggregateRating",
@@ -334,6 +360,15 @@ export function businessPage({ origin, business }) {
       return `<li>${escapeHtml(line.label)}${price ? ` · ${escapeHtml(price)}` : ""}</li>`;
     })
     .join("");
+  const hoursList = (business.hours ?? [])
+    .filter((day) => (day.ranges ?? []).length > 0)
+    .map(
+      (day) =>
+        `<li>יום ${HEBREW_DAYS[day.weekday]} · ${day.ranges
+          .map((r) => `${r.opens}–${r.closes === "24:00" ? "00:00" : r.closes}`)
+          .join(", ")}</li>`,
+    )
+    .join("");
   const crumbLinks = crumbs
     .slice(0, -1)
     .map((c) => `<a href="${escapeHtml(new URL(c.url).pathname)}">${escapeHtml(c.name)}</a> › `)
@@ -342,9 +377,9 @@ export function businessPage({ origin, business }) {
     business.displayName,
   )}</h1>${what ? `<p>${escapeHtml(what)}</p>` : ""}${facts.length ? `<p>${escapeHtml(facts.join(" · "))}</p>` : ""}${
     business.about ? `<p>${escapeHtml(business.about)}</p>` : ""
-  }${priceList ? `<h2>מחירון</h2><ul>${priceList}</ul>` : ""}<p><a href="/p/${escapeHtml(
-    business.slug,
-  )}/contact">שליחת פנייה</a></p></main>`;
+  }${priceList ? `<h2>מחירון</h2><ul>${priceList}</ul>` : ""}${
+    hoursList ? `<h2>שעות פעילות</h2><ul>${hoursList}</ul>` : ""
+  }<p><a href="/p/${escapeHtml(business.slug)}/contact">שליחת פנייה</a></p></main>`;
 
   return {
     head: {

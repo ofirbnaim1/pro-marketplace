@@ -391,3 +391,8 @@ is [docs/legal/data-inventory.md](legal/data-inventory.md)):
   is replaced and an open inquiry closed (`erased_at`), and the person the inquiry made is anonymized. The business's
   own messages stay until the 24 months. Reviews stay as "former customer" (0108 `forget_reviewer`). The account's
   phone sign-in challenges are deleted.
+
+**Business phone and contact taps (task CONTACT-1).** R-6 above covers the customer's phone. The business's own
+contact phone is published only when its owner turns the switch on (docs/52 section 7.1), and a tap on "התקשרו" or
+WhatsApp stores no address and no account: only the business, the kind and the time, kept 400 days. Saved businesses
+(favorites) belong to the customer's account, are in the export and go with the account.

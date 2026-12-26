@@ -64,6 +64,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IVerificationService>(sp => new VerificationService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>()));
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();
         services.AddSingleton<IPublicDirectory, PublicDirectory>();
+        services.AddSingleton<IBusinessContactService, BusinessContactService>();
+        services.AddSingleton<IContactClicks, ContactClicks>();
+        services.AddSingleton<IFavoriteService, FavoriteService>();
         // Photos in the chat (task INQ-2): INQUIRY_PHOTOS_PER_MESSAGE, default 5.
         services.AddSingleton(sp => InquiryPhotoLimits.From(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IInquiryPhotoService, InquiryPhotoService>();

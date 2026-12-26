@@ -17,6 +17,10 @@ export interface DirectorySearch {
   q: string;
   /** Only businesses rated at least this (M-8); null for any. */
   minRating: number | null;
+  /** Only businesses open now by their hours (task HOURS-1). */
+  openNow?: boolean;
+  /** Only businesses with 24/7 emergency service (task HOURS-1). */
+  emergency?: boolean;
   /** The order of the list; "recommended" (ranking v1) when absent. */
   sort?: DirectorySort;
 }
@@ -107,6 +111,8 @@ export function useDirectory(search: DirectorySearch) {
       search.city,
       search.q,
       search.minRating,
+      search.openNow,
+      search.emergency,
       search.sort ?? "recommended",
     ] as const,
     queryFn: ({ pageParam }) =>
@@ -118,6 +124,8 @@ export function useDirectory(search: DirectorySearch) {
               city: search.city || undefined,
               q: search.q.trim() || undefined,
               minRating: search.minRating ?? undefined,
+              openNow: search.openNow || undefined,
+              emergency: search.emergency || undefined,
               sort: search.sort && search.sort !== "recommended" ? search.sort : undefined,
               cursor: pageParam ?? undefined,
               limit: DIRECTORY_PAGE_SIZE,
@@ -134,7 +142,7 @@ export function useDirectory(search: DirectorySearch) {
 }
 
 /** The results page's address: `/<trade>/<city>`, `/<trade>`, or `/search?city=…` without a trade; `q` in the query. */
-export function searchPath({ trade, city, q, minRating, sort }: DirectorySearch): string {
+export function searchPath({ trade, city, q, minRating, openNow, emergency, sort }: DirectorySearch): string {
   const params = new URLSearchParams();
   let path: string;
   if (trade && city) path = `/${trade}/${city}`;
@@ -145,6 +153,8 @@ export function searchPath({ trade, city, q, minRating, sort }: DirectorySearch)
   }
   if (q.trim()) params.set("q", q.trim());
   if (minRating !== null) params.set("minRating", String(minRating));
+  if (openNow) params.set("openNow", "1");
+  if (emergency) params.set("emergency", "1");
   if (sort && sort !== "recommended") params.set("sort", sort);
   const query = params.toString();
   return query ? `${path}?${query}` : path;

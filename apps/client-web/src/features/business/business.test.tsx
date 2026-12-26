@@ -2,7 +2,7 @@ import type { Schemas } from "@promarket/api-client";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, json, problem } from "../../test/api";
@@ -30,6 +30,9 @@ const business: Schemas["PublicBusiness"] = {
   pictures: [{ url: "https://media.test/large/1.webp?signed", caption: "מזגן בסלון" }],
   rating: { count: 0, overall: null, quality: null, price: null, time: null, attitude: null },
   responseMinutes: 45,
+  phone: null,
+  emergency: false,
+  hours: null,
 };
 
 const noReviews = { rating: business.rating, items: [], nextBefore: null };
@@ -83,6 +86,70 @@ describe("the public business page /p/<slug> (M-2)", () => {
     expect(await screen.findByText("רק לקוחות שהעסק עבד איתם יכולים לכתוב ביקורת.")).toBeInTheDocument();
     expect(stub.requests.map((r) => new URL(r.url).pathname)).toEqual([path, `${path}/reviews`]);
     expect(stub.requests.every((r) => !r.headers.has("Authorization"))).toBe(true);
+  });
+
+  it.each([360, 1280])(
+    "shows the call and WhatsApp buttons beside the inquiry button, and counts a tap, at %i px",
+    async (width) => {
+      restoreWidth = screenWidth(width);
+      const stub = renderPage("/p/mizug-hasharon", {
+        [`GET ${path}`]: { ...business, phone: "+972502345678" },
+        [`GET ${path}/reviews`]: noReviews,
+        [`POST ${path}/contact-events`]: new Response(null, { status: 204 }),
+      });
+
+      const call = await screen.findByRole("link", { name: /התקשרו/ });
+      expect(call).toHaveAttribute("href", "tel:+972502345678");
+      expect(call).toHaveAccessibleName("התקשרו אל 050-2345678");
+      const whatsApp = screen.getByRole("link", { name: /WhatsApp/ });
+      expect(whatsApp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972502345678\?text=/);
+      expect(whatsApp).toHaveAttribute("target", "_blank");
+      expect(whatsApp).toHaveAttribute("rel", "noopener noreferrer");
+      expect(screen.getByRole("link", { name: "שליחת פנייה" })).toBeInTheDocument();
+
+      // A tap is counted as its kind only: no body about the person, no token.
+      call.addEventListener("click", (event) => event.preventDefault());
+      await userEvent.click(call);
+      const counted = stub.requests.find((r) => r.method === "POST");
+      expect(new URL(counted!.url).pathname).toBe(`${path}/contact-events`);
+      expect(stub.bodies[stub.requests.indexOf(counted!)]).toEqual({ kind: "call" });
+      expect(counted!.headers.has("Authorization")).toBe(false);
+    },
+  );
+
+  it("shows no call or WhatsApp button when the business keeps its phone off the page", async () => {
+    renderPage("/p/mizug-hasharon", { [`GET ${path}`]: business, [`GET ${path}/reviews`]: noReviews });
+    expect(await screen.findByRole("link", { name: "שליחת פנייה" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /התקשרו/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the hours, the open-now badge in Jerusalem time and the emergency flag", async () => {
+    const hours = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+      weekday,
+      ranges: weekday === 6 ? [] : [{ opens: "08:00", closes: "17:00" }],
+    }));
+    const realNow = Date.now;
+    // Wednesday 2026-12-23 10:00 in Jerusalem.
+    Date.now = () => new Date("2026-12-23T08:00:00Z").getTime();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-23T08:00:00Z"));
+    try {
+      renderPage("/p/mizug-hasharon", {
+        [`GET ${path}`]: { ...business, hours, emergency: true },
+        [`GET ${path}/reviews`]: noReviews,
+      });
+      const card = await screen.findByRole("region", { name: "שעות פעילות" });
+      expect(within(card).getByText("שירות חירום 24/7")).toBeInTheDocument();
+      expect(within(card).getByText("פתוח עכשיו · עד 17:00")).toBeInTheDocument();
+      expect(within(card).getByText("יום שבת").nextSibling).toHaveTextContent("סגור");
+      expect(within(card).getByText("יום רביעי").closest("li")).toHaveAttribute("aria-current", "date");
+      expect(screen.getAllByText("פתוח עכשיו").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("שירות חירום 24/7").length).toBe(2);
+    } finally {
+      vi.useRealTimers();
+      Date.now = realNow;
+    }
   });
 
   it("says when the business has not filled its page yet", async () => {

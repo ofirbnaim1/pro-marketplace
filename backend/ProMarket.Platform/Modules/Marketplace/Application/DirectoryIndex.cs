@@ -39,7 +39,7 @@ public static class DirectoryIndex
                (SELECT round(extract(epoch FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY i.first_reply_at - i.created_at)) / 60)::int
                 FROM marketplace.inquiries i
                 WHERE i.organization_id = o.id AND i.first_reply_at IS NOT NULL AND i.created_at > now() - interval '90 days'),
-               e.listed_since
+               e.listed_since, b.emergency_24_7
         FROM organizations.organizations o
         JOIN marketplace.businesses b ON b.organization_id = o.id
         LEFT JOIN marketplace.directory_entries e ON e.organization_id = o.id
@@ -51,14 +51,14 @@ public static class DirectoryIndex
         """
         INSERT INTO marketplace.directory_entries (
             organization_id, slug, display_name, summary, cover_media_id, rating_avg, rating_count, years_in_business,
-            verified, price_from_ils, response_minutes_p50, rank_score, listed_since, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, $9, $10, $11, $12, now())
+            verified, price_from_ils, response_minutes_p50, rank_score, listed_since, emergency, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, $9, $10, $11, $12, $13, now())
         ON CONFLICT (organization_id) DO UPDATE SET
             slug = excluded.slug, display_name = excluded.display_name, summary = excluded.summary,
             cover_media_id = excluded.cover_media_id, years_in_business = excluded.years_in_business,
             verified = excluded.verified, price_from_ils = excluded.price_from_ils, rank_score = excluded.rank_score,
             rating_avg = excluded.rating_avg, rating_count = excluded.rating_count,
-            response_minutes_p50 = excluded.response_minutes_p50, updated_at = excluded.updated_at
+            response_minutes_p50 = excluded.response_minutes_p50, emergency = excluded.emergency, updated_at = excluded.updated_at
         """;
 
     /// <summary>
@@ -99,7 +99,8 @@ public static class DirectoryIndex
                     reader.IsDBNull(10) ? null : reader.GetDecimal(10),
                     reader.IsDBNull(11) ? 0 : reader.GetInt32(11),
                     reader.IsDBNull(12) ? null : reader.GetInt32(12),
-                    reader.IsDBNull(13) ? null : reader.GetFieldValue<DateTimeOffset>(13));
+                    reader.IsDBNull(13) ? null : reader.GetFieldValue<DateTimeOffset>(13),
+                    reader.GetBoolean(14));
             }
         }
 
@@ -133,7 +134,8 @@ public static class DirectoryIndex
             facts.PriceFromIls,
             facts.ResponseMinutes,
             score,
-            listedSince))
+            listedSince,
+            facts.Emergency))
         {
             await upsert.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -215,5 +217,6 @@ public static class DirectoryIndex
         decimal? RatingAverage,
         int RatingCount,
         int? ResponseMinutes,
-        DateTimeOffset? ListedSince);
+        DateTimeOffset? ListedSince,
+        bool Emergency);
 }

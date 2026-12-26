@@ -54,13 +54,19 @@ production).
 
 ## 3. API
 
-- `GET /api/v1/public/directory?trade=<slug>&city=<slug>&q=<text>&minRating=<1..5>&cursor=&limit=` returns up to
+- `GET /api/v1/public/directory?trade=<slug>&city=<slug>&q=<text>&minRating=<1..5>&openNow=true&emergency=true&cursor=&limit=` returns up to
   `limit` (default 20, at most 50) entries, ordered by `rank_score` descending then slug, with keyset paging on
   `(rank_score, slug)`; the cursor is opaque base64url and carries no id. Trade and city are each optional (a trade's or
   a city's landing list); an unknown one is 404 `trade.not_found` or `city.not_found`. `q` matches the name or the
   summary (case-insensitive, its own `%` and `_` searched as text). The response carries the resolved trade and city,
   the entries (slug, name, summary, signed cover URL, rating, years, verified, starting price, response minutes,
   trades, cities) and `nextCursor`. Never the organization id.
+- `openNow=true` keeps businesses whose weekly hours (docs/52 section 7.1) cover the current minute in Asia/Jerusalem;
+  `emergency=true` keeps businesses with the 24/7 emergency flag (`directory_entries.emergency`, partial index). They
+  are separate on purpose: emergency does **not** make a business "open now", and a business with no hours is unknown,
+  so it matches neither the badge nor the filter. Entries carry `emergency` and `openNow` (null when no hours); the
+  60-second response cache bounds how stale a badge can be. The search form has two filter chips ("פתוח עכשיו",
+  "חירום 24/7") and the URL keeps them as `openNow=1`, `emergency=1`.
 - `GET /api/v1/public/directory/counts` lists every trade and city pair with at least one listed business, for the home
   page's tiles, the landing pages and the sitemap (M-4). It groups the membership rows by id before naming the pairs
   (PERF-1: 56 ms instead of 88 ms at 20,000 businesses).
@@ -127,6 +133,11 @@ pages and business pages are rendered on the edge by the Cloudflare Pages worker
   `/inbox`, `/login`, `/auth/*`, `/invite`, `/join`, `/r`, `/search`, `/profile`), so those cost no Functions request.
 - Cost stays $0: Cloudflare Pages Functions free tier (100,000 requests a day, ADR-0021). The API sees the worker's
   Cloudflare addresses, so an uncached crawl shares one rate-limit bucket (120 a minute); a 429 serves the plain app.
+
+### 5.1 Opening hours and phone in the SEO head
+
+The worker adds `openingHoursSpecification` (one entry per range, schema.org day names) and `telephone` (E.164, only
+when the owner shows the phone) to the LocalBusiness JSON-LD, and pre-renders a "שעות פעילות" list in the page body.
 
 ## 6. Tests
 

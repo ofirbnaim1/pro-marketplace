@@ -29,6 +29,9 @@ public sealed class PrivacyRetentionJob(IDataSourceProvider dataSources, TimePro
     public const string RemovedText = "[התוכן נמחק לפי מדיניות השמירה]";
 
     /// <summary>How long a chat photo may wait between its upload and the message that sends it.</summary>
+    /// <summary>How long an anonymous contact click is kept.</summary>
+    public const int ContactEventDays = 400;
+
     public static readonly TimeSpan UnsentPhotoGrace = TimeSpan.FromDays(1);
 
     public async Task<PrivacyRetentionResult> RunAsync(CancellationToken cancellationToken)
@@ -115,6 +118,12 @@ public sealed class PrivacyRetentionJob(IDataSourceProvider dataSources, TimePro
             """,
             now - UnsentPhotoGrace);
         var unsentReleased = await unsent.ExecuteNonQueryAsync(cancellationToken);
+
+        // 6. Contact-click counts (task CONTACT-1): anonymous, and only the last 30 days are shown; kept 13 months for trends.
+        await using (var clicks = unitOfWork.Command("DELETE FROM marketplace.contact_events WHERE occurred_at <= $1", now.AddDays(-ContactEventDays)))
+        {
+            await clicks.ExecuteNonQueryAsync(cancellationToken);
+        }
 
         await unitOfWork.CommitAsync(cancellationToken);
         return new PrivacyRetentionResult(purged.Count, messages, linksDeleted, linksRedacted, challengesDeleted, media, unsentReleased);

@@ -128,6 +128,16 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 cancellationToken,
                 accountId);
 
+            // Saved businesses (task FAV-1): the business ids here, their names in `businesses` below.
+            export["favorites"] = await JsonAsync(
+                unitOfWork,
+                """
+                SELECT coalesce(jsonb_agg(jsonb_build_object('organizationId', organization_id, 'savedAt', created_at) ORDER BY created_at), '[]')::text
+                FROM marketplace.favorites WHERE user_account_id = $1
+                """,
+                cancellationToken,
+                accountId);
+
             export["phoneSignInCodes"] = await JsonAsync(
                 unitOfWork,
                 """
@@ -189,7 +199,7 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
 
             // The names of the businesses the document mentions.
             var ids = new HashSet<Guid>();
-            foreach (var key in new[] { "memberships", "businessRecords", "inquiries", "reviews", "reviewReports", "reviewLinks" })
+            foreach (var key in new[] { "memberships", "businessRecords", "inquiries", "reviews", "reviewReports", "reviewLinks", "favorites" })
             {
                 foreach (var item in export[key]!.AsArray())
                 {

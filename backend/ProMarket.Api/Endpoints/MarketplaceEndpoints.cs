@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using ProMarket.Api.Tenancy;
 using ProMarket.Contracts.Api.Marketplace;
 using ProMarket.Platform.BuildingBlocks.Errors;
+using ProMarket.Platform.BuildingBlocks.RateLimits;
 using ProMarket.Platform.BuildingBlocks.Tenancy;
 using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.Marketplace.Domain;
@@ -31,6 +32,8 @@ public static class MarketplaceEndpoints
         anyone.MapGet("/trades", TradesAsync).AllowAnonymous().WithName("listTrades").Produces<TradeListResponse>();
         anyone.MapGet("/cities", CitiesAsync).AllowAnonymous().WithName("listCities").Produces<CityListResponse>();
         anyone.MapGet("/businesses/{slug}", PublicBusinessAsync).AllowAnonymous().WithName("getPublicBusiness").Produces<PublicBusinessResponse>();
+        // Task CONTACT-1: an anonymous click counter for the page's call and WhatsApp buttons (no personal data).
+        anyone.MapPost("/businesses/{slug}/contact-events", ContactEventAsync).AllowAnonymous().WithName("recordContactEvent").Produces(StatusCodes.Status204NoContent);
         anyone.MapGet("/directory", DirectoryAsync).AllowAnonymous().WithName("searchDirectory").Produces<DirectoryPageResponse>();
         anyone.MapGet("/directory/counts", DirectoryCountsAsync).AllowAnonymous().WithName("listDirectoryCounts").Produces<DirectoryCountListResponse>();
         anyone.MapGet("/directory/slugs", DirectorySlugsAsync).AllowAnonymous().WithName("listDirectorySlugs").Produces<DirectorySlugPageResponse>();
@@ -42,6 +45,11 @@ public static class MarketplaceEndpoints
         tenant.MapPut("/business/cities", SetCitiesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessCities").Produces<BusinessPageResponse>();
         // The console's page editor (task M-2): the owner's publish switch and the pictures of work.
         tenant.MapPut("/business/publication", SetPublicationAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessPublication").Produces<BusinessPageResponse>();
+        // Tasks CONTACT-1 and HOURS-1: the public contact phone and the opening hours.
+        tenant.MapGet("/business/contact", GetContactAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("getBusinessContact").Produces<BusinessContactResponse>();
+        tenant.MapPut("/business/contact", SetContactAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessContact").Produces<BusinessContactResponse>();
+        tenant.MapGet("/business/hours", GetHoursAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("getBusinessHours").Produces<BusinessHoursResponse>();
+        tenant.MapPut("/business/hours", SetHoursAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("setBusinessHours").Produces<BusinessHoursResponse>();
         // Rule R-7 (task INQ-2): the owner lifts a pause for unanswered inquiries.
         tenant.MapPost("/business/resume", ResumeAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("resumeBusinessListing").Produces<BusinessPageResponse>();
         tenant.MapGet("/business/pictures", ListPicturesAsync).RequirePermission(Permissions.MarketplacePageEdit).WithName("listBusinessPictures").Produces<BusinessPictureListResponse>();
@@ -88,7 +96,45 @@ public static class MarketplaceEndpoints
                 .Where(p => p.Url is not null)
                 .Select(p => new PublicBusinessPictureResponse(p.Url!, p.Caption))],
             ReviewEndpoints.ToResponse(page.Rating),
-            page.ResponseMinutes));
+            page.ResponseMinutes,
+            page.Phone,
+            page.Emergency,
+            page.Hours is null ? null : [.. page.Hours.Select(ToResponse)]));
+    }
+
+    /// <summary>Contact clicks per address per hour: a person taps a button a few times, a script many.</summary>
+    public const int ContactEventsPerAddressPerHour = 60;
+
+    /// <summary>
+    /// Task CONTACT-1: counts one tap on "call" or "WhatsApp" for a business that shows its phone. Anonymous, no body
+    /// beyond the kind, nothing about the caller is stored (the address only feeds the rate limiter). 204 either way, so
+    /// the route says nothing about which businesses show a phone.
+    /// </summary>
+    private static async Task<IResult> ContactEventAsync(HttpContext httpContext, string slug, ContactEventRequest request, IContactClicks clicks, IClientRateLimiter limiter)
+    {
+        BusinessContactRules.ClickKind(request.Kind);
+        if (ClientAddress.Of(httpContext) is { } address)
+        {
+            await limiter.HitAsync("contact_event.ip", address, ContactEventsPerAddressPerHour, httpContext.RequestAborted);
+        }
+
+        await clicks.RecordAsync(slug, request.Kind, httpContext.RequestAborted);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> GetContactAsync(HttpContext httpContext, IBusinessContactService contact) =>
+        Results.Ok(ToResponse(await contact.GetContactAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted)));
+
+    private static async Task<IResult> SetContactAsync(HttpContext httpContext, SetBusinessContactRequest request, IBusinessContactService contact) =>
+        Results.Ok(ToResponse(await contact.SetContactAsync(TenantRouteFilter.Current(httpContext), request.Phone, request.ShowPhone, httpContext.RequestAborted)));
+
+    private static async Task<IResult> GetHoursAsync(HttpContext httpContext, IBusinessContactService contact) =>
+        Results.Ok(ToResponse(await contact.GetHoursAsync(TenantRouteFilter.Current(httpContext), httpContext.RequestAborted)));
+
+    private static async Task<IResult> SetHoursAsync(HttpContext httpContext, SetBusinessHoursRequest request, IBusinessContactService contact)
+    {
+        var days = request.Days?.Select(d => d is null ? null : new HoursDayInput(d.Weekday, d.Ranges?.Select(r => r is null ? null : new HoursRangeInput(r.Opens, r.Closes)).ToList())).ToList();
+        return Results.Ok(ToResponse(await contact.SetHoursAsync(TenantRouteFilter.Current(httpContext), request.Emergency, days, httpContext.RequestAborted)));
     }
 
     /// <summary>
@@ -104,30 +150,38 @@ public static class MarketplaceEndpoints
         decimal? minRating,
         string? sort,
         string? cursor,
-        int? limit)
+        int? limit,
+        bool? openNow,
+        bool? emergency)
     {
         var page = await directory.SearchAsync(
-            new DirectoryQuery(trade, city, q, minRating, string.IsNullOrEmpty(cursor) ? null : cursor, limit ?? PublicDirectory.DefaultLimit, sort),
+            new DirectoryQuery(trade, city, q, minRating, string.IsNullOrEmpty(cursor) ? null : cursor, limit ?? PublicDirectory.DefaultLimit, sort, openNow ?? false, emergency ?? false),
             httpContext.RequestAborted);
         httpContext.Response.Headers.CacheControl = DirectoryCaching;
         return Results.Ok(new DirectoryPageResponse(
             page.Trade is { } t ? ToResponse(t) : null,
             page.City is { } c ? ToResponse(c) : null,
-            [.. page.Items.Select(e => new DirectoryEntryResponse(
-                e.Slug,
-                e.DisplayName,
-                e.Summary,
-                MediaLinks.UrlFor(e.OrganizationId, e.CoverMediaId),
-                e.RatingAverage,
-                e.RatingCount,
-                e.YearsInBusiness,
-                e.Verified,
-                e.PriceFromIls,
-                e.ResponseMinutes,
-                [.. e.Trades.Select(ToResponse)],
-                [.. e.Cities.Select(ToResponse)]))],
+            [.. page.Items.Select(ToCard)],
             page.NextCursor));
     }
+
+    /// <summary>One directory card; shared with the customer's favorites list.</summary>
+    internal static DirectoryEntryResponse ToCard(DirectoryEntryView e) =>
+        new(
+            e.Slug,
+            e.DisplayName,
+            e.Summary,
+            MediaLinks.UrlFor(e.OrganizationId, e.CoverMediaId),
+            e.RatingAverage,
+            e.RatingCount,
+            e.YearsInBusiness,
+            e.Verified,
+            e.PriceFromIls,
+            e.ResponseMinutes,
+            [.. e.Trades.Select(ToResponse)],
+            [.. e.Cities.Select(ToResponse)],
+            e.Emergency,
+            e.OpenNow);
 
     /// <summary>Every trade and city pair with a listed business, for the home page and the landing pages (M-3, M-4).</summary>
     private static async Task<IResult> DirectoryCountsAsync(HttpContext httpContext, IPublicDirectory directory)
@@ -196,6 +250,14 @@ public static class MarketplaceEndpoints
         new(
             [.. pictures.Select(p => new BusinessPictureResponse(p.MediaId, MediaLinks.Url(p.MediaId), MediaLinks.Url(p.MediaId, small: true), p.Caption, p.Width, p.Height))],
             BusinessPageRules.MaxPictures);
+
+    private static BusinessContactResponse ToResponse(BusinessContactView v) =>
+        new(v.Phone, v.ShowPhone, new ContactClickCountsResponse(v.Last30Days.Calls, v.Last30Days.WhatsApp));
+
+    private static BusinessHoursResponse ToResponse(BusinessHoursView v) => new(v.Emergency, [.. v.Days.Select(ToResponse)]);
+
+    internal static HoursDayResponse ToResponse(HoursDay d) =>
+        new(d.Weekday, [.. d.Ranges.Select(r => new HoursRangeResponse(OpeningHours.Format(r.OpensMinute), OpeningHours.Format(r.ClosesMinute)))]);
 
     private static TradeResponse ToResponse(TradeView t) => new(t.Id, t.Slug, t.Name, t.Licensed);
 

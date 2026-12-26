@@ -14,6 +14,9 @@ import {
 import { responseText } from "../directory/directory";
 import styles from "./business.module.css";
 import { RatingLine, ReviewsSection } from "../reviews/ReviewsSection";
+import { FavoriteButton } from "../favorites/FavoriteButton";
+import { ContactButtons } from "./ContactButtons";
+import { HoursCard, OpenNowChip } from "./HoursCard";
 
 /**
  * A business's public page, `/p/<slug>` (docs/51 section 3, docs/52 section 5, task M-2): its name, trades, service
@@ -63,16 +66,26 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
   const price = lowest === undefined ? null : priceFromText(lowest);
   // The same typical reply time the directory card shows (docs/54 section 4), once the business has answered.
   const response = responseText(business.responseMinutes ?? null);
-  const hasDetails = business.about !== null || business.pictures.length > 0 || business.priceLines.length > 0;
+  const hasDetails =
+    business.about !== null ||
+    business.pictures.length > 0 ||
+    business.priceLines.length > 0 ||
+    business.hours !== null ||
+    business.emergency;
 
   return (
     <main className={`tp-page ${styles.page}`}>
       <header className={styles.hero}>
-        <h1 className={styles.title}>
-          <bdi>{business.displayName}</bdi>
-        </h1>
+        <div className={styles.titleRow}>
+          <h1 className={styles.title}>
+            <bdi>{business.displayName}</bdi>
+          </h1>
+          <FavoriteButton slug={business.slug} displayName={business.displayName} />
+        </div>
         <div className={styles.chips}>
           {business.verified && <Chip tone="success">עסק מאומת</Chip>}
+          <OpenNowChip hours={business.hours} />
+          {business.emergency && <Chip tone="warning">שירות חירום 24/7</Chip>}
           {business.trades.map((trade) => (
             <Chip key={trade.id} tone="brand" plain>
               {trade.name}
@@ -82,12 +95,18 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
         {years && <p className="tp-muted">{years}</p>}
         {response && <p className="tp-muted">{response}</p>}
         <RatingLine rating={business.rating} />
-        {/* docs/51 journey 2.1 step 4: the customer contacts this one business (task M-5). */}
-        {!phone && (
+        {/* docs/51 journey 2.1 step 4: the customer contacts this one business (task M-5); the business's own phone
+            (task CONTACT-1) sits beside it when its owner switched it on. On a phone the inquiry button is in the fixed bar. */}
+        {(!phone || business.phone) && (
           <div className={styles.contact}>
-            <ButtonLink to={`/p/${business.slug}/contact`} icon="edit" block>
-              שליחת פנייה
-            </ButtonLink>
+            {!phone && (
+              <ButtonLink to={`/p/${business.slug}/contact`} icon="edit">
+                שליחת פנייה
+              </ButtonLink>
+            )}
+            {business.phone && (
+              <ContactButtons slug={business.slug} displayName={business.displayName} phone={business.phone} />
+            )}
           </div>
         )}
         <nav className={styles.anchors} aria-label="באותו עמוד">
@@ -147,6 +166,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
         </div>
 
         <div className={styles.column}>
+          <HoursCard hours={business.hours} emergency={business.emergency} />
           {business.cities.length > 0 && (
             <Card as="section" aria-labelledby="business-cities">
               <CardTitle id="business-cities">אזורי שירות</CardTitle>

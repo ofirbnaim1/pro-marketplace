@@ -26,6 +26,8 @@ public sealed class ArchitectureTests
         "/api/v1/public/cities",
         // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
         "/api/v1/public/businesses/{slug}",
+        // An anonymous count of taps on the page's call and WhatsApp buttons (task CONTACT-1): kind and time only, no person.
+        "/api/v1/public/businesses/{slug}/contact-events",
         // Payment provider webhooks (docs/28 section 6.2, M-9): no token, the provider's signature is checked instead.
         "/api/v1/webhooks/billing/{provider}",
         // Meta's WhatsApp webhook (docs/56 section 2.1, M-7): registration (GET, the verify token) and delivery statuses

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Icon } from "../../shared/design-system";
+import { Chip, Icon } from "../../shared/design-system";
+import { FavoriteButton } from "../favorites/FavoriteButton";
 import { yearsText } from "../business/publicBusiness";
 import { Stars } from "../reviews/Stars";
 import { priceFromText, ratingText, responseText, type DirectoryEntry } from "./directory";
@@ -32,6 +33,7 @@ export function BusinessCard({ entry, layout = "grid" }: { entry: DirectoryEntry
           <span className={styles.coverInitial}>{entry.displayName.charAt(0)}</span>
         )}
       </div>
+      <FavoriteButton slug={entry.slug} displayName={entry.displayName} variant="icon" className={styles.cardHeart} />
       <div className={styles.cardBody}>
         <h2 className={styles.cardTitle}>
           <Link to={`/p/${entry.slug}`} className={styles.cardLink}>
@@ -40,6 +42,14 @@ export function BusinessCard({ entry, layout = "grid" }: { entry: DirectoryEntry
           {entry.verified && <span className={styles.verified}>מאומת</span>}
         </h2>
         <p className={styles.tradeLine}>{entry.trades.map((trade) => trade.name).join(" · ")}</p>
+        {(entry.openNow !== null || entry.emergency) && (
+          <div className={styles.chips}>
+            {entry.openNow !== null && (
+              <Chip tone={entry.openNow ? "success" : "neutral"}>{entry.openNow ? "פתוח עכשיו" : "סגור כרגע"}</Chip>
+            )}
+            {entry.emergency && <Chip tone="warning">שירות חירום 24/7</Chip>}
+          </div>
+        )}
         <p className={styles.rating}>
           {rating && entry.ratingAverage !== null ? (
             <>

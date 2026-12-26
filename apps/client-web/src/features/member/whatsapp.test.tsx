@@ -34,6 +34,9 @@ const business: Schemas["PublicBusiness"] = {
   pictures: [],
   rating: { count: 0, overall: null, quality: null, price: null, time: null, attitude: null },
   responseMinutes: null,
+  phone: null,
+  emergency: false,
+  hours: null,
 };
 
 let restore: (() => void) | null = null;

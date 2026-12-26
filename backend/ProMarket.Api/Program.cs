@@ -128,6 +128,7 @@ try
     app.MapSupportEndpoints();
     app.MapTagsAndNotesEndpoints();
     app.MapMarketplaceEndpoints();
+    app.MapFavoriteEndpoints();
     app.MapClientErrorEndpoints();
     app.MapReviewEndpoints();
     app.MapInquiryEndpoints();

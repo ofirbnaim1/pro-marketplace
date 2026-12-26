@@ -99,9 +99,59 @@
   flex: none;
   white-space: nowrap;
 }
+/* The inquiry button and, when the business shows its phone, the call and WhatsApp buttons: one row that wraps. */
 .contact {
-  max-width: 320px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: 4px;
+}
+.contact > :global(.tp-btn) {
+  flex: 1 1 140px;
+  max-width: 240px;
+}
+@media (max-width: 480px) {
+  .contact > :global(.tp-btn) {
+    max-width: none;
+  }
+}
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.hoursLine {
+  margin: 0 0 var(--space-2);
+}
+.openNow {
+  color: var(--success-ink, var(--ink));
+}
+.hours {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hoursRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: 8px;
+}
+.hoursRow + .hoursRow {
+  border-top: 1px solid var(--line);
+}
+.hoursValue {
+  direction: ltr;
+  unicode-bidi: plaintext;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.today {
+  font-weight: 700;
 }
 
 .anchors {
