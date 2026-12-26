@@ -145,6 +145,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - Design review fixes (2026-12-25, branch fix/design-review-2026-12-25): one `Select` listbox in both apps, `NavTabs`
   for the team and the operator, shared `BackHeader` and `tp-composer` in the customer app, one date format
   (`formatInstant`), the team under one menu item, a next-action hero on the console's dashboard.
+- Operator hardening (SEC-3, 2026-12-25, migration 0160): operator console behind a TOTP second factor with recovery codes
+  and step-up, operator access log (`/operator/access-log`), security procedures, incident and backup runbooks, account
+  checklist, local restore drill (`tools/ops/restore-drill-local.sh`). Owner items: Neon restore rehearsal, account checklist,
+  lawyer review of the procedures and notices, GitHub plan for branch protection.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
 

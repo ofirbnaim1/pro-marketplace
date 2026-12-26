@@ -54,6 +54,11 @@ The owner made these. Don't re-open them without a new reason; record any change
 
 - **D-2 (2026-12-24):** phone sign-in with a six-digit code sent by WhatsApp, for customers and professionals; email
   and passkey stay (docs/56 section 3). The WhatsApp sender stays off until the owner approves its cost (D-5).
+- **SEC-3 (2026-12-25):** operators need their own TOTP second factor, checked by the API (not only by Cognito): an
+  authenticator app plus ten single-use recovery codes, a code from the last 10 minutes for any change or export, and an
+  append-only operator access log (route names and ids only). It is off only with `PROMARKET_ENVIRONMENT=local` and
+  `PROMARKET_OPERATOR_MFA=off`. Migration 0160. Proposed data-security level: medium (lawyer to confirm). Details:
+  `docs/security/security-procedures.md`; incidents and restore: `docs/runbooks/`.
 
 - **2026-12-25 (TERMS-1):** terms and privacy come from one Hebrew source in docs/legal (generated into `packages/legal`); acceptance is stored per account and version with a content hash, no IP; a newer version blocks until accepted; pages stay hidden unless `VITE_LEGAL_PUBLISHED` is `true` or `draft`.
 ## UI wording and patterns (2026-12-25)

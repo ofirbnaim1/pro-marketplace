@@ -145,6 +145,7 @@ try
     app.MapBillingEndpoints();
     app.MapInvitationEndpoints();
     app.MapPlatformEndpoints();
+    app.MapOperatorMfaEndpoints();
     app.MapEndpointModules();
     // These map nothing unless the local development switches are on (LocalDevelopmentMode).
     app.MapLocalSignIn();

@@ -54,6 +54,8 @@ public sealed class TestApi : IDisposable
                 services.AddSingleton(Operators);
                 services.AddSingleton(Platform);
                 services.AddSingleton(Audit);
+                services.AddSingleton(OperatorMfa);
+                services.AddSingleton(OperatorAccessLog);
                 if (map is not null)
                 {
                     services.AddSingleton<IEndpointModule>(new DelegateModule(map));
@@ -82,6 +84,18 @@ public sealed class TestApi : IDisposable
     public IPlatformService Platform { get; } = Substitute.For<IPlatformService>();
 
     public IAuditService Audit { get; } = Substitute.For<IAuditService>();
+
+    /// <summary>By default every operator sign-in has passed the second factor and a step-up (SEC-3); tests of the gate change it.</summary>
+    public IOperatorMfaService OperatorMfa { get; } = FullyVerifiedMfa();
+
+    public IOperatorAccessLog OperatorAccessLog { get; } = Substitute.For<IOperatorAccessLog>();
+
+    private static IOperatorMfaService FullyVerifiedMfa()
+    {
+        var mfa = Substitute.For<IOperatorMfaService>();
+        mfa.StateAsync(Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<CancellationToken>()).Returns(new OperatorMfaState(true, true, true, 10));
+        return mfa;
+    }
 
     public HttpClient CreateClient() => factory.CreateClient();
 

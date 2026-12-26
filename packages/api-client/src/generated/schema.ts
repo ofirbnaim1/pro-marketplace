@@ -705,6 +705,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * This operator sign-in's second-factor state
+         * @description Works before the second factor is passed. Every other `/platform` route answers 403 `operator.mfa_enrollment_required` (no authenticator app yet) or `operator.mfa_required` (this sign-in has not passed it), and a change or an export answers 403 `operator.mfa_step_up_required` unless the second factor was checked in the last ten minutes.
+         */
+        get: operations["platformGetMfa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/mfa/enrollment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up the authenticator app
+         * @description Returns a new secret, shown once. An operator who already has the factor needs an active step-up first (403 `operator.mfa_step_up_required`); the old factor keeps working until the new one is confirmed.
+         */
+        post: operations["platformBeginMfaEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/mfa/enrollment/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the first code and get the recovery codes
+         * @description 400 `operator.mfa_code_invalid`, 409 `operator.mfa_not_started`, 429 `operator.mfa_locked`. The recovery codes are shown once.
+         */
+        post: operations["platformConfirmMfaEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pass the second factor for this sign-in, or refresh the step-up
+         * @description An authenticator code (six digits) or one recovery code, which is then spent. Five wrong codes lock the factor for fifteen minutes (429 `operator.mfa_locked`). 400 `operator.mfa_code_invalid`, 409 `operator.mfa_not_enrolled`.
+         */
+        post: operations["platformVerifyMfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the recovery codes with ten new ones
+         * @description Needs an active step-up (403 `operator.mfa_step_up_required`). The old codes stop working.
+         */
+        post: operations["platformRegenerateRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/access-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who used which operator route on which record, newest first
+         * @description One row per call to an operator route: the operator, the route's name and template, the record's id and the outcome. It never holds a request body, a query string, message text or a phone number. Reading it needs an active step-up.
+         */
+        get: operations["platformListAccessLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/me/profile": {
         parameters: {
             query?: never;
@@ -3725,6 +3845,51 @@ export interface components {
              */
             hourlyBackupThreshold: number;
         };
+        OperatorMfaStatus: {
+            /** @description False only in a local run. */
+            required: boolean;
+            enrolled: boolean;
+            /** @description This sign-in passed the second factor. */
+            verified: boolean;
+            /** @description It did so in the last ten minutes. */
+            stepUpActive: boolean;
+            recoveryCodesLeft: number;
+        };
+        OperatorMfaEnrollment: {
+            /** @description The secret as base32 text. */
+            secret: string;
+            /** @description The `otpauth://` link an authenticator app opens. */
+            provisioningUri: string;
+        };
+        OperatorMfaCodeRequest: {
+            /** @description An authenticator code, or a recovery code when verifying. */
+            code: string;
+        };
+        OperatorRecoveryCodes: {
+            codes: string[];
+        };
+        OperatorAccessLogEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            operatorEmail: string;
+            /** @description The route's stable name. */
+            action: string;
+            method: string;
+            /** @description The route template, without values or query string. */
+            route: string;
+            targetType?: string | null;
+            /** Format: uuid */
+            targetId?: string | null;
+            /** @enum {string} */
+            outcome: "allowed" | "mfa_required" | "mfa_enrollment_required" | "step_up_required";
+        };
+        OperatorAccessLogPage: {
+            items: components["schemas"]["OperatorAccessLogEntry"][];
+            /** Format: uuid */
+            nextBefore?: string | null;
+        };
         /**
          * @description A stable key from the permission catalog (docs/27 section 3.1). New keys can appear in later phases, so
          *     clients must ignore keys they do not know.
@@ -6727,6 +6892,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformStats"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformGetMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorMfaStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformBeginMfaEnrollment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The secret and the `otpauth://` link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorMfaEnrollment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    platformConfirmMfaEnrollment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorMfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Ten single-use recovery codes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorRecoveryCodes"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformVerifyMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorMfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The new state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorMfaStatus"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformRegenerateRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ten single-use recovery codes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorRecoveryCodes"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    platformListAccessLog: {
+        parameters: {
+            query?: {
+                /** @description The `id` of the last item on the previous page. */
+                before?: components["parameters"]["Before"];
+                /** @description Only calls on this record. */
+                targetId?: string;
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorAccessLogPage"];
                 };
             };
             401: components["responses"]["Unauthorized"];

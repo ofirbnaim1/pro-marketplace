@@ -200,6 +200,8 @@ start(
     ASPNETCORE_URLS: apiUrl,
     PROMARKET_ENVIRONMENT: "local",
     PROMARKET_LOCAL_SIGN_IN: "true",
+    // The stand-in sign-in has no authenticator app: the operator second factor (SEC-3) is off in a local run only.
+    PROMARKET_OPERATOR_MFA: "off",
     // Phone sign-in (M-6): codes go to this log instead of WhatsApp.
     PROMARKET_LOCAL_PHONE_SIGN_IN: "true",
     PROMARKET_LOCAL_API_URL: apiUrl,

@@ -106,6 +106,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPlatformService>(sp => sp.GetRequiredService<PlatformService>());
         services.AddSingleton<IOperatorDirectory>(sp => sp.GetRequiredService<PlatformService>());
         services.AddSingleton<IAuditService, AuditService>();
+        services.AddSingleton<IOperatorMfaService>(sp => new OperatorMfaService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IOperatorAccessLog, OperatorAccessLog>();
+        services.AddSingleton(sp => OperatorMfaPolicy.From(sp.GetRequiredService<IConfiguration>()));
         services.AddScoped<OperatorRouteFilter>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<TenantRouteFilter>();
