@@ -8,7 +8,7 @@ import { routes } from "../../app/routes";
 import { apiStub, json, problem, sampleMe, signedInRoutes } from "../../test/api";
 import { signedInAuth, signedOutAuth } from "../../test/auth";
 import { screenWidth } from "../../test/screens";
-import { chooseOption } from "../../test/select";
+import { urgencyLabels } from "./inquiries";
 
 const id = "0199e5a1-0000-7000-8000-00000000a001";
 const trade = { id: "00000000-0000-7000-8000-00000000c001", slug: "mizug-avir", name: "מיזוג אוויר", licensed: false };
@@ -123,23 +123,50 @@ describe("contacting a business (M-5)", () => {
     );
   });
 
-  it("keeps what a visitor typed and asks them to sign in only on send", async () => {
-    const { router } = renderAt(
-      "/p/mizug-hasharon/contact",
-      { "GET /api/v1/public/businesses/mizug-hasharon": business },
-      false,
-    );
-    expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "התחברות ושליחה" }));
-    expect(screen.getByText("בחרו עיר.")).toBeInTheDocument();
+  it.each([360, 1280])(
+    "walks a visitor through three steps and asks them to sign in only on send, at %i px",
+    async (width) => {
+      const { router } = renderAt(
+        "/p/mizug-hasharon/contact",
+        { "GET /api/v1/public/businesses/mizug-hasharon": business },
+        false,
+        width,
+      );
+      expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
+      expect(screen.getByText("שלב 1 מתוך 3")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: "מה קרה?" })).toBeInTheDocument();
 
-    await chooseOption(userEvent, screen.getByLabelText(/עיר/), raanana.id);
-    await userEvent.type(screen.getByLabelText(/מה צריך לעשות/), "המזגן בסלון מטפטף מים");
-    await userEvent.click(screen.getByRole("button", { name: "התחברות ושליחה" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
-    expect(router.state.location.search).toContain(encodeURIComponent("/p/mizug-hasharon/contact"));
-    expect(sessionStorage.getItem("promarket.inquiry-draft.mizug-hasharon")).toContain("מטפטף");
-  });
+      // Step 1: the description.
+      await userEvent.click(screen.getByRole("button", { name: "המשך" }));
+      expect(screen.getByText("תארו את העבודה בכמה מילים (לפחות 10 תווים).")).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText(/מה צריך לעשות/), "המזגן בסלון מטפטף מים");
+      await userEvent.click(screen.getByRole("button", { name: "המשך" }));
+
+      // Step 2: the city and the urgency as large buttons; the heading takes focus.
+      const where = screen.getByRole("heading", { level: 2, name: "איפה ומתי?" });
+      await waitFor(() => expect(where).toHaveFocus());
+      await userEvent.click(screen.getByRole("button", { name: "המשך" }));
+      expect(screen.getByText("בחרו עיר.")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: raanana.name }));
+      expect(screen.getByRole("button", { name: raanana.name })).toHaveAttribute("aria-pressed", "true");
+      await userEvent.click(screen.getByRole("button", { name: urgencyLabels.today }));
+      await userEvent.click(screen.getByRole("button", { name: "המשך" }));
+
+      // Step 3: a summary with a way back to each answer, then sign-in and send.
+      expect(screen.getByRole("heading", { level: 2, name: "בדיקה ושליחה" })).toBeInTheDocument();
+      expect(screen.getByText("המזגן בסלון מטפטף מים")).toBeInTheDocument();
+      expect(screen.getByText(raanana.name)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "עריכה: מה צריך" }));
+      expect(screen.getByLabelText(/מה צריך לעשות/)).toHaveValue("המזגן בסלון מטפטף מים");
+      await userEvent.click(screen.getByRole("button", { name: "המשך" }));
+      await userEvent.click(screen.getByRole("button", { name: "התחברות ושליחה" }));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+      expect(router.state.location.search).toContain(encodeURIComponent("/p/mizug-hasharon/contact"));
+      const draft = sessionStorage.getItem("promarket.inquiry-draft.mizug-hasharon") ?? "";
+      expect(draft).toContain("מטפטף");
+      expect(JSON.parse(draft)).toMatchObject({ cityId: raanana.id, urgency: "today" });
+    },
+  );
 
   it.each([360, 1280])("sends a signed-in customer's inquiry and opens its chat, at %i px", async (width) => {
     sessionStorage.setItem(
@@ -158,7 +185,9 @@ describe("contacting a business (M-5)", () => {
       true,
       width,
     );
-    expect(await screen.findByLabelText(/מה צריך לעשות/)).toHaveValue("המזגן בסלון מטפטף מים");
+    // A draft with the description and the city opens on the last step.
+    expect(await screen.findByRole("heading", { level: 2, name: "בדיקה ושליחה" })).toBeInTheDocument();
+    expect(screen.getByText("המזגן בסלון מטפטף מים")).toBeInTheDocument();
     // One line on who sees the details (LEGAL-1).
     expect(screen.getAllByRole("link", { name: "איך זה עובד" }).map((link) => link.getAttribute("href"))).toContain(
       "/how-it-works#phone",
@@ -196,10 +225,10 @@ describe("contacting a business (M-5)", () => {
       "POST /api/v1/me/terms/accept": () => json((state = accepted)),
     });
     expect(await screen.findByRole("heading", { level: 1, name: "לפני שממשיכים" })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/מה צריך לעשות/)).toBeNull();
+    expect(screen.queryByText("המזגן בסלון מטפטף מים")).toBeNull();
     await userEvent.click(screen.getByRole("checkbox", { name: /קראתי ואני מסכים/ }));
     await userEvent.click(screen.getByRole("button", { name: "המשך" }));
-    expect(await screen.findByLabelText(/מה צריך לעשות/)).toHaveValue("המזגן בסלון מטפטף מים");
+    expect(await screen.findByText("המזגן בסלון מטפטף מים")).toBeInTheDocument();
   });
 
   it("asks an account without a name for one before sending, and saves it first", async () => {
