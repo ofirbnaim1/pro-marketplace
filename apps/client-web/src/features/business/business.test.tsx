@@ -67,7 +67,7 @@ describe("the public business page /p/<slug> (M-2)", () => {
     expect(screen.getByText("עסק מאומת")).toBeInTheDocument();
     expect(screen.getByText("מיזוג אוויר")).toBeInTheDocument();
     expect(screen.getByText("12 שנים בתחום")).toBeInTheDocument();
-    expect(screen.getByText("עונה בדרך כלל תוך 45 דקות")).toBeInTheDocument();
+    expect(screen.getByText("משיבים תוך כ־45 דקות")).toBeInTheDocument();
     expect(screen.getByText(/מתקינים ומתקנים מזגנים בשרון/)).toBeInTheDocument();
 
     const cities = screen.getByRole("region", { name: "אזורי שירות" });
@@ -105,7 +105,7 @@ describe("the public business page /p/<slug> (M-2)", () => {
       expect(whatsApp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972502345678\?text=/);
       expect(whatsApp).toHaveAttribute("target", "_blank");
       expect(whatsApp).toHaveAttribute("rel", "noopener noreferrer");
-      expect(screen.getByRole("link", { name: "שליחת פנייה לעסק" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "שליחת פנייה" })).toBeInTheDocument();
 
       // A tap is counted as its kind only: no body about the person, no token.
       call.addEventListener("click", (event) => event.preventDefault());
@@ -119,7 +119,7 @@ describe("the public business page /p/<slug> (M-2)", () => {
 
   it("shows no call or WhatsApp button when the business keeps its phone off the page", async () => {
     renderPage("/p/mizug-hasharon", { [`GET ${path}`]: business, [`GET ${path}/reviews`]: noReviews });
-    expect(await screen.findByRole("link", { name: "שליחת פנייה לעסק" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "שליחת פנייה" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /התקשרו/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
   });
@@ -166,6 +166,36 @@ describe("the public business page /p/<slug> (M-2)", () => {
     expect(await screen.findByRole("heading", { name: "העסק לא נמצא" })).toBeInTheDocument();
   });
 
+  it("keeps one contact button in a fixed bar on a phone, and links to the page's parts", async () => {
+    restoreWidth = screenWidth(360);
+    renderPage("/p/mizug-hasharon", { [`GET ${path}`]: business, [`GET ${path}/reviews`]: noReviews });
+    await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" });
+    const contact = screen.getAllByRole("link", { name: "שליחת פנייה" });
+    expect(contact).toHaveLength(1);
+    expect(contact[0]).toHaveAttribute("href", "/p/mizug-hasharon/contact");
+    expect(contact[0]!.closest("div")?.textContent).toContain("החל מ־");
+    const anchors = screen.getByRole("navigation", { name: "באותו עמוד" });
+    expect(within(anchors).getByRole("link", { name: "מחירון" })).toHaveAttribute("href", "#business-prices");
+    expect(within(anchors).getByRole("link", { name: "ביקורות" })).toHaveAttribute("href", "#business-reviews");
+  });
+
+  it("goes back to the page before, and to the home page when opened directly", async () => {
+    const stub = apiStub({ [`GET ${path}`]: business, [`GET ${path}/reviews`]: noReviews });
+    const router = createMemoryRouter(routes, {
+      initialEntries: ["/mizug-avir", "/p/mizug-hasharon"],
+      initialIndex: 1,
+    });
+    render(
+      <div dir="rtl">
+        <App router={router} auth={signedOutAuth()} apiUrl="https://api.test" fetch={stub.fetch} />
+      </div>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" });
+    // The memory history keeps a key for each entry, so this entry has an earlier page: one step back.
+    await userEvent.click(screen.getByRole("button", { name: "חזרה" }));
+    expect(router.state.location.pathname).toBe("/mizug-avir");
+  });
+
   it("does not call the API for a slug the API never writes", async () => {
     const stub = renderPage("/p/Not_A_Slug", {});
     expect(await screen.findByRole("heading", { name: "העסק לא נמצא" })).toBeInTheDocument();
@@ -180,7 +210,7 @@ describe("the public business page /p/<slug> (M-2)", () => {
 
     // The query retries a 5xx once, after about a second, before it shows the error.
     const retry = await screen.findByRole("button", { name: "נסו שוב" }, { timeout: 4000 });
-    expect(screen.getByRole("heading", { name: "לא הצלחנו לטעון את העמוד" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "העמוד לא נטען" })).toBeInTheDocument();
     await userEvent.click(retry);
     expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
   });

@@ -22,7 +22,12 @@ import { createLogGroup } from "../constructs/log-group-defaults";
 import { ProMarketFunction } from "../constructs/lambda-defaults";
 import { applyStandardTags } from "../constructs/tagging";
 import { pushParameterName } from "../async/push-parameters";
-import { HEALTH_DATA_KEY_CURRENT_VERSION, HEALTH_DATA_KEY_READABLE_VERSIONS, healthDataKeyPrefix } from "./health-parameters";
+import {
+  phoneSignInKeyParameterName,
+  VERIFICATION_DATA_KEY_CURRENT_VERSION,
+  VERIFICATION_DATA_KEY_READABLE_VERSIONS,
+  verificationDataKeyPrefix
+} from "./marketplace-parameters";
 import { databaseParameterName } from "../data/database-stack";
 import { reviewPhonePepperParameterName, supportContactParameterName } from "./support-parameters";
 
@@ -156,13 +161,16 @@ export class ApiStack extends Stack {
         // Messaging. The API reads only the public VAPID key.
         WORK_QUEUE_URL: `https://sqs.${config.region}.amazonaws.com/${config.accountId}/${resourceName(config, "work")}`,
         VAPID_PUBLIC_KEY_PARAMETER: pushParameterName(config, "publicKey"),
-        // The health declaration (docs/31 section 7): the API alone reads the
-        // data key, by name; the value never passes through a template.
-        HEALTH_DATA_KEY_PARAMETER_PREFIX: healthDataKeyPrefix(config),
-        HEALTH_DATA_KEY_CURRENT_VERSION: HEALTH_DATA_KEY_CURRENT_VERSION,
+        // Review verification numbers (docs/55): the API alone reads the data key, by name; the value never
+        // passes through a template.
+        VERIFICATION_DATA_KEY_PARAMETER_PREFIX: verificationDataKeyPrefix(config),
+        VERIFICATION_DATA_KEY_CURRENT_VERSION: VERIFICATION_DATA_KEY_CURRENT_VERSION,
+        // Phone sign-in (docs/56 section 3): the code-binding key's name. No PHONE_CODE_SENDER is set, so phone
+        // sign-in stays off (503) until the owner approves the WhatsApp cost (D-5) and the phone pool.
+        PHONE_SIGN_IN_KEY_PARAMETER: phoneSignInKeyParameterName(config),
         MEDIA_BUCKET: this.mediaBucket.bucketName,
         // The console's help contact (board #584, PL-4): a person writes it with one
-        // command (docs/runbooks/kris-pilot-steps.md); missing means no contact shown.
+        // command (docs/59 section 4); missing means no contact shown.
         SUPPORT_CONTACT_PARAMETER: supportContactParameterName(config),
         // The review requests' phone-hash pepper (docs/55 section 8, SEC-1 F-7): a SecureString a person writes before
         // review links work (docs/58 E-1); missing means review links by phone answer 503.
@@ -193,15 +201,17 @@ export class ApiStack extends Stack {
       parameterName: reviewPhonePepperParameterName(config),
       forceDynamicReference: true
     }).grantRead(this.apiFunction.function);
-    // The health data key: GetParameter on its exact versions only. The aws/ssm
-    // key policy lets the account's principals decrypt through SSM, so no kms:*
-    // statement is added (ADR-0026).
+    // The verification data key and the phone sign-in key: GetParameter on exact parameters only. The aws/ssm
+    // key policy lets the account's principals decrypt through SSM, so no kms:* statement is added (ADR-0026).
     this.apiFunction.function.addToRolePolicy(
       new PolicyStatement({
         actions: ["ssm:GetParameter"],
-        resources: HEALTH_DATA_KEY_READABLE_VERSIONS.map(
-          (version) => `arn:aws:ssm:${config.region}:${config.accountId}:parameter${healthDataKeyPrefix(config)}${version}`
-        )
+        resources: [
+          ...VERIFICATION_DATA_KEY_READABLE_VERSIONS.map(
+            (version) => `arn:aws:ssm:${config.region}:${config.accountId}:parameter${verificationDataKeyPrefix(config)}${version}`
+          ),
+          `arn:aws:ssm:${config.region}:${config.accountId}:parameter${phoneSignInKeyParameterName(config)}`
+        ]
       })
     );
     // Presign uploads to incoming/, read them back, write and delete pictures under media/. No list, no ACLs.
@@ -308,7 +318,7 @@ export class ApiStack extends Stack {
     const throttledRoutes = [
       // The directory, business pages, reviews and ratings.
       ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.GET], integration }),
-      // Review-link preview, the fake payment page (local and dev only), the public join (signed in, checked by the API).
+      // Review-link preview, the fake payment page's completion (local and dev only) and the public join (checked by the API).
       ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.POST], integration }),
       // Phone sign-in's start, verify and refresh (docs/56 section 3); 503 where phone sign-in is not on.
       ...this.httpApi.addRoutes({ path: "/api/v1/auth/phone/{proxy+}", methods: [HttpMethod.POST], integration })

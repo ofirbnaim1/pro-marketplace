@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { Link } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
 import {
@@ -16,9 +17,11 @@ import {
   Skeleton,
   Textarea,
   useToast,
+  PageHeader,
 } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import { ReviewRequests } from "./ReviewRequests";
+import styles from "./reviews.module.css";
 import {
   reportReasons,
   reviewStatus,
@@ -40,24 +43,20 @@ const reviewsKey = (organizationId: string) => ["business-reviews", organization
  * publicly, report one to the operators (rule R-5: never edit or delete); and the review requests to past customers.
  */
 export function ReviewsPage() {
+  const studio = useStudio();
   const [tab, setTab] = useState<"reviews" | "requests">("reviews");
   return (
     <>
-      <header className="tp-row" style={{ justifyContent: "space-between" }}>
-        <div>
-          <span className="tp-eyebrow">העסק</span>
-          <h1>ביקורות</h1>
-        </div>
-        <Segmented
-          label="מה להציג"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "reviews", label: "ביקורות" },
-            { value: "requests", label: "בקשות ביקורת" },
-          ]}
-        />
-      </header>
+      <PageHeader eyebrow={<bdi>{studio.displayName}</bdi>} title="ביקורות" />
+      <Segmented
+        label="מה להציג"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "reviews", label: "ביקורות" },
+          { value: "requests", label: "בקשות ביקורת" },
+        ]}
+      />
       {tab === "reviews" ? <ReviewList /> : <ReviewRequests />}
     </>
   );
@@ -67,6 +66,7 @@ function ReviewList() {
   const api = useApi();
   const studio = useStudio();
   const [reporting, setReporting] = useState<BusinessReview | null>(null);
+  const [filter, setFilter] = useState<"all" | "waiting">("all");
   const reviews = useInfiniteQuery({
     queryKey: reviewsKey(studio.organizationId),
     queryFn: ({ pageParam }) =>
@@ -97,13 +97,30 @@ function ReviewList() {
   }
 
   const rating = reviews.data.pages[0]!.rating;
-  const items = reviews.data.pages.flatMap((page) => page.items);
+  const all = reviews.data.pages.flatMap((page) => page.items);
+  const waiting = all.filter((review) => review.status === "published" && !review.reply);
+  const items = filter === "waiting" ? waiting : all;
   return (
     <div className="tp-stack">
       <RatingCard rating={rating} />
-      {items.length === 0 ? (
+      {all.length > 0 && (
+        <Segmented
+          label="סינון הביקורות"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: `הכול ${all.length}` },
+            { value: "waiting", label: `ממתינות לתגובה ${waiting.length}` },
+          ]}
+        />
+      )}
+      {all.length > 0 && items.length === 0 ? (
+        <EmptyState icon="check" title="אין ביקורות שממתינות לתגובה">
+          ביקורת חדשה תופיע כאן כשהיא תתפרסם.
+        </EmptyState>
+      ) : items.length === 0 ? (
         <EmptyState icon="star" title="עוד אין ביקורות">
-          שלחו בקשת ביקורת ללקוחות שעבדתם איתם, והביקורות שלהם יופיעו כאן ובעמוד העסק.
+          שלחו בקשת ביקורת ללקוחות שעבדתם איתם, והביקורות שלהם יופיעו כאן ובדף העסק.
         </EmptyState>
       ) : (
         <ul className="tp-stack" style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -130,18 +147,27 @@ function RatingCard({ rating }: { rating: Rating }) {
       {rating.count === 0 ? (
         <p className="tp-muted">עוד אין דירוג. הדירוג מחושב מהביקורות המפורסמות.</p>
       ) : (
-        <div className="tp-row" style={{ gap: 24, alignItems: "flex-start" }}>
-          <div>
-            <div style={{ fontSize: "2.25rem", fontWeight: 700, lineHeight: 1 }}>{scoreText(rating.overall)}</div>
+        <div className={styles.rating}>
+          <div className={styles.overall}>
+            <div className={styles.big}>{scoreText(rating.overall)}</div>
+            <span className={styles.stars} aria-hidden="true">
+              {rating.overall === null || rating.overall === undefined ? "" : stars(rating.overall)}
+            </span>
             <div className="tp-muted">{rating.count === 1 ? "ביקורת אחת" : `${rating.count} ביקורות`}</div>
           </div>
-          <dl className="tp-stack" style={{ gap: 4, margin: 0, flex: 1, minWidth: 180 }}>
-            {scoreParameters.map((p) => (
-              <div key={p.key} className="tp-row" style={{ justifyContent: "space-between" }}>
-                <dt>{p.label}</dt>
-                <dd style={{ margin: 0 }}>{scoreText(rating[p.key])}</dd>
-              </div>
-            ))}
+          <dl className={styles.scores}>
+            {scoreParameters.map((p) => {
+              const score = rating[p.key];
+              return (
+                <Fragment key={p.key}>
+                  <dt>{p.label}</dt>
+                  <dd className={styles.bar} aria-hidden="true">
+                    <span className={styles.fill} style={{ inlineSize: `${((score ?? 0) / 5) * 100}%` }} />
+                  </dd>
+                  <dd className="tp-num">{scoreText(score)}</dd>
+                </Fragment>
+              );
+            })}
           </dl>
         </div>
       )}
@@ -171,13 +197,18 @@ function ReviewCard({ review, onReport }: { review: BusinessReview; onReport: ()
   });
 
   return (
-    <Card as="article" aria-label={`ביקורת של ${review.reviewerName ?? "לקוח/ה לשעבר"}`}>
+    <Card as="article" aria-label={`ביקורת של ${review.reviewerName ?? "לקוח לשעבר"}`}>
       <div className="tp-row" style={{ justifyContent: "space-between" }}>
         <strong>
-          <bdi>{review.reviewerName ?? "לקוח/ה לשעבר"}</bdi>
+          <bdi>{review.reviewerName ?? "לקוח לשעבר"}</bdi>
         </strong>
         <span className="tp-row" style={{ gap: 6 }}>
           <Chip tone={status.tone}>{status.text}</Chip>
+          {review.status === "held" && (
+            <Link to={`/o/${studio.slug}/rules#reviews`} className="tp-caption">
+              למה?
+            </Link>
+          )}
           {review.source === "review_request" && <Chip plain>מבקשת ביקורת</Chip>}
         </span>
       </div>

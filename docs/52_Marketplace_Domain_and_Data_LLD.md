@@ -34,7 +34,7 @@ people tags and notes tables (the current
 organization only, for read and write) and a `USING (true)` policy with SELECT only for the platform role. Reference
 tables (trades, cities) are global: no `organization_id`, no row-level security, SELECT for both runtime roles, and
 written only by migrations. There is no separate public database role: anonymous public reads run as the platform role
-(`DatabaseRole.Platform`, as `PublicStudioDirectory` does) on the reference tables now and on a dedicated read model
+(`DatabaseRole.Platform`, as `PublicBusinessPages` does) on the reference tables now and on a dedicated read model
 later (the directory, docs/54).
 
 ```sql

@@ -19,6 +19,10 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 
 - SR-1 (2026-12-24): the customer app `apps/client-web` has no studio screens left (booking, classes, passes, room
   map, buddies, health declaration, milestones, check-in QR, referral); home is a placeholder until docs/51's search.
+- SR-7b (2026-12-25, branch `chore/sr-7b-contract-cleanup`, migration 0162): `/s/<slug>` and `/api/v1/public/studios/*`,
+  the Marketing module (public page settings, share links, source report), the studio brand and its icons are gone;
+  `/s/<slug>` answers 301 to `/p/<slug>`; the client role is "לקוח"; `marketing.publish` and `reports.view` are gone.
+  Notifications and empty contract fields are SR-7 (PR #35, migration 0131). docs/57 "SR-7b as built".
 
 ## In progress
 
@@ -38,6 +42,7 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   from the top bar and footer, button to `VITE_CONSOLE_URL`); IndexNow key file (`VITE_INDEXNOW_KEY`), submit script
   `tools/scripts/indexnow-submit.mjs` and weekly workflow `indexnow.yml` (idle until `SITE_ORIGIN` and `INDEXNOW_KEY`
   repository variables exist).
+- MKT-12 (2026-12-25, branch `docs/marketing-kit-he`): Hebrew marketing kit in `docs/marketing/` (playbook with phases 0 to 4, call script, interview guide, one-pager, founders offer, first-hour guide, FAQ, message templates, customer acquisition, paid ads preparation); `docs/pilot/` (Tempo's studio kit) deleted. Midrag's 4% to 10% commission in docs/50 is unverified (its site refuses automated access), so the kit quotes no competitor figure. Open: the owner fills `[...]` and `<הדומיין>` placeholders and decides the founders price after cancel and return.
 - M-4 (2026-12-25, branch `feat/m-4-seo`): client-web `public/_worker.js` writes the SEO head (title, description, canonical, hreflang he-IL, Open Graph, JSON-LD BreadcrumbList/ItemList/LocalBusiness subtype with AggregateRating only with reviews) and a pre-rendered body into the app's own index.html for `/<trade>/<city>`, `/<trade>` and `/p/<slug>` (404 + noindex on API 404, plain app on any other failure), serves `/robots.txt`, `/sitemap.xml` and `/sitemaps/{places,businesses}.xml`, and caches API reads in the free Cache API; `_routes.json` now sends `/*` to the worker except static files and signed-in screens (docs/54 section 5). Not verifiable locally: Vite dev does not run the worker.
 
 - C-4 (2026-12-24, branch `feat/c-4-hebrew-copy-routes` on `integration/local-stack`, not merged: CI is down): Hebrew copy of both apps says עסק/לקוחות/בעלי מקצוע instead of studio words, the organization switcher is "החלפת עסק", the customer account moved to `/me` and `/me/notifications` (`/profile` paths redirect), the console's FAQ is ProMarket's (`apps/admin-web/src/features/help/faq.md`), and the studio reminder switches and audit labels are gone from the UI; notification template kinds and variables (class, pass) stay until SR-7 removes them from the API, and `/s/<slug>` stays until the public API drops `studios`.
@@ -46,6 +51,7 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
 - M-5 (2026-12-24, branch `feat/m-5-inquiries-chat`): inquiries and chat (migration `0105_inquiries.sql`, permission `inquiries.manage`): `POST/GET /api/v1/me/inquiries...` for the customer, `/api/v1/organizations/{id}/inquiries...` for the business, notifications `inquiry.new`/`inquiry.message`/`inquiry.reply`; client-web `/p/<slug>/contact`, `/me/inquiries`, `/me/inquiries/<id>`; console `/o/<slug>/inquiries`. Chat pictures and R-7 were built by INQ-2; R-3 (verified phone) waits for phone sign-in in deployed environments.
 - Integration wiring (2026-12-25, branch `integration/local-stack`, migration `0120_marketplace_wiring.sql`): a won inquiry brings an account-bound review link 7 days later (14 for an unmarked one) from the Worker's daily run, with a `review.request` notice and a "write a review" card in the customer's chat (`POST /me/inquiries/{id}/review-link`); the directory row computes its rating from published reviews and the median first-reply minutes from inquiries, and is refreshed on review publish/hold/moderation, the first reply and operator verification decisions; directory cards show stars and the usual reply time; backend `Brand` accents follow the C-3 tokens; the directory header uses the C-3 mark. Locally the daily run runs with `pnpm dev:daily` (INQ-2): backdate `done_at` and run it.
 
+- E-1 readiness (2026-12-25, branch `chore/e-1-readiness`): everything that needs no account is done: the API stack names and grants the verification data key and the phone sign-in key (the studio health key is gone), anonymous POSTs under `/api/v1/public/*` have a gateway route, placeholders are marked `E-1`, and `docs/59` is the ordered bring-up runbook with every SSM path and a cost table. Still needs the owner: accounts, D-1 domain, operator sign-in client for admin-web (E-D), and the anonymous gateway routes for phone sign-in and billing webhooks when D-5/D-4 turn them on.
 - Local runner (2026-12-25, branch `chore/local-runner` on `integration/local-stack`): `pnpm dev:all` (tools/local/dev-all.mjs) starts PostgreSQL 18 (Docker or PROMARKET_DB_*), migrations, demo data (directory + demo accounts SQL, reviews/verification/review link through the API), the API on 5080 and both apps (5174, 5173) with a local stand-in for the Cognito Hosted UI (`/local-auth`, PROMARKET_LOCAL_SIGN_IN) and a folder picture store (MEDIA_LOCAL_DIRECTORY); both refuse to start unless PROMARKET_ENVIRONMENT=local outside Lambda. The worker is not run locally; its daily jobs run with `pnpm dev:daily` (INQ-2). Steps and demo users: docs/local-run/README.md.
 - PRIV-1 (2026-12-25, branch `feat/priv-1-amendment-13`, migration 0150, issue #17): privacy for amendment 13. `GET /api/v1/me/export` (customer) and `GET /organizations/{id}/business/export` (owner, permission `business.export`), both step-up and audited; `DELETE /me` now erases the customer's messages and inquiry text in every business and anonymizes the inquiry-made person (business messages kept until retention, reviews as "former customer"); `PrivacyRetentionJob` in the daily `retention.daily` run (chat 24 months after last activity, unused review links 30 days after expiry, used links redacted after 180 days, phone challenges after a day) and a local-only picture sweep. Records of processing: docs/legal/data-inventory.md; Hebrew privacy policy sections 7 and 8 updated. No UI button for the exports yet.
 - INQ-2 (2026-12-25, branch `feat/inq-2-photos-r7-worker`, migration `0161_inquiry_photos_r7.sql`): photos in inquiries (contact form and chat, both sides; media purpose `inquiry_photo` owned by the inquiry; 5 a send via `INQUIRY_PHOTOS_PER_MESSAGE`; in exports, erasure and retention; docs/56 section 1.2), rule R-7 in the daily run (pause after three unanswered inquiries, owner notice `business.paused`, resume by `POST /business/resume` or any answer; docs/56 section 1.3), and `pnpm dev:daily` (`PROMARKET_LOCAL_DAILY_RUN`, local only) to run the Worker's daily jobs and billing locally. Open: the Worker cannot delete released photos from S3 yet (security O-4, IAM change needs the owner).
@@ -72,8 +78,15 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   marketplace; no scheduling, buddies, check-in, health, session messages, referral rewards, staff profiles, studio
   permissions). Code no longer reads removed tables (class/pass reminders gone; inbox, link targets, public page product
   fields, source report bookings and media class/instructor pictures read as empty). Never edit the baseline; new
-  migrations are numbered 0101 and up. Left for SR-7: the contract still carries those empty fields, the notification
-  catalog still has booking/reminder kinds, and studio_settings/reminder_switches still hold reminder settings.
+  migrations are numbered 0101 and up. (The contract fields, reminder kinds and reminder storage left in SR-7.)
+- SR-7 (2026-12-25, branch `chore/sr-7-studio-leftovers` on `integration/local-stack`, not merged): the contract, the
+  generated client and both apps lose the empty studio fields (inbox session and data, link session/offer targets,
+  booking counts, public page products and rewards, reminder switches and timing); the notification catalog is the
+  inquiry and review kinds and the groups are `bookings` and `studio`; migration 0131 drops
+  `notifications.reminder_switches` and the reminder columns of `studio_settings`. Kept: the public `studios` paths and
+  `/s/<slug>` (the customer app uses them for a business's own app, join, links, brand and manifest), the worker's
+  `notifications.reminders_hourly` tick (infrastructure schedule), consent purpose `reminders`. Still to do: studio
+  wording in docs 01 to 28 and the README.
 - SR-2 (2026-12-24): the console's studio screens (timetable, classes, rooms, passes, publishing, reports, health
   declaration, booking policy) are gone from `apps/admin-web`; `/o/:slug/today` is a Hebrew placeholder dashboard.
 - C-3 (2026-12-24, branch feat/c-3-brand-style): ProMarket brand in `packages/design-system` (tokens v5: navy,
@@ -128,5 +141,11 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   console's page is a `<main>`, field errors are `role="alert"` and the contact form focuses the first wrong field.
   Playwright project `a11y` (tests/e2e/specs/a11y) runs axe, keyboard, reflow and reduced-motion checks against
   `pnpm dev:all` with a local Chrome (`E2E_CHROME`).
+- Design review fixes (2026-12-25, branch fix/design-review-2026-12-25): one `Select` listbox in both apps, `NavTabs`
+  for the team and the operator, shared `BackHeader` and `tp-composer` in the customer app, one date format
+  (`formatInstant`), the team under one menu item, a next-action hero on the console's dashboard.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
+
+- **2026-12-25 (TERMS-1, PR open, not merged):** `/terms` and `/privacy` in both apps from one source (`packages/legal`, flag `VITE_LEGAL_PUBLISHED`, off by default), acceptance with stored version (migration 0200), console "הכללים שלך" and client `/how-it-works`. Lawyer points: docs/legal/README.md.
+- Integration findings (2026-12-25, branch fix/integration-findings-2026-12-25): IANA zones resolve on Windows through `TimeZones` (TimeZoneConverter, stored value stays IANA); `/openapi/v1.json` generates again (no `default` on `JsonElement` record parameters); reviews keep 400 `review.name_required` (public name), inquiries keep the email fallback.

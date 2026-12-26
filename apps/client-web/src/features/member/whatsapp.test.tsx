@@ -81,7 +81,7 @@ describe("WhatsApp updates (M-7)", () => {
         },
         width,
       );
-      const box = await screen.findByRole("checkbox", { name: "שלחו לי עדכונים על הפנייה בוואטסאפ" });
+      const box = await screen.findByRole("checkbox", { name: "עדכונים על הפנייה בוואטסאפ" });
       expect(box).not.toBeChecked();
       expect(box).toHaveAccessibleDescription(/050-\*\*\*-5678/);
       await userEvent.click(box);
@@ -135,6 +135,6 @@ describe("WhatsApp updates (M-7)", () => {
     });
     await userEvent.click(await screen.findByRole("switch", { name: "עדכונים בוואטסאפ" }));
     expect(await screen.findByRole("switch", { name: "עדכונים בוואטסאפ" })).not.toBeChecked();
-    await waitFor(() => expect(document.body).toHaveTextContent(/לא הצלחנו לשמור|נייד/));
+    await waitFor(() => expect(document.body).toHaveTextContent(/השמירה נכשלה|נייד/));
   });
 });

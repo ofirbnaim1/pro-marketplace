@@ -1,3 +1,4 @@
+using ProMarket.Platform.BuildingBlocks.Time;
 using System.Text.RegularExpressions;
 using Npgsql;
 using ProMarket.Platform.BuildingBlocks.Errors;
@@ -234,7 +235,7 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
     }
 
     private static string ValidTimeZone(string value) =>
-        TimeZoneInfo.TryFindSystemTimeZoneById(value, out _)
+        TimeZones.TryFind(value, out _)
             ? value
             : throw new DomainRuleViolationException(ViolationKind.Validation, "time_zone.unknown", "Unknown time zone.", "timeZone");
 

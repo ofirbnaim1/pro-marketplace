@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@promarket/api-client";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { Banner, Button, Skeleton, TableScroll } from "../../shared/design-system";
+import { Banner, Button, Skeleton, TableScroll, PageHeader } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 import { actionLabel } from "./actions";
@@ -20,7 +20,8 @@ function actor(event: AuditEvent): string {
 /** `/o/:slug/audit`: the studio's audit log, newest first (GET /audit-events, keyset pages). */
 export function AuditPage() {
   const api = useApi();
-  const { organizationId } = useStudio();
+  const studio = useStudio();
+  const { organizationId } = studio;
   const events = useInfiniteQuery({
     queryKey: ["studio", organizationId, "audit"],
     queryFn: ({ pageParam }) =>
@@ -36,11 +37,12 @@ export function AuditPage() {
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">ניהול</span>
-        <h1>יומן פעולות</h1>
-        <p className="tp-muted">מי עשה מה בעסק ומתי. היומן לא נמחק ולא משתנה.</p>
-      </header>
+      <PageHeader
+        back={`/o/${studio.slug}/today`}
+        eyebrow="ניהול"
+        title="יומן פעולות"
+        description="מי עשה מה בעסק ומתי. אי אפשר למחוק או לשנות את היומן."
+      />
 
       {events.isError ? (
         <Banner tone="danger" icon="info">

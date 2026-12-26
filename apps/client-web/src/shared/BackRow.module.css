@@ -1,0 +1,10 @@
+.row {
+  position: absolute;
+  top: var(--space-3, 12px);
+  inset-inline-start: var(--space-3, 12px);
+  z-index: 5;
+}
+.row ~ * {
+  /* The page under the arrow keeps its own layout. */
+  margin-top: 0;
+}

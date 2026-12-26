@@ -177,7 +177,7 @@ describe("the saved list /me/favorites (task FAV-1)", () => {
       within(list)
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(["מיזוג אלון", "קור ברק"]);
+    ).toEqual(["מיזוג אלוןמאומת", "קור ברקמאומת"]);
     expect(within(list).getByRole("link", { name: "מיזוג אלון" })).toHaveAttribute("href", "/p/mizug-alon");
     expect(await within(list).findAllByRole("button", { name: /הסרת .* מהרשימה שלי/ })).toHaveLength(2);
   });

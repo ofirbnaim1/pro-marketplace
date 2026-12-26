@@ -148,13 +148,14 @@ public static class MarketplaceEndpoints
         string? city,
         string? q,
         decimal? minRating,
+        string? sort,
         string? cursor,
         int? limit,
         bool? openNow,
         bool? emergency)
     {
         var page = await directory.SearchAsync(
-            new DirectoryQuery(trade, city, q, minRating, string.IsNullOrEmpty(cursor) ? null : cursor, limit ?? PublicDirectory.DefaultLimit, openNow ?? false, emergency ?? false),
+            new DirectoryQuery(trade, city, q, minRating, string.IsNullOrEmpty(cursor) ? null : cursor, limit ?? PublicDirectory.DefaultLimit, sort, openNow ?? false, emergency ?? false),
             httpContext.RequestAborted);
         httpContext.Response.Headers.CacheControl = DirectoryCaching;
         return Results.Ok(new DirectoryPageResponse(

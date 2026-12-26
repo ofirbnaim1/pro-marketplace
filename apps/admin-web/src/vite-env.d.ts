@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  /** `true`: the lawyer-approved terms and privacy pages are public; `draft`: shown with a draft banner; unset: hidden (task LEGAL-1). */
+  readonly VITE_LEGAL_PUBLISHED?: string;
   readonly VITE_API_URL?: string;
   readonly VITE_COGNITO_DOMAIN?: string;
   readonly VITE_COGNITO_CLIENT_ID?: string;

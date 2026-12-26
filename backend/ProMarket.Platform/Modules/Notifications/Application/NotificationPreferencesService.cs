@@ -9,35 +9,21 @@ namespace ProMarket.Platform.Modules.Notifications.Application;
 
 public sealed record GroupChannels(string Group, bool Inbox, bool Push);
 
-public sealed record ReminderSet(bool ClassTomorrow, bool ClassSoon, bool PassEnding, bool EntriesLow);
-
 public sealed record NotificationPreferencesView(
     IReadOnlyList<GroupChannels> Groups,
-    ReminderSet Reminders,
     QuietWindow? Quiet,
     QuietWindow StudioQuiet,
-    ReminderSet StudioReminders,
     string TimeZone,
     long Version);
 
-public sealed record NotificationPreferencesChange(IReadOnlyList<GroupChannels> Groups, ReminderSet Reminders, QuietWindow? Quiet);
+public sealed record NotificationPreferencesChange(IReadOnlyList<GroupChannels> Groups, QuietWindow? Quiet);
 
-public sealed record ReminderTimingView(
-    bool ClassTomorrowEnabled,
-    TimeOnly ClassTomorrowSendAt,
-    bool ClassSoonEnabled,
-    int ClassSoonHoursBefore,
-    bool PassEndingEnabled,
-    int PassEndingDaysBefore,
-    bool EntriesLowEnabled,
-    int EntriesLowLeft);
-
-public sealed record NotificationSettingsView(QuietWindow Quiet, ReminderTimingView Reminders, string TimeZone, long Version);
+public sealed record NotificationSettingsView(QuietWindow Quiet, string TimeZone, long Version);
 
 /// <summary>
-/// A member's notification preferences in one studio and the studio's own defaults (docs/30 sections 5 and 7,
-/// D-4, D-5). No row means the default: inbox and push on for every group, every reminder on, the studio's quiet
-/// hours; a studio without settings has 22:00 to 08:00 and the D-5 reminder timing.
+/// A person's notification preferences in one business and the business's own quiet hours (docs/30 sections 5
+/// and 7). No row means the default: inbox and push on for every group, the business's quiet hours; a business without
+/// settings has 22:00 to 08:00.
 /// </summary>
 public interface INotificationPreferencesService
 {
@@ -47,13 +33,11 @@ public interface INotificationPreferencesService
 
     Task<NotificationSettingsView> GetSettingsAsync(TenantContext tenant, CancellationToken cancellationToken);
 
-    Task<NotificationSettingsView> UpdateSettingsAsync(TenantContext tenant, QuietWindow quiet, ReminderTimingView reminders, long? expectedVersion, CancellationToken cancellationToken);
+    Task<NotificationSettingsView> UpdateSettingsAsync(TenantContext tenant, QuietWindow quiet, long? expectedVersion, CancellationToken cancellationToken);
 }
 
 public sealed class NotificationPreferencesService(IDataSourceProvider dataSources) : INotificationPreferencesService
 {
-    private static readonly string[] Reminders = ["class_tomorrow", "class_soon", "pass_ending", "entries_low"];
-
     public async Task<NotificationPreferencesView> GetMineAsync(TenantContext tenant, CancellationToken cancellationToken)
     {
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
@@ -72,7 +56,7 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
         {
             if (!NotificationGroups.All.Contains(group.Group))
             {
-                throw new DomainRuleViolationException(ViolationKind.Validation, "group.invalid", "Use bookings, reminders or studio.", "groups");
+                throw new DomainRuleViolationException(ViolationKind.Validation, "group.invalid", "Use bookings or studio.", "groups");
             }
 
             if (!group.Inbox)
@@ -131,19 +115,6 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
             }
         }
 
-        var switches = new[] { change.Reminders.ClassTomorrow, change.Reminders.ClassSoon, change.Reminders.PassEnding, change.Reminders.EntriesLow };
-        for (var i = 0; i < Reminders.Length; i++)
-        {
-            await using var upsert = unitOfWork.Command(
-                """
-                INSERT INTO notifications.reminder_switches (organization_id, person_id, reminder, enabled, updated_at)
-                VALUES ($1, $2, $3, $4, now())
-                ON CONFLICT (organization_id, person_id, reminder) DO UPDATE SET enabled = $4, updated_at = now()
-                """,
-                tenant.OrganizationId, person, Reminders[i], switches[i]);
-            await upsert.ExecuteNonQueryAsync(cancellationToken);
-        }
-
         if (change.Quiet is { } window)
         {
             await using var upsert = unitOfWork.Command(
@@ -165,7 +136,7 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
         await AuditWriter.WriteAsync(
             unitOfWork,
             new AuditEvent(tenant.OrganizationId, "user", tenant.UserAccountId, "preference.changed", "person", person, tenant.CorrelationId,
-                new { groups = change.Groups.Select(g => new { g.Group, g.Push }), change.Reminders, quietHours = change.Quiet is not null }),
+                new { groups = change.Groups.Select(g => new { g.Group, g.Push }), quietHours = change.Quiet is not null }),
             cancellationToken);
         var updated = await ReadMineAsync(unitOfWork, tenant.OrganizationId, person, cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
@@ -178,24 +149,15 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
         return await ReadSettingsAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
     }
 
-    public async Task<NotificationSettingsView> UpdateSettingsAsync(TenantContext tenant, QuietWindow quiet, ReminderTimingView reminders, long? expectedVersion, CancellationToken cancellationToken)
+    public async Task<NotificationSettingsView> UpdateSettingsAsync(TenantContext tenant, QuietWindow quiet, long? expectedVersion, CancellationToken cancellationToken)
     {
         if (quiet.Starts == quiet.Ends)
         {
             throw QuietInvalid();
         }
 
-        Range(reminders.ClassSoonHoursBefore, 1, 12, "reminders.classSoon.hoursBefore");
-        Range(reminders.PassEndingDaysBefore, 1, 30, "reminders.passEnding.daysBefore");
-        Range(reminders.EntriesLowLeft, 1, 5, "reminders.entriesLow.entriesLeft");
-
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
-        object[] values =
-        [
-            tenant.OrganizationId, quiet.Starts, quiet.Ends,
-            reminders.ClassTomorrowEnabled, reminders.ClassTomorrowSendAt, reminders.ClassSoonEnabled, reminders.ClassSoonHoursBefore,
-            reminders.PassEndingEnabled, reminders.PassEndingDaysBefore, reminders.EntriesLowEnabled, reminders.EntriesLowLeft
-        ];
+        object[] values = [tenant.OrganizationId, quiet.Starts, quiet.Ends];
 
         // Written only from the expected version (see UpdateMineAsync): no row counts as version 0.
         await using (var write = unitOfWork.Command(
@@ -203,7 +165,7 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
             {
                 null => InsertSettings + " ON CONFLICT (organization_id) DO UPDATE SET " + SettingsFromParameters + ", updated_at = now(), version = notifications.studio_settings.version + 1",
                 0 => InsertSettings + " ON CONFLICT (organization_id) DO NOTHING",
-                _ => "UPDATE notifications.studio_settings SET " + SettingsFromParameters + ", updated_at = now(), version = version + 1 WHERE organization_id = $1 AND version = $12",
+                _ => "UPDATE notifications.studio_settings SET " + SettingsFromParameters + ", updated_at = now(), version = version + 1 WHERE organization_id = $1 AND version = $4",
             },
             expectedVersion is null or 0 ? values : [.. values, (int)expectedVersion.Value]))
         {
@@ -216,7 +178,7 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
         await AuditWriter.WriteAsync(
             unitOfWork,
             new AuditEvent(tenant.OrganizationId, "user", tenant.UserAccountId, "notification_settings.updated", "organization", tenant.OrganizationId, tenant.CorrelationId,
-                new { quietStarts = quiet.Starts.ToString("HH:mm", CultureInfo.InvariantCulture), quietEnds = quiet.Ends.ToString("HH:mm", CultureInfo.InvariantCulture), reminders }),
+                new { quietStarts = quiet.Starts.ToString("HH:mm", CultureInfo.InvariantCulture), quietEnds = quiet.Ends.ToString("HH:mm", CultureInfo.InvariantCulture) }),
             cancellationToken);
         var updated = await ReadSettingsAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
@@ -237,18 +199,6 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
             }
         }
 
-        var switches = new Dictionary<string, bool>();
-        await using (var command = unitOfWork.Command(
-            "SELECT reminder, enabled FROM notifications.reminder_switches WHERE organization_id = $1 AND person_id = $2",
-            organizationId, person))
-        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
-        {
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                switches[reader.GetString(0)] = reader.GetBoolean(1);
-            }
-        }
-
         QuietWindow? quiet = null;
         await using (var command = unitOfWork.Command(
             "SELECT starts_local, ends_local FROM notifications.quiet_hours WHERE organization_id = $1 AND person_id = $2",
@@ -263,13 +213,10 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
 
         var studio = await ReadSettingsAsync(unitOfWork, organizationId, cancellationToken);
         var version = await VersionAsync(unitOfWork, organizationId, person, cancellationToken);
-        bool On(string reminder) => switches.GetValueOrDefault(reminder, true);
         return new NotificationPreferencesView(
             [.. NotificationGroups.All.Select(g => new GroupChannels(g, true, push.GetValueOrDefault(g, true)))],
-            new ReminderSet(On("class_tomorrow"), On("class_soon"), On("pass_ending"), On("entries_low")),
             quiet,
             studio.Quiet,
-            new ReminderSet(studio.Reminders.ClassTomorrowEnabled, studio.Reminders.ClassSoonEnabled, studio.Reminders.PassEndingEnabled, studio.Reminders.EntriesLowEnabled),
             studio.TimeZone,
             version);
     }
@@ -280,10 +227,6 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
             """
             SELECT o.time_zone,
                    coalesce(s.quiet_starts_local, '22:00'), coalesce(s.quiet_ends_local, '08:00'),
-                   coalesce(s.class_tomorrow_enabled, true), coalesce(s.class_tomorrow_send_at, '18:00'),
-                   coalesce(s.class_soon_enabled, true), coalesce(s.class_soon_hours_before, 2),
-                   coalesce(s.pass_ending_enabled, true), coalesce(s.pass_ending_days_before, 7),
-                   coalesce(s.entries_low_enabled, true), coalesce(s.entries_low_left, 1),
                    coalesce(s.version, 0)
             FROM organizations.organizations o
             LEFT JOIN notifications.studio_settings s ON s.organization_id = o.id
@@ -294,33 +237,17 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
         await reader.ReadAsync(cancellationToken);
         return new NotificationSettingsView(
             new QuietWindow(await reader.GetFieldValueAsync<TimeOnly>(1, cancellationToken), await reader.GetFieldValueAsync<TimeOnly>(2, cancellationToken)),
-            new ReminderTimingView(
-                reader.GetBoolean(3),
-                await reader.GetFieldValueAsync<TimeOnly>(4, cancellationToken),
-                reader.GetBoolean(5),
-                reader.GetInt32(6),
-                reader.GetBoolean(7),
-                reader.GetInt32(8),
-                reader.GetBoolean(9),
-                reader.GetInt32(10)),
             reader.GetString(0),
-            reader.GetInt32(11));
+            reader.GetInt32(3));
     }
 
     private const string InsertSettings =
         """
-        INSERT INTO notifications.studio_settings (organization_id, quiet_starts_local, quiet_ends_local,
-            class_tomorrow_enabled, class_tomorrow_send_at, class_soon_enabled, class_soon_hours_before,
-            pass_ending_enabled, pass_ending_days_before, entries_low_enabled, entries_low_left, updated_at, version)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), 1)
+        INSERT INTO notifications.studio_settings (organization_id, quiet_starts_local, quiet_ends_local, updated_at, version)
+        VALUES ($1, $2, $3, now(), 1)
         """;
 
-    private const string SettingsFromParameters =
-        """
-        quiet_starts_local = $2, quiet_ends_local = $3, class_tomorrow_enabled = $4, class_tomorrow_send_at = $5,
-            class_soon_enabled = $6, class_soon_hours_before = $7, pass_ending_enabled = $8, pass_ending_days_before = $9,
-            entries_low_enabled = $10, entries_low_left = $11
-        """;
+    private const string SettingsFromParameters = "quiet_starts_local = $2, quiet_ends_local = $3";
 
     private static async Task<long> VersionAsync(UnitOfWork unitOfWork, Guid organizationId, Guid person, CancellationToken cancellationToken)
     {
@@ -336,14 +263,6 @@ public sealed class NotificationPreferencesService(IDataSourceProvider dataSourc
         await using var command = unitOfWork.Command("SELECT id FROM people.people WHERE organization_id = $1 AND membership_id = $2", tenant.OrganizationId, tenant.MembershipId);
         return await command.ExecuteScalarAsync(cancellationToken) as Guid?
             ?? throw new DomainRuleViolationException(ViolationKind.NotFound, "person.not_found", "You have no member record in this studio.");
-    }
-
-    private static void Range(int value, int min, int max, string field)
-    {
-        if (value < min || value > max)
-        {
-            throw new DomainRuleViolationException(ViolationKind.Validation, $"{field}.invalid", $"Use {min} to {max}.", field);
-        }
     }
 
     private static DomainRuleViolationException QuietInvalid() =>

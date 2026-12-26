@@ -1,17 +1,23 @@
 import { useEffect } from "react";
-import { useParams, useSearchParams } from "react-router";
-import { Button, ButtonLink, EmptyState, Skeleton } from "../../shared/design-system";
-import { BusinessCard } from "./BusinessCard";
+import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Button, ButtonLink, EmptyState, Icon, Segmented, Select } from "../../shared/design-system";
+import { useMediaQuery } from "../../shared/useMediaQuery";
+import { BusinessCard, BusinessCardSkeleton } from "./BusinessCard";
 import { DirectoryHeader } from "./DirectoryHeader";
 import {
   isPlaceSlug,
+  isDirectorySort,
   isUnknownPlace,
+  searchPath,
+  sortOptions,
   priceSummaryLine,
   resultsTitle,
   useDirectory,
   type DirectorySearch,
+  type DirectorySort,
 } from "./directory";
 import { SearchForm } from "./SearchForm";
+import { useViewMode, type ViewMode } from "./viewMode";
 import styles from "./directory.module.css";
 
 /**
@@ -32,6 +38,7 @@ export function ResultsPage() {
     minRating: minRating >= 1 && minRating <= 5 ? minRating : null,
     openNow: query.get("openNow") === "1",
     emergency: query.get("emergency") === "1",
+    sort: isDirectorySort(query.get("sort")) ? (query.get("sort") as DirectorySort) : "recommended",
   };
 
   if ((trade && !isPlaceSlug(trade)) || (city && !isPlaceSlug(city))) return <PlaceNotFound />;
@@ -45,6 +52,9 @@ export function ResultsPage() {
 }
 
 function Results({ search }: { search: DirectorySearch }) {
+  const navigate = useNavigate();
+  const phone = useMediaQuery("(max-width: 719px)");
+  const [view, setView] = useViewMode(phone);
   const directory = useDirectory(search);
   const first = directory.data?.pages[0];
   const title = first ? resultsTitle(first.trade, first.city) : "חיפוש בעלי מקצוע";
@@ -60,7 +70,7 @@ function Results({ search }: { search: DirectorySearch }) {
 
   return (
     <div className={styles.shell}>
-      <DirectoryHeader />
+      <DirectoryHeader back="/" />
       <main className={`tp-page ${styles.page}`}>
         <header className={styles.resultsHead}>
           <h1 className={styles.resultsTitle}>{title}</h1>
@@ -71,40 +81,74 @@ function Results({ search }: { search: DirectorySearch }) {
           )}
           {prices && <p className={`tp-muted ${styles.priceSummary}`}>{prices}</p>}
         </header>
-        <SearchForm initial={search} withFilters className={styles.panel} />
+        <details className={styles.refine} open={!phone}>
+          <summary>שינוי החיפוש</summary>
+          <SearchForm initial={search} withFilters className={styles.panel} />
+        </details>
 
         {directory.isPending ? (
           <ResultsSkeleton />
         ) : directory.isError ? (
           <EmptyState
             icon="info"
-            title="לא הצלחנו לטעון את התוצאות"
+            title="התוצאות לא נטענו"
             action={
               <Button variant="secondary" onClick={() => void directory.refetch()}>
                 נסו שוב
               </Button>
             }
           >
-            בדקו את החיבור לאינטרנט ונסו שוב.
+            בדקו שיש חיבור לאינטרנט ונסו שוב.
           </EmptyState>
         ) : items.length === 0 ? (
           <EmptyState
             icon="wrench"
-            title="לא מצאנו בעלי מקצוע שמתאימים לחיפוש"
+            title="אין תוצאות לחיפוש הזה"
             action={
               <ButtonLink to="/" variant="secondary">
-                לחיפוש חדש
+                חיפוש חדש
               </ButtonLink>
             }
           >
-            נסו עיר אחרת, תחום אחר או חיפוש בלי מילת חיפוש. בעלי מקצוע מצטרפים כל הזמן.
+            נסו עיר או תחום אחרים, או חפשו בלי מילות חיפוש.
           </EmptyState>
         ) : (
           <>
-            <ul className={styles.results} aria-label="בעלי מקצוע" aria-busy={directory.isFetchingNextPage}>
+            <div className={styles.toolbar}>
+              <p className={styles.count} role="status">
+                {countText(items.length, directory.hasNextPage)}
+              </p>
+              <div className={styles.toolbarEnd}>
+                <label className="tp-sr-only" htmlFor="results-sort">
+                  מיון
+                </label>
+                <Select
+                  id="results-sort"
+                  className={styles.sortSelect}
+                  value={search.sort ?? "recommended"}
+                  onChange={(event) =>
+                    void navigate(searchPath({ ...search, sort: event.target.value as DirectorySort }), {
+                      replace: true,
+                    })
+                  }
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+                <ViewToggle view={view} onChange={setView} />
+              </div>
+            </div>
+            <ul
+              className={view === "list" ? `${styles.results} ${styles.resultsList}` : styles.results}
+              aria-label="בעלי מקצוע"
+              aria-busy={directory.isFetchingNextPage}
+            >
               {items.map((entry) => (
                 <li key={entry.slug}>
-                  <BusinessCard entry={entry} />
+                  <BusinessCard entry={entry} layout={view} />
                 </li>
               ))}
             </ul>
@@ -115,7 +159,7 @@ function Results({ search }: { search: DirectorySearch }) {
                 loading={directory.isFetchingNextPage}
                 onClick={() => void directory.fetchNextPage()}
               >
-                הצגת עוד בעלי מקצוע
+                עוד בעלי מקצוע
               </Button>
             )}
           </>
@@ -125,11 +169,53 @@ function Results({ search }: { search: DirectorySearch }) {
   );
 }
 
-function ResultsSkeleton() {
+/** "נמצא בעל מקצוע אחד", "נמצאו 7 בעלי מקצוע"; with more pages to load, how many are shown so far. */
+export function countText(count: number, more: boolean): string {
+  if (more) return `מוצגים ${count} בעלי מקצוע`;
+  return count === 1 ? "נמצא בעל מקצוע אחד" : `נמצאו ${count} בעלי מקצוע`;
+}
+
+/** Cards or list; the choice is kept in the browser. */
+function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (view: ViewMode) => void }) {
   return (
-    <div className={styles.results} aria-busy="true" aria-label="טוען תוצאות">
-      {[0, 1, 2].map((index) => (
-        <Skeleton key={index} height={140} />
+    <Segmented
+      label="תצוגה"
+      value={view}
+      onChange={onChange}
+      options={[
+        {
+          value: "grid",
+          label: (
+            <>
+              <Icon name="grid" />
+              <span className="tp-sr-only">כרטיסיות</span>
+            </>
+          ),
+        },
+        {
+          value: "list",
+          label: (
+            <>
+              <Icon name="list" />
+              <span className="tp-sr-only">רשימה</span>
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+function ResultsSkeleton() {
+  const [view] = useViewMode(useMediaQuery("(max-width: 719px)"));
+  return (
+    <div
+      className={view === "list" ? `${styles.results} ${styles.resultsList}` : styles.results}
+      aria-busy="true"
+      aria-label="טוען תוצאות"
+    >
+      {[0, 1, 2, 3].map((index) => (
+        <BusinessCardSkeleton key={index} layout={view} />
       ))}
     </div>
   );
@@ -139,7 +225,7 @@ function ResultsSkeleton() {
 function PlaceNotFound() {
   return (
     <div className={styles.shell}>
-      <DirectoryHeader />
+      <DirectoryHeader back="/" />
       <main className="tp-page tp-page--center">
         <EmptyState
           icon="info"
@@ -147,11 +233,11 @@ function PlaceNotFound() {
           titleAs="h1"
           action={
             <ButtonLink to="/" variant="secondary">
-              לחיפוש בעל מקצוע
+              חיפוש בעל מקצוע
             </ButtonLink>
           }
         >
-          ייתכן שהקישור שגוי, או שהתחום או העיר עוד לא באתר.
+          הקישור לא תקין, או שהתחום או העיר עוד לא באתר.
         </EmptyState>
       </main>
     </div>

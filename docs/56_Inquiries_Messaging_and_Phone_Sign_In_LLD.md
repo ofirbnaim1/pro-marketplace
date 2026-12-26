@@ -277,6 +277,9 @@ A new phone account has no name. Right after the code is accepted the client ask
 skipped); an inquiry needs one, so the contact form asks again for an account without a name, and the API answers an
 inquiry from an account with neither a name nor an email 400 `inquiry.name_required`, so a business never sees an
 anonymous customer (QA polish, 2026-12-25).
+An inquiry falls back to the email's local part because only the business sees it. A review is public ("first name and
+initial", docs/55), so it never falls back: the API answers 400 `review.name_required` and the review screen asks for the
+name inline, saves it with `PATCH /me` and then posts the review (2026-12-25).
 
 ### 3.2 Rules
 

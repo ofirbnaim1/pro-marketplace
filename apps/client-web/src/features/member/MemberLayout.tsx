@@ -2,8 +2,6 @@ import { Suspense, useEffect } from "react";
 import { Outlet, useSearchParams } from "react-router";
 import { PrefetchScreens, ScreenSkeleton } from "../../app/lazyScreen";
 import { memberScreens } from "../../app/memberScreens";
-import { useStudioAccent, useStudioBrand } from "../../app/studioLook";
-import { useStudioPath } from "../../app/studioPath";
 import { activeMemberships, useAccount } from "../../account/account";
 import { useMyInquiries } from "../inquiries/inquiries";
 import { useMarkRead, useStudio } from "./studio";
@@ -39,10 +37,6 @@ export function MemberLayout() {
   const wide = useMediaQuery(WIDE_SCREEN);
   const unread = useMyInquiries().data?.unreadConversations ?? 0;
   const studio = useStudio();
-  // A studio's own app wears its accent from the first screen (StudioLook); the generic app takes the chosen one's.
-  const path = useStudioPath();
-  useStudioAccent(path ? null : studio?.slug);
-  const logoUrl = useStudioBrand(wide ? studio?.slug : null).data?.logoUrl;
 
   if (!wide) {
     return (
@@ -61,13 +55,9 @@ export function MemberLayout() {
         items={memberTabs(unread, true)}
         header={
           <div className="tp-sidenav__head">
-            {logoUrl ? (
-              <img className="tp-rail__logo tp-rail__logo--sm" src={logoUrl} alt="" />
-            ) : (
-              <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-                {(studio?.name ?? "ProMarket").charAt(0)}
-              </span>
-            )}
+            <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
+              {(studio?.name ?? "ProMarket").charAt(0)}
+            </span>
             <strong>{studio?.name ?? "ProMarket"}</strong>
           </div>
         }
@@ -91,9 +81,9 @@ function useOpenedNotification() {
   const markRead = useMarkRead(organizationId ?? "");
   const { mutate } = markRead;
   const memberships = activeMemberships(useAccount());
-  const path = useStudioPath();
-  const switchTo =
-    !path && memberships.some((membership) => membership.organization.id === organizationId) ? organizationId : null;
+  const switchTo = memberships.some((membership) => membership.organization.id === organizationId)
+    ? organizationId
+    : null;
 
   useEffect(() => {
     if (switchTo) chooseStudio(switchTo);

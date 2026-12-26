@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { useParams } from "react-router";
 import { Button, ButtonLink, Card, CardTitle, Chip, EmptyState, Skeleton } from "../../shared/design-system";
+import { useMediaQuery } from "../../shared/useMediaQuery";
+import { priceFromText } from "../directory/directory";
 import {
   isBusinessNotFound,
   isBusinessSlug,
@@ -38,7 +40,7 @@ function Business({ slug }: { slug: string }) {
       <main className={`tp-page ${styles.page}`}>
         <EmptyState
           icon="info"
-          title="לא הצלחנו לטעון את העמוד"
+          title="העמוד לא נטען"
           titleAs="h1"
           action={
             <Button variant="secondary" onClick={() => void business.refetch()}>
@@ -46,7 +48,7 @@ function Business({ slug }: { slug: string }) {
             </Button>
           }
         >
-          בדקו את החיבור לאינטרנט ונסו שוב.
+          בדקו שיש חיבור לאינטרנט ונסו שוב.
         </EmptyState>
       </main>
     );
@@ -55,7 +57,13 @@ function Business({ slug }: { slug: string }) {
 }
 
 export function BusinessView({ business }: { business: PublicBusiness }) {
+  const phone = useMediaQuery("(max-width: 899px)");
   const years = yearsText(business.yearsInBusiness);
+  const lowest = business.priceLines
+    .map((line) => line.priceFromIls ?? line.priceToIls)
+    .filter((n): n is number => typeof n === "number")
+    .sort((a, b) => a - b)[0];
+  const price = lowest === undefined ? null : priceFromText(lowest);
   // The same typical reply time the directory card shows (docs/54 section 4), once the business has answered.
   const response = responseText(business.responseMinutes ?? null);
   const hasDetails =
@@ -88,20 +96,30 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
         {response && <p className="tp-muted">{response}</p>}
         <RatingLine rating={business.rating} />
         {/* docs/51 journey 2.1 step 4: the customer contacts this one business (task M-5); the business's own phone
-            (task CONTACT-1) sits beside it when its owner switched it on. */}
-        <div className={styles.contact}>
-          <ButtonLink to={`/p/${business.slug}/contact`} icon="edit">
-            שליחת פנייה לעסק
-          </ButtonLink>
-          {business.phone && (
-            <ContactButtons slug={business.slug} displayName={business.displayName} phone={business.phone} />
-          )}
-        </div>
+            (task CONTACT-1) sits beside it when its owner switched it on. On a phone the inquiry button is in the fixed bar. */}
+        {(!phone || business.phone) && (
+          <div className={styles.contact}>
+            {!phone && (
+              <ButtonLink to={`/p/${business.slug}/contact`} icon="edit">
+                שליחת פנייה
+              </ButtonLink>
+            )}
+            {business.phone && (
+              <ContactButtons slug={business.slug} displayName={business.displayName} phone={business.phone} />
+            )}
+          </div>
+        )}
+        <nav className={styles.anchors} aria-label="באותו עמוד">
+          {business.about !== null && <a href="#business-about">אודות</a>}
+          {business.pictures.length > 0 && <a href="#business-pictures">עבודות</a>}
+          {business.priceLines.length > 0 && <a href="#business-prices">מחירון</a>}
+          <a href="#business-reviews">ביקורות</a>
+        </nav>
       </header>
 
       {!hasDetails && (
         <EmptyState icon="info" title="העסק עוד לא הוסיף פרטים לעמוד">
-          אפשר לחזור לכאן בקרוב.
+          אפשר לשלוח לו פנייה גם בלי.
         </EmptyState>
       )}
 
@@ -110,7 +128,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
           {business.about !== null && (
             <section className={styles.section} aria-labelledby="business-about">
               <h2 id="business-about" className="tp-label tp-muted">
-                על העסק
+                אודות
               </h2>
               <p className={styles.about}>
                 <bdi>{business.about}</bdi>
@@ -179,6 +197,21 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
           )}
         </div>
       </div>
+
+      {/* On a phone the way to contact stays in reach while the page scrolls (Thumbtack, Airbnb: a fixed bar). */}
+      {phone && (
+        <div className={styles.stickyBar}>
+          <div className={styles.stickyInfo}>
+            <strong>
+              <bdi>{business.displayName}</bdi>
+            </strong>
+            {price && <span className="tp-muted">{price}</span>}
+          </div>
+          <ButtonLink to={`/p/${business.slug}/contact`} icon="edit">
+            שליחת פנייה
+          </ButtonLink>
+        </div>
+      )}
     </main>
   );
 }
@@ -188,6 +221,7 @@ function BusinessSkeleton() {
     <main className={`tp-page ${styles.page}`} aria-busy="true" aria-label="טוען את עמוד העסק">
       <Skeleton height={36} width={220} />
       <Skeleton height={24} width={160} />
+      <Skeleton height={48} />
       <Skeleton height={160} />
       <Skeleton height={120} />
     </main>
@@ -208,7 +242,7 @@ function BusinessNotFound() {
           </ButtonLink>
         }
       >
-        ייתכן שהקישור שגוי או שהעמוד של העסק לא פעיל כרגע.
+        הקישור לא תקין, או שהעמוד של העסק לא פעיל כרגע.
       </EmptyState>
     </main>
   );

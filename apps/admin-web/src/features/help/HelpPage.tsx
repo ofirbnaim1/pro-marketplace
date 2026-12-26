@@ -1,9 +1,10 @@
+import { useStudio } from "../console/studio";
 import { useQuery } from "@tanstack/react-query";
 import { unwrap } from "@promarket/api-client";
 import { Fragment, useMemo } from "react";
 import faqMarkdown from "./faq.md?raw";
 import { useApi } from "../../api/ApiProvider";
-import { Card, CardTitle, Icon } from "../../shared/design-system";
+import { Card, CardTitle, Icon, PageHeader } from "../../shared/design-system";
 import { parseFaq } from "./faq";
 import styles from "./help.module.css";
 
@@ -12,13 +13,11 @@ import styles from "./help.module.css";
  * guide, not a gate: when none is set or the read fails, the card is left out and the questions stay.
  */
 export function HelpPage() {
+  const studio = useStudio();
   const sections = useMemo(() => parseFaq(faqMarkdown), []);
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">ProMarket</span>
-        <h1>עזרה ויצירת קשר</h1>
-      </header>
+      <PageHeader back={`/o/${studio.slug}/today`} eyebrow="ProMarket" title="עזרה ויצירת קשר" />
 
       <ContactCard />
 

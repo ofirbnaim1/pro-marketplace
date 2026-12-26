@@ -19,13 +19,10 @@ const endpoint = "https://fcm.googleapis.com/fcm/send/device-1";
 const preferences = {
   groups: [
     { group: "bookings", channels: { inbox: true, push: true } },
-    { group: "reminders", channels: { inbox: true, push: true } },
     { group: "studio", channels: { inbox: true, push: true } },
   ],
-  reminders: { classTomorrow: true, classSoon: true, passEnding: true, entriesLow: true },
   quietHours: null,
   studioQuietHours: { startsLocal: "22:00", endsLocal: "08:00" },
-  studioReminders: { classTomorrow: true, classSoon: true, passEnding: true, entriesLow: true },
   timeZone: "Asia/Jerusalem",
   version: "1",
 };
@@ -268,7 +265,7 @@ describe("the service worker", () => {
 
   it("shows nothing for a kind it does not know, the studio's class and pass kinds included", () => {
     for (const kind of ["booking.promoted", "reminder.class_soon", "reminder.entries_low", "member.milestone"])
-      expect(notice({ kind, data: { sessionId: "session-1" } })).toBeNull();
+      expect(notice({ kind, data: { announcementId: "a-1" } })).toBeNull();
     expect(notice({ kind: "something.new", data: {} })).toBeNull();
     expect(notice(null)).toBeNull();
   });

@@ -6,6 +6,11 @@
   flex-direction: column;
 }
 .topBar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 60px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -42,6 +47,10 @@
   }
   .topLinks :global(.tp-btn) {
     padding-inline: var(--space-2);
+  }
+  /* The footer carries "how it works" on a phone; four links do not fit the bar at 360 px. */
+  .howLink {
+    display: none;
   }
 }
 .page {
@@ -283,4 +292,111 @@
   position: absolute;
   inset-block-start: var(--space-2);
   inset-inline-start: var(--space-2);
+}
+
+/* The back arrow sits first in the line (the right edge in Hebrew), then the name. */
+.topStart {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .topStart .brand span {
+    display: none;
+  }
+}
+.verified {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success-ink);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.tradeLine {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+/* Results toolbar: the count, the sort and the cards/list switch stay in view under the top bar. */
+.toolbar {
+  position: sticky;
+  top: 60px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  margin-block: calc(var(--space-2) * -1);
+  background: var(--canvas);
+}
+.count {
+  margin: 0;
+  font-weight: 600;
+}
+.toolbarEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sortSelect {
+  min-height: 40px;
+  padding-block: 0;
+}
+.refine > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+.refine[open] > summary {
+  margin-bottom: var(--space-2);
+}
+/* The list: one row per business, a small picture at the start, more on the screen at once. */
+.resultsList {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+@media (min-width: 1000px) {
+  .resultsList {
+    max-width: 860px;
+  }
+}
+.cardRow {
+  flex-direction: row;
+  align-items: stretch;
+}
+.cardRow .cover {
+  flex: none;
+  width: 96px;
+  aspect-ratio: auto;
+  min-height: 96px;
+}
+.cardRow .coverInitial {
+  font-size: 28px;
+}
+.cardRow .cardBody {
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+}
+.cardRow .cardTitle {
+  font-size: 16px;
+}
+.sentinel {
+  height: 1px;
+}
+@media (min-width: 720px) {
+  /* A computer shows the form open, so its summary line is only noise. */
+  .refine > summary {
+    display: none;
+  }
 }
