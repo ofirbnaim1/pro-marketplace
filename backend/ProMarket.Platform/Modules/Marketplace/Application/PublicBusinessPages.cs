@@ -26,7 +26,8 @@ public sealed record PublicBusinessView(
     int? ResponseMinutes = null,
     string? Phone = null,
     bool Emergency = false,
-    IReadOnlyList<HoursDay>? Hours = null);
+    IReadOnlyList<HoursDay>? Hours = null,
+    IReadOnlyList<LicenceBadge>? Licences = null);
 
 /// <summary>A published business, as the reviews routes find it by its slug (task M-8).</summary>
 public sealed record PublishedBusiness(Guid Id, string Slug, string DisplayName);
@@ -149,10 +150,11 @@ public sealed class PublicBusinessPages(IDataSourceProvider dataSources) : IPubl
             cancellationToken);
 
         var rating = await ReviewService.RatingAsync(unitOfWork, id, cancellationToken);
+        var licences = await BusinessLicences.BadgesAsync(unitOfWork, id, cancellationToken);
         var hours = (await BusinessContactService.ReadHoursAsync(unitOfWork, id, cancellationToken)).Days;
         return new PublicBusinessView(
             id, foundSlug, displayName, about, years, Verified: true, trades, cities, lines, pictures, rating, responseMinutes,
-            phone, emergency, hours.Any(d => d.Ranges.Count > 0) ? hours : null);
+            phone, emergency, hours.Any(d => d.Ranges.Count > 0) ? hours : null, licences);
     }
 
     private static async Task<List<T>> ListAsync<T>(UnitOfWork unitOfWork, string sql, Guid organizationId, Func<Npgsql.NpgsqlDataReader, T> map, CancellationToken cancellationToken)

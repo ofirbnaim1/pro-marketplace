@@ -1,0 +1,95 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3, 12px);
+}
+
+.askRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-2, 8px);
+  margin: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-2, 8px);
+}
+
+.words {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.photos img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--tp-radius-md, 12px);
+  object-fit: cover;
+}
+
+.answer {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--tp-radius-md, 12px);
+  background: var(--tp-surface-sunken, rgb(0 0 0 / 4%));
+}
+
+.answer p,
+.outcome p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.outcome {
+  margin-top: 8px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-4, 16px);
+}
+
+.categories {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.times {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .actions {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+}

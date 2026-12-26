@@ -33,7 +33,8 @@ public sealed record DirectoryEntryView(
     IReadOnlyList<TradeView> Trades,
     IReadOnlyList<CityView> Cities,
     bool Emergency = false,
-    bool? OpenNow = null);
+    bool? OpenNow = null,
+    string? LicenceLabel = null);
 
 /// <summary>A page of results, the trade and city it was for, and the cursor of the next page (null on the last).</summary>
 public sealed record DirectoryPageView(
@@ -111,7 +112,7 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
         var key = KeyOf(sort);
         return $"""
         SELECT e.organization_id, e.slug, e.display_name, e.summary, e.cover_media_id, e.rating_avg, e.rating_count,
-               e.years_in_business, e.verified, e.price_from_ils, e.response_minutes_p50, {key} AS sort_key, e.emergency
+               e.years_in_business, e.verified, e.price_from_ils, e.response_minutes_p50, {key} AS sort_key, e.emergency, e.licence_label
         FROM marketplace.directory_entries e
         {Live}
           AND EXISTS (SELECT 1 FROM marketplace.directory_trade_city tc
@@ -137,7 +138,7 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
     private const string EntriesSql =
         $"""
         SELECT e.organization_id, e.slug, e.display_name, e.summary, e.cover_media_id, e.rating_avg, e.rating_count,
-               e.years_in_business, e.verified, e.price_from_ils, e.response_minutes_p50, e.rank_score, e.emergency
+               e.years_in_business, e.verified, e.price_from_ils, e.response_minutes_p50, e.rank_score, e.emergency, e.licence_label
         FROM marketplace.directory_entries e
         {Live}
           AND e.organization_id = ANY($1::uuid[])
@@ -256,7 +257,8 @@ public sealed class PublicDirectory(IDataSourceProvider dataSources, IMarketplac
             reader.IsDBNull(10) ? null : reader.GetInt32(10),
             [],
             [],
-            reader.GetBoolean(12));
+            reader.GetBoolean(12),
+            LicenceLabel: reader.IsDBNull(13) ? null : reader.GetString(13));
 
     /// <summary>The cards' trades and cities and the "open now" badge, from the hours as of the clock, for a page of entries.</summary>
     private async Task<List<DirectoryEntryView>> EnrichAsync(UnitOfWork unitOfWork, IReadOnlyList<DirectoryEntryView> page, CancellationToken cancellationToken)

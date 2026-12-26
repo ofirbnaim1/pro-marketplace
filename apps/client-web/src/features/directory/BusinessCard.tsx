@@ -42,8 +42,9 @@ export function BusinessCard({ entry, layout = "grid" }: { entry: DirectoryEntry
           {entry.verified && <span className={styles.verified}>מאומת</span>}
         </h2>
         <p className={styles.tradeLine}>{entry.trades.map((trade) => trade.name).join(" · ")}</p>
-        {(entry.openNow !== null || entry.emergency) && (
+        {(entry.openNow !== null || entry.emergency || entry.licenceLabel) && (
           <div className={styles.chips}>
+            {entry.licenceLabel && <Chip tone="success">מורשה · {entry.licenceLabel}</Chip>}
             {entry.openNow !== null && (
               <Chip tone={entry.openNow ? "success" : "neutral"}>{entry.openNow ? "פתוח עכשיו" : "סגור כרגע"}</Chip>
             )}

@@ -141,6 +141,7 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   console's page is a `<main>`, field errors are `role="alert"` and the contact form focuses the first wrong field.
   Playwright project `a11y` (tests/e2e/specs/a11y) runs axe, keyboard, reflow and reduced-motion checks against
   `pnpm dev:all` with a local Chrome (`E2E_CHROME`).
+- TRUST-1 (2026-12-25, branch `feat/complaints-licensed-badge`, migration `0210_complaints_licences.sql`, docs/55 sections 9 and 10): customer complaints about a job (flow, outcomes, 3 and 7 working-day targets as owner decisions) and the "מורשה" licensed badge (per-trade licence, operator approval, daily-run expiry, R-1 switch `LICENCE_REQUIRED_FOR_LISTING` default on, new trade `gaz`). Owner decisions are listed in the PR.
 - Design review fixes (2026-12-25, branch fix/design-review-2026-12-25): one `Select` listbox in both apps, `NavTabs`
   for the team and the operator, shared `BackHeader` and `tp-composer` in the customer app, one date format
   (`formatInstant`), the team under one menu item, a next-action hero on the console's dashboard.

@@ -132,6 +132,7 @@ try
     app.MapClientErrorEndpoints();
     app.MapReviewEndpoints();
     app.MapInquiryEndpoints();
+    app.MapTrustEndpoints();
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();
     app.MapPrivacyEndpoints();

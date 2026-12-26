@@ -119,3 +119,80 @@ them, the right to reply, and removal requests. A lawyer reviews the wording bef
   `VERIFICATION_DATA_KEY_V{n}` (base64) or an SSM SecureString under `VERIFICATION_DATA_KEY_PARAMETER_PREFIX`; a local
   run with neither uses a fixed development key, and any other environment fails closed (503). Opening a case is
   audited. Approval recomputes rule R-1 at once; rejection and suspension need a reason.
+
+## 9. Complaints about a job (task TRUST-1, migration `0210_complaints_licences.sql`)
+
+A customer who contacted a business through ProMarket can report a problem with the job. ProMarket is a guide to
+professionals and not a party to the job (terms of use, section 2), so a complaint is a report to the business and to
+the platform's team, not mediation, and carries no refund or repair promise.
+
+- **Entry points.** "דיווח על בעיה" under the inquiry's chat (`/me/inquiries/<id>`, where the status, the business's
+  answer and the outcome also show) and on the business page `/p/<slug>` when the signed-in customer has an inquiry
+  with it. The form is `/me/inquiries/<id>/report`: a category (לא הגיע, מחיר שונה מהמוסכם, איכות העבודה, התנהגות,
+  אחר), the story in 10 to 1500 characters and up to five photos. Photos are the customer's finished `inquiry_photo`
+  uploads of that inquiry (the chat's upload pipeline); the complaint only points at them (`complaint_photos`).
+- **Flow.** Open (`complaint.new` to owners and admins) -> the business answers **once** in the console
+  (`/o/<slug>/complaints`; owner only, `marketplace.page.edit`; admins read) -> the platform's team closes it from
+  `/operator/complaints` with one outcome (`resolved` נפתר, `unfounded` לא מוצדק, `referred` הועבר לטיפול, `warning`
+  אזהרה לעסק, `suspension` השעיית עסק) and a note of 5 to 500 characters that the customer and the business both see
+  (`complaint.closed`, `complaint.decided`). One open complaint per inquiry (a partial unique index), at most 3
+  complaints a customer a day, 5 open at a time, 10 writes an hour (`complaint.write.user`).
+- **No automatic penalty.** The queue shows each business's open and total count for the operator's judgment. Only
+  the `suspension` outcome acts: it sets `verification_status = 'suspended'` and rule R-1 and the directory row follow
+  in the same transaction. The operator does not read the chat (no grant on `inquiry_messages`); the complaint carries
+  the customer's own words.
+- **Target times (owner decision, working values).** The business is asked to answer within **3 working days**, the
+  platform decides within **7 working days**; both dates are stored and shown to both sides. Working days are the
+  Israeli work week (Sunday to Thursday); holidays are not excluded. Decision for the owner: confirm 3 and 7, and
+  whether holidays count.
+- **Data.** `marketplace.complaints` (RLS: the business's tenant or the customer's account; platform role for the
+  queue), `complaint_photos`. Audit `complaint.created|answered|closed` hold ids, category, outcome and counts, never
+  words. Customer export `complaints`, business export `complaints`. Retention: **24 months after closing** the daily
+  run clears the customer's words and the business's answer and releases the photos (`erased_at`); category, outcome
+  and the operator's note stay. A customer's erasure clears the words and photos at once and keeps the report.
+  Rows: [data-inventory](legal/data-inventory.md).
+
+## 10. The "מורשה" licensed badge (task TRUST-1)
+
+- **Which trades need a licence.** `marketplace.trades.licensed` is the per-trade switch; the new columns
+  `licence_label_he`, `licence_check_url` and `licence_check_hint_he` carry the wording and the operator's manual-check
+  hint. Seeded: electricity (licensed already) and a new trade `gaz` (טכנאי גז, גפ"מ). Research (2026-12-25, official
+  sources only):
+  - Electrician: licence required under the Electricity Law 1954; issued by the Ministry of Labor's electricity
+    licensing unit ([gov.il unit](https://www.gov.il/he/departments/units/electricity-licensing-unit),
+    [applying for a licence](https://www.gov.il/he/service/applying-for-an-electricians-license)). The Ministry
+    publishes a business-licence lookup at <https://dataquery.labor.gov.il/businessLicense/s/>, used by the operator as
+    a manual check. No open register of electricians on data.gov.il was found.
+  - Gas (LPG) technician: licensed under the gas safety and licensing regime (LPG law 2020), Ministry of Energy
+    ([gov.il service page](https://www.gov.il/he/service/lpg_licensing_permits_and_inspection)). No public register
+    found: the operator asks for the certificate and, in doubt, the Ministry's fuel and gas administration.
+  - Air conditioning and refrigeration: the Law Regulating Work in Refrigeration or Air-Conditioning Systems 5785-2025
+    has an 18-month preparation period and its commencement date was **not confirmed**
+    ([gov.il service page](https://www.gov.il/he/service/application-license-work-refrigeration-air-conditioning-system)),
+    so the trade stays `licensed = false`. **Owner decision:** flip it when the law applies.
+  - Plumbing: no personal professional licence was found (only contractor registration above a value threshold, not
+    verified), so `licensed = false`. **Owner decision** with a lawyer.
+  - **Owner decision (D-3, launch trades are still open):** whether `gaz` stays in the seed and which other trades
+    (for example installation of solar water heaters, gas appliances) are added.
+- **Submission.** Console `/o/<slug>/verification`, one card per licensed trade the business has: licence type
+  (pre-filled with the trade's wording), number (3 to 20 letters, digits, slashes or dashes; AES-256-GCM like the
+  registration number, shown masked), holder's name, expiry date (not past, at most 15 years ahead) and an optional photo
+  (media purpose `licence_photo`, owner = organization: visible only to the owner and, by a signed link, the
+  operator). A renewal may be sent from 60 days before expiry; one pending licence per business and trade.
+- **Operator.** The verification queue lists businesses with a pending licence (`pendingLicences`); the case dialog
+  shows number, holder, expiry, photo, the trade's manual-check link and hint (no paid service is called), and
+  approve or reject with a reason the owner reads. Opening is audited (`business.licence.viewed_by_operator`).
+- **The badge.** Approved and not past `expires_on` (Israel date): "מורשה · <licence type>" chip on the business page
+  and the directory card, `licences` on the public page, `licenceLabel` on the directory entry, and a schema.org
+  `hasCredential` (EducationalOccupationalCredential, `credentialCategory: license`) in the SEO worker's JSON-LD and
+  its pre-rendered facts. The number and the holder's name are never public.
+- **Expiry.** The daily run (`LicenceExpiry`, step `expireLicences`) tells the owners once, 30 days before expiry
+  (`business.licence_expiring`), and on expiry sets the licence `expired`, removes the badge, re-evaluates R-1 and the
+  directory row, and tells the owners (`business.licence_expired`).
+- **Rule R-1 and the switch.** A business with any licensed trade needs an approved licence in force for **each**
+  licensed trade, else `listing.missing` has `licence` and it is not listed (an owner may drop the trade). The
+  environment setting `LICENCE_REQUIRED_FOR_LISTING` (default on; `false` turns the requirement off, the badge stays
+  honest). A licence record also satisfies the older "licence number" check of section 5 for the verification gate.
+  **Owner decision:** keep it on at launch (stricter, safer for the platform) or off while few licences are entered;
+  per trade rather than per business is the alternative.
+

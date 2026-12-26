@@ -94,6 +94,26 @@ public sealed class BusinessDataExport(IDataSourceProvider dataSources, TimeProv
              JOIN marketplace.cities c ON c.id = i.city_id
              WHERE i.organization_id = $1
              """),
+            ("complaints",
+             """
+             SELECT coalesce(jsonb_agg(jsonb_build_object(
+                 'id', c.id, 'inquiryId', c.inquiry_id, 'trade', t.name_he, 'category', c.category, 'description', c.description,
+                 'status', c.status, 'photoIds', (SELECT coalesce(jsonb_agg(p.media_id ORDER BY p.position), '[]') FROM marketplace.complaint_photos p WHERE p.organization_id = c.organization_id AND p.complaint_id = c.id),
+                 'businessAnswer', c.business_answer, 'businessAnsweredAt', c.business_answered_at, 'answerDueAt', c.business_due_at,
+                 'decisionDueAt', c.decision_due_at, 'outcome', c.outcome, 'outcomeNote', c.outcome_note, 'closedAt', c.closed_at,
+                 'erased', c.erased_at IS NOT NULL, 'createdAt', c.created_at) ORDER BY c.created_at), '[]')::text
+             FROM marketplace.complaints c JOIN marketplace.trades t ON t.id = c.trade_id
+             WHERE c.organization_id = $1
+             """),
+            ("licences",
+             """
+             SELECT coalesce(jsonb_agg(jsonb_build_object(
+                 'id', l.id, 'trade', t.name_he, 'licenceType', l.licence_type, 'numberOnFile', true, 'holderName', l.holder_name,
+                 'expiresOn', l.expires_on, 'status', l.status, 'hasPhoto', l.photo_media_id IS NOT NULL, 'decisionNote', l.decision_note,
+                 'submittedAt', l.submitted_at, 'decidedAt', l.decided_at) ORDER BY l.submitted_at), '[]')::text
+             FROM marketplace.business_licences l JOIN marketplace.trades t ON t.id = l.trade_id
+             WHERE l.organization_id = $1
+             """),
             ("reviews",
              """
              SELECT coalesce(jsonb_agg(jsonb_build_object(

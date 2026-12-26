@@ -15,6 +15,7 @@ import {
   PageHeader,
 } from "../../shared/design-system";
 import { useStudio } from "../console/studio";
+import { LicencesSection } from "./LicencesSection";
 import { shortDay } from "./reviewText";
 
 type Verification = Schemas["BusinessVerification"];
@@ -113,6 +114,9 @@ export function VerificationPage() {
         )}
       </Card>
 
+      {/* Licences for licensed trades (task TRUST-1): the number, holder, expiry and photo; the "מורשה" badge follows. */}
+      <LicencesSection />
+
       {canSubmit && (
         <Card as="section" aria-labelledby="verification-form" className="tp-stack">
           <h2 id="verification-form">{v.submittedAt ? "עדכון הפרטים" : "שליחת פרטים לאימות"}</h2>
@@ -133,8 +137,11 @@ export function VerificationPage() {
             </Field>
             <Field
               label="מספר רישיון"
-              help={v.licenceRequired ? "חובה לתחום שדורש רישיון (למשל חשמל)" : "רק לתחום שדורש רישיון"}
-              required={v.licenceRequired}
+              help={
+                v.licenceRequired
+                  ? "לתחום שדורש רישיון (למשל חשמל): מספר הרישיון כאן, או הפרטים המלאים בכרטיס הרישיון למעלה"
+                  : "רק לתחום שדורש רישיון"
+              }
               error={fieldError(submit.error, "licence")}
             >
               <Input

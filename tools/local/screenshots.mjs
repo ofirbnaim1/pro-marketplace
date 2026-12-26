@@ -30,7 +30,7 @@ const chrome =
   ].find((path) => existsSync(path));
 if (!chrome) throw new Error("No Chrome found; set CHROME=/path/to/chrome.");
 
-const state = JSON.parse(readFileSync(join(root, ".local", "demo-state.json"), "utf8"));
+const state = JSON.parse(readFileSync(join(process.env.PROMARKET_LOCAL_DIR ?? join(root, ".local"), "demo-state.json"), "utf8"));
 const reviewHash = state.reviewLink ? state.reviewLink.split("#")[1] : "";
 const pro = `/o/${demo.business.slug}`;
 
@@ -69,6 +69,12 @@ const shots = [
   ["20-operator-verifications", admin, "/operator/verifications", demo.operator],
   ["21-operator-reviews", admin, "/operator/reviews", demo.operator],
   ["22-operator-subscriptions", admin, "/operator/subscriptions", demo.operator],
+  // Task TRUST-1: complaints and licences.
+  ...(inquiryId ? [["05c-report-problem", client, `/me/inquiries/${inquiryId}/report`, demo.customer]] : []),
+  ["03b-business-page-licensed", client, "/p/demo-hashmal-or", null],
+  ["02b-results-licensed", client, "/chashmal/raanana", null],
+  ["17-console-complaints", admin, `${pro}/complaints`, demo.pro],
+  ["23-operator-complaints", admin, "/operator/complaints", demo.operator],
 ];
 
 const profile = mkdtempSync(join(tmpdir(), "promarket-shots-"));

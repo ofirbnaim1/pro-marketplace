@@ -140,6 +140,9 @@ public static class DirectoryIndex
             await upsert.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        // Task TRUST-1: the card's "מורשה" label follows the licences in force.
+        await BusinessLicences.StoreDirectoryLabelAsync(unitOfWork, organizationId, cancellationToken);
+
         await using (var clear = unitOfWork.Command("DELETE FROM marketplace.directory_trade_city WHERE organization_id = $1", organizationId))
         {
             await clear.ExecuteNonQueryAsync(cancellationToken);

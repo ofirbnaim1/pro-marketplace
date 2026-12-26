@@ -14,6 +14,7 @@ import {
 import { responseText } from "../directory/directory";
 import styles from "./business.module.css";
 import { RatingLine, ReviewsSection } from "../reviews/ReviewsSection";
+import { ReportProblemLink } from "../complaints/ReportProblemLink";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ContactButtons } from "./ContactButtons";
 import { HoursCard, OpenNowChip } from "./HoursCard";
@@ -85,6 +86,12 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
         <div className={styles.chips}>
           {business.verified && <Chip tone="success">עסק מאומת</Chip>}
           <OpenNowChip hours={business.hours} />
+          {/* Task TRUST-1: a licence in force, checked by ProMarket's team. */}
+          {[...new Set((business.licences ?? []).map((l) => l.licenceType))].map((type) => (
+            <Chip key={type} tone="success">
+              מורשה · {type}
+            </Chip>
+          ))}
           {business.emergency && <Chip tone="warning">שירות חירום 24/7</Chip>}
           {business.trades.map((trade) => (
             <Chip key={trade.id} tone="brand" plain>
@@ -109,6 +116,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
             )}
           </div>
         )}
+        <ReportProblemLink slug={business.slug} />
         <nav className={styles.anchors} aria-label="באותו עמוד">
           {business.about !== null && <a href="#business-about">אודות</a>}
           {business.pictures.length > 0 && <a href="#business-pictures">עבודות</a>}

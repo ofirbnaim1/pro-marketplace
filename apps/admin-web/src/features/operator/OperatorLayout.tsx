@@ -27,6 +27,7 @@ export function OperatorLayout() {
       count: counts.reports.count,
       countLabel: `${counts.reports.count} ביקורות עם דיווח פתוח`,
     },
+    { to: "/operator/complaints", label: "תלונות" },
     {
       to: "/operator/subscriptions",
       label: "מנויים",

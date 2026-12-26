@@ -39,6 +39,11 @@ export const routes: RouteObject[] = [
                 path: "inquiries",
                 ...lazyScreen(() => import("../features/inquiries/InquiriesPage"), "InquiriesPage"),
               },
+              // Reports customers filed about the business's jobs (task TRUST-1, docs/55 section 9).
+              {
+                path: "complaints",
+                ...lazyScreen(() => import("../features/complaints/ComplaintsPage"), "ComplaintsPage"),
+              },
               {
                 path: "inquiries/:inquiryId",
                 ...lazyScreen(() => import("../features/inquiries/InquiryPage"), "InquiryPage"),
@@ -111,6 +116,11 @@ export const routes: RouteObject[] = [
               {
                 path: "reviews",
                 ...lazyScreen(() => import("../features/operator/OperatorReviewsPage"), "OperatorReviewsPage"),
+              },
+              // The complaints queue (task TRUST-1).
+              {
+                path: "complaints",
+                ...lazyScreen(() => import("../features/operator/OperatorComplaintsPage"), "OperatorComplaintsPage"),
               },
               // Every business's subscription (docs/53, task M-9).
               {

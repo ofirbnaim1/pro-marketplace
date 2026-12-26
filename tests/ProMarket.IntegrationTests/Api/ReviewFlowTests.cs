@@ -29,7 +29,7 @@ namespace ProMarket.IntegrationTests.Api;
 /// and report, the operator's moderation and verification queues, and one business never seeing another's reviews.
 /// Fictional businesses and people only.
 /// </summary>
-public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
+public sealed partial class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
     private const string CustomerIssuer = "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_Customers";
     private const string OperatorIssuer = "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_Operators";
@@ -337,6 +337,15 @@ public sealed class ReviewFlowTests(PostgresFixture postgres) : IClassFixture<Po
         await ProblemAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/decision", Operator("kris"), new { decision = "reject" }, HttpStatusCode.BadRequest, "reason.length");
         var approved = await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/decision", Operator("kris"), new { decision = "approve" });
         approved.GetProperty("status").GetString().Should().Be("approved");
+
+        // Task TRUST-1: an electrician is verified, but R-1 also wants a licence in force (an approved licence record).
+        (await db.AsMasterAsync("SELECT listed FROM marketplace.businesses WHERE organization_id = $1", businessId)).Should().Be(false, "a licensed trade needs an approved licence");
+        var licence = await SendAsync(client, HttpMethod.Post, $"{business}/business/licences", Customer("owner"),
+            new { tradeId = Electrical, licenceType = "רישיון חשמלאי", number = "40123", holderName = "דנה כהן", expiresOn = DateTime.UtcNow.AddYears(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) });
+        licence.GetProperty("licence").GetProperty("status").GetString().Should().Be("pending");
+        var cases = await SendAsync(client, HttpMethod.Get, $"/api/v1/platform/marketplace/verifications/{businessId}/licences", Operator("kris"));
+        var licenceId = cases.GetProperty("items").EnumerateArray().Single().GetProperty("id").GetString();
+        await SendAsync(client, HttpMethod.Post, $"/api/v1/platform/marketplace/verifications/{businessId}/licences/{licenceId}/decision", Operator("kris"), new { decision = "approve" });
         (await db.AsMasterAsync("SELECT listed FROM marketplace.businesses WHERE organization_id = $1", businessId)).Should().Be(true);
         (await db.AsMasterAsync("SELECT count(*) FROM marketplace.directory_entries WHERE organization_id = $1", businessId)).Should().Be(1L, "the directory follows the approval at once");
         (await RawAsync(client, HttpMethod.Get, $"/api/v1/public/businesses/{slug}", token: null)).StatusCode.Should().Be(HttpStatusCode.OK);

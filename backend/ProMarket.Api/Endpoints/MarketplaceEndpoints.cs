@@ -99,7 +99,8 @@ public static class MarketplaceEndpoints
             page.ResponseMinutes,
             page.Phone,
             page.Emergency,
-            page.Hours is null ? null : [.. page.Hours.Select(ToResponse)]));
+            page.Hours is null ? null : [.. page.Hours.Select(ToResponse)],
+            [.. (page.Licences ?? []).Select(l => new LicenceBadgeResponse(l.TradeSlug, l.LicenceType, l.LicenceLabel, l.ExpiresOn))]));
     }
 
     /// <summary>Contact clicks per address per hour: a person taps a button a few times, a script many.</summary>
@@ -181,7 +182,8 @@ public static class MarketplaceEndpoints
             [.. e.Trades.Select(ToResponse)],
             [.. e.Cities.Select(ToResponse)],
             e.Emergency,
-            e.OpenNow);
+            e.OpenNow,
+            e.LicenceLabel);
 
     /// <summary>Every trade and city pair with a listed business, for the home page and the landing pages (M-3, M-4).</summary>
     private static async Task<IResult> DirectoryCountsAsync(HttpContext httpContext, IPublicDirectory directory)

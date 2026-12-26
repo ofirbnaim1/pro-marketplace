@@ -246,6 +246,7 @@ export function listPage({ origin, trade, city, items, count = null, cityLinks =
       const facts = [
         ratingLine(entry.ratingAverage, entry.ratingCount),
         entry.verified ? "עסק מאומת" : null,
+        entry.licenceLabel ? `מורשה · ${entry.licenceLabel}` : null,
         entry.priceFromIls !== null && entry.priceFromIls !== undefined ? `החל מ־${ils(entry.priceFromIls)}` : null,
       ].filter(Boolean);
       return `<li><h2><a href="/p/${escapeHtml(entry.slug)}">${escapeHtml(entry.displayName)}</a></h2>${
@@ -337,6 +338,16 @@ export function businessPage({ origin, business }) {
       worstRating: 1,
     };
   }
+  // Task TRUST-1: a licence in force, checked by ProMarket's team, as a schema.org credential (type only; the number
+  // and the holder's name are never public).
+  const licenceTypes = [...new Set((business.licences ?? []).map((l) => l?.licenceType).filter(Boolean))];
+  if (licenceTypes.length) {
+    entity.hasCredential = licenceTypes.map((name) => ({
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "license",
+      name,
+    }));
+  }
   const crumbs = [{ name: HOME_NAME, url: `${origin}/` }];
   if (trades[0]) crumbs.push({ name: trades[0].name, url: `${origin}/${trades[0].slug}` });
   if (trades[0] && cities[0]) {
@@ -347,6 +358,7 @@ export function businessPage({ origin, business }) {
   const facts = [
     hasRating ? ratingLine(rating.overall, rating.count) : null,
     business.verified ? "עסק מאומת" : null,
+    ...licenceTypes.map((type) => `מורשה · ${type}`),
     typeof business.yearsInBusiness === "number" && business.yearsInBusiness > 0
       ? `${business.yearsInBusiness} שנות ניסיון`
       : null,

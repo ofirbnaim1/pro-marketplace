@@ -79,7 +79,8 @@ public sealed record PublicBusinessResponse(
     int? ResponseMinutes,
     string? Phone = null,
     bool Emergency = false,
-    IReadOnlyList<HoursDayResponse>? Hours = null);
+    IReadOnlyList<HoursDayResponse>? Hours = null,
+    IReadOnlyList<LicenceBadgeResponse>? Licences = null);
 
 /// <summary>`DirectoryEntry`: one listed business in the directory (docs/54, task M-3). Public fields only.</summary>
 public sealed record DirectoryEntryResponse(
@@ -96,7 +97,8 @@ public sealed record DirectoryEntryResponse(
     IReadOnlyList<TradeResponse> Trades,
     IReadOnlyList<CityResponse> Cities,
     bool Emergency = false,
-    bool? OpenNow = null);
+    bool? OpenNow = null,
+    string? LicenceLabel = null);
 
 /// <summary>`HoursRange`: "HH:mm" to "HH:mm" local time in Asia/Jerusalem ("24:00" closes at midnight).</summary>
 public sealed record HoursRangeResponse(string Opens, string Closes);

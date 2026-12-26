@@ -316,6 +316,20 @@ describe("businessPage", () => {
     expect(page.head.structured[0].aggregateRating).toBeUndefined();
     expect(page.body).not.toContain("דירוג");
   });
+  it('adds a license credential and the "מורשה" fact for a licence in force, never the number (TRUST-1)', () => {
+    const page = businessPage({
+      origin: ORIGIN,
+      business: { ...business, licences: [{ licenceType: "רישיון חשמלאי", expiresOn: "2027-06-01" }] },
+    });
+    expect(page.head.structured[0].hasCredential).toEqual([
+      { "@type": "EducationalOccupationalCredential", credentialCategory: "license", name: "רישיון חשמלאי" },
+    ]);
+    expect(page.body).toContain("מורשה · רישיון חשמלאי");
+    expect(JSON.stringify(page)).not.toContain("2027-06-01");
+  });
+  it("has no credential without a licence", () => {
+    expect(businessPage({ origin: ORIGIN, business }).head.structured[0].hasCredential).toBeUndefined();
+  });
   it("works with an empty page: no about, pictures, prices, trades or cities", () => {
     const page = businessPage({
       origin: ORIGIN,
