@@ -107,7 +107,7 @@
   box-shadow: var(--shadow-sunken);
 }
 /* A secondary toggle that is on sinks into the page in the brand's ink, instead of the primary's dark sage under the
-   secondary's dark ink (axe color-contrast on the reports' "תאריכים אחרים"). */
+   secondary's dark ink (axe color-contrast on the reports' „תאריכים אחרים”). */
 .tp-btn--secondary[aria-pressed="true"] {
   background: var(--surface-sunken);
   color: var(--brand-ink);
@@ -2402,7 +2402,7 @@ html:has(.tp-tabbar--fixed) {
 }
 
 /* -------------------------------------------------------------- Time range
-   Two times side by side ("מ־" … "עד"), equal columns up to 12rem each; a phone gets two halves of the width. */
+   Two times side by side („מ־” … „עד”), equal columns up to 12rem each; a phone gets two halves of the width. */
 .tp-time-range {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2413,7 +2413,7 @@ html:has(.tp-tabbar--fixed) {
 
 /* ------------------------------------------------------- Yes/no questions
    A form of yes-or-no questions (the health declaration, docs/31): one cream slab per question, the question, then
-   "כן" and "לא" as two native radios drawn as a small segmented well. Each question is a fieldset, so a screen
+   „כן” and „לא” as two native radios drawn as a small segmented well. Each question is a fieldset, so a screen
    reader names the pair by the question. An unanswered question after a submit says so in words (never hue alone).
    The read-only variant shows the answer as a word in a sunken well, for staff who open the answers. */
 .tp-questions {
@@ -3054,7 +3054,7 @@ a.tp-row:focus-visible {
   }
 }
 
-/* A tab bar item can also be a button (the console's "עוד", which opens its menu). */
+/* A tab bar item can also be a button (the console's „עוד”, which opens its menu). */
 button.tp-tabbar__item {
   border: 0;
   background: transparent;

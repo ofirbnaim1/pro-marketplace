@@ -72,7 +72,7 @@ export function InquiriesPage() {
         title="פניות מלקוחות"
         description={
           inquiries.data
-            ? `${inquiries.data.unreadConversations > 0 ? `${waitingText(inquiries.data.unreadConversations)}. ` : ""}לקוחות בוחרים לרוב את מי שעונה ראשון.`
+            ? `${inquiries.data.unreadConversations > 0 ? `${waitingText(inquiries.data.unreadConversations)}. ` : ""}לרוב, לקוחות בוחרים את מי שעונה ראשון.`
             : undefined
         }
       />

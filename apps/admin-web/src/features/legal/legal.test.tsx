@@ -66,8 +66,8 @@ describe("a business accepting the terms", () => {
       "POST /api/v1/me/terms/accept": accepted,
     });
     expect(await screen.findByRole("heading", { level: 1, name: "לפני שממשיכים" })).toBeInTheDocument();
-    expect(screen.getByText(/לבעלי עסקים: בתקנון יש פרקים/)).toBeInTheDocument();
-    const box = screen.getByRole("checkbox", { name: "קראתי ואני מסכים/ה לתקנון ולמדיניות הפרטיות" });
+    expect(screen.getByText(/לבעלי עסקים: התקנון כולל פרקים/)).toBeInTheDocument();
+    const box = screen.getByRole("checkbox", { name: "קראתי את התקנון ואת מדיניות הפרטיות, והם מקובלים עליי" });
     expect(box).not.toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "המשך" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("סמנו שקראתם ואתם מסכימים");
@@ -80,7 +80,7 @@ describe("a business accepting the terms", () => {
 
   it("asks again after a newer version, and lets an account that accepted straight in", async () => {
     renderAt("/o/neshima", { "GET /api/v1/me/terms": status({ acceptedVersion: "2020-01-01-old" }) });
-    expect(await screen.findByRole("heading", { level: 1, name: "עדכנו את התקנון" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "התקנון עודכן" })).toBeInTheDocument();
   });
 
   it("opens the console for an account that already accepted the current version", async () => {

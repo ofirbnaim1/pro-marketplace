@@ -173,7 +173,7 @@ describe("export", () => {
         }),
     });
     await userEvent.click(await screen.findByRole("button", { name: "ייצוא הנתונים" }));
-    expect(await screen.findByText("הקובץ ירד. שמרו אותו במקום מאובטח.")).toBeInTheDocument();
+    expect(await screen.findByText("הקובץ הורד. שמרו אותו במקום מאובטח.")).toBeInTheDocument();
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
     click.mockRestore();

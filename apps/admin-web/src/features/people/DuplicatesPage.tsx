@@ -13,7 +13,7 @@ type Candidate = Schemas["DuplicateCandidate"];
 type Person = Schemas["Person"];
 
 const reasonLabel: Record<Candidate["reason"], string> = {
-  email: "אותו מייל",
+  email: "אותו אימייל",
   phone: "אותו טלפון",
   name_birth_date: "אותו שם ותאריך לידה",
 };

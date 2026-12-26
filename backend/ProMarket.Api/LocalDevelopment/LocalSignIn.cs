@@ -42,11 +42,11 @@ public static class LocalSignIn
 
     public static readonly IReadOnlyList<LocalDemoUser> DemoUsers =
     [
-        new("local-demo-customer", "dana.demo@example.com", "דנה – לקוחה", "פניות, צ׳אט וכתיבת ביקורת"),
-        new("local-demo-pro", "avi.demo@example.com", "אבי – בעל מקצוע", "בעלים של \"קור השרון מיזוג אוויר\": פניות, ביקורות, דף העסק"),
-        new(OperatorSubject, "operator.demo@example.com", "צוות ProMarket – מפעיל", "תורי אימות עסקים ודיווחים על ביקורות (/operator)"),
-        new("local-demo-customer-2", "yossi.demo@example.com", "יוסי – לקוח נוסף", "לקוח שני, לבדיקות בין שני משתמשים"),
-        new("local-demo-pro-2", "ronit.demo@example.com", "רונית – בעלת עסק בהמתנה לאימות", "בעלים של \"קשר חשמל\", שעדיין לא אושר"),
+        new("local-demo-customer", "dana.demo@example.com", "דנה, לקוחה", "פניות, צ׳אט וכתיבת ביקורת"),
+        new("local-demo-pro", "avi.demo@example.com", "אבי, בעל מקצוע", "בעלים של \"קור השרון מיזוג אוויר\": פניות, ביקורות ודף העסק"),
+        new(OperatorSubject, "operator.demo@example.com", "צוות ProMarket, מפעיל", "תורי אימות עסקים ודיווחים על ביקורות (/operator)"),
+        new("local-demo-customer-2", "yossi.demo@example.com", "יוסי, לקוח נוסף", "לקוח שני, לבדיקות בין שני משתמשים"),
+        new("local-demo-pro-2", "ronit.demo@example.com", "רונית, בעלת עסק בהמתנה לאימות", "בעלים של \"קשר חשמל\", שעדיין לא עבר אימות"),
     ];
 
     /// <summary>Registers local sign-in when <see cref="LocalDevelopmentMode.SignInEnabled"/>; otherwise nothing.</summary>
@@ -122,7 +122,7 @@ public static class LocalSignIn
             var email = query["email"].ToString().Trim().ToLowerInvariant();
             if (user is null && !IsEmail(email))
             {
-                return ChooserPage(context, "כתובת המייל לא תקינה.");
+                return ChooserPage(context, "כתובת האימייל לא תקינה.");
             }
 
             var subject = user?.Subject ?? "local-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(email)))[..24];
@@ -213,7 +213,7 @@ public static class LocalSignIn
             <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>התחברות מקומית – ProMarket</title>
+            <title>התחברות מקומית | ProMarket</title>
             <style nonce="{{nonce}}">
               body { font-family: system-ui, sans-serif; background: #f4f2fb; color: #1d1b4c; margin: 0; padding: 24px 16px; }
               main { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
@@ -233,12 +233,12 @@ public static class LocalSignIn
             <body>
             <main>
               <h1>התחברות מקומית</h1>
-              <p class="note">סביבת פיתוח מקומית בלבד: אין סיסמה ואין Cognito. בחרו משתמש לדוגמה (אנשים בדויים) או הקלידו כל מייל.</p>
+              <p class="note">סביבת פיתוח מקומית בלבד: אין סיסמה ואין Cognito. בחרו משתמש לדוגמה (דמויות בדויות) או הקלידו כל כתובת אימייל.</p>
               {{(error is null ? "" : $"<p class=\"error\" role=\"alert\">{WebUtility.HtmlEncode(error)}</p>")}}
               {{buttons}}
               <form method="get" action="{{RoutePrefix}}/choose" class="email">{{keep}}
-                <input type="email" name="email" required placeholder="מייל אחר, למשל new.user@example.com" dir="ltr" aria-label="מייל">
-                <button type="submit">כניסה</button>
+                <input type="email" name="email" required placeholder="אימייל אחר, למשל new.user@example.com" dir="ltr" aria-label="אימייל">
+                <button type="submit">התחברות</button>
               </form>
             </main>
             </body>

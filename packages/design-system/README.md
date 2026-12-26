@@ -55,7 +55,7 @@ rose or taupe, read brand, yellow and pink.
 3. **Status is never hue alone.** Every status chip carries a word; success and danger also differ in lightness.
    White-on-sage, white-on-rose and white-on-taupe are reference-exact and under AA: labels only, 15px+, 600.
 4. **Numbers are tabular.** `body` sets `tabular-nums`; keep it in tables and stats. Hebrew text with Latin or
-   numbers inside: wrap the Latin in `<bdi>` or `.tp-ltr`, write ranges in words ("בין 8 ל-12"), never with a dash.
+   numbers inside: wrap the Latin in `<bdi>` or `.tp-ltr`, write ranges in words ("בין 8 ל־12"), never with a dash.
 5. **Touch targets are 44px** even when the control looks 32px (`--touch-min`): on a touch screen
    (`pointer: coarse`) every control grows to it, and a lone text link takes `tp-hit`.
 6. **Focus is visible** everywhere: the reference's blue glow (`shadow-focus`, a 3px halo plus a 14px glow). Do not remove it.

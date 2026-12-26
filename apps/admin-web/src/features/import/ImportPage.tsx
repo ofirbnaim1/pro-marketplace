@@ -45,7 +45,7 @@ const fieldLabels: Record<ImportField, string> = {
   givenName: "שם פרטי",
   familyName: "שם משפחה",
   phone: "טלפון",
-  email: "מייל",
+  email: "אימייל",
   birthDate: "תאריך לידה",
 };
 
@@ -58,7 +58,7 @@ export function ImportPage() {
   const studio = useStudio();
   if (!studio.can("people.import")) {
     return (
-      <EmptyState title="אין לך הרשאה לייבא לקוחות" titleAs="h1" icon="shield">
+      <EmptyState title="אין לכם הרשאה לייבא לקוחות" titleAs="h1" icon="shield">
         ייבוא מקובץ פתוח לבעלים ולמנהלים של העסק.
       </EmptyState>
     );
@@ -162,7 +162,7 @@ function Importer() {
         <>
           <FileCard picked={picked} problem={problem} reading={reading} onChoose={(file) => void choose(file)}>
             <p>
-              קובץ <bdi>CSV</bdi> עם רשימת הלקוחות: שורה לכל אדם, ובשורה הראשונה שמות העמודות. עד{" "}
+              קובץ <bdi>CSV</bdi> עם רשימת הלקוחות: שורה לכל לקוח, ובשורה הראשונה שמות העמודות. עד{" "}
               {MAX_ROWS.toLocaleString("he-IL")} שורות בכל פעם.
             </p>
           </FileCard>
@@ -202,7 +202,7 @@ function BatchTag({ tags, tagId, onTag }: { tags: Tag[]; tagId: string; onTag: (
   const suggestion = `ייבוא ${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}`;
   return (
     <div className={styles.batch}>
-      <Field label="תגית לכל מי שייווסף" help="רשות. כך אפשר למצוא אחר כך את כל מי שהגיע מהקובץ.">
+      <Field label="תגית לכל מי שייווסף" help="לא חובה. כך אפשר למצוא אחר כך את כל מי שהגיע מהקובץ.">
         <Select value={tagId} onChange={(event) => onTag(event.target.value)}>
           <option value="">בלי תגית</option>
           {tags.map((tag) => (
@@ -273,7 +273,7 @@ function ColumnsCard({
     <Card as="section" aria-labelledby={titleId} className={styles.card}>
       <CardTitle id={titleId}>העמודות</CardTitle>
       <p className="tp-caption tp-muted">
-        בדקו שכל שדה מגיע מהעמודה הנכונה. צריך שם (מלא, או פרטי ומשפחה) ולפחות טלפון או מייל.
+        בדקו שכל שדה מגיע מהעמודה הנכונה. צריך שם (מלא, או פרטי ומשפחה) ולפחות טלפון או אימייל.
       </p>
       <div className={styles.fields}>
         {IMPORT_FIELDS.map((field) => (
@@ -302,7 +302,7 @@ function ColumnsCard({
               <th scope="col">שם</th>
               <th scope="col">שורה</th>
               <th scope="col">טלפון</th>
-              <th scope="col">מייל</th>
+              <th scope="col">אימייל</th>
               <th scope="col">תאריך לידה</th>
             </tr>
           </thead>
@@ -316,7 +316,7 @@ function ColumnsCard({
                 <td data-label="טלפון" data-empty={!row.phone || undefined}>
                   <bdi className="tp-ltr">{row.phone}</bdi>
                 </td>
-                <td data-label="מייל" data-empty={!row.email || undefined}>
+                <td data-label="אימייל" data-empty={!row.email || undefined}>
                   <bdi className="tp-ltr">{row.email}</bdi>
                 </td>
                 <td data-label="תאריך לידה" data-empty={!row.birthDate || undefined}>
@@ -331,7 +331,7 @@ function ColumnsCard({
       {children}
       {incomplete && (
         <Banner tone="warning" icon="info">
-          בחרו עמודה לשם, ולפחות עמודה אחת לטלפון או למייל.
+          בחרו עמודה לשם, ולפחות עמודה אחת לטלפון או לאימייל.
         </Banner>
       )}
       {checkError && (
@@ -360,8 +360,8 @@ const invalidReasons: Record<string, string> = {
   "display_name required": "חסר שם",
   "display_name too_long": "השם ארוך מ־100 תווים",
   "phone phone.invalid": "מספר הטלפון לא תקין",
-  "email email.invalid": "כתובת המייל לא תקינה",
-  "contact contact.required": "חסר טלפון או מייל",
+  "email email.invalid": "כתובת האימייל לא תקינה",
+  "contact contact.required": "חסר טלפון או אימייל",
   "birth_date birth_date.invalid": "תאריך הלידה לא תקין. למשל 01/05/1990",
 };
 
@@ -370,12 +370,12 @@ function reasonOf(row: RowResult): string | null {
     case "invalid":
       return invalidReasons[`${row.field} ${row.code}`] ?? "השורה לא תקינה";
     case "duplicate_in_file":
-      return `אותו טלפון או מייל כמו בשורה ${row.duplicateOfLine}`;
+      return `אותו טלפון או אימייל כמו בשורה ${row.duplicateOfLine}`;
     case "exists":
-      return "יש בעסק מישהו עם אותו טלפון או מייל. הרשומה שלו לא תשתנה.";
+      return "יש בעסק לקוח עם אותו טלפון או אימייל. הרשומה שלו לא תשתנה.";
     default:
       return row.possibleDuplicate
-        ? "יש בעסק מישהו עם אותו שם ותאריך לידה. אחרי הייבוא אפשר לבדוק בעמוד הכפילויות."
+        ? "יש בעסק לקוח עם אותו שם ותאריך לידה. אחרי הייבוא אפשר לבדוק בדף הכפילויות."
         : null;
   }
 }
@@ -526,11 +526,11 @@ function Done({
             : `${peopleCount(created)} נוספו לעסק`}
       </h2>
       <p className="tp-caption tp-muted">
-        לא נשלחו הזמנות או הודעות, ולא נרשמה הסכמה לדיוור. הזמנה לאפליקציה נשלחת מכרטיס האדם.
+        לא נשלחו הזמנות או הודעות, ולא נרשמה הסכמה לדיוור. הזמנה לאפליקציה נשלחת מכרטיס הלקוח.
       </p>
       {tag && created > 0 && (
         <p className="tp-row" style={{ gap: 8 }}>
-          <span>כל מי שנוסף קיבל את התגית</span>
+          <span>כל הלקוחות שנוספו קיבלו את התגית</span>
           <Chip tone={tagTone(tag.color)}>{tag.name}</Chip>
           <Link to={`/o/${studio.slug}/people?tag=${tag.id}`} className="tp-hit">
             לרשימה המסוננת לפי התגית

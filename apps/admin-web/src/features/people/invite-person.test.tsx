@@ -88,11 +88,11 @@ describe("inviting a recorded person to the app", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "הזמנה לאפליקציה" }));
     const dialog = screen.getByRole("dialog", { name: "הזמנה לאפליקציה" });
-    const field = within(dialog).getByRole("textbox", { name: /מייל/ });
+    const field = within(dialog).getByRole("textbox", { name: /אימייל/ });
     expect(field).toHaveValue("");
 
     await userEvent.click(within(dialog).getByRole("button", { name: "יצירת הזמנה" }));
-    expect(within(dialog).getByText("כתובת מייל לא תקינה")).toBeInTheDocument();
+    expect(within(dialog).getByText("כתובת האימייל לא תקינה")).toBeInTheDocument();
     expect(api.requests.some((request) => request.url.endsWith("/invite"))).toBe(false);
 
     await userEvent.type(field, " yael@example.com ");
@@ -118,9 +118,9 @@ describe("inviting a recorded person to the app", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "הזמנה לאפליקציה" }));
     const dialog = screen.getByRole("dialog", { name: "הזמנה לאפליקציה" });
-    expect(within(dialog).getByRole("textbox", { name: /מייל/ })).toHaveValue("yael@example.com");
+    expect(within(dialog).getByRole("textbox", { name: /אימייל/ })).toHaveValue("yael@example.com");
     await userEvent.click(within(dialog).getByRole("button", { name: "יצירת הזמנה" }));
-    expect(await within(dialog).findByText("לאדם הזה כבר יש חשבון באפליקציה.")).toBeInTheDocument();
+    expect(await within(dialog).findByText("ללקוח הזה כבר יש חשבון באפליקציה.")).toBeInTheDocument();
   });
 
   it("shows the API's invalid email on the field", async () => {
@@ -130,12 +130,12 @@ describe("inviting a recorded person to the app", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "הזמנה לאפליקציה" }));
     const dialog = screen.getByRole("dialog", { name: "הזמנה לאפליקציה" });
-    await userEvent.type(within(dialog).getByRole("textbox", { name: /מייל/ }), "yael@example.c0m");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /אימייל/ }), "yael@example.c0m");
     await userEvent.click(within(dialog).getByRole("button", { name: "יצירת הזמנה" }));
-    expect(await within(dialog).findByText("כתובת מייל לא תקינה")).toBeInTheDocument();
+    expect(await within(dialog).findByText("כתובת האימייל לא תקינה")).toBeInTheDocument();
     // On the field, not in a banner: the field's own error is the only alert (announced, A11Y-1).
     expect(within(dialog).getAllByRole("alert")).toHaveLength(1);
-    expect(within(dialog).getByRole("alert")).toHaveTextContent("כתובת מייל לא תקינה");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("כתובת האימייל לא תקינה");
   });
 
   it.each([

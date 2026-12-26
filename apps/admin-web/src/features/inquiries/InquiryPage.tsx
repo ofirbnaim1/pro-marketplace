@@ -44,7 +44,7 @@ export function InquiryPage() {
 
   if (inquiry.isPending) {
     return (
-      <div className={styles.page} aria-busy="true" aria-label="טוען את הפנייה">
+      <div className={styles.page} aria-busy="true" aria-label="טוענים את הפנייה">
         <Skeleton height={48} />
         <Skeleton height={120} />
       </div>
@@ -164,7 +164,7 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
           )}
           {closed ? (
             <Banner tone="info" icon="info">
-              הפנייה סגורה. כדי לכתוב ללקוח, שנו את הסטטוס.
+              הפנייה סגורה. כדי לכתוב ללקוח, שנו את מצב הפנייה.
             </Banner>
           ) : (
             <form className={`tp-composer ${styles.composer}`} onSubmit={(event) => void submit(event)}>
@@ -215,7 +215,7 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
               )}
               {customer?.email && (
                 <>
-                  <dt>מייל</dt>
+                  <dt>אימייל</dt>
                   <dd>
                     <a href={`mailto:${customer.email}`} dir="ltr">
                       {customer.email}
@@ -233,7 +233,7 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
               )}
               {inquiry.preferredTime && (
                 <>
-                  <dt>מתי נוח</dt>
+                  <dt>זמן מועדף</dt>
                   <dd>
                     <bdi>{inquiry.preferredTime}</bdi>
                   </dd>
@@ -242,8 +242,8 @@ function Conversation({ organizationId, inquiry }: { organizationId: string; inq
             </dl>
           </Card>
           <Card as="section" aria-labelledby="inquiry-status">
-            <CardTitle id="inquiry-status">סטטוס</CardTitle>
-            <Field label="מה המצב של הפנייה?">
+            <CardTitle id="inquiry-status">מצב</CardTitle>
+            <Field label="מצב הפנייה">
               <Select
                 value={inquiry.status === "new" ? "" : inquiry.status}
                 disabled={setStatus.isPending}

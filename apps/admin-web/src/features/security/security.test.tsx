@@ -196,7 +196,7 @@ describe("two-step sign-in setup", () => {
   it("is not offered while the app client does not offer the account scope", async () => {
     const cognito = stubCognito({});
     renderAt("/account/security", signedInAuth());
-    expect(await screen.findByRole("heading", { name: "ההגדרה עוד לא זמינה כאן" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "ההגדרה עדיין לא זמינה כאן" })).toBeInTheDocument();
     expect(cognito.fetch).not.toHaveBeenCalled();
   });
 

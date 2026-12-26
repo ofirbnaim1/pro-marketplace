@@ -25,7 +25,7 @@ export function ConsoleNotices() {
       {mfa && (
         <Banner tone="warning" icon="shield">
           <div className="tp-stack" style={{ gap: 8 }}>
-            <span>{codeMessage("auth.mfa_required")} ההגדרה לוקחת כדקה, עם אפליקציית אימות בטלפון.</span>
+            <span>{codeMessage("auth.mfa_required")} ההגדרה נמשכת כדקה ודורשת אפליקציית אימות בטלפון.</span>
             <div>
               <ButtonLink to={securityPath} variant="secondary" size="sm" icon="shield">
                 הפעלת אימות דו־שלבי

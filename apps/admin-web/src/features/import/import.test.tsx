@@ -86,7 +86,7 @@ describe("the import's way in", () => {
 
   it("says so on the route without people.import, and sends nothing", async () => {
     const { api } = renderAt("/o/neshima/people/import", {}, permissionsFor.staff);
-    expect(await screen.findByRole("heading", { level: 1, name: "אין לך הרשאה לייבא לקוחות" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "אין לכם הרשאה לייבא לקוחות" })).toBeInTheDocument();
     expect(screen.queryByLabelText("בחירת קובץ")).not.toBeInTheDocument();
     expect(importCalls(api)).toEqual([]);
   });
@@ -104,7 +104,7 @@ describe("importing a file", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("members.csv: 3 שורות");
     expect(screen.getByRole("combobox", { name: "שם מלא" })).toHaveTextContent("שם מלא");
     expect(screen.getByRole("combobox", { name: "טלפון" })).toHaveTextContent("טלפון");
-    expect(screen.getByRole("combobox", { name: "מייל" })).toHaveTextContent("מייל");
+    expect(screen.getByRole("combobox", { name: "אימייל" })).toHaveTextContent("מייל");
     expect(screen.getByRole("combobox", { name: "תאריך לידה" })).toHaveTextContent("תאריך לידה");
     expect(screen.getByRole("combobox", { name: "שם פרטי" })).toHaveTextContent("לא בקובץ");
     const preview = screen.getByRole("table", { name: "השורות הראשונות בקובץ" });
@@ -157,7 +157,7 @@ describe("importing a file", () => {
     await chooseOption(userEvent, screen.getByRole("combobox", { name: "שם מלא" }), "לא בקובץ");
     expect(screen.queryByRole("heading", { name: "הבדיקה" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "בדיקת 3 השורות" }));
-    expect(screen.getByText("בחרו עמודה לשם, ולפחות עמודה אחת לטלפון או למייל.")).toBeInTheDocument();
+    expect(screen.getByText("בחרו עמודה לשם, ולפחות עמודה אחת לטלפון או לאימייל.")).toBeInTheDocument();
     expect(importCalls(api)).toHaveLength(1);
 
     await chooseOption(userEvent, screen.getByRole("combobox", { name: "שם פרטי" }), "שם מלא");
@@ -200,7 +200,7 @@ describe("importing a file", () => {
     await userEvent.click(await screen.findByRole("button", { name: "ייבוא לקוח אחד" }));
     expect(await screen.findByRole("heading", { name: "לקוח אחד נוסף לעסק" })).toBeInTheDocument();
     expect(importCalls(api).map((call) => (call as { tagId?: string }).tagId)).toEqual([tagId, tagId]);
-    expect(screen.getByText("כל מי שנוסף קיבל את התגית")).toBeInTheDocument();
+    expect(screen.getByText("כל הלקוחות שנוספו קיבלו את התגית")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "לרשימה המסוננת לפי התגית" })).toHaveAttribute(
       "href",
       `/o/neshima/people?tag=${tagId}`,

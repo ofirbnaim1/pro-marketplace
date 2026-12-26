@@ -77,7 +77,7 @@ describe("business notification settings", () => {
     await userEvent.clear(until);
     await userEvent.type(until, "07:00{Enter}");
     await userEvent.click(within(card).getByRole("button", { name: "שמירת הגדרות ההתראות" }));
-    expect(await within(card).findByText("מישהו אחר שינה את הנתונים בינתיים. רעננו ונסו שוב.")).toBeInTheDocument();
+    expect(await within(card).findByText("מישהו אחר עדכן את הנתונים בינתיים. רעננו ונסו שוב.")).toBeInTheDocument();
   });
 
   it("is read-only for staff", async () => {

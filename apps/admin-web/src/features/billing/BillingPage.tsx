@@ -59,7 +59,7 @@ export function BillingPage() {
 
   if (!studio.can("billing.view")) {
     return (
-      <EmptyState title="אין לך גישה למנוי של העסק" titleAs="h1" icon="shield">
+      <EmptyState title="אין לכם גישה למנוי של העסק" titleAs="h1" icon="shield">
         רק בעלי העסק ומנהלים רואים את המנוי.
       </EmptyState>
     );
@@ -97,8 +97,8 @@ export function BillingPage() {
           </div>
         )}
         <p className="tp-muted">
-          המחירים כוללים מע״מ. בלי עמלות על עבודות. התחייבות הפניות שלנו: חודש שבו לא הגיעה אליך אף פנייה בתחום ובעיר
-          שלך — החודש הבא עלינו.
+          המחירים כוללים מע״מ. בלי עמלות על עבודות. ההתחייבות שלנו לפניות: אם חודש שלם עבר בלי פנייה אחת בתחום ובעיר
+          שלכם, החודש הבא עלינו.
         </p>
       </section>
       <Card as="section" aria-labelledby="history-title" className="tp-stack">
@@ -221,7 +221,7 @@ function CurrentPlan({ billing }: { billing: Schemas["BillingOverview"] }) {
     <Card as="section" aria-labelledby="current-title" className="tp-stack">
       <div className={styles.currentHead}>
         <div className="tp-stack" style={{ gap: 4 }}>
-          <span className="tp-eyebrow">המסלול שלך</span>
+          <span className="tp-eyebrow">המסלול שלכם</span>
           <h2 id="current-title" className={styles.planName}>
             {billing.plan.displayName}
           </h2>
@@ -249,13 +249,13 @@ function CurrentPlan({ billing }: { billing: Schemas["BillingOverview"] }) {
       {billing.state === "trialing" && (
         <Banner tone="info" icon="clock">
           כל מה שבמסלול המקצועי, חינם עד {day(billing.trialEndsAt)}. כדי להישאר בחיפוש אחרי הניסיון, בחרו מסלול למטה.
-          ימי הניסיון לא הולכים לאיבוד: החודש הראשון בתשלום מתחיל כשהניסיון נגמר.
+          ימי הניסיון לא אובדים: החודש הראשון בתשלום מתחיל כשהניסיון נגמר.
         </Banner>
       )}
       {billing.state === "past_due" && (
         <Banner tone="warning" icon="credit-card">
-          החיוב האחרון נכשל. העסק נשאר בחיפוש עד {day(billing.graceEndsAt)}; ננסה לחייב שוב. אפשר לבחור מסלול כדי לשלם
-          עם כרטיס אחר.
+          החיוב האחרון נכשל. העסק נשאר בחיפוש עד {day(billing.graceEndsAt)}, ובינתיים ננסה לחייב שוב. כדי לשלם בכרטיס
+          אחר, בחרו מסלול.
         </Banner>
       )}
       {billing.state === "restricted" && (
@@ -287,7 +287,7 @@ function CurrentPlan({ billing }: { billing: Schemas["BillingOverview"] }) {
         </Banner>
       )}
       {!billing.onlinePayments && (
-        <p className="tp-muted">התשלום המקוון עוד לא פעיל. צוות ProMarket ישלח לך קישור לתשלום או יעדכן תשלום ידני.</p>
+        <p className="tp-muted">התשלום המקוון עוד לא פעיל. צוות ProMarket ישלח לכם קישור לתשלום או יעדכן תשלום ידני.</p>
       )}
       {manage && !billing.cancelAtPeriodEnd && billing.state !== "canceled" && (
         <div>
@@ -334,7 +334,7 @@ const actionLabels: Record<Choice["change"], string> = {
   upgrade: "שדרוג עכשיו",
   downgrade: "מעבר בסוף החודש",
   scheduled: "השארת המסלול הנוכחי",
-  current: "המסלול שלך",
+  current: "המסלול שלכם",
 };
 
 type SoldPlan = Schemas["ChangePlanRequest"]["planKey"];
@@ -394,7 +394,7 @@ function PlanOption({ choice, currentPlanKey }: { choice: Choice; currentPlanKey
       <div className="tp-stack" style={{ gap: 4 }}>
         <div className={styles.planTitle}>
           <h3 id={`plan-${plan.planKey}`}>{plan.displayName}</h3>
-          {choice.current && <Chip tone="success">המסלול שלך</Chip>}
+          {choice.current && <Chip tone="success">המסלול שלכם</Chip>}
           {plan.planKey === "founders" && !choice.current && <Chip tone="info">מחיר נעול</Chip>}
         </div>
         <p className={styles.price}>

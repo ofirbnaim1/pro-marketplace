@@ -23,7 +23,9 @@ export function ComplaintsPanel({ inquiryId, businessName }: { inquiryId: string
       ))}
       {!hasOpen && (
         <p className={styles.askRow}>
-          <span className="tp-muted">{items.length === 0 ? "משהו לא היה כמו שצריך בעבודה?" : "יש בעיה נוספת?"}</span>
+          <span className="tp-muted">
+            {items.length === 0 ? "אפשר לדווח על בעיה בעבודה." : "אפשר לדווח גם על בעיה נוספת."}
+          </span>
           <ButtonLink to={`/me/inquiries/${inquiryId}/report`} variant="ghost" size="sm" icon="info">
             דיווח על בעיה
           </ButtonLink>
@@ -43,10 +45,10 @@ export function ComplaintCard({ complaint, businessName }: { complaint: Complain
       </div>
       {complaint.description && <p className={styles.words}>{complaint.description}</p>}
       {complaint.photos.length > 0 && (
-        <ul className={styles.photos} aria-label="התמונות שצירפת">
+        <ul className={styles.photos} aria-label="התמונות שצורפו">
           {complaint.photos.map((photo) => (
             <li key={photo.mediaId}>
-              {photo.thumbnailUrl && <img src={photo.thumbnailUrl} alt="תמונה שצירפת לדיווח" loading="lazy" />}
+              {photo.thumbnailUrl && <img src={photo.thumbnailUrl} alt="תמונה שצורפה לדיווח" loading="lazy" />}
             </li>
           ))}
         </ul>
@@ -65,7 +67,7 @@ export function ComplaintCard({ complaint, businessName }: { complaint: Complain
         )
       )}
       {open && complaint.businessAnswer && (
-        <p className="tp-caption tp-muted">הצוות שלנו יחליט עד {dayText(complaint.decisionDueAt)}.</p>
+        <p className="tp-caption tp-muted">צוות ProMarket יחליט עד {dayText(complaint.decisionDueAt)}.</p>
       )}
       {!open && complaint.outcome && (
         <div className={styles.outcome}>

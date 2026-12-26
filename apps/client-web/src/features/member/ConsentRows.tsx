@@ -18,9 +18,9 @@ interface Choice {
 
 // Draft wording until the consent texts are written (docs/27 P-4); see consentTextVersion.
 const choices: Choice[] = [
-  { purpose: "reminders", channel: "push", label: "התראות בדחיפה", hint: "עדכונים על פניות ותשובות מבעלי מקצוע" },
-  { purpose: "reminders", channel: "email", label: "תזכורות במייל" },
-  { purpose: "marketing", channel: "email", label: "עדכונים ומבצעים במייל", hint: "לא חובה. אפשר לבטל בכל עת" },
+  { purpose: "reminders", channel: "push", label: "התראות בטלפון", hint: "עדכונים על פניות ותשובות מבעלי מקצוע" },
+  { purpose: "reminders", channel: "email", label: "תזכורות באימייל" },
+  { purpose: "marketing", channel: "email", label: "עדכונים ומבצעים באימייל", hint: "לא חובה. אפשר לבטל בכל עת" },
 ];
 
 /**

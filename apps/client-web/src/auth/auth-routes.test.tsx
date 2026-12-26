@@ -64,7 +64,7 @@ describe("protected routes", () => {
 
   it("keeps /invite and /join public", async () => {
     renderAt("/invite#tok_QW5faW52aXRhdGlvbi10b2tlbi1mb3ItdGVzdHM", signedOutAuth());
-    expect(await screen.findByRole("heading", { name: "הוזמנת לעסק" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנתם לעסק" })).toBeInTheDocument();
   });
 });
 
@@ -174,7 +174,7 @@ describe("branded_login (docs/36)", () => {
     await userEvent.type(await screen.findByLabelText("אימייל"), "noga@example.com");
     await userEvent.click(screen.getByRole("button", { name: "המשך" }));
     await userEvent.type(await screen.findByLabelText("סיסמה"), password);
-    await userEvent.click(screen.getByRole("button", { name: "כניסה" }));
+    await userEvent.click(screen.getByRole("button", { name: "התחברות" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/inbox"));
     expect(calls).toEqual(["InitiateAuth", "RespondToAuthChallenge"]);
@@ -191,7 +191,7 @@ describe("branded_login (docs/36)", () => {
     const redirect = vi.fn();
     const flowStorage = memoryStorage();
     renderAt("/login?returnTo=%2Finbox", signedOutAuth({ redirect, flowStorage }));
-    await userEvent.click(await screen.findByRole("button", { name: "כניסה בדרך הרגילה" }));
+    await userEvent.click(await screen.findByRole("button", { name: "התחברות בדרך הרגילה" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
     expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({ returnTo: "/inbox" });
   });

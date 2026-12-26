@@ -245,11 +245,11 @@ describe("listPage", () => {
       entry("a3", { priceFromIls: 300 }),
     ];
     const page = listPage({ origin: ORIGIN, trade, city, items, count: 3 });
-    expect(page.body).toContain("כמה עולה מיזוג אוויר ברעננה?");
+    expect(page.body).toContain("מחיר מיזוג אוויר ברעננה:");
     expect(page.body).toContain("בין 250\u00a0₪ ל־1,500\u00a0₪");
-    expect(page.body).toContain("סביב 300\u00a0₪");
+    expect(page.body).toContain("כ־300\u00a0₪");
     const few = listPage({ origin: ORIGIN, trade, city, items: items.slice(0, 2), count: 2 });
-    expect(few.body).not.toContain("כמה עולה");
+    expect(few.body).not.toContain("מחיר מיזוג אוויר");
   });
   it("marks an empty list noindex and leaves out the item list", () => {
     const page = listPage({ origin: ORIGIN, trade, city, items: [], count: 0 });

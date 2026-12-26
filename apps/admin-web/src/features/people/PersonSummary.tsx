@@ -20,7 +20,7 @@ export function PersonSummary({ person }: { person: PersonDetail }) {
           <dd>{person.primaryPhone ? <bdi className="tp-ltr">{displayPhone(person.primaryPhone)}</bdi> : "—"}</dd>
         </div>
         <div>
-          <dt>מייל</dt>
+          <dt>אימייל</dt>
           <dd>
             {person.primaryEmail ? (
               <bdi className={`tp-ltr ${styles.clip}`} title={person.primaryEmail}>
@@ -32,7 +32,7 @@ export function PersonSummary({ person }: { person: PersonDetail }) {
           </dd>
         </div>
         <div>
-          <dt>ברשומות מאז</dt>
+          <dt>רשום מאז</dt>
           <dd className="tp-num">{formatDate(since)}</dd>
         </div>
       </dl>

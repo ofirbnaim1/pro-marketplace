@@ -38,7 +38,7 @@ export function MyDetailsDialog({ organizationId, studioName, profile, onClose }
       open
       onClose={onClose}
       title="הפרטים שלי"
-      description={`מה ש${studioName} רואה עליך. לא חובה למלא.`}
+      description={`הפרטים ש${studioName} רואה עליכם. לא חובה למלא.`}
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -72,7 +72,7 @@ export function MyDetailsDialog({ organizationId, studioName, profile, onClose }
         </Field>
         {update.isError && (
           <Banner tone="danger" icon="info">
-            {errorMessage(update.error, "השמירה נכשלה. נסו שוב.")}
+            {errorMessage(update.error, "לא הצלחנו לשמור. נסו שוב.")}
           </Banner>
         )}
       </form>

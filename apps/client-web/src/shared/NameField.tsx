@@ -5,7 +5,7 @@ export function needsName(displayName: string | null | undefined): boolean {
   return !displayName?.trim();
 }
 
-export const nameMissing = "כתבו את השם שלכם, כך העסק יידע מי הצטרף.";
+export const nameMissing = "כתבו את השם שלכם, כדי שהעסק יידע מי הצטרף.";
 
 /** "השם שלכם" on a join or an invitation, for an account that has no name yet. */
 export function NameField({

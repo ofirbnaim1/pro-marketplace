@@ -10,13 +10,13 @@ function IosInstallSheet({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="התקנה באייפון"
-      description="שלושה צעדים ב-Safari, ו-ProMarket על המסך הראשי."
+      description="שלושה צעדים ב־Safari, ו־ProMarket על מסך הבית."
       actions={<Button onClick={onClose}>הבנתי</Button>}
     >
       <ol className={styles.installSteps}>
         <li>
           <Icon name="share" />
-          <span>נגעו בכפתור השיתוף בתחתית המסך.</span>
+          <span>הקישו על כפתור השיתוף בתחתית המסך.</span>
         </li>
         <li>
           <Icon name="plus" />
@@ -24,7 +24,7 @@ function IosInstallSheet({ onClose }: { onClose: () => void }) {
         </li>
         <li>
           <Icon name="check" />
-          <span>נגעו ב״הוספה״, והאייקון של ProMarket יופיע במסך הבית.</span>
+          <span>הקישו על ״הוספה״, וסמל ProMarket יופיע במסך הבית.</span>
         </li>
       </ol>
     </Dialog>
@@ -49,7 +49,7 @@ export function InstallAppRow() {
       <button type="button" className="tp-setting" onClick={start}>
         <span className={styles.settingText}>
           <span>התקנת האפליקציה</span>
-          <span className="tp-caption">ProMarket על המסך הראשי, בלי לחפש בדפדפן</span>
+          <span className="tp-caption">ProMarket על מסך הבית, בלי לחפש בדפדפן</span>
         </span>
         <Icon name="chevron-left" />
       </button>

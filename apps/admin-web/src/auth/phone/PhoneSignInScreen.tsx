@@ -41,9 +41,9 @@ export interface PhoneSignInScreenProps {
 export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: number | null = null): string {
   switch (code) {
     case "phone_invalid":
-      return "זה לא נראה כמו מספר נייד ישראלי. כתבו למשל 050-2345678.";
+      return "מספר הנייד לא תקין. לדוגמה: 050-2345678.";
     case "code_invalid":
-      return "הקוד הוא 6 ספרות.";
+      return "הקוד בן 6 ספרות.";
     case "code_mismatch":
       return "הקוד לא נכון. בדקו את ההודעה ונסו שוב.";
     case "code_expired":
@@ -57,7 +57,7 @@ export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: nu
     case "daily_limit":
       return "נשלחו יותר מדי קודים למספר הזה היום. נסו שוב מחר.";
     case "unavailable":
-      return "הכניסה עם הטלפון לא זמינה כרגע. נסו שוב מאוחר יותר.";
+      return "ההתחברות עם הטלפון לא זמינה כרגע. נסו שוב מאוחר יותר.";
     case "captcha_failed":
       return "בדיקת האבטחה נכשלה. רעננו את הדף ונסו שוב.";
     case "captcha_unavailable":
@@ -65,11 +65,11 @@ export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: nu
     case "delivery_failed":
       return "לא הצלחנו לשלוח את הקוד ב־WhatsApp. נסו שוב.";
     case "account_disabled":
-      return "החשבון הזה מושבת. פנו אלינו ונעזור.";
+      return "החשבון הזה מושבת. פנו אלינו.";
     case "phone_in_use":
       return "המספר הזה כבר מחובר לחשבון אחר.";
     case "failed":
-      return "משהו השתבש. בדקו את החיבור ונסו שוב.";
+      return "לא הצלחנו להשלים את הפעולה. בדקו את החיבור ונסו שוב.";
   }
 }
 
@@ -93,7 +93,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
     try {
       const challenge = await api.start(number, await turnstileToken());
       setStep({ name: "code", challenge, phone: number });
-      if (resend) setNotice({ tone: "success", text: "שלחנו קוד חדש." });
+      if (resend) setNotice({ tone: "success", text: "שלחנו קוד אימות חדש." });
     } catch (error) {
       const failure = asError(error);
       if (failure.code === "phone_invalid") setPhoneError(phoneErrorText(failure.code));
@@ -121,7 +121,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
           <>
             <p className="tp-muted">{subtitle}</p>
             <form className="tp-stack" onSubmit={submitPhone} noValidate>
-              <Field label="מספר נייד" help="נשלח אליכם קוד ב־WhatsApp" error={phoneError}>
+              <Field label="מספר נייד" help="נשלח אליכם קוד אימות ב־WhatsApp" error={phoneError}>
                 <Input
                   type="tel"
                   inputMode="tel"
@@ -139,7 +139,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
                 </Banner>
               )}
               <Button type="submit" block loading={busy}>
-                שליחת קוד
+                שליחת קוד אימות
               </Button>
             </form>
             {other && <div className={styles.other}>{other}</div>}
@@ -251,7 +251,7 @@ function CodeStep({ challenge, notice, busy, tickMs, onBack, onResend, onVerify 
   return (
     <form className="tp-stack" onSubmit={submit} noValidate>
       <p className="tp-muted">
-        שלחנו קוד {via} למספר <bdi dir="ltr">{challenge.maskedPhone}</bdi>
+        שלחנו קוד אימות {via} למספר <bdi dir="ltr">{challenge.maskedPhone}</bdi>
       </p>
       {challenge.channel === "local" && (
         <Banner tone="info" icon="info">
@@ -298,7 +298,7 @@ function CodeStep({ challenge, notice, busy, tickMs, onBack, onResend, onVerify 
         )}
       </div>
       <Button type="submit" block loading={checking} disabled={spent || digits.some((digit) => digit === "")}>
-        כניסה
+        התחברות
       </Button>
       <div className={styles.actions}>
         <Button type="button" variant="ghost" onClick={onBack}>

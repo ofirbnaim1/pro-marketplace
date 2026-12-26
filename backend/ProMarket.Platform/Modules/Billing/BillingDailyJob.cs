@@ -192,8 +192,8 @@ public sealed class BillingDailyJob(IDataSourceProvider dataSources, PaymentProv
             WHERE m.organization_id = $1 AND m.role = 'owner' AND m.status = 'active'
             """,
             row.OrganizationId,
-            "חודש חינם: התחייבות הפניות שלנו",
-            "בחודש שעבר לא הגיעה אליך אף פנייה בתחום ובעיר שלך, ולכן החודש הבא עלינו. לא תחויב בחידוש הקרוב."))
+            "החודש הבא בחינם",
+            "בחודש שעבר לא התקבלה אף פנייה בתחום ובעיר שלכם, ולכן החודש הבא עלינו. החידוש הקרוב ללא חיוב."))
         {
             await notice.ExecuteNonQueryAsync(cancellationToken);
         }

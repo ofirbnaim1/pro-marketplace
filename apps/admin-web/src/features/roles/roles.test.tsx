@@ -46,11 +46,11 @@ describe("roles", () => {
     );
 
     const owner = await screen.findByRole("region", { name: "בעלים" });
-    expect(within(owner).getByText("התפקיד שלך")).toBeInTheDocument();
+    expect(within(owner).getByText("התפקיד שלכם")).toBeInTheDocument();
     expect(within(owner).getByRole("list", { name: "ההרשאות של בעלים" })).toHaveTextContent("העברת הבעלות על העסק");
 
     const client = screen.getByRole("region", { name: "לקוח" });
-    expect(within(client).queryByText("התפקיד שלך")).not.toBeInTheDocument();
+    expect(within(client).queryByText("התפקיד שלכם")).not.toBeInTheDocument();
     expect(within(client).getByText("future.permission")).toBeInTheDocument();
     expect(
       within(owner)

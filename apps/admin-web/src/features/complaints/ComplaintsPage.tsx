@@ -50,7 +50,7 @@ export function ComplaintsPage() {
         <span className="tp-eyebrow">{studio.displayName}</span>
         <h1>דיווחים על עבודות</h1>
         <p className="tp-muted">
-          כשלקוח מדווח על בעיה, תקבלו הודעה וזמן להגיב פעם אחת. הצוות של ProMarket בוחן את הדיווח ומחליט, והלקוח רואה את
+          כשלקוח מדווח על בעיה, תקבלו התראה ותוכלו להגיב פעם אחת. צוות ProMarket בוחן את הדיווח ומחליט, והלקוח רואה את
           ההחלטה.
         </p>
       </header>
@@ -107,7 +107,7 @@ function ComplaintCard({ complaint, canAnswer }: { complaint: Complaint; canAnsw
       <p className="tp-caption tp-muted">
         {complaint.customerName ? <bdi>{complaint.customerName}</bdi> : "לקוח"} · נשלח {dayText(complaint.createdAt)}
       </p>
-      <p className={styles.words}>{complaint.description ?? "הנוסח נמחק לפי מדיניות הפרטיות."}</p>
+      <p className={styles.words}>{complaint.description ?? "התוכן נמחק בהתאם למדיניות הפרטיות."}</p>
       {complaint.photos.length > 0 && (
         <ul className={styles.photos} aria-label="תמונות מהלקוח">
           {complaint.photos.map((photo) => (
@@ -136,13 +136,13 @@ function ComplaintCard({ complaint, canAnswer }: { complaint: Complaint; canAnsw
         >
           <Field
             label="התגובה שלכם"
-            help={`אפשר להגיב פעם אחת, עד ${dayText(complaint.businessDueAt)}${isLate(complaint.businessDueAt) ? " (המועד עבר, אפשר עדיין להגיב)" : ""}. הלקוח והצוות של ProMarket יראו אותה.`}
+            help={`אפשר להגיב פעם אחת, עד ${dayText(complaint.businessDueAt)}${isLate(complaint.businessDueAt) ? " (המועד עבר, אך עדיין אפשר להגיב)" : ""}. הלקוח וצוות ProMarket יראו אותה.`}
           >
             <Textarea value={answer} onChange={(event) => setAnswer(event.target.value)} rows={4} maxLength={1500} />
           </Field>
           {send.isError && (
             <Banner tone="danger" icon="info">
-              {complaintError(send.error, "לא הצלחנו לשמור את התגובה. נסו שוב.")}
+              {complaintError(send.error, "לא הצלחנו לשלוח את התגובה. נסו שוב.")}
             </Banner>
           )}
           <Button type="submit" loading={send.isPending} disabled={answer.trim().length < 2}>
@@ -153,7 +153,7 @@ function ComplaintCard({ complaint, canAnswer }: { complaint: Complaint; canAnsw
         <p className="tp-caption tp-muted">רק בעלים של העסק יכולים להגיב לדיווח.</p>
       ) : null}
       {open && complaint.businessAnswer && (
-        <p className="tp-caption tp-muted">הצוות של ProMarket יחליט עד {dayText(complaint.decisionDueAt)}.</p>
+        <p className="tp-caption tp-muted">צוות ProMarket יחליט עד {dayText(complaint.decisionDueAt)}.</p>
       )}
       {!open && complaint.outcome && (
         <p className={styles.outcome}>

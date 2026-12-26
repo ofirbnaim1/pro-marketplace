@@ -19,7 +19,7 @@ export function LoginPage() {
   // Phone sign-in first (M-6, decision D-2); the Hosted UI stays one tap away where Cognito is configured.
   if (phoneSignInEnabled() && client && params.get("method") !== "email") {
     const emailLink = client.config.cognitoDomain ? (
-      <a href={`?${new URLSearchParams({ returnTo, method: "email" }).toString()}`}>כניסה עם אימייל וסיסמה</a>
+      <a href={`?${new URLSearchParams({ returnTo, method: "email" }).toString()}`}>התחברות עם אימייל וסיסמה</a>
     ) : null;
     return <PhoneLoginPage client={client} apiUrl={readAppConfig().apiUrl} other={emailLink} />;
   }

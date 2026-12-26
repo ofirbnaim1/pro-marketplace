@@ -245,7 +245,7 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         (await RawAsync(client, HttpMethod.Get, templates, Customer("rina"))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var promoted = await SendAsync(client, HttpMethod.Get, $"{templates}/inquiry.reply", Customer("owner"));
         promoted.GetProperty("channels").GetProperty("inbox").GetProperty("source").GetString().Should().Be("default");
-        promoted.GetProperty("channels").GetProperty("push").GetProperty("preview").GetProperty("body").GetString().Should().Be("התשובה מחכה ב„הפניות שלי”.");
+        promoted.GetProperty("channels").GetProperty("push").GetProperty("preview").GetProperty("body").GetString().Should().Be("התשובה מחכה ב״הפניות שלי״.");
         promoted.GetProperty("version").GetString().Should().Be("0");
         (await RawAsync(client, HttpMethod.Get, $"{templates}/studio.announcement", Customer("owner"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
 

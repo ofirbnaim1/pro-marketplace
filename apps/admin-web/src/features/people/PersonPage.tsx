@@ -63,7 +63,7 @@ export function PersonPage() {
       <div className="tp-stack">
         <Banner tone="danger" icon="info">
           {hasCode(person.error, "person.not_found")
-            ? "האדם לא נמצא."
+            ? "הלקוח לא נמצא."
             : errorMessage(person.error, "לא הצלחנו לטעון את הפרטים. נסו שוב.")}
         </Banner>
         <ButtonLink to=".." relative="path" variant="secondary">
@@ -227,7 +227,7 @@ function EditPersonDialog({ person, onClose }: { person: PersonDetail; onClose: 
   const [submitted, setSubmitted] = useState(false);
   const set = (field: keyof typeof form) => (event: { target: { value: string } }) =>
     setForm({ ...form, [field]: event.target.value });
-  const nameError = form.displayName.trim() === "" ? "צריך שם" : null;
+  const nameError = form.displayName.trim() === "" ? "הזינו שם" : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -336,7 +336,7 @@ function ContactPoints({ person, writable }: { person: PersonDetail; writable: b
               <span className="tp-row" style={{ gap: 8 }}>
                 <Icon
                   name={contact.type === "phone" ? "phone" : "mail"}
-                  label={contact.type === "phone" ? "טלפון" : "מייל"}
+                  label={contact.type === "phone" ? "טלפון" : "אימייל"}
                 />
                 <bdi className="tp-ltr">{contact.type === "phone" ? displayPhone(contact.value) : contact.value}</bdi>
                 {contact.isPrimary && <Chip tone="brand">ראשי</Chip>}
@@ -404,7 +404,7 @@ function AddContact({ person, onAdded }: { person: PersonDetail; onAdded: () => 
         <Field label="סוג">
           <Select value={type} onChange={(event) => setType(event.target.value as "phone" | "email")}>
             <option value="phone">טלפון</option>
-            <option value="email">מייל</option>
+            <option value="email">אימייל</option>
           </Select>
         </Field>
         <Field label={type === "phone" ? "מספר" : "כתובת"} error={add.isError ? contactError(add.error) : undefined}>
@@ -426,7 +426,7 @@ function AddContact({ person, onAdded }: { person: PersonDetail; onAdded: () => 
 
 function contactError(error: unknown): string {
   if (hasCode(error, "contact_point.invalid_phone")) return "מספר הטלפון לא תקין";
-  if (hasCode(error, "contact_point.invalid_email")) return "כתובת המייל לא תקינה";
-  if (hasCode(error, "contact_point.verified")) return "את מייל ההתחברות אפשר לשנות רק מהחשבון עצמו.";
+  if (hasCode(error, "contact_point.invalid_email")) return "כתובת האימייל לא תקינה";
+  if (hasCode(error, "contact_point.verified")) return "את אימייל ההתחברות אפשר לשנות רק מהחשבון עצמו.";
   return errorMessage(error, "לא הצלחנו לשמור. נסו שוב.");
 }

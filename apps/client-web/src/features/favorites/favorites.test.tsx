@@ -102,7 +102,7 @@ describe("saving a business (task FAV-1)", () => {
       true,
     );
 
-    expect(await screen.findByText("העסק נשמר ברשימה שלך")).toBeInTheDocument();
+    expect(await screen.findByText("העסק נשמר ברשימה")).toBeInTheDocument();
     expect(stub.requests.some((r) => r.method === "PUT" && new URL(r.url).pathname.endsWith("/mizug-hasharon"))).toBe(
       true,
     );

@@ -52,7 +52,7 @@ const messages: Record<string, string> = {
   "complaint.closed": "הדיווח כבר נסגר.",
   "complaint.not_found": "הדיווח לא נמצא.",
   "complaint.outcome_invalid": "בחרו תוצאה.",
-  "complaint.note_length": "ההסבר ללקוח צריך להיות באורך של 5 עד 500 תווים.",
+  "complaint.note_length": "כתבו הסבר של 5 עד 500 תווים.",
   "complaint.forbidden": "רק בעלים של העסק יכולים להגיב לדיווח.",
 };
 

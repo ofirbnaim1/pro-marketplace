@@ -69,7 +69,7 @@ describe("TemplatePreview", () => {
   it("shows push as the subject and the first paragraph, cut at 120 characters", () => {
     const long = "א".repeat(200);
     render(<TemplatePreview channel="push" subject="תזכורת" body={`${long}\n\nפסקה שנייה`} />);
-    const preview = screen.getByRole("group", { name: "תצוגה מקדימה של התראת פוש" });
+    const preview = screen.getByRole("group", { name: "תצוגה מקדימה של התראה בטלפון" });
     expect(within(preview).getByText("תזכורת")).toBeInTheDocument();
     const body = within(preview).getByText(/^א+…$/).textContent ?? "";
     expect(Array.from(body)).toHaveLength(PUSH_BODY_LIMIT);

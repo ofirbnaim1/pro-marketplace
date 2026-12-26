@@ -22,7 +22,7 @@ function setup(overrides: Partial<PhoneSignInApi> = {}, tickMs = 1000) {
   };
   const onSignedIn = vi.fn();
   render(
-    <PhoneSignInScreen api={api} title="כניסה" subtitle="קוד ב־WhatsApp" onSignedIn={onSignedIn} tickMs={tickMs} />,
+    <PhoneSignInScreen api={api} title="התחברות" subtitle="קוד ב־WhatsApp" onSignedIn={onSignedIn} tickMs={tickMs} />,
   );
   return { api, onSignedIn, user: userEvent.setup() };
 }

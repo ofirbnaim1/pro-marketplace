@@ -106,7 +106,7 @@ export function CommandPalette({ sections, onClose }: { sections: PaletteSection
     key: `person-${person.id}`,
     to: `${base}/people/${person.id}`,
     label: person.displayName,
-    hint: "כרטיס אדם",
+    hint: "כרטיס לקוח",
     person,
   }));
   const options = [...people, ...sectionOptions];
@@ -165,7 +165,7 @@ export function CommandPalette({ sections, onClose }: { sections: PaletteSection
                 ? "מחפשים…"
                 : term.length >= 2 && search.isError
                   ? "החיפוש לא הצליח. נסו שוב."
-                  : "לא נמצא כלום."}
+                  : "לא נמצאו תוצאות."}
             </li>
           ) : (
             options.map((option, index) => (

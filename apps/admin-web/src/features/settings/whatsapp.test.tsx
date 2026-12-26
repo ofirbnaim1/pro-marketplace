@@ -70,8 +70,8 @@ describe("WhatsApp for new inquiries (M-7)", () => {
       role,
       width,
     );
-    const card = await screen.findByRole("region", { name: "וואטסאפ" });
-    const toggle = within(card).getByRole("switch", { name: "הודעה בוואטסאפ על כל פנייה חדשה" });
+    const card = await screen.findByRole("region", { name: "WhatsApp" });
+    const toggle = within(card).getByRole("switch", { name: "הודעה ב־WhatsApp על כל פנייה חדשה" });
     expect(toggle).not.toBeChecked();
     expect(toggle).toHaveAccessibleDescription(/054-\*\*\*-2233/);
     await userEvent.click(toggle);
@@ -81,14 +81,14 @@ describe("WhatsApp for new inquiries (M-7)", () => {
 
   it("asks for a verified phone first", async () => {
     renderAt({ "GET /api/v1/me/whatsapp-consent": consent({ phoneVerified: false, phone: null }) });
-    const card = await screen.findByRole("region", { name: "וואטסאפ" });
-    expect(card).toHaveTextContent("צריך להתחבר עם מספר נייד מאומת");
+    const card = await screen.findByRole("region", { name: "WhatsApp" });
+    expect(card).toHaveTextContent("התחברו עם מספר נייד מאומת");
     expect(within(card).queryByRole("switch")).not.toBeInTheDocument();
   });
 
   it("shows nothing where WhatsApp is off", async () => {
     renderAt({ "GET /api/v1/me/whatsapp-consent": consent({ available: false }) });
     expect(await screen.findByRole("region", { name: "התראות" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "וואטסאפ" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "WhatsApp" })).not.toBeInTheDocument();
   });
 });

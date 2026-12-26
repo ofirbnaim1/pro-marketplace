@@ -49,12 +49,12 @@ export function OperatorAccessLogPage() {
         <span className="tp-eyebrow">צוות ProMarket</span>
         <h1>יומן גישה</h1>
         <p className="tp-muted">
-          מי פתח או שינה איזו רשומה ומתי. היומן לא כולל תוכן הודעות או מספרי טלפון, ואי אפשר לשנות אותו.
+          מי צפה בכל רשומה או שינה אותה, ומתי. היומן לא כולל תוכן הודעות או מספרי טלפון, ואי אפשר לשנות אותו.
         </p>
       </header>
       {needsCode ? (
         <Banner tone="warning" icon="info">
-          <span>היומן חושף מי ראה מה, ולכן צריך קוד טרי מהאפליקציה. </span>
+          <span>היומן מציג מי ראה מה, ולכן נדרש קוד חדש מהאפליקציה. </span>
           <Button variant="secondary" size="sm" onClick={() => setStepUp(true)}>
             אימות מחדש
           </Button>

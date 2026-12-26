@@ -15,10 +15,10 @@ export function FavoritesScreen() {
     <main className={`tp-page tp-page--tabbar ${styles.screen}`}>
       <header>
         <h1 className={styles.title}>העסקים ששמרתי</h1>
-        <p className="tp-muted">בעלי מקצוע שסימנתם בלב, כדי לחזור אליהם בקלות.</p>
+        <p className="tp-muted">בעלי המקצוע שסימנתם בלב.</p>
       </header>
       {favorites.isPending ? (
-        <div className={directoryStyles.results} aria-busy="true" aria-label="טוען את הרשימה">
+        <div className={directoryStyles.results} aria-busy="true" aria-label="טוענים את הרשימה">
           {[0, 1].map((index) => (
             <Skeleton key={index} height={140} />
           ))}
@@ -33,7 +33,7 @@ export function FavoritesScreen() {
             </Button>
           }
         >
-          בדקו את החיבור לאינטרנט ונסו שוב.
+          בדקו שיש חיבור לאינטרנט ונסו שוב.
         </EmptyState>
       ) : favorites.data.length === 0 ? (
         <EmptyState
@@ -45,7 +45,7 @@ export function FavoritesScreen() {
             </ButtonLink>
           }
         >
-          לחצו על הלב בכרטיס של עסק או בעמוד שלו, והוא יחכה לכם כאן.
+          לחצו על הלב בכרטיס העסק או בדף שלו, והעסק יישמר כאן.
         </EmptyState>
       ) : (
         <ul className={directoryStyles.results} aria-label="עסקים שמורים">

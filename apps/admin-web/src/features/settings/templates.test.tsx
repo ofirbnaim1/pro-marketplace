@@ -149,7 +149,7 @@ describe("notification templates", () => {
     });
     await screen.findByText("נוסח של העסק");
     await userEvent.click(screen.getByRole("button", { name: "חזרה לנוסח של ProMarket" }));
-    await screen.findByText("הנוסח חזר לנוסח של ProMarket");
+    await screen.findByText("הנוסח הוחזר לנוסח של ProMarket");
     await waitFor(() => expect(putOf(api).body).toEqual({ locale: "he", inbox: null, push: null }));
   });
 
@@ -159,8 +159,8 @@ describe("notification templates", () => {
     const body = screen.getByRole("textbox", { name: "גוף ההודעה" });
     await userEvent.clear(body);
     await userEvent.type(body, "א".repeat(130));
-    const preview = screen.getByRole("group", { name: "תצוגה מקדימה של התראת פוש" });
+    const preview = screen.getByRole("group", { name: "תצוגה מקדימה של התראה בטלפון" });
     expect(preview).toHaveTextContent(`${"א".repeat(119)}…`);
-    expect(screen.getByText(/נחתך בפוש/)).toBeInTheDocument();
+    expect(screen.getByText(/נחתך בהתראה בטלפון/)).toBeInTheDocument();
   });
 });

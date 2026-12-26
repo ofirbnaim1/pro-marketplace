@@ -64,8 +64,8 @@ export function LegalPage({
       {mode === "draft" && (
         <div role="status" className="tp-banner tp-banner--warning">
           <div>
-            <strong>טיוטה, בבדיקה משפטית.</strong> הטקסט הזה עדיין לא אושר על ידי עורך דין ואינו מחייב. מה שמסומן בצהוב
-            הוא מקום ריק או נקודה לבדיקה.
+            <strong>טיוטה, בבדיקה משפטית.</strong> הנוסח טרם אושר על ידי עורך דין ואינו מחייב. מה שמסומן בצהוב הוא ערך
+            שיושלם או נקודה לבדיקה.
           </div>
         </div>
       )}

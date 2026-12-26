@@ -59,7 +59,7 @@ test("reviews: review link, verified review on the page and in the directory, re
   await test.step("the customer opens the link and signs in by phone", async () => {
     await customer.goto(link.replace(/^https?:\/\/[^/]+/, clientUrl));
     await expect(customer.getByRole("heading", { level: 1 })).toContainText(business.name);
-    await customer.getByRole("button", { name: "כניסה או הרשמה עם הטלפון" }).click();
+    await customer.getByRole("button", { name: "התחברות או הרשמה עם הטלפון" }).click();
     await signInWithPhone(customer, phone, customerName);
     await expect(customer).toHaveURL(/\/r$/);
   });
@@ -79,7 +79,7 @@ test("reviews: review link, verified review on the page and in the directory, re
   });
 
   await test.step("the review and the new count are on the business page", async () => {
-    await customer.getByRole("link", { name: "לעמוד העסק" }).click();
+    await customer.getByRole("link", { name: "לדף העסק" }).click();
     await expect(customer).toHaveURL(new RegExp(`/p/${business.slug}$`));
     const reviews = customer.getByRole("region", { name: "ביקורות" });
     await expect(reviews).toContainText(text);

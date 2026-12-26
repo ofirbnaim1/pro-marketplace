@@ -136,7 +136,7 @@ describe("the business's inquiries in the console (M-5)", () => {
     expect(await screen.findByText("נגיע מחר ב-9")).toBeInTheDocument();
     expect(api.bodies).toContainEqual({ body: "נגיע מחר ב-9" });
 
-    await chooseOption(userEvent, screen.getByLabelText("מה המצב של הפנייה?"), "quoted");
+    await chooseOption(userEvent, screen.getByLabelText("מצב הפנייה"), "quoted");
     await waitFor(() => expect(api.bodies).toContainEqual({ status: "quoted" }));
   });
 
@@ -190,7 +190,7 @@ describe("the business's inquiries in the console (M-5)", () => {
     renderAt(`/o/${studio.organization.slug}/inquiries/${id}`, 1280, {
       [`GET ${base}/inquiries/${id}`]: { ...inquiry, status: "closed" },
     });
-    expect(await screen.findByText("הפנייה סגורה. כדי לכתוב ללקוח, שנו את הסטטוס.")).toBeInTheDocument();
+    expect(await screen.findByText("הפנייה סגורה. כדי לכתוב ללקוח, שנו את מצב הפנייה.")).toBeInTheDocument();
     expect(screen.queryByLabelText("תשובה ללקוח")).not.toBeInTheDocument();
   });
 

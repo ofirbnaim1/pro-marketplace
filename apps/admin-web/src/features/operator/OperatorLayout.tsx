@@ -26,20 +26,25 @@ export function OperatorLayout() {
       to: "/operator/verifications",
       label: "אימות עסקים",
       count: counts.verifications.count,
-      countLabel: `${counts.verifications.count} עסקים מחכים לאימות`,
+      countLabel:
+        counts.verifications.count === 1 ? "עסק אחד מחכה לאימות" : `${counts.verifications.count} עסקים מחכים לאימות`,
     },
     {
       to: "/operator/reviews",
       label: "דיווחים על ביקורות",
       count: counts.reports.count,
-      countLabel: `${counts.reports.count} ביקורות עם דיווח פתוח`,
+      countLabel:
+        counts.reports.count === 1 ? "ביקורת אחת עם דיווח פתוח" : `${counts.reports.count} ביקורות עם דיווח פתוח`,
     },
-    { to: "/operator/complaints", label: "תלונות" },
+    { to: "/operator/complaints", label: "דיווחים על עבודות" },
     {
       to: "/operator/subscriptions",
       label: "מנויים",
       count: counts.subscriptions.count,
-      countLabel: `${counts.subscriptions.count} מנויים שדורשים טיפול`,
+      countLabel:
+        counts.subscriptions.count === 1
+          ? "מנוי אחד שדורש טיפול"
+          : `${counts.subscriptions.count} מנויים שדורשים טיפול`,
     },
     { to: "/operator/access-log", label: "יומן גישה" },
     { to: "/operator/security", label: "אבטחה" },

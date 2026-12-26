@@ -135,7 +135,7 @@ function AddRelationshipDialog({ person, onClose }: { person: PersonDetail; onCl
       open
       onClose={onClose}
       title="הוספת קשר"
-      description={`קשר של ${person.displayName} לאדם אחר שכבר רשום בעסק.`}
+      description={`קשר של ${person.displayName} ללקוח אחר שכבר רשום בעסק.`}
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>

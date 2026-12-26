@@ -3648,7 +3648,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             slug: components["schemas"]["Slug"];
-            /** @example סטודיו נשימה */
+            /** @example מיזוג השרון */
             displayName: string;
             status: components["schemas"]["OrganizationStatus"];
             /** @example IL */

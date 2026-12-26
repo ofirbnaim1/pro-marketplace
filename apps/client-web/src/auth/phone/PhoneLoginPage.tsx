@@ -18,8 +18,8 @@ export function PhoneLoginPage({ client, apiUrl, other }: PhoneLoginPageProps) {
   return (
     <PhoneSignInScreen
       api={api}
-      title="כניסה ל־ProMarket"
-      subtitle="הכניסה והרשמה הן אותו דבר: כתבו את מספר הנייד ונשלח לכם קוד ב־WhatsApp. כך תוכלו לפנות לבעלי מקצוע, לראות את התשובות שלהם ולכתוב ביקורות."
+      title="התחברות ל־ProMarket"
+      subtitle="ההתחברות וההרשמה זהות: כתבו את מספר הנייד ונשלח אליכם קוד ב־WhatsApp. אחרי זה אפשר לפנות לבעלי מקצוע, לראות את תשובותיהם ולכתוב ביקורות."
       onSignedIn={(tokens) => client.adoptPhone(tokens)}
       other={other}
     />

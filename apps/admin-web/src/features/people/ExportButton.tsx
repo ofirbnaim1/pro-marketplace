@@ -33,7 +33,7 @@ export function ExportButton({ personId, name }: { personId: string; name: strin
       link.download = `promarket-${name.replace(/[^\p{L}\p{N}]+/gu, "-")}-${todayIso()}.json`;
       link.click();
       URL.revokeObjectURL(url);
-      toast.show({ tone: "success", icon: "check", message: "הקובץ ירד. שמרו אותו במקום מאובטח." });
+      toast.show({ tone: "success", icon: "check", message: "הקובץ הורד. שמרו אותו במקום מאובטח." });
     },
     onError: (error) =>
       hasCode(error, "auth.step_up_required")

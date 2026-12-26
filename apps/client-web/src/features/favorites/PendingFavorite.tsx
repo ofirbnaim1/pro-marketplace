@@ -23,11 +23,11 @@ export function PendingFavorite() {
       { slug, saved: true },
       {
         onSuccess: () => {
-          toast.show({ tone: "success", icon: "heart", message: "העסק נשמר ברשימה שלך" });
+          toast.show({ tone: "success", icon: "heart", message: "העסק נשמר ברשימה" });
           void queryClient.invalidateQueries({ queryKey: favoriteSlugsKey });
           void queryClient.invalidateQueries({ queryKey: favoritesKey });
         },
-        onError: () => toast.show({ tone: "danger", message: "לא הצלחנו לשמור את העסק. אפשר לנסות שוב מהעמוד שלו." }),
+        onError: () => toast.show({ tone: "danger", message: "לא הצלחנו לשמור את העסק. אפשר לנסות שוב מדף העסק." }),
       },
     );
   }, [isSignedIn, mutate, queryClient, toast]);

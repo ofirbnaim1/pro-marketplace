@@ -41,7 +41,7 @@ function Business({ slug }: { slug: string }) {
       <main className={`tp-page ${styles.page}`}>
         <EmptyState
           icon="info"
-          title="העמוד לא נטען"
+          title="דף העסק לא נטען"
           titleAs="h1"
           action={
             <Button variant="secondary" onClick={() => void business.refetch()}>
@@ -117,7 +117,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
           </div>
         )}
         <ReportProblemLink slug={business.slug} />
-        <nav className={styles.anchors} aria-label="באותו עמוד">
+        <nav className={styles.anchors} aria-label="ניווט בדף">
           {business.about !== null && <a href="#business-about">אודות</a>}
           {business.pictures.length > 0 && <a href="#business-pictures">עבודות</a>}
           {business.priceLines.length > 0 && <a href="#business-prices">מחירון</a>}
@@ -126,8 +126,8 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
       </header>
 
       {!hasDetails && (
-        <EmptyState icon="info" title="העסק עוד לא הוסיף פרטים לעמוד">
-          אפשר לשלוח לו פנייה גם בלי.
+        <EmptyState icon="info" title="העסק עוד לא הוסיף פרטים לדף">
+          אפשר לשלוח פנייה גם בלי פרטים נוספים.
         </EmptyState>
       )}
 
@@ -226,7 +226,7 @@ export function BusinessView({ business }: { business: PublicBusiness }) {
 
 function BusinessSkeleton() {
   return (
-    <main className={`tp-page ${styles.page}`} aria-busy="true" aria-label="טוען את עמוד העסק">
+    <main className={`tp-page ${styles.page}`} aria-busy="true" aria-label="טוענים את דף העסק">
       <Skeleton height={36} width={220} />
       <Skeleton height={24} width={160} />
       <Skeleton height={48} />
@@ -250,7 +250,7 @@ function BusinessNotFound() {
           </ButtonLink>
         }
       >
-        הקישור לא תקין, או שהעמוד של העסק לא פעיל כרגע.
+        הקישור לא תקין, או שדף העסק לא פעיל כרגע.
       </EmptyState>
     </main>
   );

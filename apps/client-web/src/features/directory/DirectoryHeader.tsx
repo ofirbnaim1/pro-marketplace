@@ -35,7 +35,7 @@ export function DirectoryHeader({ back }: { back?: string }) {
               לבעלי מקצוע
             </ButtonLink>
             <ButtonLink to="/login" variant="ghost" size="sm" icon="user">
-              כניסה
+              התחברות
             </ButtonLink>
           </>
         )}

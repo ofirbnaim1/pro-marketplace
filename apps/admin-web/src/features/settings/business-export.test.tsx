@@ -50,10 +50,10 @@ describe("ייצוא נתוני העסק (PRIV-1)", () => {
     const { api } = renderSettings(() => json({ exportedAt: "2026-12-25T08:00:00Z", business: {} }));
 
     const section = await screen.findByRole("region", { name: "ייצוא נתוני העסק" });
-    expect(section).toHaveTextContent("יש בו פרטים אישיים של לקוחות");
+    expect(section).toHaveTextContent("הוא כולל פרטים אישיים של לקוחות");
     await userEvent.click(screen.getByRole("button", { name: "ייצוא נתוני העסק" }));
 
-    expect(await screen.findByText(/הקובץ ירד/)).toBeInTheDocument();
+    expect(await screen.findByText(/הקובץ הורד/)).toBeInTheDocument();
     expect(api.requests.some((r) => r.method === "GET" && r.url.endsWith(`${base}/business/export`))).toBe(true);
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
@@ -74,7 +74,7 @@ describe("ייצוא נתוני העסק (PRIV-1)", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "ייצוא נתוני העסק" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("אפשר לייצא רק זמן קצר אחרי כניסה לחשבון");
+    expect(await screen.findByRole("alert")).toHaveTextContent("אפשר לייצא רק זמן קצר אחרי התחברות");
     await userEvent.click(screen.getByRole("button", { name: "התחברות מחדש" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
     expect(String(redirect.mock.calls[0]![0])).toContain("/logout");

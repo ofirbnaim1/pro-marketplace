@@ -36,7 +36,7 @@ export function SignInButtons({
           void navigate(`/login?${new URLSearchParams({ returnTo }).toString()}`);
         }}
       >
-        כניסה או הרשמה עם הטלפון
+        התחברות או הרשמה עם הטלפון
       </Button>
     );
   }

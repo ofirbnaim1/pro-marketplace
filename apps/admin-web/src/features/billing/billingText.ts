@@ -35,13 +35,13 @@ export function day(iso: string | null | undefined): string {
 
 /** What each sold plan gives (docs/51 section 5), in the owner's words. */
 export const planFeatures: Record<string, string[]> = {
-  founders: ["כל מה שבמסלול המקצועי", "המחיר נעול לתמיד", "ל־50 העסקים הראשונים בכל אזור"],
+  founders: ["כל מה שבמסלול המקצועי", "המחיר נעול לצמיתות", "ל־50 העסקים הראשונים בכל אזור"],
   pro: [
     "דף עסק ומקום בחיפוש",
     "פניות מלקוחות וצ׳אט",
     "ביקורות ובקשות ביקורת (100 בחודש)",
     "דוח חודשי",
-    "כל הצוות שלך, בלי הגבלת משתמשים",
+    "כל הצוות שלכם, בלי הגבלה על מספר החברים",
   ],
 };
 
@@ -60,7 +60,7 @@ export const invoiceStatuses: Record<Schemas["Invoice"]["status"], { label: stri
 
 /** Why a plan cannot be chosen now (`PlanChoice.unavailableReason`). */
 export const unavailableReasons: Record<string, string> = {
-  "billing.founders_full": "מחיר המייסדים כבר תפוס באזור שלך.",
+  "billing.founders_full": "מחיר המייסדים כבר תפוס באזור שלכם.",
   "billing.founders_needs_area": "כדי לקבל מחיר מייסדים, בחרו קודם ערי שירות בדף העסק.",
-  "billing.provider_unavailable": "התשלום המקוון עוד לא פעיל. צוות ProMarket ישלח לך קישור לתשלום.",
+  "billing.provider_unavailable": "התשלום המקוון עוד לא פעיל. צוות ProMarket ישלח לכם קישור לתשלום.",
 };

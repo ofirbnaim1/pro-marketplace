@@ -92,7 +92,7 @@ export function ConsoleLayout() {
             </ButtonLink>
           }
         >
-          ייתכן שהכתובת שגויה, או שאין לך גישה לניהול העסק הזה.
+          הכתובת שגויה, או שאין לכם גישה לניהול העסק הזה.
         </EmptyState>
       </main>
     );
@@ -238,7 +238,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             </ButtonLink>
           )}
           <ButtonLink to="rules" variant="ghost" size="sm" icon="list" onClick={() => setMenuOpen(false)}>
-            הכללים שלך
+            הכללים שלכם
           </ButtonLink>
           <ButtonLink to="help" variant="ghost" size="sm" icon="info" onClick={() => setMenuOpen(false)}>
             עזרה ויצירת קשר

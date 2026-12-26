@@ -198,14 +198,14 @@ webhooks of SEC-3; listed in `ArchitectureTests`):
   may set `WHATSAPP_APP_SECRET` and `WHATSAPP_WEBHOOK_VERIFY_TOKEN` inline.
 
 **Templates to submit to Meta** (category Utility, language Hebrew `he`, all with the footer
-"להפסקת ההודעות בוואטסאפ השיבו הסר"). The words are in `WhatsAppTemplates` (code) and must match what Meta approves;
+"להפסקת ההודעות ב־WhatsApp השיבו ״הסר״"). The words are in `WhatsAppTemplates` (code) and must match what Meta approves;
 a change means a new template name. `<console-host>` and `<app-host>` are the production hosts (D-1).
 
 | Name | For | Body | Variables | Button (URL, dynamic suffix) |
 |---|---|---|---|---|
-| `promarket_inquiry_new` | Business | פנייה חדשה ל{{1}}: {{2}} ב{{3}}. הפרטים והצ׳אט עם הלקוח מחכים בתיבת הפניות. | 1 business name, 2 trade, 3 city | "לפנייה" → `https://<console-host>/o/{{1}}` (`<slug>/inquiries/<id>`) |
-| `promarket_inquiry_reply` | Customer | התקבלה תשובה מ{{1}} לפנייה שלך. התשובה מחכה בצ׳אט של הפנייה. | 1 business name | "לתשובה" → `https://<app-host>/me/inquiries/{{1}}` (inquiry id) |
-| `promarket_review_request` | Customer | איך הייתה העבודה עם {{1}}? נשמח לדירוג שלך. הדירוג עוזר ללקוחות אחרים לבחור בעל מקצוע. | 1 business name | "לדירוג" → `https://<app-host>/me/inquiries/{{1}}` (inquiry id) |
+| `promarket_inquiry_new` | Business | פנייה חדשה ל{{1}}: {{2}} ב{{3}}. הפרטים והצ׳אט עם הלקוח נמצאים ב״פניות מלקוחות״. | 1 business name, 2 trade, 3 city | "לפנייה" → `https://<console-host>/o/{{1}}` (`<slug>/inquiries/<id>`) |
+| `promarket_inquiry_reply` | Customer | התקבלה תשובה לפנייה מ{{1}}. אפשר לקרוא אותה בצ׳אט של הפנייה. | 1 business name | "לתשובה" → `https://<app-host>/me/inquiries/{{1}}` (inquiry id) |
+| `promarket_review_request` | Customer | נשמח לדירוג העבודה עם {{1}}. הדירוג עוזר ללקוחות אחרים לבחור בעל מקצוע. | 1 business name | "לדירוג" → `https://<app-host>/me/inquiries/{{1}}` (inquiry id) |
 
 No message carries the customer's name, phone or words: the business reads them in the console. Meta may classify a
 review request as Marketing instead of Utility (it decides the category on review); if it does, it costs the

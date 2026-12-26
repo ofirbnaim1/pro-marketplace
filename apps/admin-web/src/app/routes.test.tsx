@@ -49,7 +49,7 @@ describe("admin-web routes", () => {
 
   it("asks a signed-out visitor to sign in for a staff invitation, then drops the fragment", async () => {
     const router = renderAt(`/invite#${token}`, signedOutAuth());
-    expect(await screen.findByRole("heading", { name: "הוזמנת לצוות העסק" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנתם לצוות העסק" })).toBeInTheDocument();
     expect(router.state.location.hash).toBe("");
   });
 

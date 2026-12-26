@@ -81,7 +81,7 @@ describe("WhatsApp updates (M-7)", () => {
         },
         width,
       );
-      const box = await screen.findByRole("checkbox", { name: "עדכונים על הפנייה בוואטסאפ" });
+      const box = await screen.findByRole("checkbox", { name: "עדכונים על הפנייה ב־WhatsApp" });
       expect(box).not.toBeChecked();
       expect(box).toHaveAccessibleDescription(/050-\*\*\*-5678/);
       await userEvent.click(box);
@@ -100,7 +100,7 @@ describe("WhatsApp updates (M-7)", () => {
     });
     expect(await screen.findByRole("button", { name: "שליחת הפנייה" })).toBeInTheDocument();
     await waitFor(() => expect(stub.requests.some((r) => r.url.endsWith("/me/whatsapp-consent"))).toBe(true));
-    expect(screen.queryByRole("checkbox", { name: /וואטסאפ/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /WhatsApp/ })).not.toBeInTheDocument();
   });
 
   it("switches WhatsApp on and off in the notification settings", async () => {
@@ -109,13 +109,13 @@ describe("WhatsApp updates (M-7)", () => {
       "GET /api/v1/me/whatsapp-consent": consent(),
       "PUT /api/v1/me/whatsapp-consent": consent({ granted: true, grantedAt: "2026-12-25T10:00:00Z" }),
     });
-    const toggle = await screen.findByRole("switch", { name: "עדכונים בוואטסאפ" });
+    const toggle = await screen.findByRole("switch", { name: "עדכונים ב־WhatsApp" });
     expect(toggle).not.toBeChecked();
-    expect(toggle).toHaveAccessibleDescription(/„הסר”/);
+    expect(toggle).toHaveAccessibleDescription(/״הסר״/);
     await userEvent.click(toggle);
-    await waitFor(() => expect(screen.getByRole("switch", { name: "עדכונים בוואטסאפ" })).toBeChecked());
+    await waitFor(() => expect(screen.getByRole("switch", { name: "עדכונים ב־WhatsApp" })).toBeChecked());
     expect(stub.bodies).toContainEqual({ granted: true, source: "customer_settings" });
-    expect(await screen.findByText("עדכונים בוואטסאפ הופעלו")).toBeInTheDocument();
+    expect(await screen.findByText("עדכונים ב־WhatsApp הופעלו")).toBeInTheDocument();
   });
 
   it("explains that a verified phone is needed, and hides everything where WhatsApp is off", async () => {
@@ -124,7 +124,7 @@ describe("WhatsApp updates (M-7)", () => {
       "GET /api/v1/me/whatsapp-consent": consent({ phoneVerified: false, phone: null }),
     });
     expect(await screen.findByText(/צריך להתחבר עם מספר נייד מאומת/)).toBeInTheDocument();
-    expect(screen.queryByRole("switch", { name: "עדכונים בוואטסאפ" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "עדכונים ב־WhatsApp" })).not.toBeInTheDocument();
   });
 
   it("says when saving failed", async () => {
@@ -133,8 +133,8 @@ describe("WhatsApp updates (M-7)", () => {
       "GET /api/v1/me/whatsapp-consent": consent(),
       "PUT /api/v1/me/whatsapp-consent": problem(400, "whatsapp.phone_required"),
     });
-    await userEvent.click(await screen.findByRole("switch", { name: "עדכונים בוואטסאפ" }));
-    expect(await screen.findByRole("switch", { name: "עדכונים בוואטסאפ" })).not.toBeChecked();
-    await waitFor(() => expect(document.body).toHaveTextContent(/השמירה נכשלה|נייד/));
+    await userEvent.click(await screen.findByRole("switch", { name: "עדכונים ב־WhatsApp" }));
+    expect(await screen.findByRole("switch", { name: "עדכונים ב־WhatsApp" })).not.toBeChecked();
+    await waitFor(() => expect(document.body).toHaveTextContent(/לא הצלחנו לשמור|נייד/));
   });
 });

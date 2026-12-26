@@ -187,9 +187,9 @@ export function priceSummaryLine(
   const mid = Math.floor(prices.length / 2);
   const median = prices.length % 2 ? prices[mid]! : Math.round((prices[mid - 1]! + prices[mid]!) / 2);
   const where = city ? `ב${city.name}` : "באזור השרון";
-  return `כמה עולה ${trade.name} ${where}? לפי המחירונים של ${prices.length} בעלי מקצוע כאן, מחיר ההתחלה הוא בין ${shekels(
+  return `מחיר ${trade.name} ${where}: לפי המחירונים של ${prices.length} בעלי מקצוע כאן, מחיר ההתחלה נע בין ${shekels(
     low,
-  )} ל־${shekels(high)}, ובדרך כלל סביב ${shekels(median)}.`;
+  )} ל־${shekels(high)}, ובדרך כלל כ־${shekels(median)}.`;
 }
 
 /** The lowest price on the list, including VAT (R-8); null when the business gave none. */

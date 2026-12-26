@@ -44,7 +44,7 @@ export function InvitePersonDialog({ person, onClose }: { person: PersonDetail; 
 
   const address = email.trim();
   const malformed = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
-  const invalid = malformed || hasCode(invite.error, "contact_point.invalid_email") ? "כתובת מייל לא תקינה" : null;
+  const invalid = malformed || hasCode(invite.error, "contact_point.invalid_email") ? "כתובת האימייל לא תקינה" : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -71,7 +71,7 @@ export function InvitePersonDialog({ person, onClose }: { person: PersonDetail; 
       open
       onClose={onClose}
       title="הזמנה לאפליקציה"
-      description={`ProMarket עוד לא שולחת מיילים: אחרי היצירה תקבלו קישור לשלוח ל־${person.displayName}. מי שמצטרף בקישור מתחבר לרשומה הזו.`}
+      description={`ProMarket עוד לא שולחת אימיילים. אחרי יצירת ההזמנה תקבלו קישור, ותוכלו לשלוח אותו ל־${person.displayName}. מי שמצטרף בקישור מתחבר לרשומה הזו.`}
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -85,9 +85,9 @@ export function InvitePersonDialog({ person, onClose }: { person: PersonDetail; 
     >
       <form id="invite-person" className="tp-stack" onSubmit={submit} noValidate>
         <Field
-          label="מייל"
+          label="אימייל"
           required
-          help="הכתובת שאיתה יתחברו. כתובת חדשה תתווסף לפרטי הקשר."
+          help="הכתובת שבה יתחברו. כתובת חדשה תתווסף לפרטי הקשר."
           error={submitted ? invalid : undefined}
         >
           <Input

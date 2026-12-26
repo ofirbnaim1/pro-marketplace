@@ -107,7 +107,7 @@ export function NotesSection({ person }: { person: PersonDetail }) {
               שמירת ההערה
             </Button>
             <span className="tp-caption tp-muted tp-num" aria-live="polite">
-              {text.length > NOTE_MAX - 100 ? `${(NOTE_MAX - text.length).toLocaleString("he-IL")} תווים נשארו` : ""}
+              {text.length > NOTE_MAX - 100 ? `נותרו ${(NOTE_MAX - text.length).toLocaleString("he-IL")} תווים` : ""}
             </span>
           </div>
         </form>

@@ -57,7 +57,7 @@ export function TransferDialog({ member, name, onClose }: { member: Member; name
       open
       onClose={onClose}
       title="העברת הבעלות"
-      description={`תישלח הצעה ל${name} להיות הבעלים של ${displayName}. אחרי האישור התפקיד שלך יהיה מנהל.`}
+      description={`תישלח הצעה ל${name} להיות הבעלים של ${displayName}. אחרי האישור התפקיד שלכם יהיה מנהל.`}
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -166,7 +166,7 @@ export function IncomingTransferBanner() {
       toast.show({
         tone: "success",
         icon: "check",
-        message: accept ? `מעכשיו הבעלות על ${displayName} שלך` : "ההצעה נדחתה",
+        message: accept ? `הבעלות על ${displayName} עברה אליכם` : "ההצעה נדחתה",
       }),
     onError: (error) => toast.show({ tone: "danger", icon: "info", message: errorMessage(error) }),
     onSettled: refresh,
@@ -177,8 +177,8 @@ export function IncomingTransferBanner() {
     <Banner tone="warning" icon="info">
       <div className="tp-stack" style={{ gap: 8 }}>
         <span>
-          הוצעה לך הבעלות על {displayName}. ההצעה בתוקף עד {day(pending.expiresAt)}. אם תקבלו אותה, תהיו הבעלים של העסק,
-          ובעלי העסק הנוכחיים יהיו מנהלים.
+          הוצעה לכם הבעלות על {displayName}. ההצעה בתוקף עד {day(pending.expiresAt)}. אם תקבלו אותה, תהיו הבעלים של
+          העסק, ובעלי העסק הנוכחיים יהיו מנהלים.
         </span>
         <div className="tp-row">
           <Button size="sm" loading={answer.isPending && answer.variables} onClick={() => answer.mutate(true)}>

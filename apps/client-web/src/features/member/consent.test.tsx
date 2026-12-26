@@ -37,9 +37,9 @@ const recorded = (body: { purpose: string; channel: string; state: string }) =>
 describe("notification consent", () => {
   it("shows the studio's recorded choices; marketing is off until chosen", async () => {
     renderProfile();
-    expect(await screen.findByRole("switch", { name: "התראות בדחיפה" })).toBeChecked();
-    expect(screen.getByRole("switch", { name: "תזכורות במייל" })).toBeChecked();
-    expect(screen.getByRole("switch", { name: "עדכונים ומבצעים במייל" })).not.toBeChecked();
+    expect(await screen.findByRole("switch", { name: "התראות בטלפון" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "תזכורות באימייל" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "עדכונים ומבצעים באימייל" })).not.toBeChecked();
     expect(screen.getByText("ההגדרות נשמרות בנשימה מיזוג אוויר.")).toBeInTheDocument();
   });
 
@@ -47,8 +47,8 @@ describe("notification consent", () => {
     const api = renderProfile({
       [consents]: () => recorded({ purpose: "reminders", channel: "push", state: "withdrawn" }),
     });
-    await userEvent.click(await screen.findByRole("switch", { name: "התראות בדחיפה" }));
-    await waitFor(() => expect(screen.getByRole("switch", { name: "התראות בדחיפה" })).not.toBeChecked());
+    await userEvent.click(await screen.findByRole("switch", { name: "התראות בטלפון" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "התראות בטלפון" })).not.toBeChecked());
     const post = api.requests.findIndex((request) => request.url.endsWith("/me/consents"));
     expect(api.bodies[post]).toEqual({
       purpose: "reminders",
@@ -60,22 +60,22 @@ describe("notification consent", () => {
 
   it("opts in to marketing by email", async () => {
     renderProfile({ [consents]: () => recorded({ purpose: "marketing", channel: "email", state: "granted" }) });
-    await userEvent.click(await screen.findByRole("switch", { name: "עדכונים ומבצעים במייל" }));
-    await waitFor(() => expect(screen.getByRole("switch", { name: "עדכונים ומבצעים במייל" })).toBeChecked());
+    await userEvent.click(await screen.findByRole("switch", { name: "עדכונים ומבצעים באימייל" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "עדכונים ומבצעים באימייל" })).toBeChecked());
   });
 
   it("puts the switch back and says so when the choice is not saved", async () => {
     renderProfile({ [consents]: problem(503, "http.503") });
-    await userEvent.click(await screen.findByRole("switch", { name: "תזכורות במייל" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "תזכורות באימייל" }));
     expect(await screen.findByText("הבחירה לא נשמרה. נסו שוב.")).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "תזכורות במייל" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "תזכורות באימייל" })).toBeChecked();
   });
 
   it("has no business consent switches for a customer, only the preferences link", async () => {
     renderProfile({ "POST /api/v1/session": { ...sampleMe, memberships: [] } });
     expect(await screen.findByRole("link", { name: /העדפות התראות/ })).toBeInTheDocument();
     expect(screen.queryByText("ההגדרות יופיעו אחרי ההצטרפות לעסק.")).not.toBeInTheDocument();
-    expect(screen.queryByRole("switch", { name: "התראות בדחיפה" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "התראות בטלפון" })).not.toBeInTheDocument();
   });
 });
 
@@ -88,7 +88,7 @@ describe("my details in the studio", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "הפרטים שלי" }));
     const dialog = screen.getByRole("dialog", { name: "הפרטים שלי" });
-    expect(dialog).toHaveTextContent("מה שנשימה מיזוג אוויר רואה עליך");
+    expect(dialog).toHaveTextContent("הפרטים שנשימה מיזוג אוויר רואה עליכם");
     await userEvent.clear(within(dialog).getByRole("textbox", { name: "שם משפחה" }));
     await userEvent.type(within(dialog).getByRole("textbox", { name: "תאריך לידה" }), "02.04.1990");
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));

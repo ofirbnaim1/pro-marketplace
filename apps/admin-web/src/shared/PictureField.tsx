@@ -47,7 +47,7 @@ export function PictureField({
   const choose = (file: File | undefined) => {
     if (!file) return;
     if (!accepted.includes(file.type)) return setProblem("אפשר להעלות תמונות JPEG, PNG או WebP.");
-    if (file.size > maxBytes) return setProblem("התמונה גדולה מדי. אפשר עד 8 מגה.");
+    if (file.size > maxBytes) return setProblem("התמונה גדולה מדי. הגודל המרבי הוא 8MB.");
     setProblem(null);
     upload.mutate(
       { purpose, ownerId, file },

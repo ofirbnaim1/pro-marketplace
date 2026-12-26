@@ -136,7 +136,7 @@ describe("owner transfer", () => {
       signedInAuth({ redirect }),
     );
     await userEvent.click(await screen.findByRole("button", { name: "ביטול ההצעה" }));
-    expect(await screen.findByText(/לפעולה הזו צריך לאמת שוב את הזהות/)).toBeInTheDocument();
+    expect(await screen.findByText(/לפעולה הזו נדרשת התחברות מחדש/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "התחברות מחדש" }));
     await waitFor(() => expect(new URL(redirect.mock.calls[0]![0] as string).pathname).toBe("/logout"));
   });
@@ -146,9 +146,9 @@ describe("owner transfer", () => {
       [`POST ${base}/ownership-transfer/accept`]: () =>
         json({ ...studio, role: "owner", roles: [roleSummary("owner")] }),
     });
-    expect(await screen.findByText(/הוצעה לך הבעלות על נשימה מיזוג אוויר/)).toBeInTheDocument();
+    expect(await screen.findByText(/הוצעה לכם הבעלות על נשימה מיזוג אוויר/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "קבלת הבעלות" }));
-    expect(await screen.findByText("מעכשיו הבעלות על נשימה מיזוג אוויר שלך")).toBeInTheDocument();
+    expect(await screen.findByText("הבעלות על נשימה מיזוג אוויר עברה אליכם")).toBeInTheDocument();
     expect(api.requests.some((request) => request.url.endsWith("/ownership-transfer/accept"))).toBe(true);
   });
 

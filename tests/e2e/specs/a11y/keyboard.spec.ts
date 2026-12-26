@@ -60,7 +60,7 @@ for (const [name, origin, path, subject] of [
     await page.waitForLoadState("networkidle").catch(() => undefined);
 
     await page.keyboard.press("Tab");
-    const skip = page.getByRole("link", { name: "דלג לתוכן הראשי" });
+    const skip = page.getByRole("link", { name: "דילוג לתוכן הראשי" });
     await expect(skip).toBeFocused();
     await expect(skip).toBeInViewport();
     await page.keyboard.press("Enter");

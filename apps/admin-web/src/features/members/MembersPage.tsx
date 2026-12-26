@@ -73,8 +73,8 @@ export function MembersPage() {
             icon: "check",
             message:
               status === "suspended"
-                ? `השעינו את ${nameOfMember(member)}`
-                : `החזרנו את ${nameOfMember(member)} לפעילות`,
+                ? `הגישה של ${nameOfMember(member)} הושעתה`
+                : `הגישה של ${nameOfMember(member)} חודשה`,
           }),
         onError: (error) => toast.show({ tone: "danger", icon: "info", message: errorMessage(error) }),
       },
@@ -109,11 +109,11 @@ export function MembersPage() {
 
       {members.isError ? (
         <Banner tone="danger" icon="info">
-          {errorMessage(members.error, "לא הצלחנו לטעון את החברים. נסו שוב.")}
+          {errorMessage(members.error, "לא הצלחנו לטעון את חברי הצוות. נסו שוב.")}
         </Banner>
       ) : !members.data ? (
         <div aria-busy="true" className="tp-stack">
-          <span className="tp-sr-only">טוענים את החברים…</span>
+          <span className="tp-sr-only">טוענים את חברי הצוות…</span>
           <Skeleton height={48} />
           <Skeleton height={48} />
           <Skeleton height={48} />
@@ -125,7 +125,7 @@ export function MembersPage() {
             <thead>
               <tr>
                 <th scope="col">שם</th>
-                <th scope="col">מייל</th>
+                <th scope="col">אימייל</th>
                 <th scope="col">תפקיד</th>
                 <th scope="col">מצב</th>
                 <th scope="col">הצטרפות</th>
@@ -140,7 +140,7 @@ export function MembersPage() {
               {rows.map((member) => (
                 <tr key={member.id}>
                   <td>{nameOfMember(member)}</td>
-                  <td data-label="מייל">
+                  <td data-label="אימייל">
                     {member.email ? (
                       <bdi className="tp-ltr">{member.email}</bdi>
                     ) : (

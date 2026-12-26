@@ -25,8 +25,8 @@ export function DeleteAccountCard() {
     <Card as="section" aria-labelledby="delete-account" className="tp-stack">
       <h2 id="delete-account">מחיקת החשבון</h2>
       <p className="tp-muted">
-        ההתחברות שלך והגישה לכל העסקים נמחקות. הרשומה שלך בכל עסק נשארת אצלו. בעלים יחידים של עסק מעבירים קודם את
-        הבעלות.
+        ההתחברות והגישה לכל העסקים נמחקות. הרשומה שלכם בכל עסק נשארת אצלו. מי שהוא הבעלים היחיד של עסק צריך להעביר קודם
+        את הבעלות.
       </p>
       <div>
         <Button variant="danger" onClick={() => setOpen(true)}>
@@ -68,7 +68,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="מחיקת החשבון"
-      description="ההתחברות שלך תימחק לצמיתות. אי אפשר לבטל את זה."
+      description="ההתחברות תימחק לצמיתות. אי אפשר לבטל את הפעולה."
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -85,11 +85,11 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           <strong>נמחקים:</strong> ההתחברות, הגישה לכל העסקים וההתראות בטלפון.
         </p>
         <p>
-          <strong>נשארים בעסק:</strong> הרשומה שלך, הפניות וההודעות שהעסק שלח. אלה הרשומות של העסק. אפשר לבקש ממנו למחוק
-          אותן.
+          <strong>נשארים בעסק:</strong> הרשומה שלכם, הפניות וההודעות שהעסק שלח. אלה הרשומות של העסק. אפשר לבקש ממנו
+          למחוק אותן.
         </p>
         <Field
-          label={me.email ? "כתובת המייל של החשבון" : "מספר הטלפון של החשבון"}
+          label={me.email ? "כתובת האימייל של החשבון" : "מספר הטלפון של החשבון"}
           required
           help={
             <>
@@ -99,7 +99,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           error={
             submitted && !matches
               ? me.email
-                ? "כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה."
+                ? "כתבו את כתובת האימייל של החשבון, בדיוק כפי שהיא מופיעה."
                 : "כתבו את מספר הטלפון של החשבון."
               : undefined
           }
@@ -115,8 +115,8 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         {owned.length > 0 ? (
           <Banner tone="warning" icon="info">
             <span>
-              אין בעלים נוסף מלבדך ב{owned.length === 1 ? "עסק הזה" : "עסקים האלה"}. לפני המחיקה העבירו את הבעלות לאדם
-              אחר, בתפריט שלו בדף הצוות:
+              אין בעלים נוסף מלבדכם ב{owned.length === 1 ? "עסק הזה" : "עסקים האלה"}. לפני המחיקה העבירו את הבעלות לחבר
+              צוות אחר, מתפריט הפעולות שלו בדף הצוות:
             </span>
             <ul>
               {owned.map((organization) => (

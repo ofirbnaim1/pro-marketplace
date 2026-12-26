@@ -10,7 +10,7 @@ function IosInstallSheet({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="התקנה באייפון"
-      description="שלושה צעדים ב-Safari, והקונסולה על המסך הראשי."
+      description="שלושה צעדים ב־Safari, והאפליקציה על מסך הבית."
       actions={<Button onClick={onClose}>הבנתי</Button>}
     >
       <ol className={styles.installSteps}>
@@ -24,7 +24,7 @@ function IosInstallSheet({ onClose }: { onClose: () => void }) {
         </li>
         <li>
           <Icon name="check" />
-          <span>נגעו ב״הוספה״, והאייקון של ProMarket ניהול יופיע במסך הבית.</span>
+          <span>נגעו ב״הוספה״, והסמל של ProMarket ניהול יופיע במסך הבית.</span>
         </li>
       </ol>
     </Dialog>
@@ -46,7 +46,7 @@ export function InstallAppCard() {
       <button type="button" className="tp-setting" onClick={() => (way === "ios" ? setSteps(true) : void prompt())}>
         <span className={styles.rowText}>
           <span>התקנת האפליקציה</span>
-          <span className="tp-caption">ProMarket ניהול על המסך הראשי, ונפתח בנגיעה אחת כמו כל אפליקציה</span>
+          <span className="tp-caption">ProMarket ניהול על מסך הבית, ונפתחת בנגיעה אחת</span>
         </span>
         <Icon name="chevron-left" />
       </button>

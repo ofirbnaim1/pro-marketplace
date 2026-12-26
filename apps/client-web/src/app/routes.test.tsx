@@ -37,7 +37,7 @@ describe("client-web routes", () => {
 
   it("asks a signed-out visitor to sign in for an invitation, then drops the fragment", async () => {
     const router = renderAt(`/invite#${token}`, signedOutAuth());
-    expect(await screen.findByRole("heading", { name: "הוזמנת לעסק" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנתם לעסק" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/invite");
     expect(router.state.location.hash).toBe("");
   });

@@ -120,7 +120,7 @@ export function pushBody(body: string, values: Readonly<Record<string, string>> 
  * as the title, the first paragraph cut at 120 characters). Direction follows the text, so RTL and LTR both read right.
  */
 export function TemplatePreview({ channel, subject, body, values = {}, label, className }: TemplatePreviewProps) {
-  const name = label ?? (channel === "push" ? "תצוגה מקדימה של התראת פוש" : "תצוגה מקדימה של הודעה בתיבה");
+  const name = label ?? (channel === "push" ? "תצוגה מקדימה של התראה בטלפון" : "תצוגה מקדימה של הודעה בתיבה");
   const title = renderSubject(subject, values);
 
   if (channel === "push") {

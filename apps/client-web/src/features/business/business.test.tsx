@@ -157,7 +157,7 @@ describe("the public business page /p/<slug> (M-2)", () => {
       [`GET ${path}`]: { ...business, about: null, priceLines: [], pictures: [], cities: [] },
     });
 
-    expect(await screen.findByText("העסק עוד לא הוסיף פרטים לעמוד")).toBeInTheDocument();
+    expect(await screen.findByText("העסק עוד לא הוסיף פרטים לדף")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "מחירון" })).not.toBeInTheDocument();
   });
 
@@ -174,7 +174,7 @@ describe("the public business page /p/<slug> (M-2)", () => {
     expect(contact).toHaveLength(1);
     expect(contact[0]).toHaveAttribute("href", "/p/mizug-hasharon/contact");
     expect(contact[0]!.closest("div")?.textContent).toContain("החל מ־");
-    const anchors = screen.getByRole("navigation", { name: "באותו עמוד" });
+    const anchors = screen.getByRole("navigation", { name: "ניווט בדף" });
     expect(within(anchors).getByRole("link", { name: "מחירון" })).toHaveAttribute("href", "#business-prices");
     expect(within(anchors).getByRole("link", { name: "ביקורות" })).toHaveAttribute("href", "#business-reviews");
   });
@@ -210,7 +210,7 @@ describe("the public business page /p/<slug> (M-2)", () => {
 
     // The query retries a 5xx once, after about a second, before it shows the error.
     const retry = await screen.findByRole("button", { name: "נסו שוב" }, { timeout: 4000 });
-    expect(screen.getByRole("heading", { name: "העמוד לא נטען" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "דף העסק לא נטען" })).toBeInTheDocument();
     await userEvent.click(retry);
     expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
   });

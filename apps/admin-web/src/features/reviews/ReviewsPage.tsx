@@ -116,7 +116,7 @@ function ReviewList() {
       )}
       {all.length > 0 && items.length === 0 ? (
         <EmptyState icon="check" title="אין ביקורות שממתינות לתגובה">
-          ביקורת חדשה תופיע כאן כשהיא תתפרסם.
+          ביקורת חדשה שתתפרסם תופיע כאן עד שתגיבו עליה.
         </EmptyState>
       ) : items.length === 0 ? (
         <EmptyState icon="star" title="עוד אין ביקורות">
@@ -197,10 +197,10 @@ function ReviewCard({ review, onReport }: { review: BusinessReview; onReport: ()
   });
 
   return (
-    <Card as="article" aria-label={`ביקורת של ${review.reviewerName ?? "לקוח לשעבר"}`}>
+    <Card as="article" aria-label={`ביקורת של ${review.reviewerName ?? "לקוח מאומת"}`}>
       <div className="tp-row" style={{ justifyContent: "space-between" }}>
         <strong>
-          <bdi>{review.reviewerName ?? "לקוח לשעבר"}</bdi>
+          <bdi>{review.reviewerName ?? "לקוח מאומת"}</bdi>
         </strong>
         <span className="tp-row" style={{ gap: 6 }}>
           <Chip tone={status.tone}>{status.text}</Chip>
@@ -209,7 +209,7 @@ function ReviewCard({ review, onReport }: { review: BusinessReview; onReport: ()
               למה?
             </Link>
           )}
-          {review.source === "review_request" && <Chip plain>מבקשת ביקורת</Chip>}
+          {review.source === "review_request" && <Chip plain>בהזמנת העסק</Chip>}
         </span>
       </div>
       <p style={{ margin: "6px 0" }}>
@@ -237,18 +237,18 @@ function ReviewCard({ review, onReport }: { review: BusinessReview; onReport: ()
             whiteSpace: "pre-line",
           }}
         >
-          <strong>התגובה שלך: </strong>
+          <strong>התגובה שלכם: </strong>
           <bdi>{review.reply.text}</bdi>
         </p>
       ) : replying ? (
         <div className="tp-stack">
-          <Field label="התגובה שלך" help="התגובה מתפרסמת ליד הביקורת. אפשר להגיב פעם אחת בלבד, ואי אפשר לערוך אותה.">
+          <Field label="התגובה שלכם" help="התגובה מתפרסמת ליד הביקורת. אפשר להגיב פעם אחת בלבד, ואי אפשר לערוך אותה.">
             <Textarea value={text} onChange={(event) => setText(event.target.value)} maxLength={1000} rows={3} />
           </Field>
           {reply.isError && (
             <Banner tone="danger" icon="info">
               {hasCode(reply.error, "review.already_replied")
-                ? "כבר הגבת על הביקורת הזו."
+                ? "כבר הגבתם על הביקורת הזו."
                 : errorMessage(reply.error, "לא הצלחנו לפרסם את התגובה. נסו שוב.")}
             </Banner>
           )}
@@ -269,7 +269,7 @@ function ReviewCard({ review, onReport }: { review: BusinessReview; onReport: ()
           </Button>
         )}
         {review.reportedByBusiness ? (
-          <span className="tp-muted">הדיווח שלך בבדיקה</span>
+          <span className="tp-muted">הדיווח שלכם בבדיקה</span>
         ) : (
           review.status !== "hidden_by_operator" && (
             <Button variant="ghost" size="sm" onClick={onReport}>
@@ -298,7 +298,7 @@ function ReportDialog({ review, onClose }: { review: BusinessReview | null; onCl
         }),
       ),
     onSuccess: async () => {
-      toast.show({ tone: "success", icon: "check", message: "הדיווח נשלח. צוות ProMarket מחליט תוך 3 ימים." });
+      toast.show({ tone: "success", icon: "check", message: "הדיווח נשלח. צוות ProMarket יחליט תוך 3 ימים." });
       await queryClient.invalidateQueries({ queryKey: reviewsKey(studio.organizationId) });
       close();
     },
@@ -315,7 +315,7 @@ function ReportDialog({ review, onClose }: { review: BusinessReview | null; onCl
       open={review !== null}
       onClose={close}
       title="דיווח על ביקורת"
-      description="הביקורת נשארת גלויה עד ההחלטה, אלא אם יש בה פרטים אישיים. עסק לא יכול לערוך או למחוק ביקורת."
+      description="הביקורת נשארת גלויה עד ההחלטה, אלא אם יש בה פרטים אישיים. אי אפשר לערוך או למחוק ביקורת."
       actions={
         <>
           <Button variant="secondary" onClick={close}>
@@ -327,7 +327,7 @@ function ReportDialog({ review, onClose }: { review: BusinessReview | null; onCl
         </>
       }
     >
-      <Field label="מה הבעיה?" required>
+      <Field label="סיבת הדיווח" required>
         <Select value={reason} onChange={(event) => setReason(event.target.value as ReportReason)}>
           {reportReasons.map((r) => (
             <option key={r.value} value={r.value}>

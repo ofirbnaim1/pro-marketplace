@@ -41,7 +41,7 @@ export function SignInButtons({
           void navigate(`/login?${query.toString()}`);
         }}
       >
-        כניסה או הרשמה עם הטלפון
+        התחברות או הרשמה עם הטלפון
       </Button>
     );
   }

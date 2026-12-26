@@ -126,7 +126,7 @@ function PreferencesForm({
             tone: "danger",
             icon: "info",
             message: hasCode(error, "concurrency.conflict")
-              ? "ההעדפות השתנו במכשיר אחר. טענו את העמוד מחדש ונסו שוב."
+              ? "ההעדפות השתנו במכשיר אחר. רעננו את הדף ונסו שוב."
               : errorMessage(error, "ההעדפות לא נשמרו. נסו שוב."),
           }),
       },
@@ -167,13 +167,13 @@ function PreferencesForm({
         <h2 id="quiet-hours" className={`tp-label tp-muted ${styles.settingsTitle}`}>
           שעות שקטות
         </h2>
-        <p className="tp-caption tp-muted">בשעות האלה תזכורות והודעות מהעסק מחכות לבוקר.</p>
+        <p className="tp-caption tp-muted">בשעות האלה תזכורות והודעות מהעסק ממתינות לבוקר.</p>
         <div role="radiogroup" aria-labelledby="quiet-hours">
           <Radio
             name="quiet-hours"
             label={
               <>
-                כמו שהעסק קבע{" "}
+                לפי הגדרת העסק{" "}
                 <span className="tp-ltr" dir="ltr">
                   {studioWindow.startsLocal}–{studioWindow.endsLocal}
                 </span>
@@ -253,7 +253,7 @@ function AccountPreferencesForm({ preferences }: { preferences: AccountNotificat
           tone: "danger",
           icon: "info",
           message: hasCode(error, "concurrency.conflict")
-            ? "ההעדפות השתנו במכשיר אחר. טענו את העמוד מחדש ונסו שוב."
+            ? "ההעדפות השתנו במכשיר אחר. רעננו את הדף ונסו שוב."
             : errorMessage(error, "ההעדפות לא נשמרו. נסו שוב."),
         }),
     });
@@ -265,7 +265,7 @@ function AccountPreferencesForm({ preferences }: { preferences: AccountNotificat
           התראות בטלפון
         </h2>
         <p className="tp-caption tp-muted">
-          כל תשובה ובקשה מגיעות תמיד גם לאפליקציה, בעמוד הפניות. ההגדרות חלות על כל בעלי המקצוע.
+          כל תשובה ובקשה מגיעות תמיד גם לאפליקציה, למסך ״הפניות שלי״. ההגדרות חלות על כל בעלי המקצוע.
         </p>
         <DevicePush organizationId={ACCOUNT_SCOPE} />
         {accountSwitches.map(({ field, label, hint }) => (

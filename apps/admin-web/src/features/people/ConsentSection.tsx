@@ -29,9 +29,9 @@ const purposes: { value: Purpose; label: string }[] = [
   { value: "marketing", label: "עדכונים ומבצעים" },
 ];
 const channels: { value: Channel; label: string }[] = [
-  { value: "email", label: "מייל" },
+  { value: "email", label: "אימייל" },
   { value: "push", label: "התראה" },
-  { value: "whatsapp", label: "וואטסאפ" },
+  { value: "whatsapp", label: "WhatsApp" },
 ];
 const methodLabel: Record<Consent["method"], string> = {
   self: "בחירה אישית",
@@ -240,10 +240,14 @@ function RecordDialog({ person, onClose }: { person: PersonDetail; onClose: () =
         <Field label="הבחירה">
           <Select value={state} onChange={(event) => setState(event.target.value as "granted" | "withdrawn")}>
             <option value="granted">מאושר</option>
-            <option value="withdrawn">לא מאושר (או ביטול)</option>
+            <option value="withdrawn">בוטל</option>
           </Select>
         </Field>
-        <Field label="גרסת הנוסח" help="הגרסה של הנוסח שהאדם ראה." error={textVersion.trim() ? undefined : "צריך גרסה"}>
+        <Field
+          label="גרסת הנוסח"
+          help="הגרסה של הנוסח שהלקוח ראה."
+          error={textVersion.trim() ? undefined : "הזינו גרסה"}
+        >
           <Input
             dir="ltr"
             className="tp-ltr"

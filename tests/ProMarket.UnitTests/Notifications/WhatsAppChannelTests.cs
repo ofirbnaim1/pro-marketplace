@@ -128,7 +128,7 @@ public sealed class WhatsAppChannelTests
         result.Outcome.Should().Be(WhatsAppSendOutcome.Accepted);
         result.MessageId.Should().StartWith("wamid.local.");
         sender.Sent.Should().ContainSingle();
-        lines.Should().ContainSingle().Which.Should().Contain("050-***-5678").And.Contain("התקבלה תשובה ממיזוג השרון").And.NotContain("2345678");
+        lines.Should().ContainSingle().Which.Should().Contain("050-***-5678").And.Contain("תשובה לפנייה ממיזוג השרון").And.NotContain("2345678");
     }
 
     [Theory]

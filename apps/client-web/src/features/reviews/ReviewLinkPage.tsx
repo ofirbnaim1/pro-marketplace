@@ -50,7 +50,7 @@ function ReviewLink({ token, onUsed }: { token: string; onUsed: () => void }) {
   if (preview.isPending) {
     return (
       <main className="tp-page tp-page--center" aria-busy="true">
-        <span className="tp-sr-only">טוען את הקישור…</span>
+        <span className="tp-sr-only">טוענים את הקישור…</span>
         <Skeleton height={260} />
       </main>
     );
@@ -60,7 +60,7 @@ function ReviewLink({ token, onUsed }: { token: string; onUsed: () => void }) {
     if (hasCode(preview.error, "review_request.expired"))
       return <BadLink message="פג התוקף של הקישור. בקשו מהעסק קישור חדש." />;
     if (gone) return <BadLink />;
-    return <BadLink message={errorMessage(preview.error, "הקישור לא נפתח. נסו שוב.")} />;
+    return <BadLink message={errorMessage(preview.error, "לא הצלחנו לפתוח את הקישור. נסו שוב.")} />;
   }
 
   if (!isSignedIn) {
@@ -69,7 +69,7 @@ function ReviewLink({ token, onUsed }: { token: string; onUsed: () => void }) {
         <div className="tp-card tp-stack">
           <span className="tp-eyebrow">ביקורת</span>
           <h1>
-            איך היה עם <bdi>{preview.data.businessName}</bdi>?
+            איך הייתה העבודה עם <bdi>{preview.data.businessName}</bdi>?
           </h1>
           <p className="tp-muted">
             כדי שהביקורות יהיו אמינות, רק לקוחות אמיתיים כותבים אותן. התחברו או הירשמו, ונחזור לכאן.
@@ -151,7 +151,7 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
   if (verifiedOnly && me.isPending) {
     return (
       <main className="tp-page tp-page--center" aria-busy="true">
-        <span className="tp-sr-only">טוען את החשבון…</span>
+        <span className="tp-sr-only">טוענים את החשבון…</span>
         <Skeleton height={260} />
       </main>
     );
@@ -195,10 +195,10 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
       >
         <span className="tp-eyebrow">ביקורת</span>
         <h1>
-          איך היה עם <bdi>{preview.businessName}</bdi>?
+          איך הייתה העבודה עם <bdi>{preview.businessName}</bdi>?
         </h1>
         <p className="tp-muted">
-          הביקורת מתפרסמת בעמוד העסק עם השם הפרטי שלכם והאות הראשונה של שם המשפחה. העסק יכול להגיב פעם אחת, אבל לא לערוך
+          הביקורת מתפרסמת בדף העסק עם השם הפרטי שלכם והאות הראשונה של שם המשפחה. העסק יכול להגיב פעם אחת, אבל לא לערוך
           או למחוק.
         </p>
 
@@ -256,8 +256,8 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
 
         {verifiedOnly && hasCode(write.error, "review_request.phone_mismatch") && (
           <Banner tone="danger" icon="info">
-            הקישור נשלח למספר אחר מזה שמאומת בחשבון שלכם. רק מי שקיבל את הקישור לטלפון שלו יכול לכתוב את הביקורת: אם הוא
-            נשלח למספר אחר שלך, התחברו עם המספר ההוא.
+            הקישור נשלח למספר אחר מזה שמאומת בחשבון שלכם. רק מי שקיבל את הקישור לטלפון שלו יכול לכתוב את הביקורת. אם
+            הקישור נשלח למספר אחר שלכם, התחברו עם אותו מספר.
           </Banner>
         )}
 
@@ -268,7 +268,7 @@ function ReviewForm({ token, preview, onUsed }: { token: string; preview: Previe
         )}
 
         <p className="tp-caption tp-muted">
-          הביקורת מתפרסמת עם השם הפרטי ואות ראשונה של שם המשפחה. הטלפון לא מתפרסם.{" "}
+          הביקורת מתפרסמת עם השם הפרטי והאות הראשונה של שם המשפחה. הטלפון לא מתפרסם.{" "}
           <a href="/how-it-works#reviews">מי יכול לכתוב ביקורת</a>
         </p>
         <Button type="submit" block loading={write.isPending}>
@@ -306,7 +306,7 @@ function VerifyPhoneStep({ businessName, onVerified }: { businessName: string; o
       subtitle={
         <>
           כדי שהביקורות יהיו אמינות, רק מי שקיבל את הקישור לטלפון שלו כותב אותן. כתבו את המספר שאליו{" "}
-          <bdi>{businessName}</bdi> שלח את הקישור, ונשלח אליו קוד לאימות.
+          <bdi>{businessName}</bdi> שלח את הקישור, ונשלח אליו קוד אימות.
         </>
       }
       submitLabel="אימות"
@@ -336,7 +336,7 @@ function reviewError(error: unknown): string {
     return "הקישור הזה שייך לחשבון אחר. התחברו עם החשבון שממנו פניתם לעסק.";
   if (hasCode(error, "review_request.expired")) return "פג התוקף של הקישור. בקשו מהעסק קישור חדש.";
   if (hasCode(error, "review_request.unavailable")) return "אי אפשר לכתוב ביקורות כרגע. נסו שוב מאוחר יותר.";
-  return errorMessage(error, "פרסום הביקורת נכשל. נסו שוב.");
+  return errorMessage(error, "לא הצלחנו לפרסם את הביקורת. נסו שוב.");
 }
 
 function Done({ title, slug }: { title: string; slug?: string }) {
@@ -346,7 +346,7 @@ function Done({ title, slug }: { title: string; slug?: string }) {
         <h1>{title}</h1>
         {slug ? (
           <ButtonLink to={`/p/${slug}`} block>
-            לעמוד העסק
+            לדף העסק
           </ButtonLink>
         ) : (
           <ButtonLink to="/" variant="secondary" block>

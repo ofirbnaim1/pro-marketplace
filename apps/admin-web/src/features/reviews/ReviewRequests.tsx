@@ -32,8 +32,8 @@ export function whatsAppNumber(phone: string): string | null {
 }
 
 export function requestMessage(businessName: string, customerName: string | null, link: string): string {
-  const hello = customerName ? `היי ${customerName}, ` : "היי, ";
-  return `${hello}תודה שבחרת ב${businessName}! נשמח אם תכתבו לנו ביקורת קצרה. זה לוקח דקה: ${link}`;
+  const hello = customerName ? `שלום ${customerName}, ` : "שלום, ";
+  return `${hello}תודה שבחרתם ב${businessName}. נשמח אם תכתבו ביקורת קצרה, זה ייקח דקה: ${link}`;
 }
 
 function statusOf(request: ReviewRequest): { text: string; tone: ChipTone } {
@@ -93,8 +93,8 @@ export function ReviewRequests() {
       <Card as="section" aria-labelledby="new-request">
         <h2 id="new-request">בקשת ביקורת חדשה</h2>
         <p className="tp-muted">
-          שלחו קישור ללקוח שעבדתם איתו. הקישור עובד פעם אחת, למשך 30 יום, ורק עם מספר הטלפון שאליו נשלח. ליד הביקורת
-          יופיע "בהזמנת העסק".
+          שלחו קישור ללקוח שעבדתם איתו. הקישור תקף לשימוש אחד, למשך 30 יום, ורק עם מספר הטלפון שאליו נשלח. ליד הביקורת
+          יופיע הסימון ״בהזמנת העסק״.
         </p>
         <form className="tp-stack" onSubmit={submit} noValidate>
           <div className="tp-row" style={{ alignItems: "flex-start" }}>
@@ -108,7 +108,7 @@ export function ReviewRequests() {
                 maxLength={20}
               />
             </Field>
-            <Field label="שם הלקוח" help="רק בשבילך, לא מתפרסם">
+            <Field label="שם הלקוח" help="לשימושכם בלבד, לא מתפרסם">
               <Input value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={40} />
             </Field>
           </div>

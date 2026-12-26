@@ -48,7 +48,7 @@ export function RolesPage() {
             <Card as="section" key={role.id} aria-labelledby={`role-${role.key}`} className="tp-stack">
               <div className="tp-row" style={{ justifyContent: "space-between" }}>
                 <h2 id={`role-${role.key}`}>{role.displayName}</h2>
-                {mine.has(role.id) && <Chip tone="brand">התפקיד שלך</Chip>}
+                {mine.has(role.id) && <Chip tone="brand">התפקיד שלכם</Chip>}
               </div>
               <ul
                 className="tp-stack"

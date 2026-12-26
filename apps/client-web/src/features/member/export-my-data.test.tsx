@@ -38,7 +38,7 @@ describe("ייצוא המידע שלי (PRIV-1)", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /ייצוא המידע שלי/ }));
 
-    expect(await screen.findByText(/הקובץ ירד/)).toBeInTheDocument();
+    expect(await screen.findByText(/הקובץ הורד/)).toBeInTheDocument();
     expect(api.requests.some((r) => r.method === "GET" && r.url.endsWith("/api/v1/me/export"))).toBe(true);
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
@@ -50,7 +50,7 @@ describe("ייצוא המידע שלי (PRIV-1)", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /ייצוא המידע שלי/ }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("אפשר לייצא אותו רק זמן קצר אחרי כניסה לחשבון");
+    expect(await screen.findByRole("alert")).toHaveTextContent("אפשר לייצא אותו רק זמן קצר אחרי ההתחברות");
     await userEvent.click(screen.getByRole("button", { name: "התחברות מחדש" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
     expect(String(redirect.mock.calls[0]![0])).toContain("/logout");

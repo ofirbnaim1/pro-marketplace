@@ -37,8 +37,8 @@ The owner made these. Don't re-open them without a new reason; record any change
   decorative blobs. New screens keep large colour areas out: colour marks actions and state, not decoration.
 
 - **UX-1 console and operator pass (2026-12-25):** every inner screen starts with `PageHeader` and a back arrow
-  ("חזרה": history-aware, with a parent page as fallback); the business's page is "דף העסק" in the console and the
-  operator screens (the customer app still says "עמוד העסק", to align); the operator lands on `/operator` with the
+  ("חזרה": history-aware, with a parent page as fallback); the business's page is "דף העסק" in the console, the
+  operator screens and (since COPY-1) the customer app; the operator lands on `/operator` with the
   queue counts and works the queues as a table on a computer and cards on a phone. Wording rules:
   `docs/design/hebrew-copy-guide-console.md`; benchmark: `docs/design/benchmark-console-2026-12.md`.
 - **UX-1 (2026-12-25, owner: "no back arrows, can't see the cards as a list, the wording looks very AI"):** every
@@ -47,6 +47,12 @@ The owner made these. Don't re-open them without a new reason; record any change
   on a computer), a sort (`sort=recommended|rating|reviews|reply` in the address and the API), a result count, and the
   business page has a fixed contact bar on a phone. Hebrew copy follows `docs/design/hebrew-copy-guide.md`: plural
   imperatives, one word per thing, no exclamation marks. Benchmark: `docs/design/benchmark-customer-2026-12.md`.
+
+- **COPY-1 (2026-12-26, owner: "polish every Hebrew text to the highest level, not childish, not AI-looking"):** one
+  wording pass over both apps, the server notices, WhatsApp templates, the legal drafts and the marketing kit. The
+  "Unified rules" at the top of `docs/design/hebrew-copy-guide.md` win over both guides: "דף העסק" in both apps,
+  "אימייל", "התחברות", "WhatsApp", ״…״ quotes, ProMarket feminine, gender-free first-person statements. Terms draft2
+  (2026-12-26) is a language-only change of draft1.
 
 ## Architecture
 

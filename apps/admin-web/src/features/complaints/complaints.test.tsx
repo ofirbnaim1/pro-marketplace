@@ -123,10 +123,10 @@ describe("the operator's complaints queue (TRUST-1)", () => {
       },
       width,
     );
-    expect(await screen.findByText(/1 פתוחות · 3 בסך הכול לעסק/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 פתוחים · 3 בסך הכול לעסק/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "פתיחה והחלטה" }));
     const dialog = await screen.findByRole("dialog");
-    const close = within(dialog).getByRole("button", { name: "סגירת התלונה" });
+    const close = within(dialog).getByRole("button", { name: "סגירת הדיווח" });
     expect(close).toBeDisabled();
     await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: /תוצאה/ }), "warning");
     await userEvent.type(within(dialog).getByLabelText(/הסבר קצר/), "ביקשנו מהעסק לתאם");

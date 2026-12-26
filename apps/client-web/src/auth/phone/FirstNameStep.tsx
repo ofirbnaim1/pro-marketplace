@@ -27,7 +27,7 @@ export function FirstNameStep({ onDone }: { onDone: () => void }) {
           P
         </span>
         <h1>השם שלכם</h1>
-        <p className="tp-muted">בעלי המקצוע יראו את השם כשתפנו אליהם. אפשר לשנות אותו אחר כך בפרופיל.</p>
+        <p className="tp-muted">בעלי המקצוע יראו את השם הזה כשתפנו אליהם. אפשר לשנות אותו בהמשך בפרופיל.</p>
         <form className="tp-stack" onSubmit={submit} noValidate>
           <Field label="שם פרטי" error={error}>
             <Input

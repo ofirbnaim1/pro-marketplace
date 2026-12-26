@@ -220,7 +220,7 @@ function ReportDialog({ slug, review, onClose }: { slug: string; review: PublicR
             <Banner tone="danger" icon="info">
               {hasCode(report.error, "review.already_reported")
                 ? "הביקורת כבר דווחה והדיווח בבדיקה."
-                : errorMessage(report.error, "שליחת הדיווח נכשלה. נסו שוב.")}
+                : errorMessage(report.error, "לא הצלחנו לשלוח את הדיווח. נסו שוב.")}
             </Banner>
           )}
         </>

@@ -65,7 +65,11 @@ export function DevicePush({ organizationId }: { organizationId: string }) {
     } else if (ownId) {
       remove.mutate(ownId, {
         onError: (error) =>
-          toast.show({ tone: "danger", icon: "info", message: errorMessage(error, "לא הצלחנו לכבות. נסו שוב.") }),
+          toast.show({
+            tone: "danger",
+            icon: "info",
+            message: errorMessage(error, "לא הצלחנו לכבות את ההתראות. נסו שוב."),
+          }),
       });
     }
   };
@@ -78,7 +82,7 @@ export function DevicePush({ organizationId }: { organizationId: string }) {
           <span id={hintId} className="tp-caption">
             {permission === "denied"
               ? "ההתראות חסומות בדפדפן. כדי לקבל אותן, אפשרו התראות לאתר הזה בהגדרות הדפדפן."
-              : "בלי זה, ההודעות מגיעות רק לתיבת ההודעות באפליקציה."}
+              : "כשהן כבויות, ההודעות מגיעות רק לתיבת ההודעות באפליקציה."}
           </span>
         </span>
         <Toggle

@@ -101,7 +101,7 @@ export function IntakeMatches({
       </ul>
       <p className={styles.handoff}>
         <Icon name="check" />
-        בטופס הפנייה כבר יחכו התיאור{files.length > 0 ? ", התמונות" : ""} והדחיפות. אתם רק שולחים.
+        התיאור{files.length > 0 ? ", התמונות" : ""} והדחיפות יועברו לטופס הפנייה. נשאר רק לשלוח.
       </p>
       <ButtonLink to={all} variant="secondary" size="sm" className={styles.allLink}>
         לכל בעלי המקצוע ב{trade.name} {where}

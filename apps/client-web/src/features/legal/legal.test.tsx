@@ -109,10 +109,10 @@ describe("accepting the terms", () => {
     });
 
     expect(await screen.findByRole("heading", { level: 1, name: "לפני שממשיכים" })).toBeInTheDocument();
-    const box = screen.getByRole("checkbox", { name: "קראתי ואני מסכים/ה לתקנון ולמדיניות הפרטיות" });
+    const box = screen.getByRole("checkbox", { name: "קראתי את התקנון ואת מדיניות הפרטיות, והם מקובלים עליי" });
     expect(box).not.toBeChecked();
     const form = within(screen.getByRole("main"));
-    expect(form.getByRole("link", { name: "תקנון" })).toHaveAttribute("href", "/terms");
+    expect(form.getByRole("link", { name: "התקנון" })).toHaveAttribute("href", "/terms");
     expect(form.getByRole("link", { name: "מדיניות הפרטיות" })).toHaveAttribute("href", "/privacy");
 
     // Without the tick nothing is sent.
@@ -131,7 +131,7 @@ describe("accepting the terms", () => {
     renderAt("/me", {
       "GET /api/v1/me/terms": status({ acceptedVersion: "2020-01-01-old", acceptedAt: "2020-01-01T10:00:00Z" }),
     });
-    expect(await screen.findByRole("heading", { level: 1, name: "עדכנו את התקנון" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "התקנון עודכן" })).toBeInTheDocument();
     expect(screen.getByText(/כדי להמשיך להשתמש ב־ProMarket צריך לאשר את הנוסח החדש/)).toBeInTheDocument();
   });
 

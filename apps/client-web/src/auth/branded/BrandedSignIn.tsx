@@ -188,7 +188,7 @@ export function BrandedSignIn({
   const show = (code: CognitoSignInErrorCode) =>
     setNotice({ tone: "danger", text: signInErrorText(code), hostedUi: code === "failed" });
 
-  const expired = () => go({ name: "email" }, { tone: "info", text: "עבר יותר מדי זמן. התחילו שוב." });
+  const expired = () => go({ name: "email" }, { tone: "info", text: "חלף זמן רב מדי. התחילו שוב." });
 
   const startReset = () =>
     run(
@@ -264,7 +264,7 @@ export function BrandedSignIn({
             else
               go(
                 { name: "password", challenge: null, factors: [] },
-                { tone: "success", text: "האימייל אומת. היכנסו עם הסיסמה." },
+                { tone: "success", text: "האימייל אומת. התחברו עם הסיסמה." },
               );
           },
           (error) => {
@@ -274,7 +274,7 @@ export function BrandedSignIn({
             } else if (error.code === "not_authorized")
               go(
                 { name: "password", challenge: null, factors: [] },
-                { tone: "success", text: "האימייל אומת. היכנסו עם הסיסמה." },
+                { tone: "success", text: "האימייל אומת. התחברו עם הסיסמה." },
               );
             else show(error.code);
           },
@@ -288,7 +288,7 @@ export function BrandedSignIn({
             setPassword("");
             go(
               { name: "password", challenge: null, factors: [] },
-              { tone: "success", text: "הסיסמה עודכנה. היכנסו איתה." },
+              { tone: "success", text: "הסיסמה עודכנה. התחברו איתה." },
             );
           },
           (error) => {
@@ -370,7 +370,7 @@ export function BrandedSignIn({
         <form ref={formRef} className={styles.form} onSubmit={onSubmit} noValidate>
           {view.name === "email" && (
             <>
-              <Heading title="שמחים לראות אתכם" lead="היכנסו עם האימייל שלכם." />
+              <Heading title="התחברות" lead="התחברו עם האימייל שלכם." />
               <EmailField value={email} onChange={setEmail} />
               <NoticeBanner notice={notice} onHostedUi={onHostedUi} />
               <Button type="submit" block loading={busy} disabled={!email.trim()}>
@@ -382,10 +382,10 @@ export function BrandedSignIn({
 
           {view.name === "passkey" && (
             <>
-              <Heading title="כניסה מהירה" lead={email} ltrLead />
+              <Heading title="התחברות מהירה" lead={email} ltrLead />
               <NoticeBanner notice={notice} onHostedUi={onHostedUi} />
               <Button block loading={busy} onClick={() => void signInWithPasskey(view.challenge, view.factors)}>
-                כניסה עם Face ID או טביעת אצבע
+                התחברות עם Face ID או טביעת אצבע
               </Button>
               <Button
                 block
@@ -393,7 +393,7 @@ export function BrandedSignIn({
                 disabled={busy}
                 onClick={() => go({ name: "password", challenge: view.challenge, factors: view.factors })}
               >
-                כניסה עם סיסמה
+                התחברות עם סיסמה
               </Button>
               <LinkButton onClick={backToEmail}>החלפת אימייל</LinkButton>
             </>
@@ -414,7 +414,7 @@ export function BrandedSignIn({
               </Field>
               <NoticeBanner notice={notice} onHostedUi={onHostedUi} />
               <Button type="submit" block loading={busy} disabled={!password}>
-                כניסה
+                התחברות
               </Button>
               {view.challenge && view.factors.includes("EMAIL_OTP") && (
                 <Button
@@ -428,11 +428,11 @@ export function BrandedSignIn({
                     )
                   }
                 >
-                  שלחו לי קוד במייל
+                  שליחת קוד באימייל
                 </Button>
               )}
               <div className={styles.links}>
-                <LinkButton onClick={() => go({ name: "forgot" })}>שכחתי סיסמה</LinkButton>
+                <LinkButton onClick={() => go({ name: "forgot" })}>שכחתי את הסיסמה</LinkButton>
                 <LinkButton onClick={backToEmail}>החלפת אימייל</LinkButton>
               </div>
             </>
@@ -444,7 +444,7 @@ export function BrandedSignIn({
                 <Heading title="קוד מאפליקציית האימות" lead="הקלידו את שש הספרות שמופיעות באפליקציה." />
               ) : (
                 <Heading
-                  title="בדקו את המייל"
+                  title="בדקו את האימייל"
                   lead={
                     <>
                       שלחנו קוד בן שש ספרות אל{" "}
@@ -467,18 +467,18 @@ export function BrandedSignIn({
 
           {view.name === "new_password" && (
             <>
-              <Heading title="בחירת סיסמה חדשה" lead="החשבון צריך סיסמה חדשה לפני הכניסה." />
+              <Heading title="בחירת סיסמה חדשה" lead="כדי להתחבר, צריך לבחור סיסמה חדשה." />
               <NewPasswordField value={newPassword} onChange={setNewPassword} error={passwordError} />
               <NoticeBanner notice={notice} onHostedUi={onHostedUi} />
               <Button type="submit" block loading={busy} disabled={!newPassword}>
-                שמירה וכניסה
+                שמירה והתחברות
               </Button>
             </>
           )}
 
           {view.name === "mfa_setup" && (
             <>
-              <Heading title="נדרש אימות דו־שלבי" lead="כדי להגדיר אותו, ממשיכים בעמוד הכניסה הרגיל. זה לוקח דקה." />
+              <Heading title="נדרש אימות דו־שלבי" lead="כדי להגדיר אותו, ממשיכים בדף ההתחברות הרגיל." />
               <Button block onClick={onHostedUi}>
                 המשך להגדרה
               </Button>
@@ -488,7 +488,7 @@ export function BrandedSignIn({
 
           {view.name === "signup" && (
             <>
-              <Heading title="הרשמה" lead="אימייל וסיסמה, ואז קוד קצר שנשלח למייל." />
+              <Heading title="הרשמה" lead="אימייל וסיסמה, ואז קוד אימות שיישלח לאימייל שלכם." />
               <EmailField value={email} onChange={setEmail} />
               <Field label="סיסמה" help={PASSWORD_POLICY} error={passwordError}>
                 <Input
@@ -503,7 +503,7 @@ export function BrandedSignIn({
               <Button type="submit" block loading={busy} disabled={!email.trim() || !password}>
                 יצירת חשבון
               </Button>
-              <LinkButton onClick={toSignIn}>כבר יש לכם חשבון? כניסה</LinkButton>
+              <LinkButton onClick={toSignIn}>כבר יש לכם חשבון? להתחברות</LinkButton>
             </>
           )}
 
@@ -522,7 +522,7 @@ export function BrandedSignIn({
                   }
                 />
               ) : (
-                <Heading title="אימות האימייל" lead="החשבון עוד לא אומת. נשלח קוד בן שש ספרות למייל שלכם." />
+                <Heading title="אימות האימייל" lead="החשבון עוד לא אומת. נשלח קוד בן שש ספרות לאימייל שלכם." />
               )}
               {view.sent ? (
                 <>
@@ -541,23 +541,23 @@ export function BrandedSignIn({
                 <>
                   <NoticeBanner notice={notice} onHostedUi={onHostedUi} />
                   <Button block loading={busy} onClick={() => void sendCode(view.session)}>
-                    שלחו קוד
+                    שליחת קוד
                   </Button>
                 </>
               )}
-              <LinkButton onClick={toSignIn}>חזרה לכניסה</LinkButton>
+              <LinkButton onClick={toSignIn}>חזרה להתחברות</LinkButton>
             </>
           )}
 
           {view.name === "forgot" && (
             <>
-              <Heading title="איפוס סיסמה" lead="נשלח קוד למייל, ואיתו תבחרו סיסמה חדשה." />
+              <Heading title="איפוס סיסמה" lead="נשלח קוד לאימייל שלכם, ואיתו תבחרו סיסמה חדשה." />
               <EmailField value={email} onChange={setEmail} />
               <NoticeBanner notice={notice} onHostedUi={onHostedUi} />
               <Button type="submit" block loading={busy} disabled={!email.trim()}>
                 שליחת קוד
               </Button>
-              <LinkButton onClick={toSignIn}>חזרה לכניסה</LinkButton>
+              <LinkButton onClick={toSignIn}>חזרה להתחברות</LinkButton>
             </>
           )}
 
@@ -581,13 +581,13 @@ export function BrandedSignIn({
               <Button type="submit" block loading={busy} disabled={code.length !== 6 || !newPassword}>
                 שמירת הסיסמה
               </Button>
-              <LinkButton onClick={toSignIn}>חזרה לכניסה</LinkButton>
+              <LinkButton onClick={toSignIn}>חזרה להתחברות</LinkButton>
             </>
           )}
 
           {view.name === "offer" && (
             <>
-              <Heading title="בפעם הבאה, בלי סיסמה" lead="אפשר להיכנס עם Face ID או טביעת אצבע במכשיר הזה." />
+              <Heading title="בפעם הבאה, בלי סיסמה" lead="אפשר להתחבר עם Face ID או טביעת אצבע במכשיר הזה." />
               <Button block loading={busy} onClick={() => answerOffer(view.tokens, true)}>
                 הפעלה
               </Button>
@@ -600,7 +600,7 @@ export function BrandedSignIn({
 
         {view.name !== "offer" && (
           <footer className={styles.footer}>
-            <LinkButton onClick={onHostedUi}>כניסה בדרך הרגילה</LinkButton>
+            <LinkButton onClick={onHostedUi}>התחברות בדרך הרגילה</LinkButton>
             <span className={styles.built}>נבנה עם ProMarket</span>
           </footer>
         )}
@@ -701,7 +701,7 @@ function NoticeBanner({ notice, onHostedUi }: { notice: Notice | null; onHostedU
       {notice.hostedUi && (
         <>
           {" "}
-          <LinkButton onClick={onHostedUi}>כניסה בדרך הרגילה</LinkButton>
+          <LinkButton onClick={onHostedUi}>התחברות בדרך הרגילה</LinkButton>
         </>
       )}
     </Banner>
@@ -726,7 +726,7 @@ export function ResendButton({ onResend, disabled }: { onResend: () => void; dis
   }, [left]);
   return (
     <button type="button" className={styles.link} onClick={onResend} disabled={disabled || left > 0}>
-      {left > 0 ? `שלחו שוב בעוד ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "שלחו שוב"}
+      {left > 0 ? `שליחה חוזרת בעוד ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "שליחה חוזרת"}
     </button>
   );
 }

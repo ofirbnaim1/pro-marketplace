@@ -87,7 +87,7 @@ describe("the member's picture goes to storage as a presigned POST", () => {
     const api = renderProfile();
     await pick();
 
-    expect(await screen.findByText("התמונה גדולה מ-8 מגה. נסו תמונה קטנה יותר.")).toBeInTheDocument();
+    expect(await screen.findByText("התמונה גדולה מ־8MB. נסו תמונה קטנה יותר.")).toBeInTheDocument();
     expect(api.requests.some((request) => request.url.includes("/finalize"))).toBe(false);
   });
 });

@@ -29,7 +29,10 @@ export function ExportMyDataRow() {
     mutationFn: () => unwrap(api.GET("/api/v1/me/export")),
     onSuccess: (data) => {
       downloadJson(data, `promarket-my-data-${new Date().toISOString().slice(0, 10)}.json`);
-      toast.show({ tone: "success", message: "הקובץ ירד. שמרו אותו במקום בטוח: יש בו את הפרטים וההודעות שלך." });
+      toast.show({
+        tone: "success",
+        message: "הקובץ הורד. שמרו אותו במקום בטוח, כי הוא כולל את הפרטים וההודעות שלכם.",
+      });
     },
   });
   const stepUp = hasCode(exportData.error, "auth.step_up_required");
@@ -46,7 +49,7 @@ export function ExportMyDataRow() {
         <span className={styles.settingText}>
           <span>ייצוא המידע שלי</span>
           <span className="tp-caption">
-            {exportData.isPending ? "מכינים את הקובץ…" : "קובץ עם כל מה שנשמר עליך: פרטים, פניות, הודעות וביקורות"}
+            {exportData.isPending ? "מכינים את הקובץ…" : "קובץ עם כל המידע שנשמר עליכם: פרטים, פניות, הודעות וביקורות"}
           </span>
         </span>
         <Icon name="chevron-left" />
@@ -55,7 +58,7 @@ export function ExportMyDataRow() {
         <div className="tp-stack" role="alert">
           <Banner tone={stepUp ? "warning" : "danger"} icon="info">
             {stepUp
-              ? "כדי להגן על המידע שלך, אפשר לייצא אותו רק זמן קצר אחרי כניסה לחשבון. התחברו שוב, ואז לחצו שוב על ״ייצוא המידע שלי״."
+              ? "כדי להגן על המידע שלכם, אפשר לייצא אותו רק זמן קצר אחרי ההתחברות. התחברו שוב ואז לחצו על ״ייצוא המידע שלי״."
               : errorMessage(exportData.error, "לא הצלחנו להכין את הקובץ. נסו שוב.")}
           </Banner>
           {stepUp && (

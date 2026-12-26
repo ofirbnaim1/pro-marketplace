@@ -72,7 +72,7 @@ export function WeeklyBarChart({
   format = (value) => String(Math.round(value)),
   whole = true,
   showTable = false,
-  emptyText = "אין נתונים בתקופה הזאת",
+  emptyText = "אין נתונים לתקופה הזו",
   className,
 }: WeeklyBarChartProps) {
   const captionId = useId();

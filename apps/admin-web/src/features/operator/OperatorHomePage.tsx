@@ -16,7 +16,11 @@ export function OperatorHomePage() {
   const wait = (oldest: string | null | undefined) => {
     if (!oldest) return null;
     const days = daysSince(oldest);
-    return days === 0 ? "הוותיק ביותר מהיום" : days === 1 ? "הוותיק ביותר מחכה יום" : `הוותיק ביותר מחכה ${days} ימים`;
+    return days === 0
+      ? "הוותיק ביותר מחכה מהיום"
+      : days === 1
+        ? "הוותיק ביותר מחכה יום"
+        : `הוותיק ביותר מחכה ${days} ימים`;
   };
 
   const tiles = [
@@ -42,10 +46,13 @@ export function OperatorHomePage() {
 
   return (
     <>
-      <PageHeader title="מה מחכה לטיפול" description="התורים של הצוות, מהישן לחדש. ביקורות מחליטים תוך 3 ימים." />
+      <PageHeader
+        title="מה מחכה לטיפול"
+        description="התורים של הצוות, מהישן לחדש. על דיווחים בנושא ביקורות יש להחליט תוך 3 ימים."
+      />
       {error ? (
         <Banner tone="danger" icon="info">
-          {operatorError(error, "לא הצלחנו לטעון את התורים. נסו לרענן.")}
+          {operatorError(error, "לא הצלחנו לטעון את התורים. נסו שוב.")}
         </Banner>
       ) : !loaded ? (
         <Skeleton height={140} />

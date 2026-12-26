@@ -224,7 +224,7 @@ describe("the business page editor (M-2 console)", () => {
     const rows = within(prices).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     await userEvent.type(within(rows[1]!).getByRole("textbox", { name: /מה כלול/ }), "התקנת מזגן");
-    await userEvent.type(within(rows[1]!).getByRole("textbox", { name: /מ־/ }), "900");
+    await userEvent.type(within(rows[1]!).getByRole("textbox", { name: /התחלתי/ }), "900");
     await userEvent.type(within(rows[1]!).getByRole("textbox", { name: /עד/ }), "500");
     await userEvent.click(within(prices).getByRole("button", { name: "שמירת המחירון" }));
     expect(within(prices).getByText("גבוה מהמחיר ההתחלתי")).toBeInTheDocument();

@@ -160,7 +160,7 @@ function SettingsForm({ organization }: { organization: Organization }) {
   });
 
   const name = displayName.trim();
-  const nameError = name.length < 2 ? "שם של 2 תווים לפחות" : name.length > 100 ? "עד 100 תווים" : null;
+  const nameError = name.length < 2 ? "שם באורך 2 תווים לפחות" : name.length > 100 ? "עד 100 תווים" : null;
   const changes: Schemas["UpdateOrganizationRequest"] = {
     ...(name !== organization.displayName ? { displayName: name } : {}),
     ...(defaultLocale !== organization.defaultLocale ? { defaultLocale } : {}),
@@ -224,7 +224,7 @@ function SettingsForm({ organization }: { organization: Organization }) {
               {organization.countryCode} · {organization.currencyCode}
             </bdi>
           </dd>
-          <dt className="tp-muted">נפתח</dt>
+          <dt className="tp-muted">תאריך פתיחה</dt>
           <dd className="tp-num">{formatDate(toIsoDate(new Date(organization.createdAt)))}</dd>
         </dl>
         {save.isError && (

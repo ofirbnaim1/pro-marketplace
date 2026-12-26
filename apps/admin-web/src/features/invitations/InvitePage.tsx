@@ -25,8 +25,8 @@ export function InvitePage() {
     return (
       <main className="tp-page tp-page--center">
         <div className="tp-card tp-stack">
-          <h1>הוזמנת לצוות העסק</h1>
-          <p className="tp-muted">כדי לראות את ההזמנה ולאשר אותה, התחברו או הירשמו עם כתובת המייל שאליה נשלחה.</p>
+          <h1>הוזמנתם לצוות העסק</h1>
+          <p className="tp-muted">כדי לראות את ההזמנה ולאשר אותה, התחברו או הירשמו עם כתובת האימייל שאליה נשלחה.</p>
           <SignInButtons returnTo="/invite" />
         </div>
       </main>
@@ -57,7 +57,11 @@ function Invitation({ token, onUsed }: { token: string; onUsed: () => void }) {
     onSuccess: async (membership) => {
       onUsed();
       await queryClient.invalidateQueries({ queryKey: meKey });
-      toast.show({ tone: "success", icon: "check", message: `הצטרפת לצוות של ${membership.organization.displayName}` });
+      toast.show({
+        tone: "success",
+        icon: "check",
+        message: `הצטרפתם לצוות של ${membership.organization.displayName}`,
+      });
       void navigate(`/o/${membership.organization.slug}`, { replace: true });
     },
   });
@@ -96,7 +100,7 @@ function Invitation({ token, onUsed }: { token: string; onUsed: () => void }) {
     <main className="tp-page tp-page--center">
       <div className="tp-card tp-stack">
         <span className="tp-eyebrow">הזמנה</span>
-        <h1>הוזמנת לצוות של {organization.displayName}</h1>
+        <h1>הוזמנתם לצוות של {organization.displayName}</h1>
         <p className="tp-muted">
           {invitedByDisplayName && <>הזמנה מאת {invitedByDisplayName} · </>}
           תפקיד: {roleName(role)} · בתוקף עד {formatDate(toIsoDate(new Date(expiresAt)))}

@@ -187,7 +187,7 @@ describe("the operator's access log (SEC-3)", () => {
       "GET /api/v1/platform/mfa": json(status({ stepUpActive: false })),
       "GET /api/v1/platform/access-log": problem(403, "operator.mfa_step_up_required"),
     });
-    expect(await screen.findByText(/צריך קוד טרי מהאפליקציה/)).toBeInTheDocument();
+    expect(await screen.findByText(/נדרש קוד חדש מהאפליקציה/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByRole("button", { name: "אימות מחדש" }).length).toBeGreaterThan(0));
   }, 20_000);
 });

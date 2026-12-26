@@ -48,7 +48,7 @@ describe("studio states", () => {
       () => {
         const notices = screen.getAllByRole("status").filter((node) => node.classList.contains("tp-banner--warning"));
         expect(notices.map((node) => node.textContent)).toEqual([
-          expect.stringMatching(/במסוף הניהול, בעמוד אבטחת החשבון/),
+          expect.stringMatching(/באפליקציית ניהול העסק, במסך אבטחת החשבון/),
         ]);
       },
       { timeout: 3000 },

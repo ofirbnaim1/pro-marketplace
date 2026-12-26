@@ -64,7 +64,7 @@ async function enterEmail(user: ReturnType<typeof userEvent.setup>) {
 
 async function enterPassword(user: ReturnType<typeof userEvent.setup>, value = password) {
   await user.type(await screen.findByLabelText("סיסמה"), value);
-  await user.click(screen.getByRole("button", { name: "כניסה" }));
+  await user.click(screen.getByRole("button", { name: "התחברות" }));
 }
 
 async function enterCode(user: ReturnType<typeof userEvent.setup>, code = "123456") {
@@ -78,7 +78,7 @@ describe("BrandedSignIn: the studio's look", () => {
     expect(screen.getByRole("main")).toHaveAttribute("data-accent", "terracotta");
     expect(document.querySelector("img[src='https://cdn.example.com/cover.jpg']")).not.toBeNull();
     expect(screen.getByText(/נבנה עם ProMarket/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "כניסה בדרך הרגילה" }));
+    await user.click(screen.getByRole("button", { name: "התחברות בדרך הרגילה" }));
     expect(onHostedUi).toHaveBeenCalledOnce();
   });
 
@@ -119,7 +119,7 @@ describe("BrandedSignIn: signing in", () => {
     });
     const { user, onSignedIn, deviceStorage } = setup(cognito);
     await enterEmail(user);
-    await user.click(await screen.findByRole("button", { name: "כניסה עם Face ID או טביעת אצבע" }));
+    await user.click(await screen.findByRole("button", { name: "התחברות עם Face ID או טביעת אצבע" }));
     expect(cognito.passkey).toHaveBeenCalledWith(challenge);
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(tokens));
     // Signed in with a passkey: nothing to offer.
@@ -134,7 +134,7 @@ describe("BrandedSignIn: signing in", () => {
     });
     const { user, deviceStorage } = setup(cognito);
     await enterEmail(user);
-    await user.click(await screen.findByRole("button", { name: "כניסה עם Face ID או טביעת אצבע" }));
+    await user.click(await screen.findByRole("button", { name: "התחברות עם Face ID או טביעת אצבע" }));
     expect(await screen.findByLabelText("סיסמה")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(deviceStorage.getItem(PASSKEY_OFFER_KEY)).toBe("failed");
@@ -148,9 +148,9 @@ describe("BrandedSignIn: signing in", () => {
     });
     const { user } = setup(cognito);
     await enterEmail(user);
-    await user.click(await screen.findByRole("button", { name: "כניסה עם Face ID או טביעת אצבע" }));
-    expect(await screen.findByText(/הכניסה המהירה בוטלה/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "כניסה עם סיסמה" }));
+    await user.click(await screen.findByRole("button", { name: "התחברות עם Face ID או טביעת אצבע" }));
+    expect(await screen.findByText(/ההתחברות המהירה בוטלה/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "התחברות עם סיסמה" }));
     expect(await screen.findByLabelText("סיסמה")).toBeInTheDocument();
   });
 
@@ -192,7 +192,7 @@ describe("BrandedSignIn: signing in", () => {
     await enterPassword(user);
     await enterCode(user);
     await user.click(screen.getByRole("button", { name: "אישור" }));
-    expect(await screen.findByText("עבר יותר מדי זמן. התחילו שוב.")).toBeInTheDocument();
+    expect(await screen.findByText("חלף זמן רב מדי. התחילו שוב.")).toBeInTheDocument();
     expect(screen.getByLabelText("אימייל")).toHaveValue(email);
   });
 
@@ -204,7 +204,7 @@ describe("BrandedSignIn: signing in", () => {
     const field = await screen.findByLabelText("סיסמה חדשה");
     expect(field).toHaveAttribute("autocomplete", "new-password");
     await user.type(field, "New-Password-12");
-    await user.click(screen.getByRole("button", { name: "שמירה וכניסה" }));
+    await user.click(screen.getByRole("button", { name: "שמירה והתחברות" }));
     expect(cognito.newPassword).toHaveBeenCalledWith(challenge, "New-Password-12");
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(tokens));
   });
@@ -224,7 +224,7 @@ describe("BrandedSignIn: signing in", () => {
     });
     const { user, onSignedIn } = setup(cognito);
     await enterEmail(user);
-    await user.click(await screen.findByRole("button", { name: "שלחו לי קוד במייל" }));
+    await user.click(await screen.findByRole("button", { name: "שליחת קוד באימייל" }));
     expect(cognito.requestEmailCode).toHaveBeenCalledWith(challenge);
     await enterCode(user, "654321");
     await user.click(screen.getByRole("button", { name: "אישור" }));
@@ -246,8 +246,8 @@ describe("BrandedSignIn: signing in", () => {
     const { user, onHostedUi } = setup(fakeCognito({ start: fail("failed", "NetworkError") }));
     await enterEmail(user);
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("משהו השתבש. אפשר להיכנס גם בדרך הרגילה.");
-    await user.click(screen.getAllByRole("button", { name: "כניסה בדרך הרגילה" })[0]!);
+    expect(alert).toHaveTextContent("לא הצלחנו להתחבר. אפשר להתחבר גם בדרך הרגילה.");
+    await user.click(screen.getAllByRole("button", { name: "התחברות בדרך הרגילה" })[0]!);
     expect(onHostedUi).toHaveBeenCalledOnce();
   });
 });
@@ -316,7 +316,7 @@ describe("BrandedSignIn: signing up", () => {
     await signUp(user);
     expect(cognito.signUp).toHaveBeenCalledWith(email, password);
     expect(await screen.findByText(/אם האימייל פנוי, שלחנו אליו קוד/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /שלחו שוב בעוד/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /שליחה חוזרת בעוד/ })).toBeDisabled();
     await enterCode(user);
     await user.click(screen.getByRole("button", { name: "אישור" }));
     expect(cognito.confirmSignUp).toHaveBeenCalledWith(email, "123456", "signup-session");
@@ -349,10 +349,10 @@ describe("BrandedSignIn: signing up", () => {
     );
     await signUp(user);
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("ההרשמה כאן היא בהזמנה בלבד. בקשו מהעסק להוסיף את המייל שלכם, ונסו שוב.");
+    expect(alert).toHaveTextContent("ההרשמה כאן בהזמנה בלבד. בקשו מהעסק להוסיף את האימייל שלכם ונסו שוב.");
     expect(alert).not.toHaveTextContent("משהו השתבש");
     // The Hosted UI sign-up goes through the same trigger, so the message does not send the person there.
-    expect(within(alert).queryByRole("button", { name: "כניסה בדרך הרגילה" })).not.toBeInTheDocument();
+    expect(within(alert).queryByRole("button", { name: "התחברות בדרך הרגילה" })).not.toBeInTheDocument();
     expect(onHostedUi).not.toHaveBeenCalled();
   });
 
@@ -372,7 +372,7 @@ describe("BrandedSignIn: signing up", () => {
     await signUp(user);
     await enterCode(user);
     await user.click(screen.getByRole("button", { name: "אישור" }));
-    expect(await screen.findByText("הקוד פג. שלחנו קוד חדש.")).toBeInTheDocument();
+    expect(await screen.findByText("תוקף הקוד פג. שלחנו קוד חדש.")).toBeInTheDocument();
     expect(cognito.resendCode).toHaveBeenCalledWith(email);
   });
 
@@ -385,7 +385,7 @@ describe("BrandedSignIn: signing up", () => {
     await enterEmail(user);
     await enterPassword(user);
     expect(await screen.findByText(/החשבון עוד לא אומת/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "שלחו קוד" }));
+    await user.click(screen.getByRole("button", { name: "שליחת קוד" }));
     expect(cognito.resendCode).toHaveBeenCalledWith(email);
     await enterCode(user);
     await user.click(screen.getByRole("button", { name: "אישור" }));
@@ -400,7 +400,7 @@ describe("BrandedSignIn: a forgotten password", () => {
     const cognito = fakeCognito();
     const { user, onSignedIn } = setup(cognito);
     await enterEmail(user);
-    await user.click(await screen.findByRole("button", { name: "שכחתי סיסמה" }));
+    await user.click(await screen.findByRole("button", { name: "שכחתי את הסיסמה" }));
     await user.click(screen.getByRole("button", { name: "שליחת קוד" }));
     expect(cognito.forgotPassword).toHaveBeenCalledWith(email);
     expect(await screen.findByText(/אם יש חשבון עם האימייל הזה, שלחנו אליו קוד/)).toBeInTheDocument();
@@ -408,7 +408,7 @@ describe("BrandedSignIn: a forgotten password", () => {
     await user.type(screen.getByLabelText("סיסמה חדשה"), "New-Password-12");
     await user.click(screen.getByRole("button", { name: "שמירת הסיסמה" }));
     expect(cognito.confirmForgotPassword).toHaveBeenCalledWith(email, "123456", "New-Password-12");
-    expect(await screen.findByText("הסיסמה עודכנה. היכנסו איתה.")).toBeInTheDocument();
+    expect(await screen.findByText("הסיסמה עודכנה. התחברו איתה.")).toBeInTheDocument();
     await enterPassword(user, "New-Password-12");
     expect(cognito.passwordDirect).toHaveBeenCalledWith(email, "New-Password-12");
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(tokens));
@@ -489,7 +489,7 @@ describe("BrandedSignIn: inside Instagram, Facebook or TikTok (SL-7)", () => {
     });
     const { user, onSignedIn } = setup(cognito);
     await enterEmail(user);
-    expect(screen.queryByRole("button", { name: "כניסה עם Face ID או טביעת אצבע" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "התחברות עם Face ID או טביעת אצבע" })).not.toBeInTheDocument();
     await enterPassword(user);
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(tokens));
     expect(cognito.passkey).not.toHaveBeenCalled();
@@ -504,7 +504,7 @@ describe("BrandedSignIn: inside Instagram, Facebook or TikTok (SL-7)", () => {
     const { user } = setup(cognito);
     await enterEmail(user);
     expect(await screen.findByLabelText("סיסמה")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "כניסה עם Face ID או טביעת אצבע" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "התחברות עם Face ID או טביעת אצבע" })).not.toBeInTheDocument();
   });
 
   it("does not offer Face ID after the sign-in", async () => {

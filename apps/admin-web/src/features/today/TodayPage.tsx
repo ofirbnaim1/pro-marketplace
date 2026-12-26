@@ -64,7 +64,7 @@ function NextAction() {
       {waiting > 0 ? (
         <>
           <p className={styles.big}>{waitingText(waiting)}</p>
-          <p className="tp-muted">לקוחות בוחרים לרוב את מי שעונה ראשון.</p>
+          <p className="tp-muted">לרוב, לקוחות בוחרים את מי שמשיב ראשון.</p>
           <ButtonLink to={`/o/${studio.slug}/inquiries`} icon="mail">
             לתיבת הפניות
           </ButtonLink>
@@ -72,7 +72,7 @@ function NextAction() {
       ) : (
         <>
           <p className={styles.big}>אין פניות שמחכות לתשובה</p>
-          <p className="tp-muted">כשלקוח ישלח פנייה מהדף של העסק, היא תופיע כאן ותקבלו התראה.</p>
+          <p className="tp-muted">כשלקוח ישלח פנייה מדף העסק, היא תופיע כאן ותקבלו התראה.</p>
           <ButtonLink to={`/o/${studio.slug}/inquiries`} variant="secondary">
             לתיבת הפניות
           </ButtonLink>

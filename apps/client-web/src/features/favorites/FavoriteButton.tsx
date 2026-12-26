@@ -36,7 +36,7 @@ export function FavoriteButton({ slug, displayName, variant = "pill", className 
       {
         onError: () => toast.show({ tone: "danger", message: "לא הצלחנו לעדכן את הרשימה. נסו שוב." }),
         onSuccess: () => {
-          if (!saved) toast.show({ tone: "success", icon: "heart", message: `${displayName} נשמר ברשימה שלך` });
+          if (!saved) toast.show({ tone: "success", icon: "heart", message: `${displayName} נשמר ברשימה` });
         },
       },
     );
@@ -55,7 +55,7 @@ export function FavoriteButton({ slug, displayName, variant = "pill", className 
       {variant === "pill" && (
         <span>
           {saved ? "נשמר" : "שמירה"}
-          <span className="tp-sr-only">{` – ${label}`}</span>
+          <span className="tp-sr-only">{`, ${label}`}</span>
         </span>
       )}
     </button>

@@ -47,7 +47,7 @@ export function OperatorReviewsPage() {
     <>
       <PageHeader
         title="דיווחים על ביקורות"
-        description="ביקורות שדווחו, מהוותיק לחדש. מחליטים תוך 3 ימים: להשאיר מפורסמת או להסתיר."
+        description="ביקורות שדווחו, מהוותיקה לחדשה. יש להחליט תוך 3 ימים: להשאיר את הביקורת מפורסמת או להסתיר אותה."
       />
       <div className={styles.toolbar}>
         <Input
@@ -166,7 +166,7 @@ function DecisionDialog({ item, onClose }: { item: Item; onClose: () => void }) 
       title={<bdi>{item.businessName}</bdi>}
       description={
         <>
-          <bdi>{item.reviewerName ?? "לקוח לשעבר"}</bdi> · {when(item.createdAt)} · {scoresLine(item.scores)}
+          <bdi>{item.reviewerName ?? "לקוח מאומת"}</bdi> · {when(item.createdAt)} · {scoresLine(item.scores)}
         </>
       }
       actions={
@@ -230,7 +230,7 @@ function DecisionDialog({ item, onClose }: { item: Item; onClose: () => void }) 
         )}
         {decide.isError && (
           <Banner tone="danger" icon="info">
-            {operatorError(decide.error, "לא הצלחנו לשמור את ההחלטה.")}
+            {operatorError(decide.error, "לא הצלחנו לשמור את ההחלטה. נסו שוב.")}
           </Banner>
         )}
       </div>
