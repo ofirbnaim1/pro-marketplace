@@ -50,13 +50,16 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
     await expectFitsWidth(customer);
   });
 
-  await test.step("fill the contact form signed out", async () => {
+  await test.step("fill the contact form signed out, one step at a time", async () => {
     await customer.getByRole("link", { name: "שליחת פנייה" }).click();
     await expect(customer).toHaveURL(new RegExp(`/p/${business.slug}/contact$`));
-    await chooseOption(customer.getByRole("combobox", { name: "עיר" }), "רעננה");
     await customer.getByRole("textbox", { name: "מה צריך לעשות?" }).fill(description);
+    await customer.getByRole("button", { name: "המשך" }).click();
+    await customer.getByRole("group", { name: "עיר" }).getByRole("button", { name: "רעננה" }).click();
     await customer.getByRole("button", { name: "גמיש" }).click();
     await expectFitsWidth(customer);
+    await customer.getByRole("button", { name: "המשך" }).click();
+    await expect(customer.getByRole("heading", { level: 2, name: "בדיקה ושליחה" })).toBeVisible();
     await customer.getByRole("button", { name: "התחברות ושליחה" }).click();
   });
 
@@ -64,8 +67,8 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
     await expect(customer).toHaveURL(/\/login\?returnTo=/);
     await signInWithPhone(customer, phoneFor(testInfo, 1), firstName);
     await expect(customer).toHaveURL(new RegExp(`/p/${business.slug}/contact$`));
-    // What was typed before the sign-in is kept.
-    await expect(customer.getByRole("textbox", { name: "מה צריך לעשות?" })).toHaveValue(description);
+    // What was typed before the sign-in is kept, and the form opens on its last step.
+    await expect(customer.getByText(description)).toBeVisible();
   });
 
   await test.step("send the inquiry and land in its chat", async () => {

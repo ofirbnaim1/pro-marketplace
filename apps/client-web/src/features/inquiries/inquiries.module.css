@@ -223,3 +223,134 @@
   margin-inline: auto;
   border-radius: var(--radius-md);
 }
+
+/* The contact form's steps (2026-12-26): a count, a three-part bar and the step's question. */
+.stepHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.stepCount {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.stepBar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.stepDot {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-deep);
+  transition: background var(--duration-base) var(--easing-standard);
+}
+.stepDotDone {
+  background: var(--brand);
+}
+.stepTitle {
+  margin: var(--space-2) 0 0;
+  font-size: clamp(22px, 3.4vw, 28px);
+  line-height: 1.25;
+}
+.stepTitle:focus {
+  outline: none;
+}
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.choiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.choice {
+  min-height: var(--control-lg);
+  padding: 0 var(--space-5);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.choice:hover {
+  background: var(--surface-hover);
+}
+.choice[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 700;
+}
+.choice:focus-visible,
+.editButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.more summary {
+  padding-block: 11px;
+  color: var(--brand-ink);
+  font-weight: 500;
+  cursor: pointer;
+}
+.more[open] summary {
+  margin-bottom: var(--space-3);
+}
+.summary {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.summaryRow {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.summaryRow + .summaryRow {
+  border-top: 1px solid var(--line);
+}
+.summaryRow dt {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.summaryRow dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.editButton {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--brand-ink);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  /* On a phone: the label and "edit" share the first line, the answer takes the whole second. */
+  .summaryRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 0;
+    padding-block: var(--space-2) var(--space-3);
+  }
+  .summaryRow dd {
+    grid-column: 1 / -1;
+  }
+  .summaryRow .summaryEdit {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}

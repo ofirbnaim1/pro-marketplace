@@ -73,7 +73,7 @@ for (const [name, origin, path, subject] of [
 test("contact form: errors are announced and the first wrong field takes focus", async ({ page }) => {
   await signInLocally(page, localClient, demo.customer);
   await page.goto(`${localClient}/p/${demo.business}/contact`);
-  await page.getByRole("button", { name: /שליחת הפנייה|המשך לשליחה/ }).click();
+  await page.getByRole("button", { name: /^(שליחת הפנייה|המשך)$/ }).click();
   const alerts = page.getByRole("alert");
   await expect(alerts.first()).toBeVisible();
   await expect(page.locator("[aria-invalid='true']").first()).toBeFocused();

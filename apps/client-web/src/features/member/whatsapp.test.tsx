@@ -94,6 +94,10 @@ describe("WhatsApp updates (M-7)", () => {
   );
 
   it("does not offer it where WhatsApp is off, or to an account that already opted in", async () => {
+    sessionStorage.setItem(
+      "promarket.inquiry-draft.mizug-hasharon",
+      JSON.stringify({ cityId: business.cities[0]!.id, description: "המזגן בסלון מטפטף מים" }),
+    );
     const { stub } = renderAt("/p/mizug-hasharon/contact", {
       "GET /api/v1/public/businesses/mizug-hasharon": business,
       "GET /api/v1/me/whatsapp-consent": consent({ available: false }),
