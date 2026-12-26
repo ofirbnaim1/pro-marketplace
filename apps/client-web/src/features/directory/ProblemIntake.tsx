@@ -1,22 +1,12 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
-import { Banner, Button, ButtonLink, Chip, Field, Icon, Skeleton, Textarea, cx } from "../../shared/design-system";
+import { Suspense, lazy, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Banner, Button, Chip, Field, Skeleton, Textarea, cx } from "../../shared/design-system";
 import { PhotoPicker } from "../inquiries/ChatPhotos";
-import { keepPhotos, saveDraft, urgencyLabels } from "../inquiries/inquiries";
-import { Stars } from "../reviews/Stars";
-import {
-  priceFromText,
-  responseText,
-  searchPath,
-  useCities,
-  useDirectory,
-  useTrades,
-  type City,
-  type DirectoryEntry,
-  type Trade,
-} from "./directory";
-import { problemExamples, readProblem, safetyAdvice, type ProblemReading } from "./intake";
+import { urgencyLabels } from "../inquiries/inquiries";
+import { useCities, useTrades } from "./directory";
+import { problemExamples, readProblem, safetyAdvice, type IntakeAnswer } from "./intake";
 import styles from "./intake.module.css";
+
+const IntakeMatches = lazy(() => import("./IntakeMatches").then((module) => ({ default: module.IntakeMatches })));
 
 /** Photos the customer adds here travel to the contact form, which takes up to five (docs/56 section 1.2). */
 const maxPhotos = 5;
@@ -28,10 +18,6 @@ const tradeAsk: Record<string, string> = {
   instalator: "אינסטלטור",
   chashmal: "חשמלאי",
 };
-
-interface Answer extends ProblemReading {
-  text: string;
-}
 
 /**
  * "What happened?" (direction A of the 2026-12 design study): the customer describes the problem in words, by voice or
@@ -45,7 +31,7 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [answer, setAnswer] = useState<IntakeAnswer | null>(null);
   const [tradeSlug, setTradeSlug] = useState<string | null>(null);
   const [citySlug, setCitySlug] = useState(readCity);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -193,7 +179,11 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
             onChoose={chooseCity}
           />
 
-          {trade && <Matches answer={answer} trade={trade} city={city} files={files} />}
+          {trade && (
+            <Suspense fallback={<Skeleton height={96} />}>
+              <IntakeMatches answer={answer} trade={trade} city={city} files={files} />
+            </Suspense>
+          )}
 
           <div className={styles.again}>
             <Button
@@ -246,108 +236,6 @@ function Choices({
       ))}
     </div>
   );
-}
-
-/** The first three professionals of the ranked directory for the trade and city, with why each fits. */
-function Matches({ answer, trade, city, files }: { answer: Answer; trade: Trade; city: City | null; files: File[] }) {
-  const navigate = useNavigate();
-  const directory = useDirectory({ trade: trade.slug, city: city?.slug ?? "", q: "", minRating: null });
-  const items = directory.data?.pages[0]?.items.slice(0, 3) ?? [];
-  const where = city ? `ב${city.name}` : "בשרון";
-  const all = searchPath({ trade: trade.slug, city: city?.slug ?? "", q: "", minRating: null });
-
-  function contact(entry: DirectoryEntry) {
-    saveDraft(entry.slug, {
-      tradeId: trade.id,
-      cityId: city?.id,
-      description: answer.text,
-      urgency: answer.urgency,
-    });
-    keepPhotos(entry.slug, files);
-    void navigate(`/p/${entry.slug}/contact`);
-  }
-
-  if (directory.isPending) {
-    return (
-      <div className={styles.pros} aria-busy="true">
-        <Skeleton height={96} />
-        <Skeleton height={96} />
-      </div>
-    );
-  }
-  if (directory.isError) {
-    return (
-      <Banner tone="warning" icon="info">
-        בעלי המקצוע לא נטענו. נסו שוב, או <Link to={all}>עברו לחיפוש המלא</Link>.
-      </Banner>
-    );
-  }
-  if (items.length === 0) {
-    return (
-      <p className={styles.none}>
-        עדיין אין בעלי מקצוע ב{trade.name} {where}.{" "}
-        {city && <Link to={searchPath({ trade: trade.slug, city: "", q: "", minRating: null })}>לכל השרון</Link>}
-      </p>
-    );
-  }
-
-  return (
-    <>
-      <ul className={styles.pros} aria-label={`בעלי מקצוע ב${trade.name} ${where}`}>
-        {items.map((entry) => (
-          <li key={entry.slug} className={styles.pro}>
-            <span className={styles.avatar} aria-hidden="true">
-              {entry.coverUrl ? <img src={entry.coverUrl} alt="" loading="lazy" /> : entry.displayName.charAt(0)}
-            </span>
-            <div className={styles.proBody}>
-              <h3 className={styles.proName}>
-                <Link to={`/p/${entry.slug}`}>
-                  <bdi>{entry.displayName}</bdi>
-                </Link>
-              </h3>
-              {entry.ratingAverage !== null && entry.ratingCount > 0 && (
-                <p className={styles.proRating}>
-                  <Stars score={entry.ratingAverage} size="sm" />
-                  <span>{entry.ratingAverage.toFixed(1)}</span>
-                </p>
-              )}
-              <p className={styles.why}>
-                <strong>למה כדאי: </strong>
-                {whyThisPro(entry, city)}
-              </p>
-            </div>
-            <Button type="button" size="sm" onClick={() => contact(entry)} aria-label={`פנייה ל${entry.displayName}`}>
-              פנייה
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <p className={styles.handoff}>
-        <Icon name="check" />
-        בטופס הפנייה כבר יחכו התיאור{files.length > 0 ? ", התמונות" : ""} והדחיפות. אתם רק שולחים.
-      </p>
-      <ButtonLink to={all} variant="secondary" size="sm" className={styles.allLink}>
-        לכל בעלי המקצוע ב{trade.name} {where}
-      </ButtonLink>
-    </>
-  );
-}
-
-/** Up to two reasons, from the business's public facts, most telling first. */
-export function whyThisPro(entry: DirectoryEntry, city: City | null): string {
-  const reasons: string[] = [];
-  if (entry.responseMinutes !== null && entry.responseMinutes <= 120)
-    reasons.push(responseText(entry.responseMinutes)!);
-  if (entry.ratingAverage !== null && entry.ratingCount > 0) {
-    reasons.push(
-      `דירוג ${entry.ratingAverage.toFixed(1)} מ־${entry.ratingCount === 1 ? "ביקורת אחת" : `${entry.ratingCount} ביקורות`}`,
-    );
-  }
-  if (entry.verified) reasons.push("עסק מאומת");
-  if (city && entry.cities.some((c) => c.id === city.id)) reasons.push(`עובד ב${city.name}`);
-  const price = priceFromText(entry.priceFromIls);
-  if (price) reasons.push(price);
-  return reasons.length > 0 ? reasons.slice(0, 2).join(" · ") : "מופיע ראשון בדירוג שלנו לתחום";
 }
 
 function readCity(): string {

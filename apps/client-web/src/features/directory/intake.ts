@@ -153,3 +153,8 @@ export const safetyAdvice: Record<IntakeSafety, string> = {
 
 /** The examples under the box: one per launch trade, in the customer's words. */
 export const problemExamples = ["המזגן בסלון מטפטף מים", "יש קצר והפקק קופץ", "נזילה מתחת לכיור במטבח"];
+
+/** A reading together with the words it was read from (they go into the contact form). */
+export interface IntakeAnswer extends ProblemReading {
+  text: string;
+}
