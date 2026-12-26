@@ -1,7 +1,7 @@
+import { Suspense, lazy } from "react";
 import { Link } from "react-router";
-import { Avatar, IconButtonLink, initials } from "../../shared/design-system";
+import { Avatar, IconButtonLink, Skeleton, initials } from "../../shared/design-system";
 import { nameOf, useAccount } from "../../account/account";
-import { ProblemIntake } from "../directory/ProblemIntake";
 import { SearchPanel } from "../directory/SearchPanel";
 import { useNow } from "./clock";
 import { knownNotices } from "./InboxScreen";
@@ -11,6 +11,11 @@ import { useInbox, useStudio, type Studio } from "./studio";
 import { StudioNotices } from "./StudioNotices";
 import { StudioSwitcher, useSwitchableStudios } from "./StudioSwitcher";
 import { defaultTimeZone } from "./studioTime";
+
+// "What happened?" loads after the greeting, so the signed-in home's first screen stays within its budget.
+const ProblemIntake = lazy(() =>
+  import("../directory/ProblemIntake").then((module) => ({ default: module.ProblemIntake })),
+);
 
 /** Good morning, afternoon, evening or night, by Israel's clock. */
 function greeting(now: Date): string {
@@ -60,7 +65,9 @@ function Home({ studio }: { studio: Studio | null }) {
         {studio && <Bell studio={studio} />}
       </header>
       <StudioNotices />
-      <ProblemIntake headingLevel={2} />
+      <Suspense fallback={<Skeleton height={420} />}>
+        <ProblemIntake headingLevel={2} />
+      </Suspense>
       <SearchPanel />
     </main>
   );
