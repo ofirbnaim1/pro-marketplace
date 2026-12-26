@@ -31,6 +31,10 @@ The owner made these. Don't re-open them without a new reason; record any change
   photos) that guesses the trade and urgency and shows three pros with why each fits; choosing one fills the contact
   form. The reading is Hebrew keywords in the browser (`features/directory/intake.ts`), $0. A language-model reading
   bills per search and waits for the owner's cost approval (P-5).
+- **Calm palette (2026-12-26, owner chose "quiet navy" over sage/sand and calm blue):** the app was too loud. Navy
+  `#2b2466` stays the one brand colour and soft yellow `#f2c94c` is only the main call to action; pink is gone (the
+  `taupe` tokens are now soft lavender), the canvas is `#f6f5f9`, `tp-band` is a light lavender section, and no
+  decorative blobs. New screens keep large colour areas out: colour marks actions and state, not decoration.
 
 - **UX-1 console and operator pass (2026-12-25):** every inner screen starts with `PageHeader` and a back arrow
   ("חזרה": history-aware, with a parent page as fallback); the business's page is "דף העסק" in the console and the

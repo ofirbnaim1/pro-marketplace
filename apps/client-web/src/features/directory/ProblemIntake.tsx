@@ -76,8 +76,6 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
   return (
     <div className={styles.stack}>
       <section className={cx("tp-band", styles.hero)} aria-labelledby={titleId}>
-        <span className={cx("tp-blob tp-blob--pink", styles.blobPink)} aria-hidden="true" />
-        <span className={cx("tp-blob", styles.blobYellow)} aria-hidden="true" />
         <p className={styles.area}>רעננה · כפר סבא · הוד השרון · הרצליה</p>
         <Title id={titleId} className={styles.title}>
           ספרו מה קרה בבית. <em>נמצא מי שיתקן.</em>
