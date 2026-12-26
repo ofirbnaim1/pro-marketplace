@@ -1,37 +1,22 @@
 namespace ProMarket.Platform.Modules.Notifications.Domain;
 
 /// <summary>
-/// The preference groups of docs/30 section 5. A member chooses channels per group; the inbox is always on.
+/// The preference groups of docs/30 section 5. A person chooses channels per group; the inbox is always on.
+/// `bookings` is the group of the service notices about a person's own inquiries and reviews (the id is kept for the
+/// stored rows and the API; the apps word it "my inquiries").
 /// </summary>
 public static class NotificationGroups
 {
     public const string Bookings = "bookings";
-    public const string Reminders = "reminders";
     public const string Studio = "studio";
 
-    /// <summary>A member's milestones and bring-a-friend rewards (docs/37 section 8, stage B); on by default.</summary>
-    public const string Celebrations = "celebrations";
+    public static readonly IReadOnlyList<string> All = [Bookings, Studio];
 
-    public static readonly IReadOnlyList<string> All = [Bookings, Reminders, Studio, Celebrations];
+    /// <summary>The group of a kind. Kinds are code (docs/30 section 5); a kind not listed is a service notice.</summary>
+    public static string Of(string kind) => kind == "studio.announcement" ? Studio : Bookings;
 
-    /// <summary>
-    /// The group of a kind. Kinds are code (docs/30 section 5); a class message from staff is the studio group's
-    /// `message_to_booked` and cannot be switched off; a kind not listed is a service notice.
-    /// </summary>
-    public static string Of(string kind) => kind switch
-    {
-        _ when kind.StartsWith("reminder.", StringComparison.Ordinal) => Reminders,
-        "session.message" or "studio.announcement" => Studio,
-        "member.milestone" or "member.referral_rewarded" => Celebrations,
-        _ => Bookings
-    };
-
-    /// <summary>A notice about the member's own class: it goes out inside quiet hours when the class starts inside them (D-4).</summary>
-    /// <summary>
-    /// About a class the person booked, so it may go out in quiet hours when the class starts before they end. The
-    /// class-soon reminder counts: held until 08:00 it would arrive after a 07:30 class began (review on #199).
-    /// </summary>
-    public static bool IsClassService(string kind) => Of(kind) == Bookings || kind is "session.message" or "reminder.class_soon";
+    /// <summary>A service notice about the person's own inquiry or review goes out with high urgency.</summary>
+    public static bool IsServiceNotice(string kind) => Of(kind) == Bookings;
 }
 
 /// <summary>A local window that may cross midnight, 22:00 to 08:00.</summary>
@@ -49,8 +34,7 @@ public sealed record RouteInput(
     bool HasPushSubscription,
     bool PushAvailable,
     QuietWindow Quiet,
-    DateTime LocalNow,
-    DateTime? ClassStartsLocal);
+    DateTime LocalNow);
 
 /// <summary>One delivery line: <see cref="NotBeforeLocal"/> is set when a queued delivery waits for quiet hours to end.</summary>
 public sealed record RouteDecision(string Channel, string Status, string? SkipReason, DateTime? NotBeforeLocal);
@@ -87,14 +71,7 @@ public static class NotificationRouter
             return new RouteDecision(Push, "queued", null, null);
         }
 
-        var windowEnds = WindowEnd(input.Quiet, input.LocalNow);
-        if (NotificationGroups.IsClassService(input.Kind) && input.ClassStartsLocal is { } starts && starts < windowEnds)
-        {
-            // The person asked to be told about a class that starts before they would wake up.
-            return new RouteDecision(Push, "queued", null, null);
-        }
-
-        return new RouteDecision(Push, "queued", null, windowEnds);
+        return new RouteDecision(Push, "queued", null, WindowEnd(input.Quiet, input.LocalNow));
     }
 
     /// <summary>The local end of the quiet window that contains <paramref name="localNow"/>.</summary>

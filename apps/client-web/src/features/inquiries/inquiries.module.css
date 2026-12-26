@@ -144,14 +144,10 @@
   margin: -4px 0 0;
   text-align: end;
 }
+/* The box itself is the design system's `tp-composer`; this only keeps it in reach while the chat scrolls. */
 .composer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   position: sticky;
   bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  background: var(--paper);
-  padding-block: 8px;
 }
 @media (min-width: 1024px) {
   .composer {

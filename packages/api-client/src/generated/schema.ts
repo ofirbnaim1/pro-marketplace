@@ -19,172 +19,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/studios/{slug}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        /**
-         * A studio's public page, when the studio turned it on (anyone)
-         * @description docs/37 section 4.2 (MK2). 404 `studio.not_found` for an unknown, suspended or removed studio, or one whose public page is off (M-7). No person's data. `Cache-Control: public, max-age=300`.
-         */
-        get: operations["getPublicStudio"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/brand": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        /**
-         * An active studio's name, accent and logo, public page on or off (anyone)
-         * @description docs/35 W-4 and W-10 (board #404, [O]'s REQUEST for WL5 part B): what the studio's own app and its branded sign-in wear. The manifest already shows the name and the accent; the logo is the only new field, and the Instagram handle while the public page is on (board #471). 404 `studio.not_found` with the same body for an unknown, suspended or removed slug (S-B). `public, max-age=300`.
-         */
-        get: operations["getPublicBrand"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/links/{code}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                code: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Where one of a public studio's links leads, and the inviter's first name for a member's invite (anyone)
-         * @description SL-1, SL-8, SK4. Under the studio's slug because a code is unique within one studio only. 404 `link.not_found` for an unknown code. `inviterFirstName` only for a member's own link (`member_card`, `referral`) while its `showName` is on, and never a name the studio made from the member's email; nothing else about the member. `reward` (R-1) only on a member's `referral` link while the studio has an active bring-a-friend product (M-17): its name, granted to the member when the friend's first class is attended. `public, max-age=60`.
-         */
-        get: operations["getPublicLink"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/cover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        /**
-         * The studio's cover picture for link previews (anyone)
-         * @description SL-9, SK4. `302` to a short-lived presigned URL of the studio's cover, or of its 512 px icon when there is none. `public, max-age=300`. Rate-limited like the other public routes.
-         */
-        get: operations["getPublicStudioCover"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/join": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Join a public studio as a client, without a code (a signed-in customer)
-         * @description docs/37 section 4.3 (MK3, M-9). Needs a verified email (403 `account.email_not_verified`), the public page on and open join on (else 403 `join.closed`). Creates the `active` client membership and its person, records the first-touch source from `src` (an unknown code is ignored). Idempotent: joining again returns the same membership. Counts against the join attempts (429 with `Retry-After`), and against the per-address and per-account limits of board #404 S-A (`RateLimits:JoinPerIpPerHour`, `JoinPerUserPerHour`; 429 `rate_limited`).
-         */
-        post: operations["joinPublicStudio"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/manifest.webmanifest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        /**
-         * An active studio's web app manifest, for its own installable app (anyone)
-         * @description docs/35 section 5 (W-6, WL4). `id`, `start_url` and `scope` are absolute on the members app (`<members app>/s/<slug>/`); `icons[].src` are relative to this URL and carry the brand's version. Cached for five minutes. 404 `studio.not_found` for an unknown, suspended or removed studio. No person's data.
-         */
-        get: operations["getStudioManifest"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/studios/{slug}/icons/{size}": {
-        parameters: {
-            query?: {
-                /** @description The brand's version, so a changed icon gets a new URL. */
-                v?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                size: "192" | "512" | "512-maskable" | "180";
-            };
-            cookie?: never;
-        };
-        /**
-         * An active studio's home-screen icon as PNG (anyone)
-         * @description The studio's icon on its background, or its initials on its accent when it has none (W-2). `180` is for iOS's `apple-touch-icon`. `Cache-Control: public, max-age=31536000, immutable` when `v` is the brand's current version, else `max-age=60`. 404 for an unknown size or studio.
-         */
-        get: operations["getStudioIcon"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/session": {
         parameters: {
             query?: never;
@@ -260,6 +94,26 @@ export interface paths {
         get: operations["getPublicBusiness"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/businesses/{slug}/contact-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count a tap on the page's call or WhatsApp button (anyone)
+         * @description Task CONTACT-1 (docs/52 section 6). The public page reports each tap so the business sees how many calls and WhatsApp messages its page brought. A row is the business, the kind and the time: no address, no account, no cookie (the address only feeds the rate limiter). Counted only for a published business that shows its phone; 204 in every other case too, so the route says nothing about which businesses show a phone. These clicks are not inquiries and do not count for rule R-7 or the lead guarantee (docs/53). 400 `contact.kind_invalid`; 429 `rate_limited` above 60 a hour from one address, and above 120 requests a minute.
+         */
+        post: operations["recordContactEvent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -618,128 +472,6 @@ export interface paths {
         head?: never;
         /** Change studio settings (owner, admin) */
         patch: operations["updateOrganization"];
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/me/share-link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * The caller's own referral link, if made (`organization.view`)
-         * @description Board #530 (K2, U-2): the profile's referral card reads what it shows without minting. Read-only: `link` is the caller's own `referral` link (null until the first `POST`), never another member's or the studio's. `reward` is always null: the bring-a-friend reward was a pass and went with the scheduling module (docs/57 SR-6). Not counted against the link limit (S-A); only a `POST` that makes a link is.
-         */
-        get: operations["readMyShareLink"];
-        put?: never;
-        /**
-         * The caller's own link for a member card or for bringing a friend (`organization.view`)
-         * @description docs/37 section 8.5 (MK8). One link per member and channel, made on first use and then reused; `url` points at the studio's public page. A `sessionId` answers 404 `session.not_found`: classes went with the scheduling module (docs/57 SR-6). Counts against the caller's link limit (S-A, 429 `rate_limited`).
-         */
-        post: operations["getMyShareLink"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/public-page": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * The studio's public page settings (`organization.view`)
-         * @description docs/37 section 4.4 (MK1). Defaults until the first save: off, open join on, no intro product, no weekly suggestion, version `0`. The page's address is `<members app>/s/<slug>/`.
-         */
-        get: operations["getPublicPage"];
-        /**
-         * Turn the public page and open join on or off, pick the intro product and the weekly suggestion (`organization.settings.manage`)
-         * @description 400 `enabled.required`, `openJoin.required`, `introProductId.invalid` (not an active product of this studio) or `suggestWeeklyAt.invalid` (`sun 09:00` style, studio time); 409 `concurrency.conflict`. Audit `public_page.updated` with field names only.
-         */
-        put: operations["updatePublicPage"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/marketing/links": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * A new link with its own source code, for one share (`marketing.publish`)
-         * @description docs/37 section 6 (MK4), SL-1 (SK4). `url` follows the target: `/s/<slug>/` or `/s/<slug>/prices` on the members app, each with `?src=<code>`. Without `target` the link leads to the page. A `session` or `offer` target, a target id or a `sessionId` is 400 `target.invalid`: classes and products went with the scheduling module (docs/57 SR-6). 400 `channel.invalid` for `member_card` and `referral`, which are a member's own links (`me/share-link`). Audit `marketing.link.created` (channel, template). Counts against the caller's link limit (S-A, `RateLimits:LinksPerUserPerHour`; 429 `rate_limited` with `Retry-After`).
-         */
-        post: operations["createMarketingLink"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/reports/sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Where sign-ups came from: new members, bookings and attended bookings per channel and per link (`reports.view`)
-         * @description docs/37 section 6 (MK4, "מאיפה הגיעו ההרשמות"). A live query, the last 7 or 30 days.
-         */
-        get: operations["getSourceReport"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/organizations/{organizationId}/brand": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * The studio's brand: app name, accent, icon background, logo and icon (`organization.view`)
-         * @description docs/35 section 2 (WL1). Any member reads it, since the member app wears it. Until the studio saves, the defaults answer with `customized: false` and version `0`: the display name (or its first word, at most 12 characters), `sage` and `paper`. The logo and the icon are set and removed through the picture flow with the purposes `studio_logo` and `studio_icon` and the studio's id as `ownerId`.
-         */
-        get: operations["getBrand"];
-        /**
-         * Change the studio's app name, accent and icon background (`organization.settings.manage`)
-         * @description Every field is required. 400 `appName.invalid` (1 to 12 characters after trimming, no control characters), `accentId.invalid` (one of the eight) or `iconBackground.invalid`; 409 `concurrency.conflict` when If-Match names an older version. Every change bumps `version`, which the public icon and manifest URLs carry (W-6); a new accent or background draws the icon's PNGs again. Audit `brand.updated` with the changed field names only.
-         */
-        put: operations["updateBrand"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/organizations/{organizationId}/members": {
@@ -1455,6 +1187,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/business/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The business's public contact phone, its page switch and the click counts (`marketplace.page.edit`) */
+        get: operations["getBusinessContact"];
+        /**
+         * Set the contact phone and whether the public page shows it (`marketplace.page.edit`)
+         * @description Task CONTACT-1 (docs/52 section 6). The phone is the business's own number, in any Israeli spelling (mobile, landline or VoIP); it is stored as E.164. A blank phone removes it. The page shows it only while `showPhone` is on. 400 `contact.phone_invalid`, `contact.phone_required` (show without a number) or `contact.show_required`. Audit `business.contact.updated` with field names only, never the number.
+         */
+        put: operations["setBusinessContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/business/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /** The weekly opening hours and the emergency flag (`marketplace.page.edit`) */
+        get: operations["getBusinessHours"];
+        /**
+         * Replace the weekly opening hours and the 24/7 emergency flag (`marketplace.page.edit`)
+         * @description Task HOURS-1 (docs/52 section 6). Weekdays 0 (Sunday) to 6 (Saturday), local time Asia/Jerusalem, up to three ranges a day that do not overlap and do not cross midnight (a day without ranges is closed). 400 `hours.weekday_invalid`, `hours.weekday_duplicate`, `hours.range_invalid`, `hours.ranges_overlap`, `hours.too_many_ranges` or `hours.emergency_required`. Brings the business's directory row in line.
+         */
+        put: operations["setBusinessHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/business/trades": {
         parameters: {
             query?: never;
@@ -1905,13 +1683,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The caller's notification channels, reminder switches and quiet hours in this studio (self)
-         * @description Defaults apply when the member never saved (docs/30 sections 5 and 7): inbox and push on for every group, every reminder the studio offers on, quiet hours null (the studio's window applies).
+         * The caller's notification channels and quiet hours in this business (self)
+         * @description Defaults apply when the member never saved (docs/30 sections 5 and 7): inbox and push on for every group, quiet hours null (the business's window applies).
          */
         get: operations["getMyNotificationPreferences"];
         /**
          * Save the caller's notification preferences in this studio (self)
-         * @description The inbox cannot be switched off, and the `bookings` group (service notices about the member's own bookings) keeps at least the inbox: `inbox: false` answers 400 `preferences.inbox_required`. Quiet hours are two local times in the studio's time zone; equal times answer 400 `quietHours.invalid`.
+         * @description The inbox cannot be switched off, and the `bookings` group (service notices about the person's own inquiries and reviews) keeps at least the inbox: `inbox: false` answers 400 `preferences.inbox_required`. Quiet hours are two local times in the studio's time zone; equal times answer 400 `quietHours.invalid`.
          */
         put: operations["updateMyNotificationPreferences"];
         post?: never;
@@ -1979,6 +1757,46 @@ export interface paths {
         /** Save a marketplace customer's push switches (self) */
         put: operations["updateMyAccountNotificationPreferences"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The current terms of use and privacy policy version, and whether I accepted it
+         * @description Task LEGAL-1. `version`, `effectiveDate` and `contentHash` come from `docs/legal/terms-version.json`. The apps show a blocking screen while `accepted` is false (a first sign-up, or a newer version than the one in `acceptedVersion`).
+         */
+        get: operations["getMyTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/terms/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the current terms of use and privacy policy
+         * @description Records the account, the version, its content hash, the time, the app and why (`sign_up` for the first acceptance, `new_version` after an older one) and audits `terms.accepted`; no IP address. Accepting the version already accepted changes nothing. 409 `terms.version_outdated` when `version` is not the current one (the page shown was out of date).
+         */
+        post: operations["acceptMyTerms"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2079,13 +1897,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The studio's quiet hours and reminder timing (`organization.view`)
-         * @description Defaults until the studio saves (docs/30 D-4, D-5).
+         * The business's quiet hours (`organization.view`)
+         * @description Defaults until the business saves (docs/30 D-4).
          */
         get: operations["getNotificationSettings"];
         /**
-         * Change the studio's quiet hours and reminder timing (`organization.settings.manage`)
-         * @description A reminder switched off here is off for every member; one switched on is on for members who did not switch it off. Out-of-range values answer 400 with the field in `errors`. Equal quiet-hour times answer 400 `quietHours.invalid`.
+         * Change the business's quiet hours (`organization.settings.manage`)
+         * @description Equal quiet-hour times answer 400 `quietHours.invalid`.
          */
         put: operations["updateNotificationSettings"];
         post?: never;
@@ -2106,7 +1924,7 @@ export interface paths {
         };
         /**
          * Every kind a studio can word, by group, and whether it has its own words (`organization.settings.manage`)
-         * @description One row per templated kind of docs/30 section 5. `session.message` and `studio.announcement` carry the staff's own text and have no template.
+         * @description One row per templated kind of docs/30 section 5. `studio.announcement` carries the business's own text and has no template.
          */
         get: operations["listNotificationTemplates"];
         put?: never;
@@ -2123,7 +1941,7 @@ export interface paths {
             header?: never;
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;
@@ -2588,6 +2406,66 @@ export interface paths {
         put: operations["platformSetEntitlementOverride"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The businesses the signed-in customer saved that are still listed, newest saved first
+         * @description Task FAV-1 (docs/52 section 7). Directory cards for the customer's own list (at most 200). A business that left the directory (paused, suspended, unpublished) is not shown but stays saved and returns with its listing.
+         */
+        get: operations["listMyFavorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites/slugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The slugs of the saved businesses, for the hearts on cards and pages */
+        get: operations["listMyFavoriteSlugs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a published business; saving it again changes nothing
+         * @description 404 `business.not_found` for an unknown or unpublished slug; 400 `favorites.too_many` over 200. The list is the account's own (row-level security), is part of `GET /me/export` and goes with the account.
+         */
+        put: operations["addMyFavorite"];
+        post?: never;
+        /** Remove a saved business; nothing to remove is fine */
+        delete: operations["removeMyFavorite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3505,11 +3383,6 @@ export interface components {
                 code: string;
                 message?: string;
             }[];
-            /**
-             * Format: date
-             * @description On `booking.no_valid_pass` only, when the person's membership is frozen on that day (docs/29 section 16.4).
-             */
-            frozenUntil?: string;
             /** @description On `account.sole_owner` only, the studios where the caller is the only owner (docs/32 section 9). */
             organizationIds?: string[];
             /**
@@ -3585,6 +3458,26 @@ export interface components {
             granted: boolean;
             /** @enum {string} */
             source: "customer_settings" | "console_settings";
+        };
+        TermsStatus: {
+            /** @description The current version id of the terms and the privacy policy. */
+            version: string;
+            /** Format: date */
+            effectiveDate: string;
+            /** @description SHA-256 of both Hebrew texts, as hex. */
+            contentHash: string;
+            /** @description The account accepted the current version. */
+            accepted: boolean;
+            /** @description The newest version the account accepted (may be an older one). */
+            acceptedVersion: string | null;
+            /** Format: date-time */
+            acceptedAt: string | null;
+        };
+        AcceptTermsRequest: {
+            /** @description The version shown to the person. */
+            version: string;
+            /** @enum {string} */
+            app: "client_web" | "console";
         };
         WhatsAppWebhookAck: {
             /** @enum {string} */
@@ -4258,259 +4151,11 @@ export interface components {
         LocalTime: string;
         /** @enum {string} */
         SessionStatus: "scheduled" | "cancelled";
-        ShareLinkInput: {
-            /** @enum {string} */
-            channel: "member_card" | "referral";
-            /**
-             * Format: uuid
-             * @description `member_card` only: the class the card is about.
-             */
-            sessionId?: string | null;
-            /** @description SL-8 (SK4): show the caller's first name on the invite. Left out keeps it (default on). */
-            showName?: boolean;
-        };
-        MyShareLink: {
-            link: components["schemas"]["MarketingLink"] | null;
-            reward: components["schemas"]["PublicLinkReward"] | null;
-        };
-        PublicPage: {
-            /** @description Strangers see the page (M-7). */
-            enabled: boolean;
-            /** @description Anyone signed in may join from the page, no code (M-9). */
-            openJoin: boolean;
-            /**
-             * Format: uuid
-             * @description Granted once to a newcomer, to pay at the studio (M-8).
-             */
-            introProductId: string | null;
-            /** @description Studio time; null means off (M-13). */
-            suggestWeeklyAt: string | null;
-            version: string;
-            /** @description The studio's handle on member cards (M-15); null shows none. */
-            instagramHandle: string | null;
-            /**
-             * Format: uuid
-             * @description One pass of it per friend's first attended class (M-17); null means no reward.
-             */
-            referralRewardProductId: string | null;
-            /** @description SL-4, SL-5: the products shown on the prices page, in this order. */
-            listedProducts: components["schemas"]["ListedProduct"][];
-        };
-        ListedProduct: {
-            /**
-             * Format: uuid
-             * @description An active product of this studio.
-             */
-            productId: string;
-            /** @description An offer: granted once per person and studio (SL-4). */
-            newcomersOnly: boolean;
-            /**
-             * Format: date
-             * @description Its last listed day, in the studio's time zone.
-             */
-            publicUntil: string | null;
-            blurb: string | null;
-        };
-        /** @description `enabled` and `openJoin` are required. Any other field left out keeps its value; sent as null, it is cleared. */
-        PublicPageInput: {
-            enabled: boolean;
-            openJoin: boolean;
-            /** Format: uuid */
-            introProductId?: string | null;
-            suggestWeeklyAt?: string | null;
-            /** @description A handle, @handle or an instagram.com link; 400 `instagramHandle.invalid`. */
-            instagramHandle?: string | null;
-            /**
-             * Format: uuid
-             * @description 400 `referralRewardProductId.invalid` unless an active product of this studio.
-             */
-            referralRewardProductId?: string | null;
-            /** @description SK2: when sent, replaces the listed set; the array order is the public order. 400 `listedProducts.invalid` for another studio's or an archived product, or one listed twice. Audit `public_page.updated` names `listedProducts`. */
-            listedProducts?: components["schemas"]["ListedProduct"][];
-        };
-        PublicStudio: {
-            slug: string;
-            name: string;
-            appName: string;
-            accentId: components["schemas"]["AccentId"];
-            /**
-             * Format: uri
-             * @description Presigned, valid one hour.
-             */
-            logoUrl: string | null;
-            /**
-             * Format: uri
-             * @description Presigned, valid one hour.
-             */
-            coverUrl: string | null;
-            timeZone: string;
-            introOffer: {
-                name: string;
-                priceAgorot: number | null;
-            } | null;
-            openJoin: boolean;
-        };
-        PublicLinkTarget: {
-            target: components["schemas"]["MarketingTarget"];
-            /** @description SL-8: a member's invite with `showName` on; never a surname. */
-            inviterFirstName: string | null;
-            /** @description R-1: the studio's bring-a-friend reward on a member's referral link, else null. */
-            reward: components["schemas"]["PublicLinkReward"] | null;
-        };
-        PublicLinkReward: {
-            /** @description The pass the member gets when the friend's first class is attended (M-17). */
-            productName: string;
-        };
-        PublicBrand: {
-            slug: string;
-            appName: string;
-            accentId: components["schemas"]["AccentId"];
-            /**
-             * Format: uri
-             * @description The logo at 400 px (WebP); presigned, short-lived.
-             */
-            logoUrl: string | null;
-            /** @description The studio's handle without @, for the tag on a member's card (M-15, C-1; [O]'s REQUEST on board #471). Only while the studio's public page is on, since the handle is set there; null otherwise. */
-            instagramHandle: string | null;
-        };
-        PublicJoinRequest: {
-            /** @description The first-touch source code the app kept (section 6). */
-            src?: string | null;
-        };
-        PublicJoinResponse: {
-            /** Format: uuid */
-            organizationId: string;
-            /** Format: uuid */
-            membershipId: string;
-            /** @description False when the caller was already a member. */
-            created: boolean;
-        };
-        /** @enum {string} */
-        MarketingChannel: "story" | "whatsapp" | "bio" | "poster" | "member_card" | "referral" | "other";
-        /** @description SL-1: where a link leads. `id` is a session for `session`, a listed product for `offer`, null otherwise. */
-        MarketingTarget: {
-            /** @enum {string} */
-            kind: "session" | "schedule" | "offer" | "prices";
-            /** Format: uuid */
-            id: string | null;
-        };
-        MarketingLinkInput: {
-            channel: components["schemas"]["MarketingChannel"];
-            /**
-             * @example week
-             * @example today
-             * @example spot_opened
-             * @example change
-             * @example offer
-             */
-            template?: string | null;
-            /**
-             * Format: uuid
-             * @description Kept for one release; use `target`.
-             */
-            sessionId?: string | null;
-            /** @description SK4: 400 `target.invalid` for a session or product of another studio, or an unlisted product. */
-            target?: components["schemas"]["MarketingTarget"] | null;
-        };
-        MarketingLink: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            channel: components["schemas"]["MarketingChannel"];
-            template: string | null;
-            /** Format: uuid */
-            sessionId: string | null;
-            target?: components["schemas"]["MarketingTarget"];
-            /** @description A member's own link only (SL-8); null on the studio's links. */
-            showName?: boolean | null;
-            /** Format: uri */
-            url: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        ChannelSource: {
-            channel: components["schemas"]["MarketingChannel"];
-            /** @description New memberships whose first touch is this source. */
-            members: number;
-            /** @description Bookings whose last touch is this source. */
-            bookings: number;
-            /** @description Of those bookings, how many were attended. */
-            attended: number;
-        };
-        LinkSource: {
-            /** Format: uuid */
-            linkId: string;
-            code: string;
-            channel: components["schemas"]["MarketingChannel"];
-            template: string | null;
-            /** Format: uuid */
-            sessionId: string | null;
-            target?: components["schemas"]["MarketingTarget"];
-            /** Format: date-time */
-            createdAt: string;
-            members: number;
-            bookings: number;
-            attended: number;
-        };
-        SourceReport: {
-            days: number;
-            byChannel: components["schemas"]["ChannelSource"][];
-            /** @description Links with sign-ups or bookings in the window, and links made in it; at most 200. */
-            byLink: components["schemas"]["LinkSource"][];
-            /** @description The same counts per target kind (SL-1). Always sent; optional in the schema so older fixtures stay valid. */
-            byTarget?: {
-                /** @enum {string} */
-                kind: "session" | "schedule" | "offer" | "prices";
-                members: number;
-                bookings: number;
-                attended: number;
-            }[];
-        };
-        /** @description A W3C web app manifest for one studio, so its member names are the standard's own (snake_case): `id`, `name`, `short_name` (the brand's app name), `lang` `he`, `dir` `rtl`, `start_url`, `scope`, `display` `standalone`, `orientation`, `background_color`, `theme_color` (the accent) and `icons` (`src`, `sizes`, `type` `image/png`, `purpose` `any` or `maskable`). */
-        StudioManifest: {
-            [key: string]: unknown;
-        };
         /**
-         * @description The eight vetted accents of the design system (docs/35 section 3, W-1); never a free colour.
+         * @description `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`, up to 12; removed and arranged with the business picture routes, not `removeMedia`). `studio_cover` is the business's cover, owned by the business itself (`organization.settings.manage`).
          * @enum {string}
          */
-        AccentId: "sage" | "olive" | "ocean" | "plum" | "rose" | "terracotta" | "sand" | "graphite";
-        Brand: {
-            /** @description What a phone shows under the icon. */
-            appName: string;
-            accentId: components["schemas"]["AccentId"];
-            /** @enum {string} */
-            iconBackground: "paper" | "accent";
-            /**
-             * Format: uri
-             * @description The logo at 1600 px (WebP); short-lived.
-             */
-            logoUrl: string | null;
-            /**
-             * Format: uri
-             * @description The logo at 400 px (WebP); short-lived.
-             */
-            logoSmallUrl: string | null;
-            /**
-             * Format: uri
-             * @description The icon's 512 px PNG as it installs, on its background; short-lived. Null without an icon.
-             */
-            iconUrl: string | null;
-            /** @description False while the defaults stand (nothing saved yet). */
-            customized: boolean;
-            version: string;
-        };
-        BrandInput: {
-            appName: string;
-            accentId: components["schemas"]["AccentId"];
-            /** @enum {string} */
-            iconBackground: "paper" | "accent";
-        };
-        /**
-         * @description `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`, up to 12; removed and arranged with the business picture routes, not `removeMedia`). `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the brand's icon background.
-         * @enum {string}
-         */
-        MediaPurpose: "studio_cover" | "avatar" | "studio_logo" | "studio_icon" | "business_picture" | "licence_photo";
+        MediaPurpose: "studio_cover" | "avatar" | "business_picture" | "licence_photo";
         MediaUploadRequest: {
             purpose: components["schemas"]["MediaPurpose"];
             /**
@@ -4562,54 +4207,21 @@ export interface components {
             id: string;
             /**
              * @description Clients must ignore kinds they do not know.
-             * @example booking.promoted
-             * @example booking.promotion_failed
-             * @example booking.moved
-             * @example session.message
-             * @example session.cancelled
-             * @example waitlist.expired
-             * @example pass.frozen
-             * @example reminder.class_tomorrow
-             * @example reminder.class_soon
-             * @example reminder.pass_ending
-             * @example reminder.entries_low
+             * @example studio.announcement
+             * @example inquiry.reply
+             * @example review.request
              */
             kind: string;
-            /** @description Ids only, and only the ones the kind carries; a key that does not apply is left out. Class kinds carry `sessionId` (and `bookingId` for a place); `pass.frozen`, `reminder.pass_ending` and `reminder.entries_low` carry `passId`. */
-            data: {
-                /** Format: uuid */
-                sessionId?: string;
-                /** Format: uuid */
-                bookingId?: string;
-                /** Format: uuid */
-                passId?: string;
-            };
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             readAt?: string | null;
-            /** @description For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other kind. */
+            /** @description For `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other kind. */
             text?: string | null;
-            /** @description The subject rendered from the studio's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement`. Absent or null on older items and on `session.message`: show the app's own text for the kind. */
+            /** @description The subject rendered from the business's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement`. Absent or null on older items: show the app's own text for the kind. */
             title?: string | null;
-            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on `session.message` / `studio.announcement` (see `text`). */
+            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/profile/notifications`). Absent or null on older items and on `studio.announcement` (see `text`). */
             body?: string | null;
-            /** @description The class the notice is about, so a list needs no request per item (S-1, board #511); null when it has none, or when the class is no longer there. It shows only what `GET /sessions/{sessionId}` would show the same caller. */
-            session?: {
-                /** Format: uuid */
-                id: string;
-                /** Format: date-time */
-                startsAt: string;
-                classTypeName: string;
-                /**
-                 * Format: date
-                 * @description The class's day on the studio's clock.
-                 */
-                localDate: string;
-                status: components["schemas"]["SessionStatus"];
-                roomName: string | null;
-                instructorDisplayName: string | null;
-            } | null;
         };
         InboxPage: {
             items: components["schemas"]["InboxItem"][];
@@ -4617,7 +4229,7 @@ export interface components {
             /** Format: uuid */
             nextBefore?: string | null;
         };
-        /** @description A window that may cross midnight (22:00 to 08:00). Reminders and studio messages wait until it ends; a notice about the member's own booking for a class that starts inside the window still goes out (D-4). */
+        /** @description A window that may cross midnight (22:00 to 08:00). Push notifications wait until it ends. */
         QuietHours: {
             startsLocal: components["schemas"]["LocalTime"];
             endsLocal: components["schemas"]["LocalTime"];
@@ -4630,36 +4242,25 @@ export interface components {
         };
         NotificationGroupPreference: {
             /**
-             * @description `bookings` are service notices about the member's own bookings (docs/30 section 5). `celebrations` (docs/37 stage B): milestones and bring-a-friend rewards, on by default.
+             * @description `bookings` are service notices about the person's own inquiries and reviews (docs/30 section 5); `studio` is what the business announces.
              * @enum {string}
              */
-            group: "bookings" | "reminders" | "studio" | "celebrations";
+            group: "bookings" | "studio";
             channels: components["schemas"]["NotificationChannels"];
         };
-        /** @description The member's own switch per reminder; a reminder the studio switched off never fires. */
-        ReminderSwitches: {
-            classTomorrow: boolean;
-            classSoon: boolean;
-            passEnding: boolean;
-            entriesLow: boolean;
-        };
         NotificationPreferences: {
-            /** @description One row per group, always all three, in the order bookings, reminders, studio. */
+            /** @description One row per group, always both, in the order bookings, studio. */
             groups: components["schemas"]["NotificationGroupPreference"][];
-            reminders: components["schemas"]["ReminderSwitches"];
-            /** @description The member's own window; null means the studio's window applies. */
+            /** @description The person's own window; null means the business's window applies. */
             quietHours: components["schemas"]["QuietHours"] | null;
             studioQuietHours: components["schemas"]["QuietHours"];
-            /** @description Which reminders the studio offers at all, so the settings page can hide the others. */
-            studioReminders: components["schemas"]["ReminderSwitches"];
-            /** @description The studio's IANA time zone, e.g. Asia/Jerusalem. */
+            /** @description The business's IANA time zone, e.g. Asia/Jerusalem. */
             timeZone: string;
             version: string;
         };
         NotificationPreferencesInput: {
             /** @description Groups left out keep their current channels. */
             groups: components["schemas"]["NotificationGroupPreference"][];
-            reminders: components["schemas"]["ReminderSwitches"];
             quietHours: components["schemas"]["QuietHours"] | null;
         };
         /** @description The endpoint and keys are never returned. */
@@ -4691,46 +4292,19 @@ export interface components {
             /** @description Base64url, uncompressed P-256 point (the `applicationServerKey`). */
             publicKey: string;
         };
-        ReminderTiming: {
-            /** @description The evening before the class (D-5 default 18:00). */
-            classTomorrow: {
-                enabled: boolean;
-                sendAtLocal: components["schemas"]["LocalTime"];
-            };
-            /** @description Before the class starts (D-5 default 2 hours). */
-            classSoon: {
-                enabled: boolean;
-                hoursBefore: number;
-            };
-            /** @description Before a pass's last day (D-5 default 7 days). */
-            passEnding: {
-                enabled: boolean;
-                daysBefore: number;
-            };
-            /** @description When a punch card reaches this many entries left (D-5 default 1). */
-            entriesLow: {
-                enabled: boolean;
-                entriesLeft: number;
-            };
-        };
         NotificationSettings: {
             quietHours: components["schemas"]["QuietHours"];
-            reminders: components["schemas"]["ReminderTiming"];
             timeZone: string;
             version: string;
         };
         NotificationSettingsInput: {
             quietHours: components["schemas"]["QuietHours"];
-            reminders: components["schemas"]["ReminderTiming"];
         };
-        /**
-         * @description `celebrations` (docs/37 stage B): a member's milestones and bring-a-friend rewards; on by default.
-         * @enum {string}
-         */
-        NotificationGroup: "bookings" | "reminders" | "studio" | "celebrations";
+        /** @enum {string} */
+        NotificationGroup: "bookings" | "studio";
         NotificationTemplateList: {
             items: {
-                /** @example booking.promoted */
+                /** @example inquiry.reply */
                 kind: string;
                 group: components["schemas"]["NotificationGroup"];
                 /** @description The channels (in the default locale) where the studio has its own words. */
@@ -4742,7 +4316,7 @@ export interface components {
         TemplateText: {
             /** @description The inbox subject; the push title. */
             subject: string;
-            /** @description Markdown-light (paragraphs split by a blank line, `**bold**`, `[text](link)`) with variables written `{{person.firstName}}`; `{{link.session}}` and `{{link.preferences}}` are app paths. Push shows the first paragraph without markup, cut at 120 characters. */
+            /** @description Markdown-light (paragraphs split by a blank line, `**bold**`, `[text](link)`) with variables written `{{person.firstName}}`; `{{link.preferences}}` is an app path. Push shows the first paragraph without markup, cut at 120 characters. */
             body: string;
             /** @enum {string} */
             source: "default" | "studio";
@@ -5201,6 +4775,12 @@ export interface components {
             rating: components["schemas"]["Rating"];
             /** @description Median minutes to the business's first reply, as the directory shows it (docs/54 section 4); null until the business answered an inquiry. */
             responseMinutes: number | null;
+            /** @description The business's own contact phone, E.164, only when its owner switched "show phone" on (task CONTACT-1). Never a customer's number (rule R-6). */
+            phone: string | null;
+            /** @description The business offers 24/7 emergency service (task HOURS-1). */
+            emergency: boolean;
+            /** @description The weekly hours, seven days (0 = Sunday), local time Asia/Jerusalem; null when the owner entered none. The page computes "open now" from these with the visitor's clock in Asia/Jerusalem. */
+            hours: components["schemas"]["HoursDay"][] | null;
             /** @description The licences in force (approved, not past the expiry date), for the "מורשה" badge (task TRUST-1, docs/55 section 10). Empty for a trade that needs none. */
             licences?: components["schemas"]["LicenceBadge"][];
         };
@@ -5372,6 +4952,10 @@ export interface components {
             responseMinutes: number | null;
             trades: components["schemas"]["Trade"][];
             cities: components["schemas"]["City"][];
+            /** @description 24/7 emergency service (task HOURS-1). */
+            emergency: boolean;
+            /** @description Open at this moment by the weekly hours in Asia/Jerusalem; null when the business entered no hours (unknown, not closed). The 24/7 emergency flag does not make it true. */
+            openNow: boolean | null;
             /** @description The licence types in force, for the card's "מורשה" badge (task TRUST-1); null when none. */
             licenceLabel?: string | null;
         };
@@ -5383,6 +4967,66 @@ export interface components {
             items: components["schemas"]["DirectoryEntry"][];
             /** @description Pass as `cursor` for the next page; null on the last page. */
             nextCursor: string | null;
+        };
+        HoursRange: {
+            /** @example 08:00 */
+            opens: string;
+            /**
+             * @description "24:00" closes at midnight.
+             * @example 17:30
+             */
+            closes: string;
+        };
+        HoursDay: {
+            /** @description 0 = Sunday ... 6 = Saturday. */
+            weekday: number;
+            /** @description Sorted, apart, never across midnight; empty means closed. */
+            ranges: components["schemas"]["HoursRange"][];
+        };
+        /** @description The owner's weekly hours, always seven days, and the 24/7 emergency flag (task HOURS-1). */
+        BusinessHours: {
+            emergency: boolean;
+            days: components["schemas"]["HoursDay"][];
+        };
+        HoursRangeInput: {
+            opens?: string | null;
+            closes?: string | null;
+        };
+        HoursDayInput: {
+            weekday?: number | null;
+            ranges?: components["schemas"]["HoursRangeInput"][] | null;
+        };
+        SetBusinessHoursRequest: {
+            emergency: boolean | null;
+            /** @description Each weekday at most once; a weekday left out is closed. */
+            days: components["schemas"]["HoursDayInput"][] | null;
+        };
+        ContactClickCounts: {
+            calls: number;
+            whatsApp: number;
+        };
+        /** @description The owner's view of the contact phone and its page switch (task CONTACT-1). */
+        BusinessContact: {
+            /** @description E.164, e.g. +972502345678. */
+            phone: string | null;
+            /** @description The public page shows the call and WhatsApp buttons. */
+            showPhone: boolean;
+            last30Days: components["schemas"]["ContactClickCounts"];
+        };
+        SetBusinessContactRequest: {
+            /** @description Any Israeli spelling; blank removes it. */
+            phone: string | null;
+            showPhone: boolean | null;
+        };
+        ContactEventRequest: {
+            /** @enum {string} */
+            kind: "call" | "whatsapp";
+        };
+        FavoriteSlugList: {
+            items: string[];
+        };
+        FavoriteList: {
+            items: components["schemas"]["DirectoryEntry"][];
         };
         DirectoryCount: {
             /** @description The trade's slug. */
@@ -5908,8 +5552,6 @@ export interface components {
         };
     };
     parameters: {
-        /** @description The studio's slug, as in its public links. */
-        StudioSlug: string;
         OrganizationId: string;
         MembershipId: string;
         /** @description The `id` of the last item on the previous page. */
@@ -5952,191 +5594,6 @@ export interface operations {
             };
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["Problem"];
-        };
-    };
-    getPublicStudio: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicStudio"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getPublicBrand: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicBrand"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getPublicLink: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicLinkTarget"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getPublicStudioCover: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The picture's presigned URL in `Location`. */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    joinPublicStudio: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PublicJoinRequest"];
-            };
-        };
-        responses: {
-            /** @description The membership (new or existing). */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicJoinResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getStudioManifest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The manifest. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/manifest+json": components["schemas"]["StudioManifest"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getStudioIcon: {
-        parameters: {
-            query?: {
-                /** @description The brand's version, so a changed icon gets a new URL. */
-                v?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The studio's slug, as in its public links. */
-                slug: components["parameters"]["StudioSlug"];
-                size: "192" | "512" | "512-maskable" | "180";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The PNG. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/png": string;
-                };
-            };
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
         };
     };
     startSession: {
@@ -6224,6 +5681,32 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    recordContactEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Counted, or ignored. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -6374,9 +5857,15 @@ export interface operations {
                 city?: string;
                 q?: string;
                 minRating?: number;
+                /** @description The order: recommended (default, ranking v1), rating (average, then review count), reviews (most reviews) or reply (fastest usual reply). The cursor belongs to one sort. */
+                sort?: "recommended" | "rating" | "reviews" | "reply";
                 /** @description The previous page's `nextCursor`, as it was. */
                 cursor?: string;
                 limit?: number;
+                /** @description Only businesses whose weekly hours hold the current time in Asia/Jerusalem (task HOURS-1). A business with no hours entered is not open now. The 24/7 emergency flag does not make a business open. */
+                openNow?: boolean;
+                /** @description Only businesses that offer 24/7 emergency service (task HOURS-1). */
+                emergency?: boolean;
             };
             header?: never;
             path?: never;
@@ -6798,245 +6287,6 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    readMyShareLink: {
-        parameters: {
-            query: {
-                channel: "referral";
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyShareLink"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getMyShareLink: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ShareLinkInput"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MarketingLink"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getPublicPage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicPage"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updatePublicPage: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
-                "If-Match"?: components["parameters"]["IfMatch"];
-            };
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PublicPageInput"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicPage"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    createMarketingLink: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MarketingLinkInput"];
-            };
-        };
-        responses: {
-            /** @description Created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MarketingLink"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getSourceReport: {
-        parameters: {
-            query?: {
-                days?: 7 | 30;
-            };
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SourceReport"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getBrand: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Brand"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateBrand: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description The `version` you last read. A stale value returns 409 `concurrency.conflict`. */
-                "If-Match"?: components["parameters"]["IfMatch"];
-            };
-            path: {
-                organizationId: components["parameters"]["OrganizationId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BrandInput"];
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Brand"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
@@ -8328,6 +7578,118 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    getBusinessContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessContact"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessContactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessContact"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getBusinessHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessHours"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBusinessHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBusinessHoursRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessHours"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     setBusinessTrades: {
         parameters: {
             query?: never;
@@ -9244,6 +8606,58 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    getMyTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermsStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    acceptMyTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermsStatus"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     getMyWhatsAppConsent: {
         parameters: {
             query?: never;
@@ -9493,7 +8907,7 @@ export interface operations {
             header?: never;
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;
@@ -9523,7 +8937,7 @@ export interface operations {
             };
             path: {
                 organizationId: components["parameters"]["OrganizationId"];
-                /** @description A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`. */
+                /** @description A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`. */
                 kind: string;
             };
             cookie?: never;
@@ -10229,6 +9643,95 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyFavorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyFavoriteSlugs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteSlugList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addMyFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeMyFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };

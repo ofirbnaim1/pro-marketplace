@@ -145,6 +145,16 @@ public sealed class BusinessDataExport(IDataSourceProvider dataSources, TimeProv
             export[key] = await CustomerDataExport.JsonAsync(unitOfWork, sql, cancellationToken, org);
         }
 
+        // The exporting owner's own acceptance of the terms and privacy policy (task LEGAL-1): the business signs up as that account.
+        export["termsAcceptances"] = await CustomerDataExport.JsonAsync(
+            unitOfWork,
+            """
+            SELECT coalesce(jsonb_agg(jsonb_build_object('version', version, 'contentHash', content_hash, 'app', app, 'reason', reason, 'acceptedAt', accepted_at) ORDER BY accepted_at), '[]')::text
+            FROM identity.terms_acceptances WHERE user_account_id = $1
+            """,
+            cancellationToken,
+            tenant.UserAccountId);
+
         foreach (var inquiry in export["inquiries"]!.AsArray())
         {
             CustomerDataExport.AddPictureLinks(mediaStore, org, inquiry!["messages"]!.AsArray());

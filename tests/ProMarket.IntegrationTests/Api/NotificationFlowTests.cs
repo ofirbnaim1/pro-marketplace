@@ -58,8 +58,8 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
 
         // 1. Defaults: every group on inbox and push, no own quiet hours, the studio's 22:00 to 08:00.
         var mine = await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notification-preferences", Customer("noga"));
-        mine.GetProperty("groups").EnumerateArray().Select(g => g.GetProperty("group").GetString()).Should().Equal(Groups, "the contract's enum lists the same four (#445)");
-        mine.GetProperty("groups").EnumerateArray().Select(g => g.GetProperty("channels").GetProperty("push").GetBoolean()).Should().Equal(true, true, true, true);
+        mine.GetProperty("groups").EnumerateArray().Select(g => g.GetProperty("group").GetString()).Should().Equal(Groups, "the contract's enum lists the same two");
+        mine.GetProperty("groups").EnumerateArray().Select(g => g.GetProperty("channels").GetProperty("push").GetBoolean()).Should().Equal(true, true);
         mine.GetProperty("quietHours").ValueKind.Should().Be(JsonValueKind.Null);
         mine.GetProperty("studioQuietHours").GetProperty("startsLocal").GetString().Should().Be("22:00");
         mine.GetProperty("timeZone").GetString().Should().Be("Asia/Jerusalem");
@@ -69,13 +69,11 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         var choice = new
         {
             groups = new[] { new { group = "bookings", channels = new { inbox = true, push = false } } },
-            reminders = new { classTomorrow = true, classSoon = false, passEnding = true, entriesLow = true },
             quietHours = new { startsLocal = "23:00", endsLocal = "07:00" }
         };
         var saved = await SendAsync(client, HttpMethod.Put, $"{studioPath}/me/notification-preferences", Customer("rina"), choice, ifMatch: "0");
         saved.GetProperty("version").GetString().Should().Be("1");
         saved.GetProperty("groups")[0].GetProperty("channels").GetProperty("push").GetBoolean().Should().BeFalse();
-        saved.GetProperty("reminders").GetProperty("classSoon").GetBoolean().Should().BeFalse();
         saved.GetProperty("quietHours").GetProperty("endsLocal").GetString().Should().Be("07:00");
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/me/notification-preferences", Customer("rina"), choice, ifMatch: "0")).StatusCode.Should().Be(HttpStatusCode.Conflict);
         // Another save of version 1 is still in flight when this one, also from version 1, arrives: this one waits
@@ -85,30 +83,21 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         await ProblemAsync(client, $"{studioPath}/me/notification-preferences", "rina", new
         {
             groups = new[] { new { group = "studio", channels = new { inbox = false, push = true } } },
-            choice.reminders,
             quietHours = (object?)null
         }, "preferences.inbox_required");
         await ProblemAsync(client, $"{studioPath}/me/notification-preferences", "rina", new
         {
             choice.groups,
-            choice.reminders,
             quietHours = new { startsLocal = "07:00", endsLocal = "07:00" }
         }, "quietHours.invalid");
 
         // 3. Studio settings: members read them, only settings managers change them.
         var settings = await SendAsync(client, HttpMethod.Get, $"{studioPath}/notification-settings", Customer("noga"));
-        settings.GetProperty("reminders").GetProperty("classSoon").GetProperty("hoursBefore").GetInt32().Should().Be(2);
-        settings.GetProperty("reminders").GetProperty("classTomorrow").GetProperty("sendAtLocal").GetString().Should().Be("18:00");
+        settings.GetProperty("quietHours").GetProperty("startsLocal").GetString().Should().Be("22:00");
+        settings.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("quietHours", "timeZone", "version");
         var studioChoice = new
         {
-            quietHours = new { startsLocal = "21:30", endsLocal = "08:00" },
-            reminders = new
-            {
-                classTomorrow = new { enabled = true, sendAtLocal = "19:00" },
-                classSoon = new { enabled = true, hoursBefore = 3 },
-                passEnding = new { enabled = false, daysBefore = 7 },
-                entriesLow = new { enabled = true, entriesLeft = 1 }
-            }
+            quietHours = new { startsLocal = "21:30", endsLocal = "08:00" }
         };
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/notification-settings", Customer("noga"), studioChoice)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var changed = await SendAsync(client, HttpMethod.Put, $"{studioPath}/notification-settings", Customer("owner"), studioChoice, ifMatch: "0");
@@ -119,11 +108,10 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         changed.GetProperty("version").GetString().Should().Be("2");
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/notification-settings", Customer("owner"), studioChoice, ifMatch: "0")).StatusCode.Should().Be(HttpStatusCode.Conflict, "the row exists");
         changed.GetProperty("quietHours").GetProperty("startsLocal").GetString().Should().Be("21:30");
-        (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notification-preferences", Customer("noga"))).GetProperty("studioReminders").GetProperty("passEnding").GetBoolean().Should().BeFalse();
+        (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notification-preferences", Customer("noga"))).GetProperty("studioQuietHours").GetProperty("startsLocal").GetString().Should().Be("21:30");
         (await RawAsync(client, HttpMethod.Put, $"{studioPath}/notification-settings", Customer("owner"), new
         {
-            studioChoice.quietHours,
-            reminders = new { studioChoice.reminders.classTomorrow, classSoon = new { enabled = true, hoursBefore = 13 }, studioChoice.reminders.passEnding, studioChoice.reminders.entriesLow }
+            quietHours = new { startsLocal = "08:00", endsLocal = "08:00" }
         })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         // 4. Rina gets a notice.
@@ -138,10 +126,10 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
 
         // 5. The inbox reads as before; each item has its request, keyed by kind, subject, person and the item.
         var inbox = await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notifications", Customer("rina"));
-        inbox.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()).Should().BeEquivalentTo("booking.promoted");
-        var promotion = inbox.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "booking.promoted").GetProperty("id").GetGuid();
+        inbox.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()).Should().BeEquivalentTo("inquiry.reply");
+        var promotion = inbox.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "inquiry.reply").GetProperty("id").GetGuid();
         (await db.AsMasterAsync("SELECT r.dedupe_key FROM notifications.requests r JOIN notifications.inbox_items i ON i.request_id = r.id WHERE i.id = $1", promotion))
-            .Should().Be($"booking.promoted:{people["rina"]}:{people["rina"]}:{promotion}");
+            .Should().Be($"inquiry.reply:{people["rina"]}:{people["rina"]}:{promotion}");
         (await db.AsMasterAsync("SELECT count(*) FROM notifications.inbox_items WHERE request_id IS NULL")).Should().Be(0L);
         (await db.AsMasterAsync("SELECT count(*) FROM notifications.deliveries WHERE channel = 'inbox' AND status = 'delivered'")).Should().Be(1L);
 
@@ -149,12 +137,12 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         var job = new NotificationDeliveryJob(db, TimeProvider.System);
         (await job.RunAsync(CancellationToken.None)).Should().Be(new DeliveryRun(1, 1, 0, 0, 0, 0));
         (await db.AsMasterAsync("SELECT string_agg(r.kind || '=' || d.skip_reason, ',' ORDER BY r.kind) FROM notifications.deliveries d JOIN notifications.requests r ON r.id = d.request_id WHERE d.channel = 'push'"))
-            .Should().Be("booking.promoted=preference_off");
+            .Should().Be("inquiry.reply=preference_off");
         (await job.RunAsync(CancellationToken.None)).Should().Be(new DeliveryRun(0, 0, 0, 0, 0, 0), "one push line per request");
 
         // 7. Erasing Rina takes her preferences, requests and deliveries with her; the studio's settings stay.
         await SendAsync(client, HttpMethod.Post, $"{studioPath}/people/{people["rina"]}/erase", Customer("owner", freshSignIn: true), new { reason = "בקשת מחיקה" });
-        foreach (var table in new[] { "preferences", "quiet_hours", "reminder_switches", "preference_versions", "requests" })
+        foreach (var table in new[] { "preferences", "quiet_hours", "preference_versions", "requests" })
         {
             (await db.AsMasterAsync($"SELECT count(*) FROM notifications.{table} WHERE person_id = $1", people["rina"])).Should().Be(0L, table);
         }
@@ -214,7 +202,7 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         push.Sent.Select(m => m.Target.Endpoint).Should().BeEquivalentTo("https://updates.push.services.mozilla.com/wpush/v2/rina-laptop", "https://fcm.googleapis.com/fcm/send/rina-phone");
         var payload = JsonSerializer.Deserialize<JsonElement>(push.Sent[0].Payload);
         push.Sent[1].Payload.Should().Equal(push.Sent[0].Payload, "every device gets the same message");
-        payload.GetProperty("kind").GetString().Should().Be("booking.promoted");
+        payload.GetProperty("kind").GetString().Should().Be("inquiry.reply");
         payload.GetProperty("inboxItemId").GetGuid().Should().NotBeEmpty();
         push.Sent[0].Urgent.Should().BeTrue("a notice about the member's own booking");
         (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/push-subscriptions", Customer("rina"))).GetProperty("items").EnumerateArray()
@@ -252,17 +240,17 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
 
         // 1. Every templated kind is listed on the defaults; a member may not read or change them.
         var list = await SendAsync(client, HttpMethod.Get, templates, Customer("owner"));
-        list.GetProperty("items").GetArrayLength().Should().Be(25);
+        list.GetProperty("items").GetArrayLength().Should().Be(12);
         list.GetProperty("items").EnumerateArray().Should().OnlyContain(i => i.GetProperty("customized").GetArrayLength() == 0);
         (await RawAsync(client, HttpMethod.Get, templates, Customer("rina"))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var promoted = await SendAsync(client, HttpMethod.Get, $"{templates}/booking.promoted", Customer("owner"));
+        var promoted = await SendAsync(client, HttpMethod.Get, $"{templates}/inquiry.reply", Customer("owner"));
         promoted.GetProperty("channels").GetProperty("inbox").GetProperty("source").GetString().Should().Be("default");
-        promoted.GetProperty("channels").GetProperty("push").GetProperty("preview").GetProperty("body").GetString().Should().Be("יוגה ויניאסה, יום רביעי, 21.10, בשעה 18:30");
+        promoted.GetProperty("channels").GetProperty("push").GetProperty("preview").GetProperty("body").GetString().Should().Be("התשובה מחכה ב„הפניות שלי”.");
         promoted.GetProperty("version").GetString().Should().Be("0");
-        (await RawAsync(client, HttpMethod.Get, $"{templates}/session.message", Customer("owner"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await RawAsync(client, HttpMethod.Get, $"{templates}/studio.announcement", Customer("owner"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         // 2. A variable the kind does not have is refused with the field; a stale If-Match is a conflict.
-        var unknown = await RawAsync(client, HttpMethod.Put, $"{templates}/booking.promoted", Customer("owner"),
+        var unknown = await RawAsync(client, HttpMethod.Put, $"{templates}/inquiry.reply", Customer("owner"),
             new { locale = "he", inbox = new { subject = "נכנסת", body = "נשארו {{pass.entriesLeft}}" }, push = (object?)null }, "0");
         unknown.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await unknown.Content.ReadAsStringAsync()).Should().Contain("template.unknown_variable").And.Contain("inbox.body").And.Contain("pass.entriesLeft");
@@ -272,13 +260,13 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
             inbox = new { subject = "{{person.firstName}}, נכנסת לשיעור", body = "**נתראה** ב{{studio.name}}" },
             push = new { subject = "נכנסת!", body = "מחכים לך ב{{studio.name}}" }
         };
-        var saved = await SendAsync(client, HttpMethod.Put, $"{templates}/booking.promoted", Customer("owner"), words, ifMatch: "0");
+        var saved = await SendAsync(client, HttpMethod.Put, $"{templates}/inquiry.reply", Customer("owner"), words, ifMatch: "0");
         saved.GetProperty("channels").GetProperty("inbox").GetProperty("source").GetString().Should().Be("studio");
         saved.GetProperty("channels").GetProperty("inbox").GetProperty("studioVersion").GetInt32().Should().Be(1);
         saved.GetProperty("version").GetString().Should().Be("2");
-        (await RawAsync(client, HttpMethod.Put, $"{templates}/booking.promoted", Customer("owner"), words, "0")).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await RawAsync(client, HttpMethod.Put, $"{templates}/inquiry.reply", Customer("owner"), words, "0")).StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await SendAsync(client, HttpMethod.Get, templates, Customer("owner"))).GetProperty("items").EnumerateArray()
-            .Single(i => i.GetProperty("kind").GetString() == "booking.promoted").GetProperty("customized").EnumerateArray().Select(c => c.GetString())
+            .Single(i => i.GetProperty("kind").GetString() == "inquiry.reply").GetProperty("customized").EnumerateArray().Select(c => c.GetString())
             .Should().BeEquivalentTo("inbox", "push");
 
         // 3. Rina gets the notice: the inbox item keeps the studio's words with her values, and so does her push.
@@ -299,7 +287,7 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         payload.GetProperty("body").GetString().Should().Be("מחכים לך בסטודיו חוף");
 
         // 4. Null for both channels goes back to the defaults; the inbox item keeps the words it was sent with.
-        var reset = await SendAsync(client, HttpMethod.Put, $"{templates}/booking.promoted", Customer("owner"), new { locale = "he", inbox = (object?)null, push = (object?)null }, ifMatch: "2");
+        var reset = await SendAsync(client, HttpMethod.Put, $"{templates}/inquiry.reply", Customer("owner"), new { locale = "he", inbox = (object?)null, push = (object?)null }, ifMatch: "2");
         reset.GetProperty("channels").GetProperty("inbox").GetProperty("source").GetString().Should().Be("default");
         reset.GetProperty("channels").GetProperty("push").GetProperty("studioVersion").ValueKind.Should().Be(JsonValueKind.Null);
         reset.GetProperty("version").GetString().Should().Be("4");
@@ -422,7 +410,7 @@ public sealed class NotificationFlowTests(PostgresFixture postgres) : IClassFixt
         return (await inFlight).StatusCode;
     }
 
-    private static readonly string[] Groups = ["bookings", "reminders", "studio", "celebrations"];
+    private static readonly string[] Groups = ["bookings", "studio"];
 
     // The browser key and auth secret of RFC 8291 section 5: published test values, no real device. The browser key
     // doubles as a well-formed VAPID public key for the key route.

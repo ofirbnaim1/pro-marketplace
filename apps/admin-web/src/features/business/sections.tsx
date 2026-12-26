@@ -136,7 +136,7 @@ export function DetailsSection({ page, onSaved, bare }: SectionProps) {
   return (
     <Card as="section" aria-labelledby={bare ? undefined : headingId} aria-label={bare ? "פרטי העסק" : undefined}>
       <form className="tp-stack" onSubmit={(event) => void submit(event)} noValidate>
-        <SectionHead id={headingId} title="פרטי העסק" hint="מה שהלקוחות קוראים בראש העמוד" bare={bare} />
+        <SectionHead id={headingId} title="פרטי העסק" hint="מה שהלקוחות קוראים בראש הדף" bare={bare} />
         <Field label="שם העסק" required error={submitted ? nameError : undefined}>
           <Input
             value={name}
@@ -589,7 +589,7 @@ export function PicturesSection({ onSaved, bare }: Omit<SectionProps, "page"> & 
         />
         {items.length === 0 ? (
           <EmptyState title="עוד אין תמונות" icon="camera">
-            תמונה אחת לפחות נדרשת כדי שהעמוד יופיע בחיפוש. צלמו עבודות שעשיתם, לפני ואחרי.
+            תמונה אחת לפחות נדרשת כדי שהדף יופיע בחיפוש. צלמו עבודות שעשיתם, לפני ואחרי.
           </EmptyState>
         ) : (
           <ol className={styles.pictures} aria-label="התמונות לפי הסדר">
@@ -708,7 +708,7 @@ export function PicturesSection({ onSaved, bare }: Omit<SectionProps, "page"> & 
         open={removing !== null}
         onClose={() => setRemoving(null)}
         title="למחוק את התמונה?"
-        description="התמונה תימחק מהעמוד ולא תהיה אפשרות לשחזר אותה."
+        description="התמונה תימחק מהדף ולא תהיה אפשרות לשחזר אותה."
         actions={
           <>
             <Button variant="ghost" onClick={() => setRemoving(null)}>
@@ -769,7 +769,7 @@ export function ListingStatus({ page, headingLevel = 2 }: { page: BusinessPage; 
   return (
     <Card as="section" aria-labelledby={headingId} className="tp-stack">
       <div className="tp-row" style={{ justifyContent: "space-between" }}>
-        <Heading id={headingId}>מצב העמוד</Heading>
+        <Heading id={headingId}>מצב הדף</Heading>
         {page.listing.listed ? (
           <Chip tone="success">מופיע בחיפוש</Chip>
         ) : page.published ? (
@@ -780,19 +780,19 @@ export function ListingStatus({ page, headingLevel = 2 }: { page: BusinessPage; 
       </div>
       {page.listing.listed ? (
         <p>
-          העמוד שלכם מופיע בחיפוש של ProMarket לפי התחומים והערים שבחרתם.
+          הדף שלכם מופיע בחיפוש של ProMarket לפי התחומים והערים שבחרתם.
           {url && (
             <>
               {" "}
               <a href={url} target="_blank" rel="noreferrer">
-                לצפייה בעמוד הציבורי
+                לצפייה בדף הציבורי
               </a>
             </>
           )}
         </p>
       ) : (
         <>
-          <p className="tp-muted">כדי שהעמוד יופיע בחיפוש חסר עוד:</p>
+          <p className="tp-muted">כדי שהדף יופיע בחיפוש חסר עוד:</p>
           <ul className={styles.gaps} aria-label="מה חסר כדי להופיע בחיפוש">
             {page.listing.missing.map((gap) => {
               const action = gapAction(gap, base, editor);
@@ -809,6 +809,11 @@ export function ListingStatus({ page, headingLevel = 2 }: { page: BusinessPage; 
                     </ButtonLink>
                   )}
                   {gap === "paused" && <ResumeButton />}
+                  {gap === "paused" && (
+                    <ButtonLink to={`${base}/rules#replies`} size="sm" variant="ghost">
+                      מה הכלל
+                    </ButtonLink>
+                  )}
                 </li>
               );
             })}
@@ -854,7 +859,7 @@ export function PublishSwitch({ page }: { page: BusinessPage }) {
   return (
     <div className="tp-stack" style={{ gap: 6 }}>
       <Toggle
-        label="העמוד מפורסם"
+        label="הדף מפורסם"
         checked={page.published}
         disabled={setPublished.isPending}
         onChange={(event) => {
@@ -864,15 +869,15 @@ export function PublishSwitch({ page }: { page: BusinessPage }) {
               toast.show({
                 tone: "success",
                 icon: "check",
-                message: published ? "העמוד פורסם" : "העמוד הוסתר מהחיפוש",
+                message: published ? "הדף פורסם" : "הדף הוסתר מהחיפוש",
               }),
           });
         }}
       />
       <p className="tp-caption tp-muted">
         {page.published
-          ? "כשהכול מוכן העמוד מופיע בחיפוש מעצמו. אפשר להסתיר אותו בכל רגע, למשל בחופשה."
-          : "העמוד מוסתר: הוא לא מופיע בחיפוש והקישור אליו לא נפתח."}
+          ? "כשהכול מוכן הדף מופיע בחיפוש מעצמו. אפשר להסתיר אותו בכל רגע, למשל בחופשה."
+          : "הדף מוסתר: הוא לא מופיע בחיפוש והקישור אליו לא נפתח."}
       </p>
       {setPublished.error && (
         <Banner tone="danger" icon="info">
@@ -903,7 +908,7 @@ export function PagePreview({ page }: { page: BusinessPage }) {
           /p/{page.slug}
         </span>
       </div>
-      <div className={styles.phone} aria-label="תצוגה מקדימה של העמוד הציבורי" role="figure">
+      <div className={styles.phone} aria-label="תצוגה מקדימה של הדף הציבורי" role="figure">
         <div className={styles.phoneCover}>{cover ? <img src={cover} alt="" /> : <Icon name="image" />}</div>
         <div className={styles.phoneBody}>
           <div className="tp-stack" style={{ gap: 6 }}>

@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { NavLink, Outlet, useParams } from "react-router";
+import { Suspense, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, NavLink, Outlet, useLocation, useParams } from "react-router";
 import { consoleStudios, membershipRoleName, permissionsOf, useAccount } from "../../account/account";
 import { useAuth } from "../../auth/AuthProvider";
 import { ScreenSkeleton } from "../../app/lazyScreen";
@@ -14,7 +14,7 @@ import {
   type IconName,
 } from "../../shared/design-system";
 import { useMediaQuery, WIDE_SCREEN } from "../../shared/useMediaQuery";
-import { inquiriesPermission, useBusinessInquiries } from "../inquiries/inquiries";
+import { inquiriesPermission, useBusinessInquiries, waitingText } from "../inquiries/inquiries";
 import { IncomingTransferBanner } from "../ownership/Ownership";
 import { securityPath } from "../security/securityPath";
 import { CommandPalette, CommandPaletteProvider, useCommandPalette } from "./CommandPalette";
@@ -32,6 +32,8 @@ interface Section {
   quick?: string;
   /** Shows the inbox's unread conversations beside the link (task M-5). */
   counted?: boolean;
+  /** Other pages of the same group: the item stays selected while one of them is open. */
+  alsoActive?: readonly string[];
 }
 
 const sections: Section[] = [
@@ -48,22 +50,27 @@ const sections: Section[] = [
   { to: "complaints", label: "דיווחים על עבודות", icon: "info", permission: "inquiries.manage" },
   // The business page (task M-2 console): the owner's.
   { to: "business", label: "דף העסק", icon: "edit", permission: "marketplace.page.edit", quick: "דף העסק" },
-  { to: "", label: "הצוות", icon: "users", permission: "members.view" },
-  { to: "people", label: "אנשים", icon: "user", permission: "people.view", quick: "אנשים" },
+  // The team is one item; its members, invitations and roles are tabs inside (TeamTabs), so the menu stays short.
+  {
+    to: "",
+    label: "הצוות",
+    icon: "users",
+    permission: "members.view",
+    quick: "הצוות",
+    alsoActive: ["invitations", "roles"],
+  },
+  // The business's customers (one name everywhere: the inbox says לקוחות too).
+  { to: "people", label: "לקוחות", icon: "user", permission: "people.view", quick: "לקוחות" },
   // Reviews and verification (docs/55, task M-8): the owner's.
   { to: "reviews", label: "ביקורות", icon: "star", permission: "marketplace.reviews.reply", quick: "ביקורות" },
   { to: "verification", label: "אימות העסק", icon: "shield", permission: "marketplace.page.edit" },
-  // Merging duplicate people opens from the people list (a studio tool a service business rarely needs on its own).
-  { to: "invitations", label: "הזמנות", icon: "mail", permission: "members.invite.staff", quick: "הזמנות" },
-  // Owners and admins, on every plan: no plan limits the team (decision P-9, 2026-12-25).
-  { to: "roles", label: "תפקידים", icon: "shield", permission: "members.manage" },
   { to: "audit", label: "יומן פעולות", icon: "list", permission: "audit.view" },
   { to: "billing", label: "המנוי שלי", icon: "credit-card", permission: "billing.view" },
   { to: "settings", label: "הגדרות", icon: "settings", permission: "organization.settings.manage", quick: "הגדרות" },
 ];
 
 /** The bottom bar's order: what the professional opens most from a phone; the first four the member may open. */
-const quickOrder = ["today", "inquiries", "business", "reviews", "people", "invitations", "settings"];
+const quickOrder = ["today", "inquiries", "business", "reviews", "", "people", "settings"];
 
 /** `/o/:slug/*`: the studio from the URL, its navigation, and the page. */
 export function ConsoleLayout() {
@@ -161,9 +168,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
   const unread =
     useBusinessInquiries(studio.organizationId, studio.can(inquiriesPermission)).data?.unreadConversations ?? 0;
   const count = (section: Section) =>
-    section.counted && unread > 0 ? (
-      <CountBadge count={unread} label={unread === 1 ? "פנייה אחת עם הודעה חדשה" : `${unread} פניות עם הודעות חדשות`} />
-    ) : null;
+    section.counted && unread > 0 ? <CountBadge count={unread} label={waitingText(unread)} /> : null;
   const quick = quickOrder
     .map((to) => visible.find((section) => section.to === to))
     .filter((section): section is Section => section !== undefined)
@@ -219,11 +224,11 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         )}
         <nav className="tp-nav" aria-label="ניהול העסק">
           {visible.map((section) => (
-            <NavLink key={section.to} to={section.to} end className="tp-nav__item" onClick={() => setMenuOpen(false)}>
+            <SectionLink key={section.to} section={section} slug={studio.slug} onNavigate={() => setMenuOpen(false)}>
               <Icon name={section.icon} />
               {section.label}
               {count(section)}
-            </NavLink>
+            </SectionLink>
           ))}
         </nav>
         <div className="tp-stack" style={{ gap: 4 }}>
@@ -232,6 +237,9 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
               החלפת עסק
             </ButtonLink>
           )}
+          <ButtonLink to="rules" variant="ghost" size="sm" icon="list" onClick={() => setMenuOpen(false)}>
+            הכללים שלך
+          </ButtonLink>
           <ButtonLink to="help" variant="ghost" size="sm" icon="info" onClick={() => setMenuOpen(false)}>
             עזרה ויצירת קשר
           </ButtonLink>
@@ -260,11 +268,11 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
       {!wide && (
         <nav className={cx("tp-tabbar tp-tabbar--fixed", styles.tabbar)} aria-label="קיצורי דרך" inert={open}>
           {quick.map((section) => (
-            <NavLink key={section.to} to={section.to} end className="tp-tabbar__item">
+            <SectionLink key={section.to} section={section} slug={studio.slug} tabbar>
               <Icon name={section.icon} />
               <span>{section.quick}</span>
               {count(section)}
-            </NavLink>
+            </SectionLink>
           ))}
           <button
             type="button"
@@ -279,6 +287,38 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         </nav>
       )}
     </div>
+  );
+}
+
+/** A menu link; a grouped item (the team) also stays selected on the pages that are tabs inside it. */
+function SectionLink({
+  section,
+  slug,
+  tabbar = false,
+  onNavigate,
+  children,
+}: {
+  section: Section;
+  slug: string;
+  tabbar?: boolean;
+  onNavigate?: () => void;
+  children: ReactNode;
+}) {
+  const { pathname } = useLocation();
+  const className = tabbar ? "tp-tabbar__item" : "tp-nav__item";
+  if (!section.alsoActive) {
+    return (
+      <NavLink to={section.to} end className={className} onClick={onNavigate}>
+        {children}
+      </NavLink>
+    );
+  }
+  const base = `/o/${slug}`;
+  const active = [section.to, ...section.alsoActive].some((to) => pathname === (to ? `${base}/${to}` : base));
+  return (
+    <Link to={section.to} className={className} aria-current={active ? "page" : undefined} onClick={onNavigate}>
+      {children}
+    </Link>
   );
 }
 

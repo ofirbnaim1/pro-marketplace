@@ -112,8 +112,8 @@ public sealed class PermissionTests : IDisposable
             Permissions.OrganizationView, Permissions.MembersView, Permissions.PeopleView, Permissions.PeopleManage,
             Permissions.PeopleNotesView, Permissions.PeopleNotesManage, Permissions.InquiriesManage
         ];
-        SystemRoles.Admin.Permissions.Should().HaveCount(20).And.NotContain(ownerOnly).And.Contain(Permissions.ReportsView).And.Contain(Permissions.PeopleImport)
-            .And.Contain([Permissions.MarketingPublish, Permissions.InquiriesManage]);
+        SystemRoles.Admin.Permissions.Should().HaveCount(18).And.NotContain(ownerOnly).And.Contain(Permissions.PeopleImport)
+            .And.Contain(Permissions.InquiriesManage);
         SystemRoles.Staff.Permissions.Should().BeEquivalentTo(staff);
         SystemRoles.Client.Permissions.Should().ContainSingle().Which.Should().Be(Permissions.OrganizationView);
     }

@@ -277,6 +277,9 @@ A new phone account has no name. Right after the code is accepted the client ask
 skipped); an inquiry needs one, so the contact form asks again for an account without a name, and the API answers an
 inquiry from an account with neither a name nor an email 400 `inquiry.name_required`, so a business never sees an
 anonymous customer (QA polish, 2026-12-25).
+An inquiry falls back to the email's local part because only the business sees it. A review is public ("first name and
+initial", docs/55), so it never falls back: the API answers 400 `review.name_required` and the review screen asks for the
+name inline, saves it with `PATCH /me` and then posts the review (2026-12-25).
 
 ### 3.2 Rules
 
@@ -388,3 +391,8 @@ is [docs/legal/data-inventory.md](legal/data-inventory.md)):
   is replaced and an open inquiry closed (`erased_at`), and the person the inquiry made is anonymized. The business's
   own messages stay until the 24 months. Reviews stay as "former customer" (0108 `forget_reviewer`). The account's
   phone sign-in challenges are deleted.
+
+**Business phone and contact taps (task CONTACT-1).** R-6 above covers the customer's phone. The business's own
+contact phone is published only when its owner turns the switch on (docs/52 section 7.1), and a tap on "התקשרו" or
+WhatsApp stores no address and no account: only the business, the kind and the time, kept 400 days. Saved businesses
+(favorites) belong to the customer's account, are in the export and go with the account.

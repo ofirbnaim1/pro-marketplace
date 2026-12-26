@@ -17,7 +17,26 @@ export interface DirectorySearch {
   q: string;
   /** Only businesses rated at least this (M-8); null for any. */
   minRating: number | null;
+  /** Only businesses open now by their hours (task HOURS-1). */
+  openNow?: boolean;
+  /** Only businesses with 24/7 emergency service (task HOURS-1). */
+  emergency?: boolean;
+  /** The order of the list; "recommended" (ranking v1) when absent. */
+  sort?: DirectorySort;
 }
+
+export type DirectorySort = "recommended" | "rating" | "reviews" | "reply";
+
+/** The sorts, in the order of the menu, with the words the customer sees. */
+export const sortOptions: readonly { value: DirectorySort; label: string }[] = [
+  { value: "recommended", label: "מומלצים" },
+  { value: "rating", label: "דירוג גבוה" },
+  { value: "reviews", label: "הכי הרבה ביקורות" },
+  { value: "reply", label: "מענה מהיר" },
+];
+
+export const isDirectorySort = (value: string | null): value is DirectorySort =>
+  sortOptions.some((option) => option.value === value);
 
 /** A 4xx will not change on a retry; a network error or a 5xx might. */
 const retryOnce = (failures: number, error: unknown) =>
@@ -28,18 +47,23 @@ export const isUnknownPlace = (error: unknown) => error instanceof ProMarketApiE
 
 /** The app's own first path segments: never a trade, so never sent to the API (a link's token stays in the app). */
 const reservedSegments = new Set([
+  "accessibility",
+  "app",
   "auth",
+  "how-it-works",
   "inbox",
   "invite",
   "join",
   "login",
   "me",
   "p",
+  "privacy",
   "profile",
   "pros",
   "r",
   "s",
   "search",
+  "terms",
 ]);
 
 /** A trade's or a city's slug as the API writes it: lowercase Latin letters, digits and hyphens. */
@@ -81,7 +105,16 @@ export const DIRECTORY_PAGE_SIZE = 20;
 export function useDirectory(search: DirectorySearch) {
   const api = useApi();
   return useInfiniteQuery({
-    queryKey: ["directory", search.trade, search.city, search.q, search.minRating] as const,
+    queryKey: [
+      "directory",
+      search.trade,
+      search.city,
+      search.q,
+      search.minRating,
+      search.openNow,
+      search.emergency,
+      search.sort ?? "recommended",
+    ] as const,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET("/api/v1/public/directory", {
@@ -91,6 +124,9 @@ export function useDirectory(search: DirectorySearch) {
               city: search.city || undefined,
               q: search.q.trim() || undefined,
               minRating: search.minRating ?? undefined,
+              openNow: search.openNow || undefined,
+              emergency: search.emergency || undefined,
+              sort: search.sort && search.sort !== "recommended" ? search.sort : undefined,
               cursor: pageParam ?? undefined,
               limit: DIRECTORY_PAGE_SIZE,
             },
@@ -106,7 +142,7 @@ export function useDirectory(search: DirectorySearch) {
 }
 
 /** The results page's address: `/<trade>/<city>`, `/<trade>`, or `/search?city=…` without a trade; `q` in the query. */
-export function searchPath({ trade, city, q, minRating }: DirectorySearch): string {
+export function searchPath({ trade, city, q, minRating, openNow, emergency, sort }: DirectorySearch): string {
   const params = new URLSearchParams();
   let path: string;
   if (trade && city) path = `/${trade}/${city}`;
@@ -117,6 +153,9 @@ export function searchPath({ trade, city, q, minRating }: DirectorySearch): stri
   }
   if (q.trim()) params.set("q", q.trim());
   if (minRating !== null) params.set("minRating", String(minRating));
+  if (openNow) params.set("openNow", "1");
+  if (emergency) params.set("emergency", "1");
+  if (sort && sort !== "recommended") params.set("sort", sort);
   const query = params.toString();
   return query ? `${path}?${query}` : path;
 }
@@ -158,16 +197,16 @@ export function priceFromText(priceFromIls: number | null): string | null {
   return priceFromIls === null ? null : `החל מ־${shekels(priceFromIls)}`;
 }
 
-/** "4.8 (23 ביקורות)", "5.0 (ביקורת אחת)"; null until the business has reviews (M-8). */
 /** The median time to the first answer (docs/54 section 4), rounded for reading; null without data. */
 export function responseText(minutes: number | null): string | null {
   if (minutes === null) return null;
-  if (minutes < 60) return `עונה בדרך כלל תוך ${Math.max(5, Math.ceil(minutes / 5) * 5)} דקות`;
+  if (minutes < 60) return `משיבים תוך כ־${Math.max(5, Math.ceil(minutes / 5) * 5)} דקות`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return hours === 1 ? "עונה בדרך כלל תוך שעה" : `עונה בדרך כלל תוך ${hours} שעות`;
-  return "עונה בדרך כלל תוך יום או יותר";
+  if (hours < 24) return hours === 1 ? "משיבים תוך כשעה" : `משיבים תוך כ־${hours} שעות`;
+  return "משיבים תוך יום או יותר";
 }
 
+/** "4.8 (23 ביקורות)", "5.0 (ביקורת אחת)"; null until the business has reviews (M-8). */
 export function ratingText(entry: Pick<DirectoryEntry, "ratingAverage" | "ratingCount">): string | null {
   if (entry.ratingAverage === null || entry.ratingCount < 1) return null;
   const count = entry.ratingCount === 1 ? "ביקורת אחת" : `${entry.ratingCount} ביקורות`;

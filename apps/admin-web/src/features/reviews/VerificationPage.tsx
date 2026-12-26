@@ -3,7 +3,17 @@ import { unwrap, type Schemas } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
-import { Banner, Button, Card, Chip, type ChipTone, Field, Input, Skeleton } from "../../shared/design-system";
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  type ChipTone,
+  Field,
+  Input,
+  Skeleton,
+  PageHeader,
+} from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import { LicencesSection } from "./LicencesSection";
 import { shortDay } from "./reviewText";
@@ -73,11 +83,8 @@ export function VerificationPage() {
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">העסק</span>
-        <h1>אימות העסק</h1>
-      </header>
-      <Card as="section" aria-label="מצב האימות">
+      <PageHeader back={`/o/${studio.slug}/today`} eyebrow={<bdi>{studio.displayName}</bdi>} title="אימות העסק" />
+      <Card as="section" aria-label="מצב האימות" className="tp-stack">
         <div className="tp-row" style={{ justifyContent: "space-between" }}>
           <strong>מצב</strong>
           <Chip tone={status.tone}>{status.text}</Chip>
@@ -88,7 +95,7 @@ export function VerificationPage() {
           </p>
         )}
         {!v.submittedAt && v.status === "pending" && (
-          <p className="tp-muted">עוד לא נשלחו פרטים. העמוד יופיע בחיפוש רק אחרי האימות.</p>
+          <p className="tp-muted">עוד לא נשלחו פרטים. הדף יופיע בחיפוש רק אחרי האימות.</p>
         )}
         {v.note && (v.status === "rejected" || v.status === "suspended") && (
           <Banner tone="warning" icon="info">
@@ -111,9 +118,9 @@ export function VerificationPage() {
       <LicencesSection />
 
       {canSubmit && (
-        <Card as="section" aria-labelledby="verification-form">
+        <Card as="section" aria-labelledby="verification-form" className="tp-stack">
           <h2 id="verification-form">{v.submittedAt ? "עדכון הפרטים" : "שליחת פרטים לאימות"}</h2>
-          <form className="tp-stack" onSubmit={onSubmit} noValidate>
+          <form className="tp-stack" style={{ gap: 16 }} onSubmit={onSubmit} noValidate>
             <Field
               label="מספר עוסק או ח.פ."
               help="8 או 9 ספרות"

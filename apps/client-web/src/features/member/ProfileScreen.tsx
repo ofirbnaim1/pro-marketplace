@@ -23,7 +23,7 @@ export function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const soon = () => toast.show({ message: "האפשרות הזו תגיע בקרוב" });
+  const soon = () => toast.show({ message: "האפשרות הזו עדיין לא זמינה" });
   const studios = activeMemberships(me);
   const studio = studios[0];
   const studioProfile = useStudioProfile(studio?.organization.id);
@@ -66,7 +66,7 @@ export function ProfileScreen() {
                           ? "התמונה גדולה מ-8 מגה. נסו תמונה קטנה יותר."
                           : hasCode(error, "media.empty")
                             ? "הקובץ ריק. בחרו תמונה אחרת."
-                            : "לא הצלחנו לעדכן את התמונה. נסו שוב.",
+                            : "עדכון התמונה נכשל. נסו שוב.",
                       }),
                   },
                 );
@@ -141,6 +141,11 @@ export function ProfileScreen() {
               <hr className="tp-divider" />
             </>
           )}
+          <Link to="/me/favorites" className="tp-setting">
+            <span>העסקים ששמרתי</span>
+            <Icon name="chevron-left" />
+          </Link>
+          <hr className="tp-divider" />
           <InstallAppRow />
           {studio && (
             <>

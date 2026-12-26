@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BackButton } from "../../shared/BackButton";
 import { ButtonLink } from "../../shared/design-system";
 
 /** The day this statement was last checked against the screens; change it with the text. */
@@ -16,6 +17,9 @@ export function AccessibilityStatementPage() {
   }, []);
   return (
     <main className="tp-page tp-stack tp-statement">
+      <div>
+        <BackButton fallback="/" />
+      </div>
       <h1>הצהרת נגישות</h1>
       <p>
         <bdi>ProMarket</bdi> מחברת בין לקוחות לבעלי מקצוע ורואה חשיבות רבה בכך שכל אחד ואחת, כולל אנשים עם מוגבלות,

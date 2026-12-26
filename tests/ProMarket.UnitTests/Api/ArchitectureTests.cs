@@ -21,22 +21,13 @@ public sealed class ArchitectureTests
     [
         "/api/v1/health",
         "/openapi/{documentName}.json",
-        // A studio's installable app (docs/35 W-6): its manifest and icons carry its name, brand and slug, no person.
-        "/api/v1/public/studios/{slug}/manifest.webmanifest",
-        // The public page of docs/37 (MK2): the studio's face, no person (M-14).
-        "/api/v1/public/studios/{slug}/",
-        "/api/v1/public/studios/{slug}/icons/{size}",
-        // The studio's name, accent and logo for its own app (K-WL5, docs/35 W-4); the manifest already shows the first two.
-        "/api/v1/public/studios/{slug}/brand",
-        // Share links by intent (SK4): where a link leads and an inviter's first name under SL-8; the preview picture
-        // as a redirect to the studio's own picture. No other person data.
-        "/api/v1/public/studios/{slug}/links/{code}",
-        "/api/v1/public/studios/{slug}/cover",
         // The marketplace's trades and cities (docs/52 section 5): global reference data, no person.
         "/api/v1/public/trades",
         "/api/v1/public/cities",
         // A published business page (docs/52 section 5, M-2): the business's own public fields, no person.
         "/api/v1/public/businesses/{slug}",
+        // An anonymous count of taps on the page's call and WhatsApp buttons (task CONTACT-1): kind and time only, no person.
+        "/api/v1/public/businesses/{slug}/contact-events",
         // Payment provider webhooks (docs/28 section 6.2, M-9): no token, the provider's signature is checked instead.
         "/api/v1/webhooks/billing/{provider}",
         // Meta's WhatsApp webhook (docs/56 section 2.1, M-7): registration (GET, the verify token) and delivery statuses

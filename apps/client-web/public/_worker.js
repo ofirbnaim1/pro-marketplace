@@ -3,123 +3,40 @@
 // 1. SEO pages (M-4, docs/54 section 5): `/<trade>/<city>`, `/<trade>` and `/p/<slug>` get the app's own index.html
 //    with a server-written head (title, description, canonical, hreflang, Open Graph, JSON-LD) and a small pre-rendered
 //    body inside #root, for every visitor; the SPA replaces that body when it starts. Plus `/sitemap.xml`,
-//    `/sitemaps/*.xml` and `/robots.txt`. API reads are cached at the edge (Cache API, free).
-// 2. Link previews for shared studio links (SL-9, board SO6), inherited from Tempo:
+//    `/sitemaps/*.xml` and `/robots.txt`. API reads are cached at the edge (Cache API, free). A link preview of a
+//    business is its `/p/<slug>` page's Open Graph head.
+// 2. Old studio links (docs/57 SR-7): Tempo's studio app lived at `/s/<slug>/...`; the business page `/p/<slug>`
+//    replaced it, so `/s/<slug>` and anything under it answer 301 to `/p/<slug>`.
 //
-// Crawlers do not run JavaScript, so a link to /s/<slug>/... shows a bare address. A request to /s/* from a known
-// preview crawler gets a small HTML page with Open Graph tags built from the public API. Every other request, and
-// any API failure, goes to the static app untouched (env.ASSETS.fetch), so the `_headers` Content-Security-Policy
-// and the single-page-app fallback are exactly the ones Pages applies today.
+// Every other request, and any API failure, goes to the static app untouched (env.ASSETS.fetch), so the `_headers`
+// Content-Security-Policy and the single-page-app fallback are exactly the ones Pages applies today.
 //
 // The API origin is written into API_BASE at build time by the `promarketPreviewWorker` plugin in vite.config.ts, from
-// VITE_API_URL (the variable the app already uses). Without it the worker serves robots.txt and passes everything else
-// through. `_routes.json` keeps the static files and the signed-in screens away from the worker, so they cost no
-// Functions request.
+// VITE_API_URL (the variable the app already uses). Without it the worker serves robots.txt and the old-link
+// redirects and passes everything else through. `_routes.json` keeps the static files and the signed-in screens away
+// from the worker, so they cost no Functions request.
 
 const API_BASE = "__PROMARKET_API_URL__";
 // The IndexNow key (MKT-1, docs/61 section 2): search engines that support IndexNow (Bing, Yandex, Seznam, Naver) read
 // it at /<key>.txt to confirm that a submission came from the site. Public by design; written at build time from
 // VITE_INDEXNOW_KEY. Unset, no key file is served.
 const INDEXNOW_KEY = "__PROMARKET_INDEXNOW_KEY__";
-
-const CRAWLER_PATTERN =
-  /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Slack-ImgProxy|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Viber|Signal/i;
-
-/** True for the link-preview fetchers of the chat and social apps. Googlebot is left out on purpose (SEO stays with the app). */
-export function isPreviewCrawler(userAgent) {
-  return typeof userAgent === "string" && CRAWLER_PATTERN.test(userAgent);
-}
+// "true" when the build publishes the terms and privacy pages (VITE_LEGAL_PUBLISHED, task LEGAL-1); anything else keeps them noindex.
+const LEGAL_PUBLISHED = "__PROMARKET_LEGAL_PUBLISHED__";
 
 /**
- * Parses /s/<slug>/, the business's public page, the one shared-link target. Returns null for anything else.
- * @returns {{ slug: string, kind: "page" } | null}
+ * The business page an old studio link (`/s/<slug>`, `/s/<slug>/...`) now leads to, or null for any other path.
+ * @returns {string | null}
  */
-export function previewRoute(pathname) {
-  const match = /^\/s\/([a-z0-9][a-z0-9-]{0,62})(\/.*)?$/.exec(pathname);
-  if (!match) return null;
-  const rest = (match[2] ?? "").replace(/\/+$/, "");
-  return rest === "" ? { slug: match[1], kind: "page" } : null;
+export function studioRedirect(pathname) {
+  const match = /^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])(\/.*)?$/.exec(pathname);
+  return match ? `/p/${match[1]}` : null;
 }
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 export function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]);
-}
-
-/**
- * The preview page. Every interpolated value is HTML-escaped; studio text is data, never markup (S-C).
- * `largeImage` is true for a real cover; the icon fallback is square, so it gets the small Twitter card.
- * @param {{ title: string, description: string, image: string | null, largeImage?: boolean, url: string, siteName?: string }} data
- */
-export function renderPreview(data) {
-  const tags = [
-    ["og:type", "website"],
-    ["og:title", data.title],
-    ["og:description", data.description],
-    ["og:url", data.url],
-    ["twitter:card", data.image && data.largeImage !== false ? "summary_large_image" : "summary"],
-    ["twitter:title", data.title],
-    ["twitter:description", data.description],
-  ];
-  if (data.siteName) tags.push(["og:site_name", data.siteName]);
-  if (data.image) {
-    tags.push(["og:image", data.image], ["twitter:image", data.image]);
-  }
-  const metas = tags.map(([k, v]) => `<meta property="${k}" content="${escapeHtml(v)}">`).join("\n");
-  return `<!doctype html>
-<html lang="he" dir="rtl">
-<head>
-<meta charset="utf-8">
-<title>${escapeHtml(data.title)}</title>
-<meta name="description" content="${escapeHtml(data.description)}">
-${metas}
-</head>
-<body><h1>${escapeHtml(data.title)}</h1><p>${escapeHtml(data.description)}</p></body>
-</html>
-`;
-}
-
-// Pages applies `_headers` to static files only, so a worker response repeats the ones a preview needs (#541 SR-36).
-const PREVIEW_HEADERS = {
-  "content-type": "text/html; charset=utf-8",
-  "cache-control": "public, max-age=300",
-  "content-security-policy": "default-src 'none'; img-src https:; frame-ancestors 'none'; base-uri 'none'",
-  "x-content-type-options": "nosniff",
-  "strict-transport-security": "max-age=31536000",
-  "referrer-policy": "strict-origin-when-cross-origin",
-};
-
-async function getJson(fetchFn, url) {
-  const response = await fetchFn(url, { headers: { accept: "application/json" } });
-  if (!response.ok) return null;
-  return response.json();
-}
-
-/** Builds the preview data for a route, or null when the API has nothing to show. */
-async function buildPreview(route, url, apiBase, fetchFn) {
-  const studioPath = `${apiBase}/api/v1/public/studios/${encodeURIComponent(route.slug)}`;
-  const src = url.searchParams.get("src");
-  const [studio, link] = await Promise.all([
-    getJson(fetchFn, studioPath),
-    src && /^[A-Za-z0-9_-]{1,40}$/.test(src)
-      ? getJson(fetchFn, `${studioPath}/links/${encodeURIComponent(src)}`).catch(() => null)
-      : Promise.resolve(null),
-  ]);
-  if (!studio || typeof studio.name !== "string") return null;
-
-  const inviter = typeof link?.inviterFirstName === "string" && link.inviterFirstName ? link.inviterFirstName : null;
-  const headline = (name) => (inviter ? `${inviter} מזמינה אותך · ${name}` : name);
-  // C-2: always an image. Without a cover the API's /cover redirects to the studio's 512 px icon (its logo, or its
-  // initials on its accent), so every preview has a picture at no cost of its own.
-  return {
-    title: headline(studio.name),
-    description: `הצטרפות ל${studio.name}`,
-    image: `${studioPath}/cover`,
-    largeImage: Boolean(studio.coverUrl),
-    url: `${url.origin}/s/${route.slug}/`,
-    siteName: studio.appName || studio.name,
-  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -136,8 +53,11 @@ const BUSINESS_SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 const PLACE_SLUG = /^[a-z][a-z0-9-]{0,38}[a-z0-9]$/;
 /** First path segments that are the app's own screens or files, never a trade (kept in step with directory.ts). */
 const RESERVED_SEGMENTS = new Set([
+  "accessibility",
+  "app",
   "assets",
   "auth",
+  "how-it-works",
   "icons",
   "inbox",
   "invite",
@@ -145,6 +65,7 @@ const RESERVED_SEGMENTS = new Set([
   "login",
   "me",
   "p",
+  "privacy",
   "profile",
   "pros",
   "r",
@@ -152,6 +73,7 @@ const RESERVED_SEGMENTS = new Set([
   "screenshots",
   "search",
   "sitemaps",
+  "terms",
 ]);
 
 const isPlace = (slug) => PLACE_SLUG.test(slug) && !RESERVED_SEGMENTS.has(slug);
@@ -246,6 +168,28 @@ const TRADE_TYPES = { "mizug-avir": "HVACBusiness", instalator: "Plumber", chash
 
 export function businessType(trades) {
   return TRADE_TYPES[trades?.[0]?.slug] ?? "LocalBusiness";
+}
+
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const HEBREW_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+
+/**
+ * schema.org `openingHoursSpecification` for the weekly hours (task HOURS-1): one entry per distinct range, listing the
+ * weekdays that share it ("24:00", the end of the day, is written 23:59). Empty without hours.
+ */
+export function openingHoursSpecification(hours) {
+  const byRange = new Map();
+  for (const day of hours ?? []) {
+    for (const range of day.ranges ?? []) {
+      const closes = range.closes === "24:00" ? "23:59" : range.closes;
+      const key = `${range.opens}|${closes}`;
+      byRange.set(key, [...(byRange.get(key) ?? []), DAY_NAMES[day.weekday]]);
+    }
+  }
+  return [...byRange].map(([key, days]) => {
+    const [opens, closes] = key.split("|");
+    return { "@type": "OpeningHoursSpecification", dayOfWeek: days, opens, closes };
+  });
 }
 
 function breadcrumbs(items) {
@@ -381,6 +325,10 @@ export function businessPage({ origin, business }) {
     const high = Math.max(...prices);
     entity.priceRange = low === high ? ils(low) : `${ils(low)}–${ils(high)}`;
   }
+  // The business's own phone, only when its owner switched it on; and its weekly hours (tasks CONTACT-1, HOURS-1).
+  if (typeof business.phone === "string" && business.phone) entity.telephone = business.phone;
+  const hoursSpec = openingHoursSpecification(business.hours);
+  if (hoursSpec.length) entity.openingHoursSpecification = hoursSpec;
   if (hasRating) {
     entity.aggregateRating = {
       "@type": "AggregateRating",
@@ -424,6 +372,15 @@ export function businessPage({ origin, business }) {
       return `<li>${escapeHtml(line.label)}${price ? ` · ${escapeHtml(price)}` : ""}</li>`;
     })
     .join("");
+  const hoursList = (business.hours ?? [])
+    .filter((day) => (day.ranges ?? []).length > 0)
+    .map(
+      (day) =>
+        `<li>יום ${HEBREW_DAYS[day.weekday]} · ${day.ranges
+          .map((r) => `${r.opens}–${r.closes === "24:00" ? "00:00" : r.closes}`)
+          .join(", ")}</li>`,
+    )
+    .join("");
   const crumbLinks = crumbs
     .slice(0, -1)
     .map((c) => `<a href="${escapeHtml(new URL(c.url).pathname)}">${escapeHtml(c.name)}</a> › `)
@@ -432,9 +389,9 @@ export function businessPage({ origin, business }) {
     business.displayName,
   )}</h1>${what ? `<p>${escapeHtml(what)}</p>` : ""}${facts.length ? `<p>${escapeHtml(facts.join(" · "))}</p>` : ""}${
     business.about ? `<p>${escapeHtml(business.about)}</p>` : ""
-  }${priceList ? `<h2>מחירון</h2><ul>${priceList}</ul>` : ""}<p><a href="/p/${escapeHtml(
-    business.slug,
-  )}/contact">פנייה לעסק</a></p></main>`;
+  }${priceList ? `<h2>מחירון</h2><ul>${priceList}</ul>` : ""}${
+    hoursList ? `<h2>שעות פעילות</h2><ul>${hoursList}</ul>` : ""
+  }<p><a href="/p/${escapeHtml(business.slug)}/contact">שליחת פנייה</a></p></main>`;
 
   return {
     head: {
@@ -509,6 +466,100 @@ export function prosPage({ origin }) {
     },
     body,
   };
+}
+
+/**
+ * `/how-it-works` (task LEGAL-1): the customer's rules, pre-rendered from the same text as the app's HowItWorksPage
+ * (src/features/rules/howItWorks.ts; a test keeps the two equal). No API read.
+ */
+export const HOW_IT_WORKS_PAGE = {
+  title: "איך ProMarket עובד | ProMarket",
+  heading: "איך ProMarket עובד",
+  description:
+    "ProMarket הוא מדריך של בעלי מקצוע באזור. כך אנחנו שומרים על הפרטים שלכם, על ביקורות אמינות ועל כללים ברורים לכולם.",
+  sections: [
+    {
+      id: "directory",
+      title: "מי אנחנו ומה אנחנו לא",
+      paragraphs: [
+        "ProMarket הוא מדריך: אנחנו עוזרים לכם למצוא בעל מקצוע לפי תחום ועיר, לפנות אליו ולקרוא ביקורות. אנחנו לא צד לעסקה.",
+        "את העבודה, המחיר והתשלום סוגרים אתם מול בעל המקצוע. אנחנו לא לוקחים עמלה, לא מחזיקים את הכסף ולא מעסיקים את בעלי המקצוע.",
+        "בעלי מקצוע משלמים מנוי חודשי קבוע כדי להופיע במדריך. הסימון „עסק מאומת” אומר שבדקנו את מספר הרישום (ובתחומים עם רישיון גם את הרישיון) מול מאגרים ציבוריים, ולא יותר מזה.",
+      ],
+    },
+    {
+      id: "phone",
+      title: "מי רואה את מספר הטלפון שלי",
+      paragraphs: [
+        "רק בעל מקצוע שפניתם אליו. לפני שנשלחה פנייה, אף עסק לא רואה את הטלפון שלכם. אחרי שנשלחה, העסק שקיבל אותה רואה את השם, העיר, תוכן הפנייה והטלפון, ורשאי להשתמש בהם רק כדי לענות לכם ולתת את השירות.",
+        "הטלפון שלכם לא מתפרסם לעולם, גם לא בביקורת שכתבתם. בביקורת מופיעים השם הפרטי ואות ראשונה של שם המשפחה.",
+        "כדי לשלוח פנייה או לכתוב ביקורת צריך חשבון עם מספר טלפון מאומת בקוד חד־פעמי.",
+      ],
+    },
+    {
+      id: "reviews",
+      title: "מי יכול לכתוב ביקורת",
+      paragraphs: [
+        "רק לקוח עם טלפון מאומת, ורק אם שלח פנייה לאותו עסק דרך ProMarket או קיבל מהעסק קישור לכתיבת ביקורת. אפשר לכתוב ביקורת אחת לעסק בכל 90 יום.",
+        "עסק לא יכול לערוך או למחוק ביקורת, ולא להציע הטבה או תשלום תמורתה. הוא יכול להגיב פעם אחת בפומבי, ולדווח עלינו אם לדעתו הביקורת לא תקינה.",
+        "ביקורות טובות ורעות מוצגות כאחת. אנחנו לא מוחקים ביקורת רק כי היא שלילית.",
+      ],
+    },
+    {
+      id: "disputes",
+      title: "ומה אם יש בעיה",
+      paragraphs: [
+        "ביקורת שנראית לכם לא נכונה או פוגענית: מתחת לכל ביקורת יש „דיווח על הביקורת”. הצוות שלנו בודק דיווח בתוך 3 ימים. ביקורת שדווחה על מידע אישי מוסתרת מיד עד שנחליט.",
+        "מחלוקת על העבודה עצמה, על המחיר או על האיכות היא בינכם לבין בעל המקצוע. אנחנו לא יכולים להכריע בה. הביקורת והתגובה של העסק הן הדרך להשמיע את הצד שלכם.",
+        "בעל מקצוע שלא עונה לפניות שלוש פעמים ברצף בתוך 24 שעות מושהה מהמדריך עד שיחזור לפעילות, כדי שלא תחכו לשווא.",
+      ],
+    },
+    {
+      id: "data",
+      title: "הנתונים שלי: הורדה ומחיקה",
+      paragraphs: [
+        "אפשר להוריד קובץ עם כל מה שנשמר עליכם: בעמוד „החשבון שלי”, „ייצוא המידע שלי”.",
+        "אפשר למחוק את החשבון: בעמוד „החשבון שלי”, „מחיקת החשבון”. ההודעות והתמונות שלכם בפניות נמחקות, ביקורת שכתבתם נשארת בשם „לקוח לשעבר”. ההודעות שבעל המקצוע כתב נשמרות אצלו עד 24 חודשים מהפעילות האחרונה בפנייה.",
+      ],
+    },
+  ],
+};
+
+export function howItWorksPage({ origin }) {
+  const p = HOW_IT_WORKS_PAGE;
+  const url = `${origin}/how-it-works`;
+  const body = `<main><h1>${escapeHtml(p.heading)}</h1><p>${escapeHtml(p.description)}</p>${p.sections
+    .map(
+      (section) =>
+        `<section id="${section.id}"><h2>${escapeHtml(section.title)}</h2>${section.paragraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join("")}</section>`,
+    )
+    .join("")}</main>`;
+  return {
+    head: {
+      title: p.title,
+      description: p.description,
+      canonical: url,
+      image: `${origin}/icons/icon-512.png`,
+      largeImage: false,
+      noindex: false,
+      structured: [
+        breadcrumbs([
+          { name: HOME_NAME, url: `${origin}/` },
+          { name: p.heading, url },
+        ]),
+      ],
+    },
+    body,
+  };
+}
+
+/**
+ * The terms and privacy pages (task LEGAL-1) stay out of search results until the build publishes them
+ * (`VITE_LEGAL_PUBLISHED=true`): the app itself is served untouched, with an `X-Robots-Tag: noindex` header.
+ */
+export function isLegalPath(pathname) {
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  return path === "/terms" || path === "/privacy";
 }
 
 /** The server-written head tags. Every value is escaped; JSON-LD goes through `jsonLd`. */
@@ -689,7 +740,7 @@ export function renderUrlSet(urls) {
  * cities is: the counts do not say how many distinct businesses a trade has, and a pair's count is a safe lower bound.
  */
 export function placeUrls(origin, counts) {
-  const urls = [`${origin}/`, `${origin}/pros`];
+  const urls = [`${origin}/`, `${origin}/pros`, `${origin}/how-it-works`];
   const full = (c) => isPlace(c.trade) && PLACE_SLUG.test(c.city) && Number(c.businesses) >= MIN_INDEXABLE_BUSINESSES;
   const trades = [];
   for (const c of counts) if (full(c) && !trades.includes(c.trade)) trades.push(c.trade);
@@ -811,12 +862,13 @@ const defaultCache = () => globalThis.caches?.default;
 
 /**
  * The Pages worker. `apiBase` is the API origin; `fetchFn` and `cache` are injectable for tests.
- * SEO routes, the sitemaps and robots.txt are served here; a preview crawler on a /s/ link gets the studio preview;
+ * SEO routes, the sitemaps and robots.txt are served here, and an old /s/ studio link is sent to its business page;
  * anything else, and any failure, is the static app untouched.
  */
 export function createHandler({
   apiBase,
   indexNowKey = "",
+  legalPublished = false,
   fetchFn = (...args) => fetch(...args),
   cache = defaultCache,
 }) {
@@ -844,6 +896,22 @@ export function createHandler({
       if (url.pathname === "/pros" || url.pathname === "/pros/") {
         return serveStatic(request, env, prosPage({ origin: url.origin }));
       }
+      if (url.pathname === "/how-it-works" || url.pathname === "/how-it-works/") {
+        return serveStatic(request, env, howItWorksPage({ origin: url.origin }));
+      }
+      if (!legalPublished && isLegalPath(url.pathname)) {
+        const response = await passthrough();
+        const headers = new Headers(response.headers);
+        headers.set("X-Robots-Tag", "noindex");
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      }
+      const moved = studioRedirect(url.pathname);
+      if (moved) {
+        return new Response(null, {
+          status: 301,
+          headers: { location: `${url.origin}${moved}`, "cache-control": "public, max-age=86400" },
+        });
+      }
       if (!configured) return passthrough();
 
       const edge = typeof cache === "function" ? cache() : cache;
@@ -862,18 +930,13 @@ export function createHandler({
       const seo = seoRoute(url.pathname);
       if (seo) return serveSeo(request, env, seo, url.origin, read);
 
-      if (!isPreviewCrawler(request.headers.get("user-agent"))) return passthrough();
-      const route = previewRoute(url.pathname);
-      if (!route) return passthrough();
-      try {
-        const data = await buildPreview(route, url, base, fetchFn);
-        if (!data) return passthrough();
-        return new Response(renderPreview(data), { status: 200, headers: PREVIEW_HEADERS });
-      } catch {
-        return passthrough();
-      }
+      return passthrough();
     },
   };
 }
 
-export default createHandler({ apiBase: API_BASE, indexNowKey: INDEXNOW_KEY });
+export default createHandler({
+  apiBase: API_BASE,
+  indexNowKey: INDEXNOW_KEY,
+  legalPublished: LEGAL_PUBLISHED === "true",
+});

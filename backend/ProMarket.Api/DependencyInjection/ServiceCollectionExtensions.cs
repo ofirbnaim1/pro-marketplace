@@ -14,7 +14,6 @@ using ProMarket.Platform.Modules.Notifications.Infrastructure;
 using ProMarket.Platform.Modules.Organizations.Application;
 using ProMarket.Platform.Modules.Billing;
 using ProMarket.Platform.Modules.Billing.Providers;
-using ProMarket.Platform.Modules.Marketing;
 using ProMarket.Platform.Modules.Marketplace.Application;
 using ProMarket.Platform.Modules.Marketplace.Domain;
 using ProMarket.Platform.Modules.Marketplace.Infrastructure;
@@ -49,15 +48,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAccountDeletionService, AccountDeletionService>();
         services.AddSingleton<ICustomerDataExport, CustomerDataExport>();
         services.AddSingleton<IBusinessDataExport, BusinessDataExport>();
+        services.AddSingleton<ITermsAcceptanceService>(sp => new TermsAcceptanceService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IAccountProfiles, AccountProfiles>();
         services.AddSingleton<IOrganizationService, OrganizationService>();
-        services.AddSingleton<IBrandService, BrandService>();
-        services.AddSingleton<IPublicStudioDirectory, PublicStudioDirectory>();
-        services.AddSingleton<IPublicPageService, PublicPageService>();
-        services.AddSingleton<IPublicStudioReads, PublicStudioReads>();
-        services.AddSingleton<IPublicJoinService, PublicJoinService>();
-        services.AddSingleton<IMarketingLinkService, MarketingLinkService>();
-        services.AddSingleton<IMemberMarketingService, MemberMarketingService>();
         services.AddSingleton<IMemberService, MemberService>();
         services.AddSingleton<IOwnershipService, OwnershipService>();
         services.AddSingleton<IPeopleService, PeopleService>();
@@ -74,6 +67,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ILicenceService>(sp => new LicenceService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<IVerificationDataKeys>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IPublicBusinessPages, PublicBusinessPages>();
         services.AddSingleton<IPublicDirectory, PublicDirectory>();
+        services.AddSingleton<IBusinessContactService, BusinessContactService>();
+        services.AddSingleton<IContactClicks, ContactClicks>();
+        services.AddSingleton<IFavoriteService, FavoriteService>();
         // Photos in the chat (task INQ-2): INQUIRY_PHOTOS_PER_MESSAGE, default 5.
         services.AddSingleton(sp => InquiryPhotoLimits.From(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IInquiryPhotoService, InquiryPhotoService>();
@@ -103,7 +99,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPersonLifecycleService, PersonLifecycleService>();
         services.AddSingleton<IAttemptLimiter, AttemptLimiter>();
         services.AddSingleton<IClientRateLimiter, ClientRateLimiter>();
-        services.AddSingleton(sp => ClientRateLimits.From(key => sp.GetRequiredService<IConfiguration>()[key]));
         services.AddSingleton<IInvitationService, InvitationService>();
         services.AddSingleton<IJoinLinkService, JoinLinkService>();
         services.AddSingleton<AppLinks>();

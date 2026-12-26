@@ -23,9 +23,8 @@ info:
     Member import, tags and staff notes (docs/34_Member_Import_Notes_and_Tags_LLD.md) add a checked import of
     people from a file the console reads, the studio's tags, and staff notes on a person.
 
-    Studio marketing (docs/37_Studio_Marketing_LLD.md, stage A) adds the studio's public page settings, the public
-    studio, its sessions and open join under `/api/v1/public/studios/{slug}`, links with source codes and the
-    report of where sign-ups came from.
+    The studio's public page, open join, share links with source codes, the source report and its app's brand
+    (`/api/v1/public/studios/{slug}`) are gone (docs/57 SR-7): the business page replaces them.
 
     The marketplace's first slice (docs/52_Marketplace_Domain_and_Data_LLD.md, task M-1) adds the trades and
     cities under `/api/v1/public`, and the owner's business page, trades and service cities; task M-2 adds the
@@ -39,7 +38,7 @@ info:
 
     **Restricted studios.** When a studio's subscription is `restricted`, every write on a studio route
     (POST, PUT, PATCH, DELETE) answers 402 `billing.restricted`, whether or not the operation lists 402, except:
-    cancelBooking, exportPerson, erasePerson, recordMyConsent, updateBillingAccount, changePlan, cancelSubscription,
+    exportPerson, erasePerson, recordMyConsent, updateBillingAccount, changePlan, cancelSubscription,
     resumeSubscription, removeMember,
     start/cancel/accept/declineOwnershipTransfer, revokeInvitation and disableJoinLink (docs/28 section 4).
     Reads always work. `GET /me` carries each studio's `subscriptionState` and `entitlements`.
@@ -73,16 +72,12 @@ security:
 tags:
   - name: Health
     description: Liveness, no authentication.
-  - name: Public
-    description: A studio's public face by its slug, no authentication (docs/35 W-6, docs/37).
   - name: Marketplace
     description: Trades and cities for anyone, and the owner's business page, trades and service cities (docs/52).
   - name: Inquiries
     description: A customer's inquiry to one business and their chat; "My inquiries" and the business's inbox (docs/56).
   - name: Reviews
     description: Reviews, review links and requests, reports and the business's verification (docs/55).
-  - name: Marketing
-    description: The public page settings, links with source codes and the source report (docs/37).
   - name: Account
     description: The signed-in person, before any studio is chosen.
   - name: Joining
@@ -129,171 +124,6 @@ paths:
               schema: { $ref: "#/components/schemas/Health" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         "500": { $ref: "#/components/responses/Problem" }
-
-  /api/v1/public/studios/{slug}:
-    parameters:
-      - $ref: "#/components/parameters/StudioSlug"
-    get:
-      tags: [Public]
-      operationId: getPublicStudio
-      summary: A studio's public page, when the studio turned it on (anyone)
-      description: >-
-        docs/37 section 4.2 (MK2). 404 `studio.not_found` for an unknown, suspended or removed studio, or one whose
-        public page is off (M-7). No person's data. `Cache-Control: public, max-age=300`.
-      security: []
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PublicStudio" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-
-  /api/v1/public/studios/{slug}/brand:
-    parameters:
-      - $ref: "#/components/parameters/StudioSlug"
-    get:
-      tags: [Public]
-      operationId: getPublicBrand
-      summary: An active studio's name, accent and logo, public page on or off (anyone)
-      description: >-
-        docs/35 W-4 and W-10 (board #404, [O]'s REQUEST for WL5 part B): what the studio's own app and its branded
-        sign-in wear. The manifest already shows the name and the accent; the logo is the only new field, and the
-        Instagram handle while the public page is on (board #471). 404
-        `studio.not_found` with the same body for an unknown, suspended or removed slug (S-B). `public, max-age=300`.
-      security: []
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PublicBrand" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-
-  /api/v1/public/studios/{slug}/links/{code}:
-    parameters:
-      - $ref: "#/components/parameters/StudioSlug"
-      - { name: code, in: path, required: true, schema: { type: string, pattern: "^[a-z0-9]{6,10}$" } }
-    get:
-      tags: [Public]
-      operationId: getPublicLink
-      summary: Where one of a public studio's links leads, and the inviter's first name for a member's invite (anyone)
-      description: >-
-        SL-1, SL-8, SK4. Under the studio's slug because a code is unique within one studio only. 404
-        `link.not_found` for an unknown code. `inviterFirstName` only for a member's own link (`member_card`,
-        `referral`) while its `showName` is on, and never a name the studio made from the member's email; nothing
-        else about the member. `reward` (R-1) only on a member's `referral` link while the studio has an active
-        bring-a-friend product (M-17): its name, granted to the member when the friend's first class is attended.
-        `public, max-age=60`.
-      security: []
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PublicLinkTarget" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-
-  /api/v1/public/studios/{slug}/cover:
-    parameters:
-      - $ref: "#/components/parameters/StudioSlug"
-    get:
-      tags: [Public]
-      operationId: getPublicStudioCover
-      summary: The studio's cover picture for link previews (anyone)
-      description: >-
-        SL-9, SK4. `302` to a short-lived presigned URL of the studio's cover, or of its 512 px icon when there is
-        none. `public, max-age=300`. Rate-limited like the other public routes.
-      security: []
-      responses:
-        "302": { description: The picture's presigned URL in `Location`. }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-
-  /api/v1/public/studios/{slug}/join:
-    parameters:
-      - $ref: "#/components/parameters/StudioSlug"
-    post:
-      tags: [Public]
-      operationId: joinPublicStudio
-      summary: Join a public studio as a client, without a code (a signed-in customer)
-      description: >-
-        docs/37 section 4.3 (MK3, M-9). Needs a verified email (403 `account.email_not_verified`), the public page on
-        and open join on (else 403 `join.closed`). Creates the `active` client membership and its person, records
-        the first-touch source from `src` (an unknown code is ignored). Idempotent: joining again returns the same
-        membership. Counts against the join attempts (429 with `Retry-After`), and against the per-address and
-        per-account limits of board #404 S-A (`RateLimits:JoinPerIpPerHour`, `JoinPerUserPerHour`; 429 `rate_limited`).
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/PublicJoinRequest" }
-      responses:
-        "200":
-          description: The membership (new or existing).
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PublicJoinResponse" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-
-  /api/v1/public/studios/{slug}/manifest.webmanifest:
-    parameters:
-      - $ref: "#/components/parameters/StudioSlug"
-    get:
-      tags: [Public]
-      operationId: getStudioManifest
-      summary: An active studio's web app manifest, for its own installable app (anyone)
-      description: >-
-        docs/35 section 5 (W-6, WL4). `id`, `start_url` and `scope` are absolute on the members app
-        (`<members app>/s/<slug>/`); `icons[].src` are relative to this URL and carry the brand's version. Cached for
-        five minutes. 404 `studio.not_found` for an unknown, suspended or removed studio. No person's data.
-      security: []
-      responses:
-        "200":
-          description: The manifest.
-          content:
-            application/manifest+json:
-              schema: { $ref: "#/components/schemas/StudioManifest" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-
-  /api/v1/public/studios/{slug}/icons/{size}:
-    parameters:
-      - $ref: "#/components/parameters/StudioSlug"
-      - name: size
-        in: path
-        required: true
-        schema: { type: string, enum: ["192", "512", "512-maskable", "180"] }
-      - name: v
-        in: query
-        required: false
-        description: The brand's version, so a changed icon gets a new URL.
-        schema: { type: string }
-    get:
-      tags: [Public]
-      operationId: getStudioIcon
-      summary: An active studio's home-screen icon as PNG (anyone)
-      description: >-
-        The studio's icon on its background, or its initials on its accent when it has none (W-2). `180` is for
-        iOS's `apple-touch-icon`. `Cache-Control: public, max-age=31536000, immutable` when `v` is the brand's current
-        version, else `max-age=60`. 404 for an unknown size or
-        studio.
-      security: []
-      responses:
-        "200":
-          description: The PNG.
-          content:
-            image/png:
-              schema: { type: string, format: binary }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/session:
     post:
@@ -370,6 +200,34 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PublicBusiness" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/public/businesses/{slug}/contact-events:
+    post:
+      tags: [Marketplace]
+      operationId: recordContactEvent
+      summary: Count a tap on the page's call or WhatsApp button (anyone)
+      description: >-
+        Task CONTACT-1 (docs/52 section 6). The public page reports each tap so the business sees how many calls and
+        WhatsApp messages its page brought. A row is the business, the kind and the time: no address, no account, no
+        cookie (the address only feeds the rate limiter). Counted only for a published business that shows its phone;
+        204 in every other case too, so the route says nothing about which businesses show a phone. These clicks are
+        not inquiries and do not count for rule R-7 or the lead guarantee (docs/53). 400 `contact.kind_invalid`; 429
+        `rate_limited` above 60 a hour from one address, and above 120 requests a minute.
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 40, pattern: "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactEventRequest" }
+      responses:
+        "204": { description: "Counted, or ignored." }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/auth/phone/start:
@@ -521,6 +379,10 @@ paths:
         - name: minRating
           in: query
           schema: { type: number, minimum: 1, maximum: 5 }
+        - name: sort
+          in: query
+          description: "The order: recommended (default, ranking v1), rating (average, then review count), reviews (most reviews) or reply (fastest usual reply). The cursor belongs to one sort."
+          schema: { type: string, enum: [recommended, rating, reviews, reply], default: recommended }
         - name: cursor
           in: query
           description: The previous page's `nextCursor`, as it was.
@@ -528,6 +390,16 @@ paths:
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - name: openNow
+          in: query
+          description: >-
+            Only businesses whose weekly hours hold the current time in Asia/Jerusalem (task HOURS-1). A business with no
+            hours entered is not open now. The 24/7 emergency flag does not make a business open.
+          schema: { type: boolean, default: false }
+        - name: emergency
+          in: query
+          description: Only businesses that offer 24/7 emergency service (task HOURS-1).
+          schema: { type: boolean, default: false }
       responses:
         "200":
           description: OK.
@@ -839,206 +711,6 @@ paths:
               schema: { $ref: "#/components/schemas/Organization" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
-
-  /api/v1/organizations/{organizationId}/me/share-link:
-    parameters:
-      - $ref: "#/components/parameters/OrganizationId"
-    get:
-      tags: [Marketing]
-      operationId: readMyShareLink
-      summary: "The caller's own referral link, if made (`organization.view`)"
-      description: >-
-        Board #530 (K2, U-2): the profile's referral card reads what it shows without minting. Read-only: `link` is
-        the caller's own `referral` link (null until the first `POST`), never another member's or the studio's.
-        `reward` is always null: the bring-a-friend reward was a pass and went with the scheduling module (docs/57
-        SR-6). Not counted against the link limit (S-A); only a `POST` that makes a link is.
-      parameters:
-        - { name: channel, in: query, required: true, schema: { type: string, enum: [referral] } }
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/MyShareLink" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    post:
-      tags: [Marketing]
-      operationId: getMyShareLink
-      summary: "The caller's own link for a member card or for bringing a friend (`organization.view`)"
-      description: >-
-        docs/37 section 8.5 (MK8). One link per member and channel, made on first use and then reused; `url` points at
-        the studio's public page. A `sessionId` answers 404 `session.not_found`: classes went with the scheduling
-        module (docs/57 SR-6). Counts against the caller's link limit (S-A, 429 `rate_limited`).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/ShareLinkInput" }
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/MarketingLink" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-
-  /api/v1/organizations/{organizationId}/public-page:
-    parameters:
-      - $ref: "#/components/parameters/OrganizationId"
-    get:
-      tags: [Marketing]
-      operationId: getPublicPage
-      summary: "The studio's public page settings (`organization.view`)"
-      description: >-
-        docs/37 section 4.4 (MK1). Defaults until the first save: off, open join on, no intro product, no weekly
-        suggestion, version `0`. The page's address is `<members app>/s/<slug>/`.
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PublicPage" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    put:
-      tags: [Marketing]
-      operationId: updatePublicPage
-      summary: "Turn the public page and open join on or off, pick the intro product and the weekly suggestion (`organization.settings.manage`)"
-      description: >-
-        400 `enabled.required`, `openJoin.required`, `introProductId.invalid` (not an active product of this
-        studio) or `suggestWeeklyAt.invalid` (`sun 09:00` style, studio time); 409 `concurrency.conflict`. Audit
-        `public_page.updated` with field names only.
-      parameters:
-        - $ref: "#/components/parameters/IfMatch"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/PublicPageInput" }
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PublicPage" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "402": { $ref: "#/components/responses/Restricted" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
-
-  /api/v1/organizations/{organizationId}/marketing/links:
-    parameters:
-      - $ref: "#/components/parameters/OrganizationId"
-    post:
-      tags: [Marketing]
-      operationId: createMarketingLink
-      summary: "A new link with its own source code, for one share (`marketing.publish`)"
-      description: >-
-        docs/37 section 6 (MK4), SL-1 (SK4). `url` follows the target: `/s/<slug>/` or `/s/<slug>/prices` on the
-        members app, each with `?src=<code>`. Without `target` the link leads to the page. A `session` or `offer`
-        target, a target id or a `sessionId` is 400 `target.invalid`: classes and products went with the scheduling
-        module (docs/57 SR-6). 400 `channel.invalid` for `member_card` and `referral`, which are a member's own links
-        (`me/share-link`). Audit `marketing.link.created` (channel, template). Counts against the caller's link limit
-        (S-A, `RateLimits:LinksPerUserPerHour`; 429 `rate_limited` with `Retry-After`).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/MarketingLinkInput" }
-      responses:
-        "201":
-          description: Created.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/MarketingLink" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "402": { $ref: "#/components/responses/Restricted" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-
-  /api/v1/organizations/{organizationId}/reports/sources:
-    parameters:
-      - $ref: "#/components/parameters/OrganizationId"
-    get:
-      tags: [Marketing]
-      operationId: getSourceReport
-      summary: "Where sign-ups came from: new members, bookings and attended bookings per channel and per link (`reports.view`)"
-      description: docs/37 section 6 (MK4, "מאיפה הגיעו ההרשמות"). A live query, the last 7 or 30 days.
-      parameters:
-        - { name: days, in: query, required: false, schema: { type: integer, enum: [7, 30], default: 7 } }
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/SourceReport" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
-  /api/v1/organizations/{organizationId}/brand:
-    parameters:
-      - $ref: "#/components/parameters/OrganizationId"
-    get:
-      tags: [Organizations]
-      operationId: getBrand
-      summary: "The studio's brand: app name, accent, icon background, logo and icon (`organization.view`)"
-      description: >-
-        docs/35 section 2 (WL1). Any member reads it, since the member app wears it. Until the studio saves, the
-        defaults answer with `customized: false` and version `0`: the display name (or its first word, at most 12
-        characters), `sage` and `paper`. The logo and the icon are set and removed through the picture flow with
-        the purposes `studio_logo` and `studio_icon` and the studio's id as `ownerId`.
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Brand" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    put:
-      tags: [Organizations]
-      operationId: updateBrand
-      summary: "Change the studio's app name, accent and icon background (`organization.settings.manage`)"
-      description: >-
-        Every field is required. 400 `appName.invalid` (1 to 12 characters after trimming, no control characters),
-        `accentId.invalid` (one of the eight) or `iconBackground.invalid`; 409 `concurrency.conflict` when
-        If-Match names an older version. Every change bumps `version`, which the public icon and manifest URLs
-        carry (W-6); a new accent or background draws the icon's PNGs again. Audit `brand.updated` with the
-        changed field names only.
-      parameters:
-        - $ref: "#/components/parameters/IfMatch"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/BrandInput" }
-      responses:
-        "200":
-          description: OK.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Brand" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "402": { $ref: "#/components/responses/Restricted" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -2005,6 +1677,90 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/organizations/{organizationId}/business/contact:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Marketplace]
+      operationId: getBusinessContact
+      summary: The business's public contact phone, its page switch and the click counts (`marketplace.page.edit`)
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessContact" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Marketplace]
+      operationId: setBusinessContact
+      summary: Set the contact phone and whether the public page shows it (`marketplace.page.edit`)
+      description: >-
+        Task CONTACT-1 (docs/52 section 6). The phone is the business's own number, in any Israeli spelling (mobile,
+        landline or VoIP); it is stored as E.164. A blank phone removes it. The page shows it only while `showPhone` is
+        on. 400 `contact.phone_invalid`, `contact.phone_required` (show without a number) or `contact.show_required`.
+        Audit `business.contact.updated` with field names only, never the number.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetBusinessContactRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessContact" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/organizations/{organizationId}/business/hours:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Marketplace]
+      operationId: getBusinessHours
+      summary: The weekly opening hours and the emergency flag (`marketplace.page.edit`)
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessHours" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Marketplace]
+      operationId: setBusinessHours
+      summary: Replace the weekly opening hours and the 24/7 emergency flag (`marketplace.page.edit`)
+      description: >-
+        Task HOURS-1 (docs/52 section 6). Weekdays 0 (Sunday) to 6 (Saturday), local time Asia/Jerusalem, up to three
+        ranges a day that do not overlap and do not cross midnight (a day without ranges is closed). 400
+        `hours.weekday_invalid`, `hours.weekday_duplicate`, `hours.range_invalid`, `hours.ranges_overlap`,
+        `hours.too_many_ranges` or `hours.emergency_required`. Brings the business's directory row in line.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetBusinessHoursRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessHours" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/v1/organizations/{organizationId}/business/trades:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -2558,10 +2314,10 @@ paths:
     get:
       tags: [Notifications]
       operationId: getMyNotificationPreferences
-      summary: "The caller's notification channels, reminder switches and quiet hours in this studio (self)"
+      summary: "The caller's notification channels and quiet hours in this business (self)"
       description: >-
         Defaults apply when the member never saved (docs/30 sections 5 and 7): inbox and push on for every group,
-        every reminder the studio offers on, quiet hours null (the studio's window applies).
+        quiet hours null (the business's window applies).
       responses:
         "200":
           description: OK.
@@ -2576,8 +2332,8 @@ paths:
       operationId: updateMyNotificationPreferences
       summary: "Save the caller's notification preferences in this studio (self)"
       description: >-
-        The inbox cannot be switched off, and the `bookings` group (service notices about the member's own
-        bookings) keeps at least the inbox: `inbox: false` answers 400 `preferences.inbox_required`. Quiet hours are
+        The inbox cannot be switched off, and the `bookings` group (service notices about the person's own
+        inquiries and reviews) keeps at least the inbox: `inbox: false` answers 400 `preferences.inbox_required`. Quiet hours are
         two local times in the studio's time zone; equal times answer 400 `quietHours.invalid`.
       parameters:
         - $ref: "#/components/parameters/IfMatch"
@@ -2696,6 +2452,52 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AccountNotificationPreferences" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/me/terms:
+    get:
+      tags: [Account]
+      operationId: getMyTerms
+      summary: The current terms of use and privacy policy version, and whether I accepted it
+      description: >-
+        Task LEGAL-1. `version`, `effectiveDate` and `contentHash` come from `docs/legal/terms-version.json`. The apps
+        show a blocking screen while `accepted` is false (a first sign-up, or a newer version than the one in
+        `acceptedVersion`).
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TermsStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/terms/accept:
+    post:
+      tags: [Account]
+      operationId: acceptMyTerms
+      summary: Accept the current terms of use and privacy policy
+      description: >-
+        Records the account, the version, its content hash, the time, the app and why (`sign_up` for the first
+        acceptance, `new_version` after an older one) and audits `terms.accepted`; no IP address. Accepting the version
+        already accepted changes nothing. 409 `terms.version_outdated` when `version` is not the current one (the page
+        shown was out of date).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcceptTermsRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TermsStatus" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -2822,8 +2624,8 @@ paths:
     get:
       tags: [Notifications]
       operationId: getNotificationSettings
-      summary: "The studio's quiet hours and reminder timing (`organization.view`)"
-      description: Defaults until the studio saves (docs/30 D-4, D-5).
+      summary: "The business's quiet hours (`organization.view`)"
+      description: Defaults until the business saves (docs/30 D-4).
       responses:
         "200":
           description: OK.
@@ -2836,11 +2638,8 @@ paths:
     put:
       tags: [Notifications]
       operationId: updateNotificationSettings
-      summary: "Change the studio's quiet hours and reminder timing (`organization.settings.manage`)"
-      description: >-
-        A reminder switched off here is off for every member; one switched on is on for members who did not switch
-        it off. Out-of-range values answer 400 with the field in `errors`. Equal quiet-hour times answer 400
-        `quietHours.invalid`.
+      summary: "Change the business's quiet hours (`organization.settings.manage`)"
+      description: Equal quiet-hour times answer 400 `quietHours.invalid`.
       parameters:
         - $ref: "#/components/parameters/IfMatch"
       requestBody:
@@ -2869,8 +2668,8 @@ paths:
       operationId: listNotificationTemplates
       summary: "Every kind a studio can word, by group, and whether it has its own words (`organization.settings.manage`)"
       description: >-
-        One row per templated kind of docs/30 section 5. `session.message` and `studio.announcement` carry the
-        staff's own text and have no template.
+        One row per templated kind of docs/30 section 5. `studio.announcement` carries the business's own text
+        and has no template.
       responses:
         "200":
           description: OK.
@@ -2887,7 +2686,7 @@ paths:
       - name: kind
         in: path
         required: true
-        description: A templated kind, e.g. `booking.promoted`; any other answers 404 `template.kind_unknown`.
+        description: A templated kind, e.g. `inquiry.reply`; any other answers 404 `template.kind_unknown`.
         schema: { type: string, pattern: "^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$" }
     get:
       tags: [Notifications]
@@ -3490,6 +3289,64 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/favorites:
+    get:
+      tags: [Marketplace]
+      operationId: listMyFavorites
+      summary: The businesses the signed-in customer saved that are still listed, newest saved first
+      description: >-
+        Task FAV-1 (docs/52 section 7). Directory cards for the customer's own list (at most 200). A business that left
+        the directory (paused, suspended, unpublished) is not shown but stays saved and returns with its listing.
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FavoriteList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/favorites/slugs:
+    get:
+      tags: [Marketplace]
+      operationId: listMyFavoriteSlugs
+      summary: The slugs of the saved businesses, for the hearts on cards and pages
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FavoriteSlugList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/favorites/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: { type: string, minLength: 3, maxLength: 40 }
+    put:
+      tags: [Marketplace]
+      operationId: addMyFavorite
+      summary: Save a published business; saving it again changes nothing
+      description: >-
+        404 `business.not_found` for an unknown or unpublished slug; 400 `favorites.too_many` over 200. The list is the
+        account's own (row-level security), is part of `GET /me/export` and goes with the account.
+      responses:
+        "204": { description: Saved. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Marketplace]
+      operationId: removeMyFavorite
+      summary: Remove a saved business; nothing to remove is fine
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/me/inquiries:
@@ -4636,12 +4493,6 @@ components:
       description: Access token from the operator pool `promarket-{env}-operators` (MFA required).
 
   parameters:
-    StudioSlug:
-      name: slug
-      in: path
-      required: true
-      description: The studio's slug, as in its public links.
-      schema: { type: string, pattern: "^[a-z0-9-]{1,63}$" }
     OrganizationId:
       name: organizationId
       in: path
@@ -4852,10 +4703,6 @@ components:
               field: { type: string }
               code: { type: string }
               message: { type: string }
-        frozenUntil:
-          type: string
-          format: date
-          description: On `booking.no_valid_pass` only, when the person's membership is frozen on that day (docs/29 section 16.4).
         organizationIds:
           type: array
           items: { type: string, format: uuid }
@@ -4944,6 +4791,22 @@ components:
       properties:
         granted: { type: boolean }
         source: { type: string, enum: [customer_settings, console_settings] }
+    TermsStatus:
+      type: object
+      required: [version, effectiveDate, contentHash, accepted, acceptedVersion, acceptedAt]
+      properties:
+        version: { type: string, description: The current version id of the terms and the privacy policy. }
+        effectiveDate: { type: string, format: date }
+        contentHash: { type: string, description: "SHA-256 of both Hebrew texts, as hex." }
+        accepted: { type: boolean, description: The account accepted the current version. }
+        acceptedVersion: { type: [string, "null"], description: "The newest version the account accepted (may be an older one)." }
+        acceptedAt: { type: [string, "null"], format: date-time }
+    AcceptTermsRequest:
+      type: object
+      required: [version, app]
+      properties:
+        version: { type: string, description: The version shown to the person. }
+        app: { type: string, enum: [client_web, console] }
     WhatsAppWebhookAck:
       type: object
       required: [result]
@@ -5810,269 +5673,13 @@ components:
       type: string
       enum: [scheduled, cancelled]
 
-    ShareLinkInput:
-      type: object
-      required: [channel]
-      properties:
-        channel: { type: string, enum: [member_card, referral] }
-        sessionId: { type: [string, "null"], format: uuid, description: "`member_card` only: the class the card is about." }
-        showName: { type: boolean, description: "SL-8 (SK4): show the caller's first name on the invite. Left out keeps it (default on)." }
-
-    MyShareLink:
-      type: object
-      required: [link, reward]
-      properties:
-        link:
-          oneOf:
-            - $ref: "#/components/schemas/MarketingLink"
-            - type: "null"
-        reward:
-          oneOf:
-            - $ref: "#/components/schemas/PublicLinkReward"
-            - type: "null"
-
-    PublicPage:
-      type: object
-      required: [enabled, openJoin, introProductId, suggestWeeklyAt, version, instagramHandle, referralRewardProductId, listedProducts]
-      properties:
-        enabled: { type: boolean, description: Strangers see the page (M-7). }
-        openJoin: { type: boolean, description: "Anyone signed in may join from the page, no code (M-9)." }
-        introProductId: { type: [string, "null"], format: uuid, description: "Granted once to a newcomer, to pay at the studio (M-8)." }
-        suggestWeeklyAt: { type: [string, "null"], pattern: "^(sun|mon|tue|wed|thu|fri|sat) ([01][0-9]|2[0-3]):[0-5][0-9]$", description: "Studio time; null means off (M-13)." }
-        version: { type: string }
-        instagramHandle: { type: [string, "null"], description: "The studio's handle on member cards (M-15); null shows none." }
-        referralRewardProductId: { type: [string, "null"], format: uuid, description: "One pass of it per friend's first attended class (M-17); null means no reward." }
-        listedProducts:
-          type: array
-          description: "SL-4, SL-5: the products shown on the prices page, in this order."
-          items: { $ref: "#/components/schemas/ListedProduct" }
-
-    ListedProduct:
-      type: object
-      required: [productId, newcomersOnly, publicUntil, blurb]
-      properties:
-        productId: { type: string, format: uuid, description: An active product of this studio. }
-        newcomersOnly: { type: boolean, description: "An offer: granted once per person and studio (SL-4)." }
-        publicUntil: { type: [string, "null"], format: date, description: "Its last listed day, in the studio's time zone." }
-        blurb: { type: [string, "null"], minLength: 1, maxLength: 120 }
-
-    PublicPageInput:
-      type: object
-      description: "`enabled` and `openJoin` are required. Any other field left out keeps its value; sent as null, it is cleared."
-      required: [enabled, openJoin]
-      properties:
-        enabled: { type: boolean }
-        openJoin: { type: boolean }
-        introProductId: { type: [string, "null"], format: uuid }
-        suggestWeeklyAt: { type: [string, "null"] }
-        instagramHandle: { type: [string, "null"], description: "A handle, @handle or an instagram.com link; 400 `instagramHandle.invalid`." }
-        referralRewardProductId: { type: [string, "null"], format: uuid, description: "400 `referralRewardProductId.invalid` unless an active product of this studio." }
-        listedProducts:
-          type: array
-          maxItems: 20
-          description: "SK2: when sent, replaces the listed set; the array order is the public order. 400 `listedProducts.invalid` for another studio's or an archived product, or one listed twice. Audit `public_page.updated` names `listedProducts`."
-          items: { $ref: "#/components/schemas/ListedProduct" }
-
-    PublicStudio:
-      type: object
-      required: [slug, name, appName, accentId, logoUrl, coverUrl, timeZone, introOffer, openJoin]
-      properties:
-        slug: { type: string }
-        name: { type: string }
-        appName: { type: string }
-        accentId: { $ref: "#/components/schemas/AccentId" }
-        logoUrl: { type: [string, "null"], format: uri, description: "Presigned, valid one hour." }
-        coverUrl: { type: [string, "null"], format: uri, description: "Presigned, valid one hour." }
-        timeZone: { type: string }
-        introOffer:
-          type: [object, "null"]
-          required: [name, priceAgorot]
-          properties:
-            name: { type: string }
-            priceAgorot: { type: [integer, "null"] }
-        openJoin: { type: boolean }
-
-    PublicLinkTarget:
-      type: object
-      required: [target, inviterFirstName, reward]
-      properties:
-        target: { $ref: "#/components/schemas/MarketingTarget" }
-        inviterFirstName: { type: [string, "null"], description: "SL-8: a member's invite with `showName` on; never a surname." }
-        reward:
-          description: "R-1: the studio's bring-a-friend reward on a member's referral link, else null."
-          oneOf:
-            - $ref: "#/components/schemas/PublicLinkReward"
-            - type: "null"
-
-    PublicLinkReward:
-      type: object
-      required: [productName]
-      properties:
-        productName: { type: string, description: "The pass the member gets when the friend's first class is attended (M-17)." }
-
-    PublicBrand:
-      type: object
-      required: [slug, appName, accentId, logoUrl, instagramHandle]
-      properties:
-        slug: { type: string }
-        appName: { type: string }
-        accentId: { $ref: "#/components/schemas/AccentId" }
-        logoUrl: { type: [string, "null"], format: uri, description: "The logo at 400 px (WebP); presigned, short-lived." }
-        instagramHandle:
-          type: [string, "null"]
-          pattern: "^[A-Za-z0-9._]{1,30}$"
-          description: >-
-            The studio's handle without @, for the tag on a member's card (M-15, C-1; [O]'s REQUEST on board #471).
-            Only while the studio's public page is on, since the handle is set there; null otherwise.
-
-    PublicJoinRequest:
-      type: object
-      properties:
-        src: { type: [string, "null"], pattern: "^[a-z0-9]{6,10}$", description: The first-touch source code the app kept (section 6). }
-
-    PublicJoinResponse:
-      type: object
-      required: [organizationId, membershipId, created]
-      properties:
-        organizationId: { type: string, format: uuid }
-        membershipId: { type: string, format: uuid }
-        created: { type: boolean, description: False when the caller was already a member. }
-
-    MarketingChannel:
-      type: string
-      enum: [story, whatsapp, bio, poster, member_card, referral, other]
-
-    MarketingTarget:
-      type: object
-      description: "SL-1: where a link leads. `id` is a session for `session`, a listed product for `offer`, null otherwise."
-      required: [kind, id]
-      properties:
-        kind: { type: string, enum: [session, schedule, offer, prices] }
-        id: { type: [string, "null"], format: uuid }
-
-    MarketingLinkInput:
-      type: object
-      required: [channel]
-      properties:
-        channel: { $ref: "#/components/schemas/MarketingChannel" }
-        template: { type: [string, "null"], pattern: "^[a-z_]{1,32}$", examples: [week, today, spot_opened, change, offer] }
-        sessionId: { type: [string, "null"], format: uuid, description: "Kept for one release; use `target`." }
-        target:
-          description: "SK4: 400 `target.invalid` for a session or product of another studio, or an unlisted product."
-          oneOf:
-            - $ref: "#/components/schemas/MarketingTarget"
-            - type: "null"
-
-    MarketingLink:
-      type: object
-      required: [id, code, channel, template, sessionId, url, createdAt]
-      properties:
-        id: { type: string, format: uuid }
-        code: { type: string, pattern: "^[a-z0-9]{6,10}$" }
-        channel: { $ref: "#/components/schemas/MarketingChannel" }
-        template: { type: [string, "null"] }
-        sessionId: { type: [string, "null"], format: uuid }
-        target: { $ref: "#/components/schemas/MarketingTarget" }
-        showName: { type: [boolean, "null"], description: "A member's own link only (SL-8); null on the studio's links." }
-        url: { type: string, format: uri }
-        createdAt: { type: string, format: date-time }
-
-    ChannelSource:
-      type: object
-      required: [channel, members, bookings, attended]
-      properties:
-        channel: { $ref: "#/components/schemas/MarketingChannel" }
-        members: { type: integer, description: New memberships whose first touch is this source. }
-        bookings: { type: integer, description: Bookings whose last touch is this source. }
-        attended: { type: integer, description: "Of those bookings, how many were attended." }
-
-    LinkSource:
-      type: object
-      required: [linkId, code, channel, template, sessionId, createdAt, members, bookings, attended]
-      properties:
-        linkId: { type: string, format: uuid }
-        code: { type: string }
-        channel: { $ref: "#/components/schemas/MarketingChannel" }
-        template: { type: [string, "null"] }
-        sessionId: { type: [string, "null"], format: uuid }
-        target: { $ref: "#/components/schemas/MarketingTarget" }
-        createdAt: { type: string, format: date-time }
-        members: { type: integer }
-        bookings: { type: integer }
-        attended: { type: integer }
-
-    SourceReport:
-      type: object
-      required: [days, byChannel, byLink]
-      properties:
-        days: { type: integer }
-        byChannel:
-          type: array
-          items: { $ref: "#/components/schemas/ChannelSource" }
-        byLink:
-          type: array
-          description: Links with sign-ups or bookings in the window, and links made in it; at most 200.
-          items: { $ref: "#/components/schemas/LinkSource" }
-        byTarget:
-          type: array
-          description: "The same counts per target kind (SL-1). Always sent; optional in the schema so older fixtures stay valid."
-          items:
-            type: object
-            required: [kind, members, bookings, attended]
-            properties:
-              kind: { type: string, enum: [session, schedule, offer, prices] }
-              members: { type: integer }
-              bookings: { type: integer }
-              attended: { type: integer }
-
-    StudioManifest:
-      type: object
-      additionalProperties: true
-      description: >-
-        A W3C web app manifest for one studio, so its member names are the standard's own (snake_case): `id`,
-        `name`, `short_name` (the brand's app name), `lang` `he`, `dir` `rtl`, `start_url`, `scope`, `display`
-        `standalone`, `orientation`, `background_color`, `theme_color` (the accent) and `icons` (`src`, `sizes`,
-        `type` `image/png`, `purpose` `any` or `maskable`).
-
-    AccentId:
-      type: string
-      enum: [sage, olive, ocean, plum, rose, terracotta, sand, graphite]
-      description: The eight vetted accents of the design system (docs/35 section 3, W-1); never a free colour.
-
-    Brand:
-      type: object
-      required: [appName, accentId, iconBackground, logoUrl, logoSmallUrl, iconUrl, customized, version]
-      properties:
-        appName: { type: string, minLength: 1, maxLength: 12, description: What a phone shows under the icon. }
-        accentId: { $ref: "#/components/schemas/AccentId" }
-        iconBackground: { type: string, enum: [paper, accent] }
-        logoUrl: { type: [string, "null"], format: uri, description: The logo at 1600 px (WebP); short-lived. }
-        logoSmallUrl: { type: [string, "null"], format: uri, description: The logo at 400 px (WebP); short-lived. }
-        iconUrl:
-          type: [string, "null"]
-          format: uri
-          description: The icon's 512 px PNG as it installs, on its background; short-lived. Null without an icon.
-        customized: { type: boolean, description: False while the defaults stand (nothing saved yet). }
-        version: { type: string }
-
-    BrandInput:
-      type: object
-      required: [appName, accentId, iconBackground]
-      properties:
-        appName: { type: string, minLength: 1, maxLength: 12 }
-        accentId: { $ref: "#/components/schemas/AccentId" }
-        iconBackground: { type: string, enum: [paper, accent] }
-
     MediaPurpose:
       type: string
-      enum: [studio_cover, avatar, studio_logo, studio_icon, business_picture, licence_photo]
+      enum: [studio_cover, avatar, business_picture, licence_photo]
       description: >-
         `business_picture` is a picture of work on the business page, owned by the business (`marketplace.page.edit`,
-        up to 12; removed and arranged with the business picture routes, not `removeMedia`).
-        `studio_logo` and `studio_icon` are the brand's (docs/35 section 2), owned by the studio itself
-        (`organization.settings.manage`). An icon must be at least 512 x 512 (400 `media.icon_too_small`); its
-        finalize also draws the PNGs a phone installs (192 and 512 `any`, 512 `maskable`, 180 for iOS) on the
-        brand's icon background.
+        up to 12; removed and arranged with the business picture routes, not `removeMedia`). `studio_cover` is the
+        business's cover, owned by the business itself (`organization.settings.manage`).
 
     MediaUploadRequest:
       type: object
@@ -6123,60 +5730,33 @@ components:
 
     InboxItem:
       type: object
-      required: [id, kind, data, createdAt]
+      required: [id, kind, createdAt]
       properties:
         id: { type: string, format: uuid }
         kind:
           type: string
           description: Clients must ignore kinds they do not know.
-          examples: [booking.promoted, booking.promotion_failed, booking.moved, session.message, session.cancelled, waitlist.expired, pass.frozen, reminder.class_tomorrow, reminder.class_soon, reminder.pass_ending, reminder.entries_low]
-        data:
-          type: object
-          description: >-
-            Ids only, and only the ones the kind carries; a key that does not apply is left out. Class kinds carry
-            `sessionId` (and `bookingId` for a place); `pass.frozen`, `reminder.pass_ending` and
-            `reminder.entries_low` carry `passId`.
-          properties:
-            sessionId: { type: string, format: uuid }
-            bookingId: { type: string, format: uuid }
-            passId: { type: string, format: uuid }
+          examples: [studio.announcement, inquiry.reply, review.request]
         createdAt: { type: string, format: date-time }
         readAt: { type: [string, "null"], format: date-time }
         text:
           type: [string, "null"]
           description: >-
-            For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30
-            step 7), the announcement's Markdown-light body. Null for every other kind.
+            For `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other
+            kind.
         title:
           type: [string, "null"]
           description: >-
-            The subject rendered from the studio's template (or the default) when the item was written (docs/30
-            step 7); the announcement's subject for `studio.announcement`. Absent or null on older items and on
-            `session.message`: show the app's own text for the kind.
+            The subject rendered from the business's template (or the default) when the item was written (docs/30
+            step 7); the announcement's subject for `studio.announcement`. Absent or null on older items: show the
+            app's own text for the kind.
         body:
           type: [string, "null"]
           description: >-
             The template's Markdown-light body with the variables filled when the item was written. A backslash
             escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links
-            are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on
-            `session.message` / `studio.announcement` (see `text`).
-        session:
-          description: >-
-            The class the notice is about, so a list needs no request per item (S-1, board #511); null when it has
-            none, or when the class is no longer there. It shows only what `GET /sessions/{sessionId}` would show the
-            same caller.
-          oneOf:
-            - type: object
-              required: [id, startsAt, classTypeName, localDate, status, roomName, instructorDisplayName]
-              properties:
-                id: { type: string, format: uuid }
-                startsAt: { type: string, format: date-time }
-                classTypeName: { type: string }
-                localDate: { type: string, format: date, description: "The class's day on the studio's clock." }
-                status: { $ref: "#/components/schemas/SessionStatus" }
-                roomName: { type: [string, "null"] }
-                instructorDisplayName: { type: [string, "null"] }
-            - type: "null"
+            are app paths (`/profile/notifications`). Absent or null on older items and on `studio.announcement`
+            (see `text`).
 
     InboxPage:
       type: object
@@ -6194,8 +5774,7 @@ components:
       type: object
       required: [startsLocal, endsLocal]
       description: >-
-        A window that may cross midnight (22:00 to 08:00). Reminders and studio messages wait until it ends; a
-        notice about the member's own booking for a class that starts inside the window still goes out (D-4).
+        A window that may cross midnight (22:00 to 08:00). Push notifications wait until it ends.
       properties:
         startsLocal: { $ref: "#/components/schemas/LocalTime" }
         endsLocal: { $ref: "#/components/schemas/LocalTime" }
@@ -6214,53 +5793,37 @@ components:
       properties:
         group:
           type: string
-          enum: [bookings, reminders, studio, celebrations]
-          description: "`bookings` are service notices about the member's own bookings (docs/30 section 5). `celebrations` (docs/37 stage B): milestones and bring-a-friend rewards, on by default."
+          enum: [bookings, studio]
+          description: "`bookings` are service notices about the person's own inquiries and reviews (docs/30 section 5); `studio` is what the business announces."
         channels: { $ref: "#/components/schemas/NotificationChannels" }
-
-    ReminderSwitches:
-      type: object
-      required: [classTomorrow, classSoon, passEnding, entriesLow]
-      description: The member's own switch per reminder; a reminder the studio switched off never fires.
-      properties:
-        classTomorrow: { type: boolean }
-        classSoon: { type: boolean }
-        passEnding: { type: boolean }
-        entriesLow: { type: boolean }
 
     NotificationPreferences:
       type: object
-      required: [groups, reminders, quietHours, studioQuietHours, studioReminders, timeZone, version]
+      required: [groups, quietHours, studioQuietHours, timeZone, version]
       properties:
         groups:
           type: array
-          description: One row per group, always all three, in the order bookings, reminders, studio.
+          description: One row per group, always both, in the order bookings, studio.
           items: { $ref: "#/components/schemas/NotificationGroupPreference" }
-        reminders: { $ref: "#/components/schemas/ReminderSwitches" }
         quietHours:
-          description: The member's own window; null means the studio's window applies.
+          description: The person's own window; null means the business's window applies.
           oneOf:
             - $ref: "#/components/schemas/QuietHours"
             - type: "null"
         studioQuietHours: { $ref: "#/components/schemas/QuietHours" }
-        studioReminders:
-          description: Which reminders the studio offers at all, so the settings page can hide the others.
-          allOf:
-            - $ref: "#/components/schemas/ReminderSwitches"
-        timeZone: { type: string, description: "The studio's IANA time zone, e.g. Asia/Jerusalem." }
+        timeZone: { type: string, description: "The business's IANA time zone, e.g. Asia/Jerusalem." }
         version: { type: string }
 
     NotificationPreferencesInput:
       type: object
-      required: [groups, reminders, quietHours]
+      required: [groups, quietHours]
       properties:
         groups:
           type: array
           minItems: 1
-          maxItems: 4
+          maxItems: 2
           description: Groups left out keep their current channels.
           items: { $ref: "#/components/schemas/NotificationGroupPreference" }
-        reminders: { $ref: "#/components/schemas/ReminderSwitches" }
         quietHours:
           oneOf:
             - $ref: "#/components/schemas/QuietHours"
@@ -6303,59 +5866,23 @@ components:
       properties:
         publicKey: { type: string, description: "Base64url, uncompressed P-256 point (the `applicationServerKey`)." }
 
-    ReminderTiming:
-      type: object
-      required: [classTomorrow, classSoon, passEnding, entriesLow]
-      properties:
-        classTomorrow:
-          type: object
-          required: [enabled, sendAtLocal]
-          description: The evening before the class (D-5 default 18:00).
-          properties:
-            enabled: { type: boolean }
-            sendAtLocal: { $ref: "#/components/schemas/LocalTime" }
-        classSoon:
-          type: object
-          required: [enabled, hoursBefore]
-          description: Before the class starts (D-5 default 2 hours).
-          properties:
-            enabled: { type: boolean }
-            hoursBefore: { type: integer, minimum: 1, maximum: 12 }
-        passEnding:
-          type: object
-          required: [enabled, daysBefore]
-          description: Before a pass's last day (D-5 default 7 days).
-          properties:
-            enabled: { type: boolean }
-            daysBefore: { type: integer, minimum: 1, maximum: 30 }
-        entriesLow:
-          type: object
-          required: [enabled, entriesLeft]
-          description: When a punch card reaches this many entries left (D-5 default 1).
-          properties:
-            enabled: { type: boolean }
-            entriesLeft: { type: integer, minimum: 1, maximum: 5 }
-
     NotificationSettings:
       type: object
-      required: [quietHours, reminders, timeZone, version]
+      required: [quietHours, timeZone, version]
       properties:
         quietHours: { $ref: "#/components/schemas/QuietHours" }
-        reminders: { $ref: "#/components/schemas/ReminderTiming" }
         timeZone: { type: string }
         version: { type: string }
 
     NotificationSettingsInput:
       type: object
-      required: [quietHours, reminders]
+      required: [quietHours]
       properties:
         quietHours: { $ref: "#/components/schemas/QuietHours" }
-        reminders: { $ref: "#/components/schemas/ReminderTiming" }
 
     NotificationGroup:
       type: string
-      enum: [bookings, reminders, studio, celebrations]
-      description: "`celebrations` (docs/37 stage B): a member's milestones and bring-a-friend rewards; on by default."
+      enum: [bookings, studio]
 
     NotificationTemplateList:
       type: object
@@ -6367,7 +5894,7 @@ components:
             type: object
             required: [kind, group, customized, updatedAt]
             properties:
-              kind: { type: string, examples: [booking.promoted] }
+              kind: { type: string, examples: [inquiry.reply] }
               group: { $ref: "#/components/schemas/NotificationGroup" }
               customized:
                 type: array
@@ -6384,7 +5911,7 @@ components:
           type: string
           description: >-
             Markdown-light (paragraphs split by a blank line, `**bold**`, `[text](link)`) with variables written
-            `{{person.firstName}}`; `{{link.session}}` and `{{link.preferences}}` are app paths. Push shows the
+            `{{person.firstName}}`; `{{link.preferences}}` is an app path. Push shows the
             first paragraph without markup, cut at 120 characters.
         source: { type: string, enum: [default, studio] }
         studioVersion: { type: [integer, "null"], description: "The studio's active version; null on the default." }
@@ -6927,7 +6454,7 @@ components:
 
     PublicBusiness:
       type: object
-      required: [slug, displayName, about, yearsInBusiness, verified, trades, cities, priceLines, pictures, rating, responseMinutes]
+      required: [slug, displayName, about, yearsInBusiness, verified, trades, cities, priceLines, pictures, rating, responseMinutes, phone, emergency, hours]
       description: A published business page as anyone sees it (task M-2). Public fields only.
       properties:
         slug: { type: string, description: The page is /p/<slug>. }
@@ -6954,6 +6481,19 @@ components:
           description: >-
             Median minutes to the business's first reply, as the directory shows it (docs/54 section 4); null until
             the business answered an inquiry.
+        phone:
+          type: [string, "null"]
+          pattern: "^\\+972[0-9]{8,9}$"
+          description: >-
+            The business's own contact phone, E.164, only when its owner switched "show phone" on (task CONTACT-1).
+            Never a customer's number (rule R-6).
+        emergency: { type: boolean, description: The business offers 24/7 emergency service (task HOURS-1). }
+        hours:
+          type: [array, "null"]
+          description: >-
+            The weekly hours, seven days (0 = Sunday), local time Asia/Jerusalem; null when the owner entered none.
+            The page computes "open now" from these with the visitor's clock in Asia/Jerusalem.
+          items: { $ref: "#/components/schemas/HoursDay" }
         licences:
           type: array
           description: >-
@@ -7117,7 +6657,7 @@ components:
 
     DirectoryEntry:
       type: object
-      required: [slug, displayName, summary, coverUrl, ratingAverage, ratingCount, yearsInBusiness, verified, priceFromIls, responseMinutes, trades, cities]
+      required: [slug, displayName, summary, coverUrl, ratingAverage, ratingCount, yearsInBusiness, verified, priceFromIls, responseMinutes, trades, cities, emergency, openNow]
       description: One listed business in the directory (task M-3). Public fields only.
       properties:
         slug: { type: string, description: The page is /p/<slug>. }
@@ -7136,6 +6676,12 @@ components:
         cities:
           type: array
           items: { $ref: "#/components/schemas/City" }
+        emergency: { type: boolean, description: 24/7 emergency service (task HOURS-1). }
+        openNow:
+          type: [boolean, "null"]
+          description: >-
+            Open at this moment by the weekly hours in Asia/Jerusalem; null when the business entered no hours (unknown,
+            not closed). The 24/7 emergency flag does not make it true.
         licenceLabel:
           type: [string, "null"]
           description: The licence types in force, for the card's "מורשה" badge (task TRUST-1); null when none.
@@ -7157,6 +6703,93 @@ components:
           type: array
           items: { $ref: "#/components/schemas/DirectoryEntry" }
         nextCursor: { type: [string, "null"], description: Pass as `cursor` for the next page; null on the last page. }
+    HoursRange:
+      type: object
+      required: [opens, closes]
+      properties:
+        opens: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "08:00" }
+        closes: { type: string, pattern: "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$", example: "17:30", description: '"24:00" closes at midnight.' }
+    HoursDay:
+      type: object
+      required: [weekday, ranges]
+      properties:
+        weekday: { type: integer, minimum: 0, maximum: 6, description: 0 = Sunday ... 6 = Saturday. }
+        ranges:
+          type: array
+          maxItems: 3
+          description: Sorted, apart, never across midnight; empty means closed.
+          items: { $ref: "#/components/schemas/HoursRange" }
+    BusinessHours:
+      type: object
+      required: [emergency, days]
+      description: The owner's weekly hours, always seven days, and the 24/7 emergency flag (task HOURS-1).
+      properties:
+        emergency: { type: boolean }
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items: { $ref: "#/components/schemas/HoursDay" }
+    HoursRangeInput:
+      type: object
+      properties:
+        opens: { type: [string, "null"] }
+        closes: { type: [string, "null"] }
+    HoursDayInput:
+      type: object
+      properties:
+        weekday: { type: [integer, "null"], minimum: 0, maximum: 6 }
+        ranges:
+          type: [array, "null"]
+          items: { $ref: "#/components/schemas/HoursRangeInput" }
+    SetBusinessHoursRequest:
+      type: object
+      required: [emergency, days]
+      properties:
+        emergency: { type: [boolean, "null"] }
+        days:
+          type: [array, "null"]
+          description: Each weekday at most once; a weekday left out is closed.
+          items: { $ref: "#/components/schemas/HoursDayInput" }
+    ContactClickCounts:
+      type: object
+      required: [calls, whatsApp]
+      properties:
+        calls: { type: integer, minimum: 0 }
+        whatsApp: { type: integer, minimum: 0 }
+    BusinessContact:
+      type: object
+      required: [phone, showPhone, last30Days]
+      description: The owner's view of the contact phone and its page switch (task CONTACT-1).
+      properties:
+        phone: { type: [string, "null"], description: "E.164, e.g. +972502345678." }
+        showPhone: { type: boolean, description: The public page shows the call and WhatsApp buttons. }
+        last30Days: { $ref: "#/components/schemas/ContactClickCounts" }
+    SetBusinessContactRequest:
+      type: object
+      required: [phone, showPhone]
+      properties:
+        phone: { type: [string, "null"], maxLength: 32, description: Any Israeli spelling; blank removes it. }
+        showPhone: { type: [boolean, "null"] }
+    ContactEventRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [call, whatsapp] }
+    FavoriteSlugList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { type: string }
+    FavoriteList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DirectoryEntry" }
     DirectoryCount:
       type: object
       required: [trade, city, businesses]

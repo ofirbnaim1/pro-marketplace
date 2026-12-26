@@ -16,7 +16,7 @@ function start(pathname: string, search = "") {
   const auth = signedInAuth();
   const queryClient = createQueryClient();
   const api = createApi({ baseUrl: "https://api.test", auth, fetch: stub.fetch });
-  startFirstReads({ queryClient, api, pathname, search, studioSlug: null, now: testNow });
+  startFirstReads({ queryClient, api, pathname, search, now: testNow });
   const renderApp = () =>
     render(
       <App

@@ -2,10 +2,11 @@ import {
   createContext,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   type AriaAttributes,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import { cx } from "./cx";
@@ -87,10 +88,24 @@ export function Input({ search = false, className, ...rest }: InputProps) {
   return <input className={cx("tp-input", search && "tp-input--search", className)} {...useFieldControl(rest)} />;
 }
 
-export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cx("tp-select", className)} {...useFieldControl(rest)} />;
+export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  /** Grows with its text up to this many pixels, then scrolls (a chat composer starts at `rows` and grows). */
+  growTo?: number;
 }
 
-export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cx("tp-textarea", className)} {...useFieldControl(rest)} />;
+export function Textarea({ growTo, className, ...rest }: TextareaProps) {
+  const control = useFieldControl(rest);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const { value } = control;
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || !growTo) return;
+    element.style.height = "auto";
+    // jsdom has no layout: scrollHeight is 0 there, and the rows attribute keeps the size.
+    if (element.scrollHeight > 0) element.style.height = `${Math.min(element.scrollHeight, growTo)}px`;
+    element.style.overflowY = element.scrollHeight > growTo ? "auto" : "hidden";
+  }, [growTo, value]);
+  return (
+    <textarea ref={ref} className={cx("tp-textarea", Boolean(growTo) && "tp-textarea--grow", className)} {...control} />
+  );
 }

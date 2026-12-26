@@ -14,45 +14,20 @@ deployed by this change set):
 | `AccountBaseline` | AWS Budgets, Cost Anomaly Detection |
 | `GitHubOidc` | GitHub Actions OIDC provider + per-environment deployment role |
 | `Security` | IAM Access Analyzer (account) |
-| `Identity` | Cognito User Pool + 3 browser app clients (admin-web, client-web, platform-admin-web) |
+| `Identity` | Customer pool with the admin-web and client-web app clients; operator pool with the platform-admin-web client |
 | `Database` | ProMarket.DatabaseMigrator Lambda, outside any VPC, reading the Neon credentials from SSM (ADR-0022). The database itself is a Neon project, not a CloudFormation resource |
 | `Messaging` | One SQS work queue + DLQ, ProMarket.Worker Lambda routing by `MessageType` (ADR-0008 amendment) |
 | `Api` | API Gateway HTTP API, ProMarket.Api Lambda, Cognito JWT authorizer |
 | `Observability` | CloudWatch alarms (production only) + the `promarket-<env>-dashboard` page: API, Lambda against the concurrency quota, work queue, daily jobs and canary, Scheduler, Neon |
 
-**Not included in this phase** (see the completion report for why): S3/CloudFront/Route 53/ACM/WAF (`StorageStack`/`FrontendStack`) - no root domain was provided and frontend hosting is explicitly deferrable per the Phase 0 scope.
+**Not on in dev**: the edge stack (CloudFront, WAF) and the custom domain (Route 53, ACM), both behind feature flags that stay off until a domain exists (D-1). The `Api` stack also holds the private media bucket for business pictures.
 
 ## Local AWS credentials (SSO)
 
-`cdk diff`/`cdk deploy` need AWS credentials for the dev account `111111111111`
-(`eu-central-1`). Since 2026-10-13 dev runs in the Organization's management
-account: the member account `promarket-dev` (222222222222) never finished AWS
-activation, so the user moved dev back (status page decision D1, revised).
-Only ProMarket stacks live there; nothing touches Organizations, IAM Identity
-Center or Billing. Configure an SSO profile once:
-
-```bash
-aws configure sso --profile promarket-mgmt
-# SSO start URL: https://d-99674d7b12.awsapps.com/start
-# SSO region:    eu-central-1
-# (browser login, then pick the 111111111111 / AdministratorAccess account+role)
-# Default client Region: eu-central-1
-```
-
-Set it as your default profile so you don't need `--profile` on every
-command:
-
-```bash
-# bash/zsh (~/.bashrc, ~/.zshrc)
-export AWS_PROFILE=promarket-mgmt
-
-# PowerShell ($PROFILE)
-$env:AWS_PROFILE = "promarket-mgmt"
-```
-
-SSO sessions expire (per org policy); re-run `aws sso login --profile
-promarket-mgmt` (or `aws configure sso --profile promarket-mgmt` again) once
-`aws sts get-caller-identity` starts failing with an expired-token error.
+`cdk diff` and `cdk deploy` need AWS credentials for the ProMarket development account. The account does not exist
+yet (task E-1): `config/development.ts` holds the placeholder id `111111111111`. When it exists, follow
+[`docs/59_Environment_Bring_Up_Runbook.md`](../docs/59_Environment_Bring_Up_Runbook.md) for the SSO profile,
+bootstrap and first deploy. `cdk synth` and the unit tests need no credentials.
 
 ## Commands
 
@@ -87,9 +62,8 @@ or unsafely-defaulted values) and `config/{development,staging,production}.ts`
 (the per-environment values). Secrets are never stored here - only ARNs,
 account IDs and non-secret settings.
 
-`development.ts` holds the real values for this phase (AWS account
-`111111111111`, region `eu-central-1`, GitHub repo
-`ofirbnaim1/pro-marketplace`). `staging.ts` and `production.ts` use placeholder
+`development.ts` holds placeholders until E-1 (AWS account `111111111111`, Neon project, Cloudflare Pages
+hosts `*-placeholder.pages.dev`); region `eu-central-1` and the GitHub repo `ofirbnaim1/pro-marketplace` are real. `staging.ts` and `production.ts` use placeholder
 account IDs (`000000000000`) and placeholder domains (`*.promarket.example`) -
 they exist so `cdk synth` can validate their safety invariants (deletion
 protection, alarm notifications, protected GitHub environment) without inventing real staging/production
@@ -129,17 +103,17 @@ before `cdk deploy`.
 2. Bootstrap the CDK toolkit in the target account/region (one-time, needs
    an administrator, not GitHub Actions):
    ```bash
-   npx cdk bootstrap aws://111111111111/eu-central-1 --bootstrap-kms-key-id AWS_MANAGED_KEY
+   npx cdk bootstrap aws://<account id>/eu-central-1 --bootstrap-kms-key-id AWS_MANAGED_KEY
    ```
    Then add the zero-cost lifecycle rule to the assets bucket (ADR-0021). Each
    deploy uploads new Lambda bundles and nothing deletes the old ones: by
-   2 Dec 2026 they filled 8.6 GB and billed S3 storage. The rule expires an
+   two months they filled 8.6 GB and billed S3 storage on the platform ProMarket was copied from. The rule expires an
    asset 14 days after upload (CDK uploads it again when a deploy needs it)
    and removes the old version a day later. A later `cdk bootstrap` can reset
    the bucket's rules, so run this again after one:
    ```bash
    aws s3api put-bucket-lifecycle-configuration \
-     --bucket cdk-hnb659fds-assets-111111111111-eu-central-1 \
+     --bucket cdk-hnb659fds-assets-<account id>-eu-central-1 \
      --lifecycle-configuration '{"Rules":[
        {"ID":"CleanupOldVersions","Filter":{"Prefix":""},"Status":"Enabled","NoncurrentVersionExpiration":{"NoncurrentDays":30}},
        {"ID":"AbortIncompleteMultipartUploads","Filter":{"Prefix":""},"Status":"Enabled","AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}},
@@ -152,7 +126,7 @@ before `cdk deploy`.
    npx cdk deploy 'ProMarketDev/GitHubOidc'
    ```
 4. No GitHub repository secrets are needed - `deploy-development.yml`
-   assumes `arn:aws:iam::111111111111:role/promarket-dev-github-deploy` via
+   assumes `arn:aws:iam::<account id>:role/promarket-dev-github-deploy` via
    OIDC. The trust policy restricts assumption to
    `repo:ofirbnaim1/pro-marketplace:ref:refs/heads/main` only.
 
@@ -177,7 +151,7 @@ foreach ($name in 'app-password', 'platform-password', 'migrator-password') {
   $bytes = [byte[]]::new(24)
   [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
   $value = -join ($bytes | ForEach-Object { $_.ToString('x2') })
-  aws ssm put-parameter --name "/promarket/dev/db/$name" --type SecureString --value $value --overwrite --profile promarket-mgmt --region eu-central-1
+  aws ssm put-parameter --name "/promarket/dev/db/$name" --type SecureString --value $value --overwrite --profile promarket --region eu-central-1
 }
 ```
 
@@ -194,7 +168,7 @@ it:
 ```powershell
 $key = Read-Host -AsSecureString "Neon API key"
 $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($key))
-aws ssm put-parameter --name "/promarket/dev/neon/api-key" --type SecureString --value $plain --overwrite --profile promarket-mgmt --region eu-central-1
+aws ssm put-parameter --name "/promarket/dev/neon/api-key" --type SecureString --value $plain --overwrite --profile promarket --region eu-central-1
 ```
 
 ## Cost-sensitive decisions
@@ -214,8 +188,7 @@ aws ssm put-parameter --name "/promarket/dev/neon/api-key" --type SecureString -
 
 ## Known limitations / remaining work
 
-- Frontend hosting (S3/CloudFront/Route 53/ACM/WAF) is not implemented -
-  no root domain was provided.
+- A CloudFront edge and a custom domain wait for D-1 (docs/59 section 7).
 - Mandatory MFA specifically for `platform-admin-web` is not enforced
   per-app-client - Cognito MFA is pool-wide (`OPTIONAL`/TOTP). Enforcing
   "MFA required for platform admins only" needs a pre-token-generation

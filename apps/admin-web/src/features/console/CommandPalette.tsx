@@ -149,8 +149,8 @@ export function CommandPalette({ sections, onClose }: { sections: PaletteSection
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={options[current] ? `${listId}-${current}` : undefined}
-          aria-label="חיפוש אנשים ומסכים"
-          placeholder="חיפוש אנשים ומסכים…"
+          aria-label="חיפוש לקוחות ומסכים"
+          placeholder="חיפוש לקוחות ומסכים…"
           value={q}
           onChange={(event) => {
             setQ(event.target.value);

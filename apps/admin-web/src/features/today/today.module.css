@@ -1,0 +1,32 @@
+/* The dashboard's top: what needs the professional now (replies waiting) and how the business stands (rating). One
+   column on a phone, two side by side from a tablet up (D15). */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.big {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.stars {
+  color: var(--cat-amber);
+  letter-spacing: 2px;
+}
+.card p {
+  margin: 0;
+}

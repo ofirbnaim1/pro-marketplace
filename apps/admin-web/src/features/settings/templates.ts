@@ -5,27 +5,16 @@ export type TemplateChannelName = "inbox" | "push";
 export type TemplateField = `${TemplateChannelName}.${"subject" | "body"}`;
 
 export const groupLabels: Record<NotificationGroup, string> = {
-  bookings: "הרשמות",
-  reminders: "תזכורות",
+  bookings: "פניות וביקורות",
   studio: "הודעות מהעסק",
-  celebrations: "חגיגות",
 };
 
 /** What each templated kind is about (docs/30 step 7); an unknown kind shows its code. */
 const kindLabels: Record<string, string> = {
-  "booking.promoted": "התפנה מקום ונרשם מרשימת ההמתנה",
-  "booking.promotion_failed": "התפנה מקום, אבל אין כרטיסייה בתוקף",
-  "booking.moved": "הועבר לשיעור אחר",
-  "session.cancelled": "שיעור בוטל",
-  "waitlist.expired": "רשימת ההמתנה נסגרה בלי מקום",
-  "pass.frozen": "המנוי הוקפא",
-  "reminder.class_tomorrow": "תזכורת ערב לפני שיעור",
-  "reminder.class_soon": "תזכורת זמן קצר לפני שיעור",
-  "reminder.pass_ending": "המנוי או הכרטיסייה עומדים לפוג",
-  "reminder.entries_low": "נשארו מעט כניסות בכרטיסייה",
-  "reminder.event_week": "תזכורת שבוע לפני אירוע",
-  "member.milestone": "אבן דרך במספר השיעורים",
-  "member.referral_rewarded": "פרס על חבר.ה שהגיע.ה בפעם הראשונה",
+  "inquiry.new": "פנייה חדשה מלקוח",
+  "inquiry.message": "הודעה חדשה מלקוח בפנייה",
+  "inquiry.reply": "תשובת העסק ללקוח",
+  "review.request": "בקשה לדרג את העבודה",
   "business.paused": "העסק הושהה בחיפוש (פניות שלא נענו)",
   "complaint.new": "דיווח חדש על בעיה מלקוח",
   "complaint.answered": "העסק הגיב לדיווח (ללקוח)",
@@ -43,12 +32,6 @@ const variableLabels: Record<string, string> = {
   "person.firstName": "השם הפרטי",
   "studio.name": "שם העסק",
   "link.preferences": "קישור להעדפות ההתראות",
-  "session.classTypeName": "שם השיעור",
-  "session.startsLocal": "מועד השיעור",
-  "session.room": "החדר",
-  "link.session": "קישור לשיעור",
-  "pass.entriesLeft": "כניסות שנשארו",
-  "pass.frozenUntil": "ההקפאה עד",
 };
 
 export const variableLabel = (name: string) => variableLabels[name] ?? name;

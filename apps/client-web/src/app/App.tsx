@@ -5,12 +5,11 @@ import { Suspense, useState } from "react";
 import { RouterProvider, type createBrowserRouter } from "react-router";
 import { ApiProvider } from "../api/ApiProvider";
 import { AuthProvider } from "../auth/AuthProvider";
+import { PendingFavorite } from "../features/favorites/PendingFavorite";
 import { ClockProvider } from "../features/member/clock";
 import { ToastProvider } from "../shared/design-system";
 import { ScreenSkeleton } from "./lazyScreen";
 import { SiteFooter, SkipLink } from "../shared/SiteChrome";
-import { StudioLook } from "./studioLook";
-import { StudioPathProvider } from "./studioPath";
 
 type Router = ReturnType<typeof createBrowserRouter>;
 
@@ -24,14 +23,12 @@ export interface AppProps {
   fetch?: typeof globalThis.fetch;
   /** The member screens' clock; the device clock by default. Tests pass a fixed moment. */
   now?: Date;
-  /** The studio of a studio's own app (`/s/<slug>/`, the router's basename); null for the generic app. */
-  studioSlug?: string | null;
   /** Made before the first render when reads start before it (`startFirstReads`); made here when absent. */
   queryClient?: QueryClient;
   api?: ProMarketClient;
 }
 
-export function App({ router, auth, apiUrl = "", fetch, now, studioSlug = null, ...made }: AppProps) {
+export function App({ router, auth, apiUrl = "", fetch, now, ...made }: AppProps) {
   const [queryClient] = useState(() => made.queryClient ?? createQueryClient());
 
   return (
@@ -39,19 +36,17 @@ export function App({ router, auth, apiUrl = "", fetch, now, studioSlug = null, 
       <ApiProvider baseUrl={apiUrl} auth={auth} fetch={fetch} client={made.api}>
         <QueryClientProvider client={queryClient}>
           <ClockProvider now={now}>
-            <StudioPathProvider value={studioSlug}>
-              {studioSlug && <StudioLook slug={studioSlug} />}
-              <ToastProvider>
-                <SkipLink />
-                {/* The pages outside the member layout (public pages, sign-in, invitation, join) load as chunks too. */}
-                <div className="tp-site-body">
-                  <Suspense fallback={<ScreenSkeleton />}>
-                    <RouterProvider router={router} />
-                  </Suspense>
-                </div>
-                <SiteFooter />
-              </ToastProvider>
-            </StudioPathProvider>
+            <ToastProvider>
+              <SkipLink />
+              <PendingFavorite />
+              {/* The pages outside the member layout (public pages, sign-in, invitation, join) load as chunks too. */}
+              <div className="tp-site-body">
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <RouterProvider router={router} />
+                </Suspense>
+              </div>
+              <SiteFooter />
+            </ToastProvider>
           </ClockProvider>
         </QueryClientProvider>
       </ApiProvider>

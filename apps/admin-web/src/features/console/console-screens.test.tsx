@@ -76,19 +76,19 @@ describe("the console on a phone or an upright tablet (D15)", () => {
     const { router } = renderAt("/o/neshima", "owner", 390);
     await userEvent.click(await screen.findByRole("button", { name: "התפריט של העסק" }));
     const nav = screen.getByRole("navigation", { name: "ניהול העסק" });
-    await userEvent.click(within(nav).getByRole("link", { name: "אנשים" }));
+    await userEvent.click(within(nav).getByRole("link", { name: "לקוחות" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/o/neshima/people"));
     expect(document.getElementById("console-menu")).not.toHaveAttribute("data-open");
   });
 
-  it("puts the dashboard, people, invitations and settings on the bottom bar of an owner, and the rest behind עוד", async () => {
+  it("puts the dashboard, team, customers and settings on the bottom bar of an owner, and the rest behind עוד", async () => {
     renderAt("/o/neshima", "owner", 390);
     const bar = await screen.findByRole("navigation", { name: "קיצורי דרך" });
     expect(
       within(bar)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["לוח", "אנשים", "הזמנות", "הגדרות"]);
+    ).toEqual(["לוח", "הצוות", "לקוחות", "הגדרות"]);
     expect(within(bar).getByRole("link", { name: "לוח" })).toHaveAttribute("href", "/o/neshima/today");
 
     await userEvent.click(within(bar).getByRole("button", { name: "עוד" }));
@@ -102,7 +102,18 @@ describe("the console on a phone or an upright tablet (D15)", () => {
       within(bar)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["לוח", "אנשים"]);
+    ).toEqual(["לוח", "הצוות", "לקוחות"]);
+  });
+
+  it("keeps the team one menu item: invitations and roles are its tabs and the item stays selected", async () => {
+    renderAt("/o/neshima/invitations", "owner", 1280);
+    const nav = await screen.findByRole("navigation", { name: "ניהול העסק" });
+    expect(within(nav).queryByRole("link", { name: "הזמנות" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: "תפקידים" })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "הצוות" })).toHaveAttribute("aria-current", "page");
+    const tabs = await screen.findByRole("navigation", { name: "ניהול הצוות" });
+    expect(within(tabs).getByRole("link", { name: "הזמנות" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "חברי הצוות" })).not.toHaveAttribute("aria-current");
   });
 
   it("keeps the side menu on a computer, with no top or bottom bar", async () => {

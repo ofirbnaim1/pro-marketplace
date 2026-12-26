@@ -425,7 +425,7 @@ public sealed class MarketplaceService(IDataSourceProvider dataSources, TimeProv
     }
 
     /// <summary>The business row exists from the first write on, and is locked for the rest of the transaction.</summary>
-    private static async Task EnsureBusinessAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    internal static async Task EnsureBusinessAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
     {
         await using (var insert = unitOfWork.Command(
             "INSERT INTO marketplace.businesses (organization_id, created_at, updated_at) VALUES ($1, now(), now()) ON CONFLICT (organization_id) DO NOTHING",

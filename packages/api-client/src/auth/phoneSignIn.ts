@@ -103,7 +103,10 @@ export class PhoneSignIn {
 }
 
 /** The {@link PhoneSignInError} a Problem code of a phone route stands for (`failed` for any other code). */
-export function phoneSignInError(code: string | null | undefined, retryAfterSeconds: number | null = null): PhoneSignInError {
+export function phoneSignInError(
+  code: string | null | undefined,
+  retryAfterSeconds: number | null = null,
+): PhoneSignInError {
   return new PhoneSignInError((code && problemCodes[code]) || "failed", retryAfterSeconds);
 }
 

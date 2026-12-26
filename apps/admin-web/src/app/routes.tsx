@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from "react-router";
+import { type RouteObject } from "react-router";
 import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { OperatorRoot } from "../auth/operator/OperatorSignIn";
@@ -75,6 +75,8 @@ export const routes: RouteObject[] = [
               { path: "audit", ...lazyScreen(() => import("../features/audit/AuditPage"), "AuditPage") },
               // The business's subscription (docs/53, task M-9).
               { path: "billing", ...lazyScreen(() => import("../features/billing/BillingPage"), "BillingPage") },
+              // "הכללים שלך": what the business must know, from the terms and the code's rules (task LEGAL-1).
+              { path: "rules", ...lazyScreen(() => import("../features/rules/RulesPage"), "RulesPage") },
               // Reviews, review requests and verification (docs/55, task M-8).
               { path: "reviews", ...lazyScreen(() => import("../features/reviews/ReviewsPage"), "ReviewsPage") },
               {
@@ -103,7 +105,7 @@ export const routes: RouteObject[] = [
           {
             ...lazyScreen(() => import("../features/operator/OperatorLayout"), "OperatorLayout"),
             children: [
-              { index: true, element: <Navigate to="/operator/verifications" replace /> },
+              { index: true, ...lazyScreen(() => import("../features/operator/OperatorHomePage"), "OperatorHomePage") },
               {
                 path: "verifications",
                 ...lazyScreen(
@@ -140,6 +142,9 @@ export const routes: RouteObject[] = [
     path: "/accessibility",
     ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
   },
+  // The terms of use and the privacy policy (task LEGAL-1): one Hebrew text for both apps; hidden unless the build publishes them.
+  { path: "/terms", ...lazyScreen(() => import("../features/legal/LegalPages"), "TermsPage") },
+  { path: "/privacy", ...lazyScreen(() => import("../features/legal/LegalPages"), "PrivacyPage") },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.adminWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Staff and admin invitations open here as <app>/invite#<token> (docs/26 section 5.3). Join links are for

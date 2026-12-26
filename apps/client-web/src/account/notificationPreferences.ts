@@ -5,12 +5,11 @@ import { useApi } from "../api/ApiProvider";
 export type NotificationPreferences = Schemas["NotificationPreferences"];
 export type NotificationPreferencesInput = Schemas["NotificationPreferencesInput"];
 export type NotificationGroup = Schemas["NotificationGroupPreference"]["group"];
-export type ReminderSwitches = Schemas["ReminderSwitches"];
 export type QuietHours = Schemas["QuietHours"];
 
 const preferencesKey = (organizationId: string) => ["studio", organizationId, "notification-preferences"] as const;
 
-/** The member's channels per group, reminder switches and quiet hours in one studio (docs/30 section 7). */
+/** The member's channels per group and quiet hours in one studio (docs/30 section 7). */
 export function useNotificationPreferences(organizationId: string | undefined) {
   const api = useApi();
   return useQuery({

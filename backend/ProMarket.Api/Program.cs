@@ -121,9 +121,6 @@ try
     app.MapAccountEndpoints();
     app.MapPhoneSignInEndpoints();
     app.MapOrganizationEndpoints();
-    app.MapBrandEndpoints();
-    app.MapPublicStudioEndpoints();
-    app.MapMarketingEndpoints();
     app.MapRoleEndpoints();
     app.MapOwnershipEndpoints();
     app.MapPeopleEndpoints();
@@ -131,6 +128,7 @@ try
     app.MapSupportEndpoints();
     app.MapTagsAndNotesEndpoints();
     app.MapMarketplaceEndpoints();
+    app.MapFavoriteEndpoints();
     app.MapClientErrorEndpoints();
     app.MapReviewEndpoints();
     app.MapInquiryEndpoints();

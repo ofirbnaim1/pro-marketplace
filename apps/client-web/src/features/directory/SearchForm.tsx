@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { Button, Field, Input, Select, Toggle, cx } from "../../shared/design-system";
+import { Button, Field, Icon, Input, Select, Toggle, cx } from "../../shared/design-system";
 import { searchPath, useCities, useTrades, type DirectorySearch } from "./directory";
 import styles from "./directory.module.css";
 
@@ -29,7 +29,17 @@ export function SearchForm({ initial = empty, withFilters = false, className }: 
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void navigate(searchPath({ trade, city, q, minRating: topRated ? 4 : null }));
+    void navigate(
+      searchPath({
+        trade,
+        city,
+        q,
+        minRating: topRated ? 4 : null,
+        openNow: initial.openNow,
+        emergency: initial.emergency,
+        sort: initial.sort,
+      }),
+    );
   }
 
   return (
@@ -55,13 +65,13 @@ export function SearchForm({ initial = empty, withFilters = false, className }: 
             ))}
           </Select>
         </Field>
-        <Field label="מילת חיפוש (לא חובה)">
+        <Field label="חיפוש חופשי">
           <Input
             search
             type="search"
             value={q}
             maxLength={60}
-            placeholder="שם העסק או סוג העבודה"
+            placeholder="שם העסק או סוג העבודה (לא חובה)"
             onChange={(event) => setQ(event.target.value)}
           />
         </Field>
@@ -72,7 +82,7 @@ export function SearchForm({ initial = empty, withFilters = false, className }: 
       {withFilters && (
         <div className={styles.filters}>
           <Toggle
-            label="דירוג 4 ומעלה"
+            label="דירוג 4 ומעלה בלבד"
             checked={topRated}
             onChange={(event) => {
               const checked = event.target.checked;
@@ -80,8 +90,44 @@ export function SearchForm({ initial = empty, withFilters = false, className }: 
               void navigate(searchPath({ ...initial, minRating: checked ? 4 : null }), { replace: true });
             }}
           />
+          {/* Task HOURS-1: two filters as chips, pressed when on; each is a new address like the rating filter. */}
+          <FilterChip
+            pressed={Boolean(initial.openNow)}
+            onChange={(on) => void navigate(searchPath({ ...initial, openNow: on }), { replace: true })}
+          >
+            פתוח עכשיו
+          </FilterChip>
+          <FilterChip
+            pressed={Boolean(initial.emergency)}
+            onChange={(on) => void navigate(searchPath({ ...initial, emergency: on }), { replace: true })}
+          >
+            שירות חירום 24/7
+          </FilterChip>
         </div>
       )}
     </form>
+  );
+}
+
+/** A chip that switches a filter on and off (aria-pressed); the pressed one takes the brand ink. */
+function FilterChip({
+  pressed,
+  onChange,
+  children,
+}: {
+  pressed: boolean;
+  onChange: (on: boolean) => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={cx("tp-chip", pressed && "tp-chip--brand", styles.filterChip)}
+      aria-pressed={pressed}
+      onClick={() => onChange(!pressed)}
+    >
+      {pressed && <Icon name="check" />}
+      {children}
+    </button>
   );
 }

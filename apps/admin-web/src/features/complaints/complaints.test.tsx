@@ -1,3 +1,4 @@
+import { chooseOption } from "../../test/select";
 import type { Schemas } from "@promarket/api-client";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -127,7 +128,7 @@ describe("the operator's complaints queue (TRUST-1)", () => {
     const dialog = await screen.findByRole("dialog");
     const close = within(dialog).getByRole("button", { name: "סגירת התלונה" });
     expect(close).toBeDisabled();
-    await userEvent.selectOptions(within(dialog).getByLabelText(/תוצאה/), "warning");
+    await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: /תוצאה/ }), "warning");
     await userEvent.type(within(dialog).getByLabelText(/הסבר קצר/), "ביקשנו מהעסק לתאם");
     await userEvent.click(close);
     await waitFor(() => expect(api.bodies).toContainEqual({ outcome: "warning", note: "ביקשנו מהעסק לתאם" }));

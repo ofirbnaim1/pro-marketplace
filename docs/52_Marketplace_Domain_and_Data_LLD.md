@@ -34,7 +34,7 @@ people tags and notes tables (the current
 organization only, for read and write) and a `USING (true)` policy with SELECT only for the platform role. Reference
 tables (trades, cities) are global: no `organization_id`, no row-level security, SELECT for both runtime roles, and
 written only by migrations. There is no separate public database role: anonymous public reads run as the platform role
-(`DatabaseRole.Platform`, as `PublicStudioDirectory` does) on the reference tables now and on a dedicated read model
+(`DatabaseRole.Platform`, as `PublicBusinessPages` does) on the reference tables now and on a dedicated read model
 later (the directory, docs/54).
 
 ```sql
@@ -140,6 +140,33 @@ model read as the platform role (no new database role), and a test that asserts 
 Unit tests for rule R-1 and R-7; integration tests through the real host for every route (the Tempo
 `StudioScheduleFlowTests` pattern) including cross-tenant negatives: business A cannot read or answer business B's
 inquiries, a customer cannot read another customer's inquiry, the public business page never returns phone numbers.
+
+### 7.1 Contact phone, opening hours and favorites (tasks CONTACT-1, HOURS-1, FAV-1; migration `0190_contact_hours_favorites.sql`)
+
+**Contact phone on the public page.** The owner sets a business contact phone in the console (`GET/PUT
+/business/contact`, permission `marketplace.page.edit`) and a switch "הצג טלפון בעמוד", off by default. The number is
+validated as an Israeli number (mobile, landline or VoIP) and stored as E.164 (`contact_phone`, a CHECK allows only
+`+972` plus 8 or 9 digits; the switch needs a number). With the switch on, `GET /public/businesses/{slug}` returns
+`phone` and the page shows "התקשרו" (`tel:`) and "WhatsApp" (`https://wa.me/972...`) beside the inquiry button, on a
+phone and on a computer. **Why this does not break rule R-6:** R-6 protects the *customer's* phone number (a business
+sees it only after an inquiry). The business's own number is the owner's choice to publish, like its name; the page
+returns it only when the owner turned the switch on. Each tap is an anonymous contact event
+(`POST /public/businesses/{slug}/contact-events`, body `{kind: call|whatsapp}`, 204 always, 60 per hour per address);
+`marketplace.contact_events` stores organization, kind and time only (no address, no account), is read by the owner as
+30-day counts and is deleted after 400 days by `PrivacyRetentionJob`.
+
+**Opening hours.** `marketplace.business_hours` (organization, weekday 0 = Sunday, opens and closes in minutes from
+midnight, 1440 = "24:00") holds at most three non-overlapping ranges per day; a day with none is closed. `GET/PUT
+/business/hours` edits all seven days plus `businesses.emergency_24_7`. Times are Asia/Jerusalem wall-clock. The public
+page shows the week and a "פתוח עכשיו" or "סגור" badge computed in the browser from the hours (always fresh); the
+directory computes the same on the server. A business with no hours has no badge and never matches the open-now
+filter. Saving refreshes the directory row (`directory_entries.emergency`) in the same transaction as other edits.
+
+**Favorites.** `marketplace.favorites (user_account_id, organization_id, created_at)` is account-level with RLS on
+`app.user_account_id`; the cascade removes the rows with the account, the export lists them (`favorites`), and the
+businesses' owners never see them. Routes: `GET /me/favorites` (cards), `GET /me/favorites/slugs`, `PUT/DELETE
+/me/favorites/{slug}` (idempotent, at most 200). A visitor who taps the heart is sent to sign in and the save completes
+after the sign-in (the slug waits in `sessionStorage`). Screen: `/me/favorites`, entry on `/me`.
 
 ## 8. Operator numbers
 

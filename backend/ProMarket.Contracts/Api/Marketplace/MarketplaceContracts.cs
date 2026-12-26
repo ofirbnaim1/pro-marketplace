@@ -77,6 +77,9 @@ public sealed record PublicBusinessResponse(
     IReadOnlyList<PublicBusinessPictureResponse> Pictures,
     RatingResponse Rating,
     int? ResponseMinutes,
+    string? Phone = null,
+    bool Emergency = false,
+    IReadOnlyList<HoursDayResponse>? Hours = null,
     IReadOnlyList<LicenceBadgeResponse>? Licences = null);
 
 /// <summary>`DirectoryEntry`: one listed business in the directory (docs/54, task M-3). Public fields only.</summary>
@@ -93,7 +96,45 @@ public sealed record DirectoryEntryResponse(
     int? ResponseMinutes,
     IReadOnlyList<TradeResponse> Trades,
     IReadOnlyList<CityResponse> Cities,
+    bool Emergency = false,
+    bool? OpenNow = null,
     string? LicenceLabel = null);
+
+/// <summary>`HoursRange`: "HH:mm" to "HH:mm" local time in Asia/Jerusalem ("24:00" closes at midnight).</summary>
+public sealed record HoursRangeResponse(string Opens, string Closes);
+
+/// <summary>`HoursDay`: weekday 0 = Sunday to 6 = Saturday; no ranges means closed.</summary>
+public sealed record HoursDayResponse(int Weekday, IReadOnlyList<HoursRangeResponse> Ranges);
+
+/// <summary>`HoursRangeInput`.</summary>
+public sealed record HoursRangeRequest(string? Opens, string? Closes);
+
+/// <summary>`HoursDayInput`.</summary>
+public sealed record HoursDayRequest(int? Weekday, IReadOnlyList<HoursRangeRequest?>? Ranges);
+
+/// <summary>`BusinessHours`: the owner's weekly hours (always seven days) and the 24/7 emergency flag (task HOURS-1).</summary>
+public sealed record BusinessHoursResponse(bool Emergency, IReadOnlyList<HoursDayResponse> Days);
+
+/// <summary>`SetBusinessHoursRequest`: replaces the week and the flag.</summary>
+public sealed record SetBusinessHoursRequest(bool? Emergency, IReadOnlyList<HoursDayRequest?>? Days);
+
+/// <summary>`ContactClickCounts`: clicks on the public page's buttons in the last 30 days.</summary>
+public sealed record ContactClickCountsResponse(int Calls, int WhatsApp);
+
+/// <summary>`BusinessContact`: the owner's contact phone (E.164), whether the public page shows it, and the click counts (task CONTACT-1).</summary>
+public sealed record BusinessContactResponse(string? Phone, bool ShowPhone, ContactClickCountsResponse Last30Days);
+
+/// <summary>`SetBusinessContactRequest`: the phone in any Israeli spelling (blank removes it) and the switch.</summary>
+public sealed record SetBusinessContactRequest(string? Phone, bool? ShowPhone);
+
+/// <summary>`ContactEventRequest`: which public button was tapped, `call` or `whatsapp`. No personal data.</summary>
+public sealed record ContactEventRequest(string? Kind);
+
+/// <summary>`FavoriteSlugList`: the slugs of the businesses the customer saved, newest first.</summary>
+public sealed record FavoriteSlugListResponse(IReadOnlyList<string> Items);
+
+/// <summary>`FavoriteList`: the saved businesses that are still listed, as directory cards, newest saved first.</summary>
+public sealed record FavoriteListResponse(IReadOnlyList<DirectoryEntryResponse> Items);
 
 /// <summary>`DirectoryPage`: a page of results, the trade and city searched, and the next page's cursor.</summary>
 public sealed record DirectoryPageResponse(

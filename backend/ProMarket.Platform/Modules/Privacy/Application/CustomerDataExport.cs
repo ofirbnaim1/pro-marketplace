@@ -78,6 +78,16 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 cancellationToken,
                 accountId);
 
+            // The terms and privacy policy the person accepted: which version, when, and from which app (task LEGAL-1).
+            export["termsAcceptances"] = await JsonAsync(
+                unitOfWork,
+                """
+                SELECT coalesce(jsonb_agg(jsonb_build_object('version', version, 'contentHash', content_hash, 'app', app, 'reason', reason, 'acceptedAt', accepted_at) ORDER BY accepted_at), '[]')::text
+                FROM identity.terms_acceptances WHERE user_account_id = $1
+                """,
+                cancellationToken,
+                accountId);
+
             export["memberships"] = await JsonAsync(
                 unitOfWork,
                 """
@@ -132,6 +142,16 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
                 FROM marketplace.complaints c
                 JOIN marketplace.trades t ON t.id = c.trade_id
                 WHERE c.customer_account_id = $1
+                """,
+                cancellationToken,
+                accountId);
+
+            // Saved businesses (task FAV-1): the business ids here, their names in `businesses` below.
+            export["favorites"] = await JsonAsync(
+                unitOfWork,
+                """
+                SELECT coalesce(jsonb_agg(jsonb_build_object('organizationId', organization_id, 'savedAt', created_at) ORDER BY created_at), '[]')::text
+                FROM marketplace.favorites WHERE user_account_id = $1
                 """,
                 cancellationToken,
                 accountId);
@@ -197,7 +217,7 @@ public sealed class CustomerDataExport(IDataSourceProvider dataSources, TimeProv
 
             // The names of the businesses the document mentions.
             var ids = new HashSet<Guid>();
-            foreach (var key in new[] { "memberships", "businessRecords", "inquiries", "complaints", "reviews", "reviewReports", "reviewLinks" })
+            foreach (var key in new[] { "memberships", "businessRecords", "inquiries", "complaints", "reviews", "reviewReports", "reviewLinks", "favorites" })
             {
                 foreach (var item in export[key]!.AsArray())
                 {
