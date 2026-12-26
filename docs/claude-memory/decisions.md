@@ -26,6 +26,11 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **MKT (2026-12-25, docs/61):** professionals first, customers second; no paid advertising before 20 paying
   businesses (P-5), each campaign with a budget approval. A trade and city page is offered to search engines only from
   3 listed businesses. Outreach is one personal message per person (anti-spam law), never a broadcast list.
+- **Home "what happened?" (2026-12-26, owner chose direction A of the design study, canvas
+  https://claude.ai/artifact/2vvKpDUq91MrjfosrbEbd8):** the customer home leads with a free-text box (text, voice,
+  photos) that guesses the trade and urgency and shows three pros with why each fits; choosing one fills the contact
+  form. The reading is Hebrew keywords in the browser (`features/directory/intake.ts`), $0. A language-model reading
+  bills per search and waits for the owner's cost approval (P-5).
 
 - **UX-1 console and operator pass (2026-12-25):** every inner screen starts with `PageHeader` and a back arrow
   ("חזרה": history-aware, with a parent page as fallback); the business's page is "דף העסק" in the console and the
@@ -81,3 +86,12 @@ D-1 name and domain, D-3 launch trades, D-4 which real payment provider (Grow or
 
 - **2026-12-24:** standing approval for Claude to squash-merge its own PRs once all five CI jobs are green, for
   the studio removal and the approved tracks A and B; cost, environments and product decisions still wait for the owner.
+
+## Abuse protection (OPS-1, 2026-12-25)
+
+- Cloudflare Turnstile (free) guards the code request, inquiry, review and open-a-business routes; the API fails closed
+  (503 `captcha.unavailable`) when deployed without the secret, and only a local API with no secret skips it.
+- Phone sign-in has daily caps per number and per address and a daily send budget for everyone (500 codes, the kill
+  switch), counted before the sender; see docs/runbooks/abuse-protection.md for values, cost and the owner's steps.
+- A business's phone is never published (R-6): no reveal endpoint exists, and a test fails if a public type gets a phone.
+- The eleventh CloudWatch alarm (sign-in abuse, US$0.10 a month) is built but off until the owner approves it.

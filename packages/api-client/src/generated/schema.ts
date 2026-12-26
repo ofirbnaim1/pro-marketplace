@@ -5717,6 +5717,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Cloudflare Turnstile token from the form's widget (OPS-1). Required by the five abuse-prone routes (`startPhoneSignIn`, `startPhoneLink`, `createInquiry`, `writeReview`, `createOrganization`): 400 `captcha.required` without it, 400 `captcha.failed` when Cloudflare rejects it, 503 `captcha.unavailable` when the check cannot be made (it fails closed). Only a local development API with no Turnstile secret skips the check. */
+        TurnstileToken: string;
         OrganizationId: string;
         MembershipId: string;
         /** @description The `id` of the last item on the previous page. */
@@ -5878,7 +5880,10 @@ export interface operations {
     startPhoneSignIn: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Cloudflare Turnstile token from the form's widget (OPS-1). Required by the five abuse-prone routes (`startPhoneSignIn`, `startPhoneLink`, `createInquiry`, `writeReview`, `createOrganization`): 400 `captcha.required` without it, 400 `captcha.failed` when Cloudflare rejects it, 503 `captcha.unavailable` when the check cannot be made (it fails closed). Only a local development API with no Turnstile secret skips the check. */
+                "X-Turnstile-Token"?: components["parameters"]["TurnstileToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -5960,7 +5965,10 @@ export interface operations {
     startPhoneLink: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Cloudflare Turnstile token from the form's widget (OPS-1). Required by the five abuse-prone routes (`startPhoneSignIn`, `startPhoneLink`, `createInquiry`, `writeReview`, `createOrganization`): 400 `captcha.required` without it, 400 `captcha.failed` when Cloudflare rejects it, 503 `captcha.unavailable` when the check cannot be made (it fails closed). Only a local development API with no Turnstile secret skips the check. */
+                "X-Turnstile-Token"?: components["parameters"]["TurnstileToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -6252,7 +6260,10 @@ export interface operations {
     createOrganization: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Cloudflare Turnstile token from the form's widget (OPS-1). Required by the five abuse-prone routes (`startPhoneSignIn`, `startPhoneLink`, `createInquiry`, `writeReview`, `createOrganization`): 400 `captcha.required` without it, 400 `captcha.failed` when Cloudflare rejects it, 503 `captcha.unavailable` when the check cannot be made (it fails closed). Only a local development API with no Turnstile secret skips the check. */
+                "X-Turnstile-Token"?: components["parameters"]["TurnstileToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10079,7 +10090,10 @@ export interface operations {
     createInquiry: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Cloudflare Turnstile token from the form's widget (OPS-1). Required by the five abuse-prone routes (`startPhoneSignIn`, `startPhoneLink`, `createInquiry`, `writeReview`, `createOrganization`): 400 `captcha.required` without it, 400 `captcha.failed` when Cloudflare rejects it, 503 `captcha.unavailable` when the check cannot be made (it fails closed). Only a local development API with no Turnstile secret skips the check. */
+                "X-Turnstile-Token"?: components["parameters"]["TurnstileToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10564,7 +10578,10 @@ export interface operations {
     writeReview: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Cloudflare Turnstile token from the form's widget (OPS-1). Required by the five abuse-prone routes (`startPhoneSignIn`, `startPhoneLink`, `createInquiry`, `writeReview`, `createOrganization`): 400 `captcha.required` without it, 400 `captcha.failed` when Cloudflare rejects it, 503 `captcha.unavailable` when the check cannot be made (it fails closed). Only a local development API with no Turnstile secret skips the check. */
+                "X-Turnstile-Token"?: components["parameters"]["TurnstileToken"];
+            };
             path?: never;
             cookie?: never;
         };

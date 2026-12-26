@@ -29,7 +29,7 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
 
   await test.step("search by trade and city", async () => {
     await customer.goto(clientUrl);
-    await expect(customer.getByRole("heading", { level: 1 })).toContainText("בעל מקצוע");
+    await expect(customer.getByRole("heading", { level: 1 })).toContainText("ספרו מה קרה");
     // The first load of a Vite dev server can paint the form before React handles it: repeat until it navigates.
     await expect(async () => {
       await chooseOption(customer.getByRole("combobox", { name: "תחום" }), "מיזוג אוויר");

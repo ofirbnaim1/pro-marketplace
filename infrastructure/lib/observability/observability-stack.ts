@@ -7,7 +7,7 @@ import {
   IWidget,
   Metric,
   TextWidget,
-  TreatMissingData
+  TreatMissingData,
 } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { HttpApi } from "aws-cdk-lib/aws-apigatewayv2";
@@ -51,7 +51,7 @@ export const LOG_EVENT_METRICS = [
     source: "api",
     terms: ["server_error"],
     label: "API 5xx",
-    alarm: { name: "api-5xx", threshold: 5, minutes: 5, description: "The API answered 5 or more 5xx in five minutes" }
+    alarm: { name: "api-5xx", threshold: 5, minutes: 5, description: "The API answered 5 or more 5xx in five minutes" },
   },
   {
     id: "PhoneSignInFailures",
@@ -60,15 +60,15 @@ export const LOG_EVENT_METRICS = [
       "phone_sign_in.verify.rejected",
       "phone_sign_in.verify.server_error",
       "phone_sign_in.start.rejected",
-      "phone_sign_in.start.server_error"
+      "phone_sign_in.start.server_error",
     ],
     label: "phone sign-in failures",
     alarm: {
       name: "phone-sign-in-failures",
       threshold: 30,
       minutes: 15,
-      description: "30 or more phone sign-in failures in fifteen minutes: a guessing run or the code sender is down"
-    }
+      description: "30 or more phone sign-in failures in fifteen minutes: a guessing run or the code sender is down",
+    },
   },
   {
     id: "BillingWebhookFailures",
@@ -79,29 +79,34 @@ export const LOG_EVENT_METRICS = [
       name: "billing-webhook-failures",
       threshold: 1,
       minutes: 60,
-      description: "A billing webhook was refused or failed: a payment may be missing"
-    }
+      description: "A billing webhook was refused or failed: a payment may be missing",
+    },
   },
   {
     id: "JobFailures",
     source: "worker",
     terms: ["job.failed"],
     label: "failed jobs (daily jobs and messages)",
-    alarm: { name: "job-failures", threshold: 1, minutes: 60, description: "A worker job or message failed" }
+    alarm: { name: "job-failures", threshold: 1, minutes: 60, description: "A worker job or message failed" },
   },
   {
     id: "ClientErrors",
     source: "api",
     terms: ["client.error.ok"],
     label: "app errors reported",
-    alarm: undefined
-  }
+    alarm: undefined,
+  },
 ] as const;
 
 /** A filter pattern that matches a log event containing any of the quoted terms. */
 export function anyTermPattern(terms: readonly string[]): string {
   return terms.length === 1 ? `"${terms[0]}"` : terms.map((term) => `?"${term}"`).join(" ");
 }
+
+/** OPS-1: custom metric made from the API's request log lines (a metric filter is free; the first ten custom metrics are). */
+export const SIGN_IN_ABUSE_METRIC = { namespace: "ProMarket/Abuse", metricName: "PhoneSignInRefused" } as const;
+/** Refused code checks plus code requests refused with 503 in five minutes before the abuse alarm (when enabled) fires. */
+export const SIGN_IN_ABUSE_THRESHOLD = 50;
 
 export interface ObservabilityStackProps extends StackProps {
   readonly config: ProMarketEnvironmentConfig;
@@ -132,6 +137,7 @@ export class ObservabilityStack extends Stack {
     const { config } = props;
 
     const logEventMetrics = this.addLogEventMetrics(config, props);
+    this.addSignInAbuseMetric(props);
 
     if (config.observability.alarmsEnabled) {
       this.addAlarms(config, props, logEventMetrics);
@@ -139,10 +145,34 @@ export class ObservabilityStack extends Stack {
 
     new Dashboard(this, "Dashboard", {
       dashboardName: resourceName(config, "dashboard"),
-      widgets: this.dashboardRows(config, props, logEventMetrics)
+      widgets: this.dashboardRows(config, props, logEventMetrics),
     });
 
     applyStandardTags(this, config, "observability");
+  }
+
+  /**
+   * OPS-1: two metric filters on the API's log (Serilog's compact JSON request lines) feed one metric: phone code
+   * checks that failed (wrong or expired code, rate limited) and code requests answered 503 (sign-in off, a captcha
+   * outage or the daily send budget used up). A burst of either is how guessing and pumping look from here.
+   */
+  private addSignInAbuseMetric(props: ObservabilityStackProps): void {
+    const logGroup = props.apiFunction.logGroup;
+    const metric = {
+      metricNamespace: SIGN_IN_ABUSE_METRIC.namespace,
+      metricName: SIGN_IN_ABUSE_METRIC.metricName,
+      metricValue: "1",
+    };
+    new MetricFilter(this, "PhoneVerifyRefusedFilter", {
+      logGroup,
+      filterPattern: FilterPattern.literal('{ $.RequestPath = "/api/v1/auth/phone/verify" && $.StatusCode >= 400 }'),
+      ...metric,
+    });
+    new MetricFilter(this, "PhoneStartUnavailableFilter", {
+      logGroup,
+      filterPattern: FilterPattern.literal('{ $.RequestPath = "/api/v1/auth/phone/start" && $.StatusCode = 503 }'),
+      ...metric,
+    });
   }
 
   /**
@@ -154,7 +184,7 @@ export class ObservabilityStack extends Stack {
   private addLogEventMetrics(config: ProMarketEnvironmentConfig, props: ObservabilityStackProps): Map<string, Metric> {
     const groups = {
       api: LogGroup.fromLogGroupName(this, "ApiLogGroup", `/aws/lambda/${props.apiFunction.functionName}`),
-      worker: LogGroup.fromLogGroupName(this, "WorkerLogGroup", `/aws/lambda/${props.workerFunction.functionName}`)
+      worker: LogGroup.fromLogGroupName(this, "WorkerLogGroup", `/aws/lambda/${props.workerFunction.functionName}`),
     };
     const metrics = new Map<string, Metric>();
     for (const event of LOG_EVENT_METRICS) {
@@ -164,7 +194,7 @@ export class ObservabilityStack extends Stack {
         filterPattern: FilterPattern.literal(anyTermPattern(event.terms)),
         metricNamespace: LOG_EVENT_NAMESPACE,
         metricName: event.id,
-        metricValue: "1"
+        metricValue: "1",
       });
       metrics.set(event.id, filter.metric({ statistic: "Sum", period: Duration.minutes(5), label: event.label }));
     }
@@ -174,7 +204,7 @@ export class ObservabilityStack extends Stack {
   private dashboardRows(
     config: ProMarketEnvironmentConfig,
     props: ObservabilityStackProps,
-    logEventMetrics: Map<string, Metric>
+    logEventMetrics: Map<string, Metric>,
   ): IWidget[][] {
     const fiveMinutes = Duration.minutes(5);
     const lambdaByName = (metricName: string, functionName: string, label: string): Metric =>
@@ -184,7 +214,7 @@ export class ObservabilityStack extends Stack {
         dimensionsMap: { FunctionName: functionName },
         statistic: "Sum",
         period: fiveMinutes,
-        label
+        label,
       });
     const scheduler = (metricName: string): Metric =>
       new Metric({ namespace: "AWS/Scheduler", metricName, statistic: "Sum", period: Duration.hours(1) });
@@ -195,7 +225,9 @@ export class ObservabilityStack extends Stack {
     const jobFunctions = [
       { name: props.workerFunction.functionName, label: "worker (daily jobs)" },
       { name: resourceName(config, "neon-usage"), label: "neon-usage" },
-      ...(config.featureFlags.enableDevCanary ? [{ name: resourceName(config, "api-canary"), label: "api-canary" }] : [])
+      ...(config.featureFlags.enableDevCanary
+        ? [{ name: resourceName(config, "api-canary"), label: "api-canary" }]
+        : []),
     ];
 
     return [
@@ -206,25 +238,25 @@ export class ObservabilityStack extends Stack {
           markdown:
             `# ProMarket ${config.environmentName}\n` +
             "API health, Lambda against its concurrency quota, the work queue, the daily jobs and the canary, Neon. " +
-            "Alarms (production only) are listed in ADR-0012; development has none, so this page is where to look."
-        })
+            "Alarms (production only) are listed in ADR-0012; development has none, so this page is where to look.",
+        }),
       ],
       [
         new GraphWidget({
           title: "API Gateway - requests / errors / latency",
           width: 12,
           left: [props.httpApi.metricCount(), props.httpApi.metricServerError(), props.httpApi.metricClientError()],
-          right: [props.httpApi.metricLatency({ statistic: "p99" })]
+          right: [props.httpApi.metricLatency({ statistic: "p99" })],
         }),
         new GraphWidget({
           title: "API function - duration p50 / p99 (ms)",
           width: 12,
           left: [
             props.apiFunction.metricDuration({ statistic: "p50", period: fiveMinutes }),
-            props.apiFunction.metricDuration({ statistic: "p99", period: fiveMinutes })
+            props.apiFunction.metricDuration({ statistic: "p99", period: fiveMinutes }),
           ],
-          leftAnnotations: [{ value: API_P99_THRESHOLD_MS, label: "p99 alarm threshold" }]
-        })
+          leftAnnotations: [{ value: API_P99_THRESHOLD_MS, label: "p99 alarm threshold" }],
+        }),
       ],
       [
         new GraphWidget({
@@ -233,13 +265,13 @@ export class ObservabilityStack extends Stack {
           left: [
             props.apiFunction.metricErrors(),
             props.workerFunction.metricErrors(),
-            props.migratorFunction.metricErrors()
+            props.migratorFunction.metricErrors(),
           ],
           right: [
             props.apiFunction.metricThrottles(),
             props.workerFunction.metricThrottles(),
-            props.migratorFunction.metricThrottles()
-          ]
+            props.migratorFunction.metricThrottles(),
+          ],
         }),
         new GraphWidget({
           title: `Lambda - concurrent executions vs. the quota (${LAMBDA_CONCURRENCY_QUOTA})`,
@@ -250,12 +282,12 @@ export class ObservabilityStack extends Stack {
               metricName: "ConcurrentExecutions",
               statistic: "Maximum",
               period: Duration.minutes(1),
-              label: "all functions"
+              label: "all functions",
             }),
-            props.apiFunction.metricInvocations({ period: fiveMinutes, label: "API invocations" })
+            props.apiFunction.metricInvocations({ period: fiveMinutes, label: "API invocations" }),
           ],
-          leftAnnotations: [{ value: LAMBDA_CONCURRENCY_QUOTA, label: "account quota" }]
-        })
+          leftAnnotations: [{ value: LAMBDA_CONCURRENCY_QUOTA, label: "account quota" }],
+        }),
       ],
       [
         new GraphWidget({
@@ -264,23 +296,23 @@ export class ObservabilityStack extends Stack {
           left: [
             props.workQueue.metricApproximateNumberOfMessagesVisible({ label: "visible" }),
             props.workQueue.metricApproximateNumberOfMessagesNotVisible({ label: "in flight" }),
-            props.workDeadLetterQueue.metricApproximateNumberOfMessagesVisible({ label: "dead letters" })
+            props.workDeadLetterQueue.metricApproximateNumberOfMessagesVisible({ label: "dead letters" }),
           ],
-          right: [props.workQueue.metricApproximateAgeOfOldestMessage({ label: "oldest message (s)" })]
+          right: [props.workQueue.metricApproximateAgeOfOldestMessage({ label: "oldest message (s)" })],
         }),
         new GraphWidget({
           title: "Daily jobs and canary - invocations / errors",
           width: 12,
           left: jobFunctions.map((fn) => lambdaByName("Invocations", fn.name, `${fn.label} invocations`)),
-          right: jobFunctions.map((fn) => lambdaByName("Errors", fn.name, `${fn.label} errors`))
-        })
+          right: jobFunctions.map((fn) => lambdaByName("Errors", fn.name, `${fn.label} errors`)),
+        }),
       ],
       [
         new GraphWidget({
           title: "EventBridge Scheduler - attempts / target errors / dropped (per hour)",
           width: 12,
           left: [scheduler("InvocationAttemptCount")],
-          right: [scheduler("TargetErrorCount"), scheduler("InvocationDroppedCount")]
+          right: [scheduler("TargetErrorCount"), scheduler("InvocationDroppedCount")],
         }),
         new GraphWidget({
           title: "Neon - highest share of a Free plan limit (%)",
@@ -290,26 +322,34 @@ export class ObservabilityStack extends Stack {
               ...NEON_USAGE_METRIC,
               dimensionsMap: { Environment: config.environmentName },
               statistic: "Maximum",
-              period: Duration.hours(NEON_USAGE_INTERVAL_HOURS)
-            })
+              period: Duration.hours(NEON_USAGE_INTERVAL_HOURS),
+            }),
           ],
-          leftAnnotations: [{ value: NEON_FREE_LIMIT_ALARM_PERCENT, label: "alarm threshold" }]
-        })
+          leftAnnotations: [{ value: NEON_FREE_LIMIT_ALARM_PERCENT, label: "alarm threshold" }],
+        }),
       ],
       [
         new GraphWidget({
           title: "Marketplace failures - API 5xx / phone sign-in / billing webhooks / jobs (per 5 min)",
           width: 12,
           left: ["ApiServerErrors", "PhoneSignInFailures", "BillingWebhookFailures", "JobFailures"].map((id) =>
-            logEventMetrics.get(id)!
-          )
+            logEventMetrics.get(id)!,
+          ),
         }),
         new GraphWidget({
           title: "App errors reported by the apps (per 5 min)",
           width: 12,
-          left: [logEventMetrics.get("ClientErrors")!]
-        })
-      ]
+          left: [logEventMetrics.get("ClientErrors")!],
+        }),
+      ],
+      [
+        new GraphWidget({
+          title: "Phone sign-in - refused code checks and 503 code requests (5 min)",
+          width: 12,
+          left: [new Metric({ ...SIGN_IN_ABUSE_METRIC, statistic: "Sum", period: fiveMinutes })],
+          leftAnnotations: [{ value: SIGN_IN_ABUSE_THRESHOLD, label: "alarm threshold (when enabled)" }],
+        }),
+      ],
     ];
   }
 
@@ -323,7 +363,7 @@ export class ObservabilityStack extends Stack {
   private addAlarms(
     config: ProMarketEnvironmentConfig,
     props: ObservabilityStackProps,
-    logEventMetrics: Map<string, Metric>
+    logEventMetrics: Map<string, Metric>,
   ): void {
     const alarmAction = this.buildAlarmAction(config);
     const fiveMinutes = Duration.minutes(5);
@@ -337,7 +377,7 @@ export class ObservabilityStack extends Stack {
       threshold: 1,
       evaluationPeriods: 1,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      treatMissingData: TreatMissingData.NOT_BREACHING
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     });
 
     const lambdaThrottles = new Alarm(this, "LambdaThrottlesAlarm", {
@@ -347,7 +387,7 @@ export class ObservabilityStack extends Stack {
       threshold: 0,
       evaluationPeriods: 1,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      treatMissingData: TreatMissingData.NOT_BREACHING
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     });
 
     const apiDuration = new Alarm(this, "ApiDurationP99Alarm", {
@@ -357,7 +397,7 @@ export class ObservabilityStack extends Stack {
       threshold: API_P99_THRESHOLD_MS,
       evaluationPeriods: 3,
       comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      treatMissingData: TreatMissingData.NOT_BREACHING
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     });
 
     // ADR-0022: Neon suspends the compute over a Free plan limit, so the
@@ -370,23 +410,29 @@ export class ObservabilityStack extends Stack {
         ...NEON_USAGE_METRIC,
         dimensionsMap: { Environment: config.environmentName },
         statistic: "Maximum",
-        period: Duration.hours(NEON_USAGE_INTERVAL_HOURS)
+        period: Duration.hours(NEON_USAGE_INTERVAL_HOURS),
       }),
       threshold: NEON_FREE_LIMIT_ALARM_PERCENT,
       evaluationPeriods: 1,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      treatMissingData: TreatMissingData.NOT_BREACHING
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     });
 
     // SES account reputation. AWS reviews an account at a 5% bounce rate or
     // a 0.1% complaint rate; these alarms fire at those points.
-    const sesBounce = this.sesReputationAlarm(config, "SesBounceRateAlarm", "ses-bounce-rate", "BounceRate", SES_BOUNCE_RATE_THRESHOLD);
+    const sesBounce = this.sesReputationAlarm(
+      config,
+      "SesBounceRateAlarm",
+      "ses-bounce-rate",
+      "BounceRate",
+      SES_BOUNCE_RATE_THRESHOLD,
+    );
     const sesComplaint = this.sesReputationAlarm(
       config,
       "SesComplaintRateAlarm",
       "ses-complaint-rate",
       "ComplaintRate",
-      SES_COMPLAINT_RATE_THRESHOLD
+      SES_COMPLAINT_RATE_THRESHOLD,
     );
 
     // PERF-1: beyond the ten free alarms, so only with the owner's approval (logEventAlarmsEnabled, $0.10 each).
@@ -401,12 +447,25 @@ export class ObservabilityStack extends Stack {
                   threshold: event.alarm.threshold,
                   evaluationPeriods: 1,
                   comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-                  treatMissingData: TreatMissingData.NOT_BREACHING
-                })
+                  treatMissingData: TreatMissingData.NOT_BREACHING,
+                }),
               ]
-            : []
+            : [],
         )
       : [];
+
+    // OPS-1: the eleventh alarm; off until the owner approves US$0.10 a month (docs/runbooks/abuse-protection.md).
+    const signInAbuse = config.observability.signInAbuseAlarmEnabled
+      ? new Alarm(this, "SignInAbuseAlarm", {
+          alarmName: resourceName(config, "sign-in-abuse"),
+          alarmDescription: `Phone sign-in refused ${SIGN_IN_ABUSE_THRESHOLD} or more code checks or code requests in five minutes`,
+          metric: new Metric({ ...SIGN_IN_ABUSE_METRIC, statistic: "Sum", period: fiveMinutes }),
+          threshold: SIGN_IN_ABUSE_THRESHOLD,
+          evaluationPeriods: 1,
+          comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+          treatMissingData: TreatMissingData.NOT_BREACHING,
+        })
+      : undefined;
 
     if (alarmAction) {
       for (const alarm of [
@@ -416,7 +475,8 @@ export class ObservabilityStack extends Stack {
         neonFreeLimit,
         sesBounce,
         sesComplaint,
-        ...logEventAlarms
+        ...logEventAlarms,
+        ...(signInAbuse ? [signInAbuse] : []),
       ]) {
         alarm.addAlarmAction(alarmAction);
       }
@@ -428,7 +488,7 @@ export class ObservabilityStack extends Stack {
     id: string,
     name: string,
     metric: "BounceRate" | "ComplaintRate",
-    threshold: number
+    threshold: number,
   ): Alarm {
     return new Alarm(this, id, {
       alarmName: resourceName(config, name),
@@ -437,12 +497,12 @@ export class ObservabilityStack extends Stack {
         namespace: "AWS/SES",
         metricName: `Reputation.${metric}`,
         statistic: "Maximum",
-        period: Duration.hours(1)
+        period: Duration.hours(1),
       }),
       threshold,
       evaluationPeriods: 1,
       comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      treatMissingData: TreatMissingData.NOT_BREACHING
+      treatMissingData: TreatMissingData.NOT_BREACHING,
     });
   }
 
@@ -453,7 +513,7 @@ export class ObservabilityStack extends Stack {
 
     const topic = new Topic(this, "AlarmTopic", {
       topicName: resourceName(config, "alarms"),
-      enforceSSL: true
+      enforceSSL: true,
     });
     topic.addSubscription(new EmailSubscription(config.observability.alarmEmail));
 

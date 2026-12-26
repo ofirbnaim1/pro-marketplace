@@ -30,7 +30,7 @@ describe("Dashboard (night board #136, B3)", () => {
       "AWS/Scheduler",
       "promarket-dev-neon-usage",
       "promarket-dev-api-canary",
-      "NeonFreeLimitPercent"
+      "NeonFreeLimitPercent",
     ]) {
       expect(body).toContain(expected);
     }
@@ -58,7 +58,7 @@ function apiFunctionLogging(stage: typeof dev): Record<string, unknown> {
   const child = stage.node.findChild("Api");
   if (!Stack.isStack(child)) throw new Error("stage has no Api stack");
   const functions = Object.values(Template.fromStack(child).findResources("AWS::Lambda::Function")).filter(
-    (fn) => fn.Properties.Runtime === "dotnet10"
+    (fn) => fn.Properties.Runtime === "dotnet10",
   );
   expect(functions).toHaveLength(1);
   return functions[0].Properties.LoggingConfig;
@@ -76,14 +76,16 @@ describe("Cold starts are measurable on dev (board #686 W-6)", () => {
 
 describe("Log-event metrics (PERF-1, docs/19 section 6)", () => {
   function filters(stage: typeof dev) {
-    return Object.values(Template.fromStack(observabilityStack(stage)).findResources("AWS::Logs::MetricFilter"));
+    return Object.values(Template.fromStack(observabilityStack(stage)).findResources("AWS::Logs::MetricFilter")).filter(
+      (f) => f.Properties.MetricTransformations[0].MetricNamespace === LOG_EVENT_NAMESPACE,
+    );
   }
 
   it("counts API 5xx, phone sign-in failures, webhook failures, failed jobs and app errors in every environment", () => {
     for (const stage of [dev, prod]) {
       const found = filters(stage);
       expect(found.map((f) => f.Properties.MetricTransformations[0].MetricName).sort()).toEqual(
-        LOG_EVENT_METRICS.map((m) => m.id).sort()
+        LOG_EVENT_METRICS.map((m) => m.id).sort(),
       );
       for (const f of found) {
         const [transformation] = f.Properties.MetricTransformations;
@@ -104,14 +106,14 @@ describe("Log-event metrics (PERF-1, docs/19 section 6)", () => {
     // Failed jobs are counted on the worker's log group, the rest on the API's.
     const groupOf = (id: string) =>
       JSON.stringify(
-        filters(prod).find((f) => f.Properties.MetricTransformations[0].MetricName === id)?.Properties.LogGroupName
+        filters(prod).find((f) => f.Properties.MetricTransformations[0].MetricName === id)?.Properties.LogGroupName,
       );
     expect(groupOf("JobFailures")).not.toBe(groupOf("ApiServerErrors"));
     expect(groupOf("PhoneSignInFailures")).toBe(groupOf("ApiServerErrors"));
   });
 
-  it("stays at most ten custom metrics with Neon's, the free tier", () => {
-    expect(LOG_EVENT_METRICS.length + 1).toBeLessThanOrEqual(10);
+  it("stays at most ten custom metrics with Neon's and the sign-in abuse metric (OPS-1), the free tier", () => {
+    expect(LOG_EVENT_METRICS.length + 2).toBeLessThanOrEqual(10);
   });
 
   it("puts the events on the dashboard", () => {
@@ -121,11 +123,42 @@ describe("Log-event metrics (PERF-1, docs/19 section 6)", () => {
 
   it("adds the log-event alarms only when the owner turns them on, each on one metric", () => {
     const names = Object.values(
-      Template.fromStack(observabilityStack(prodWithLogEventAlarms)).findResources("AWS::CloudWatch::Alarm")
+      Template.fromStack(observabilityStack(prodWithLogEventAlarms)).findResources("AWS::CloudWatch::Alarm"),
     ).map((a) => a.Properties.AlarmName as string);
     for (const name of ["api-5xx", "phone-sign-in-failures", "billing-webhook-failures", "job-failures"]) {
       expect(names).toContain(`promarket-prod-${name}`);
     }
     expect(names).toHaveLength(10);
+  });
+});
+
+describe("Phone sign-in abuse signal (OPS-1)", () => {
+  it("builds one custom metric from two free metric filters on the API's log, in every environment", () => {
+    for (const stage of [dev, prod]) {
+      const template = Template.fromStack(observabilityStack(stage));
+      const filters = Object.values(template.findResources("AWS::Logs::MetricFilter")).filter(
+        (f) => f.Properties.MetricTransformations[0].MetricNamespace === "ProMarket/Abuse",
+      );
+      expect(filters).toHaveLength(2);
+      for (const filter of filters) {
+        expect(filter.Properties.MetricTransformations).toEqual([
+          { MetricNamespace: "ProMarket/Abuse", MetricName: "PhoneSignInRefused", MetricValue: "1" },
+        ]);
+      }
+      expect(filters.map((f) => f.Properties.FilterPattern).sort()).toEqual([
+        '{ $.RequestPath = "/api/v1/auth/phone/start" && $.StatusCode = 503 }',
+        '{ $.RequestPath = "/api/v1/auth/phone/verify" && $.StatusCode >= 400 }',
+      ]);
+    }
+  });
+
+  it("graphs it on the dashboard", () => {
+    expect(dashboardBody(dev)).toContain("PhoneSignInRefused");
+  });
+
+  it("adds no alarm until the owner approves the eleventh one (US$0.10 a month)", () => {
+    const template = Template.fromStack(observabilityStack(prod));
+    const names = Object.values(template.findResources("AWS::CloudWatch::Alarm")).map((a) => a.Properties.AlarmName);
+    expect(names).not.toContain("promarket-prod-sign-in-abuse");
   });
 });

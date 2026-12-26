@@ -28,7 +28,7 @@ const developmentConfig: ProMarketEnvironmentConfig = {
   neon: {
     projectId: "promarket-dev-placeholder",
     pooledHost: "ep-placeholder-pooler.eu-central-1.aws.neon.tech",
-    databaseName: "neondb"
+    databaseName: "neondb",
   },
 
   // The API runs at production's 1024 MB: Lambda's CPU grows with memory, and a
@@ -40,7 +40,7 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     workerMemoryMb: 512,
     workerTimeoutSeconds: 60,
     apiReservedConcurrency: 20,
-    workerReservedConcurrency: 5
+    workerReservedConcurrency: 5,
   },
 
   observability: {
@@ -51,7 +51,9 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     alarmsEnabled: false,
     // No approved alarm channel provided for dev yet; production requires this to be true.
     alarmNotificationsEnabled: false,
-    alarmEmail: undefined
+    alarmEmail: undefined,
+    // OPS-1: needs the owner's approval (US$0.10 a month); see docs/runbooks/abuse-protection.md.
+    signInAbuseAlarmEnabled: false,
   },
 
   // ADR-0021: $1 budget that alerts on the first cent.
@@ -62,7 +64,7 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     // E-1: delete this line when the new account has no AWS services anomaly monitor yet (the baseline then creates
     // one). If AWS created `Default-Services-Monitor` when Cost Explorer was enabled, put its ARN here instead:
     // an account holds only one such monitor.
-    existingAnomalyMonitorArn: "arn:aws:ce::111111111111:anomalymonitor/00000000-0000-0000-0000-000000000000"
+    existingAnomalyMonitorArn: "arn:aws:ce::111111111111:anomalymonitor/00000000-0000-0000-0000-000000000000",
   },
 
   // E-1: read the ids with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` (see GitHubDeploymentConfig).
@@ -72,7 +74,7 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     repo: "pro-marketplace",
     repoId: 1509686202,
     allowedBranch: "main",
-    githubEnvironment: undefined
+    githubEnvironment: undefined,
   },
 
   // The edge stack is off: the apps live on Cloudflare Pages and call the API on its execute-api URL (ADR-0027),
@@ -83,7 +85,7 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     enableWaf: false,
     enableSmokeTestSignIn: true,
     enableDevCanary: true,
-    enableSignUpAllowList: true
+    enableSignUpAllowList: true,
   },
 
   // E-1: the two Cloudflare Pages sites come first (the professional console, apps/admin-web, and the customer app,
@@ -96,7 +98,12 @@ const developmentConfig: ProMarketEnvironmentConfig = {
   publicThrottle: {
     reads: { rateLimit: 10, burstLimit: 12 },
     join: { rateLimit: 2, burstLimit: 4 },
-    signIn: { rateLimit: 1, burstLimit: 2 }
+    signIn: { rateLimit: 1, burstLimit: 2 },
+  },
+
+  // OPS-1: the three anonymous bursts together (12 + 4 + 2) stay below the API's 20 reserved executions.
+  abuseThrottle: {
+    writes: { rateLimit: 2, burstLimit: 4 },
   },
 
   corsAllowedOrigins: [
@@ -104,7 +111,7 @@ const developmentConfig: ProMarketEnvironmentConfig = {
     "https://promarket-customer-placeholder.pages.dev",
     "http://localhost:5173",
     "http://localhost:5174",
-    "http://localhost:5175"
+    "http://localhost:5175",
   ],
 
   // E-1: the customer app's host (a callback host below); a change means customers register their passkeys again.
@@ -112,23 +119,29 @@ const developmentConfig: ProMarketEnvironmentConfig = {
 
   cognitoCallbackUrls: {
     adminWeb: ["https://promarket-console-placeholder.pages.dev/auth/callback", "http://localhost:5173/auth/callback"],
-    clientWeb: ["https://promarket-customer-placeholder.pages.dev/auth/callback", "http://localhost:5174/auth/callback"],
+    clientWeb: [
+      "https://promarket-customer-placeholder.pages.dev/auth/callback",
+      "http://localhost:5174/auth/callback",
+    ],
     // The operator pool's client signs the team in to the console's /operator screens (task OPS-1).
     platformAdminWeb: [
       "https://promarket-console-placeholder.pages.dev/operator/auth/callback",
-      "http://localhost:5173/operator/auth/callback"
-    ]
+      "http://localhost:5173/operator/auth/callback",
+    ],
   },
   cognitoLogoutUrls: {
     adminWeb: ["https://promarket-console-placeholder.pages.dev/", "http://localhost:5173/"],
     clientWeb: ["https://promarket-customer-placeholder.pages.dev/", "http://localhost:5174/"],
-    platformAdminWeb: ["https://promarket-console-placeholder.pages.dev/operator/login", "http://localhost:5173/operator/login"]
+    platformAdminWeb: [
+      "https://promarket-console-placeholder.pages.dev/operator/login",
+      "http://localhost:5173/operator/login",
+    ],
   },
 
   tags: {
     owner: "Platform",
-    costCenter: "ProMarket"
-  }
+    costCenter: "ProMarket",
+  },
 };
 
 export default validateEnvironmentConfig(developmentConfig);

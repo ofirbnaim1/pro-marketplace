@@ -11,7 +11,7 @@ function stackTemplate(childId: string) {
 
 function statements(template: Template) {
   return Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-    (policy) => policy.Properties.PolicyDocument.Statement as { Action: string | string[]; Resource: unknown }[]
+    (policy) => policy.Properties.PolicyDocument.Statement as { Action: string | string[]; Resource: unknown }[],
   );
 }
 
@@ -23,7 +23,7 @@ describe("the verification data key and the phone sign-in key (docs/55, docs/56,
 
   const apiEnv = () => {
     const fn = Object.values(api.findResources("AWS::Lambda::Function")).find((f) =>
-      String(f.Properties.FunctionName).endsWith("-api")
+      String(f.Properties.FunctionName).endsWith("-api"),
     );
     return fn?.Properties.Environment.Variables as Record<string, unknown>;
   };

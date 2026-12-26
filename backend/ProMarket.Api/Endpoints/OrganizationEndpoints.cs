@@ -1,3 +1,4 @@
+using ProMarket.Api.Abuse;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using ProMarket.Api.Middleware;
@@ -19,6 +20,7 @@ public static class OrganizationEndpoints
     public static IEndpointRouteBuilder MapOrganizationEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapAccountGroup().MapPost("/organizations", CreateAsync)
+            .RequireTurnstile()
             .WithName("createOrganization")
             .Produces<OrganizationResponse>(StatusCodes.Status201Created);
 

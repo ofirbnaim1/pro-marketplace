@@ -1,3 +1,4 @@
+using ProMarket.Api.Abuse;
 using ProMarket.Api.Middleware;
 using ProMarket.Api.Tenancy;
 using ProMarket.Contracts.Api.Marketplace;
@@ -40,7 +41,7 @@ public static class ReviewEndpoints
         anyone.MapPost("/review-links/preview", PreviewAsync).AllowAnonymous().WithName("previewReviewLink").Produces<ReviewLinkPreviewResponse>();
 
         var account = endpoints.MapAccountGroup();
-        account.MapPost("/reviews", WriteAsync).WithName("writeReview").Produces<WrittenReviewResponse>(StatusCodes.Status201Created);
+        account.MapPost("/reviews", WriteAsync).RequireTurnstile().WithName("writeReview").Produces<WrittenReviewResponse>(StatusCodes.Status201Created);
         account.MapPost("/businesses/{slug}/reviews/{reviewId:guid}/reports", ReportAsCustomerAsync).WithName("reportReview").Produces(StatusCodes.Status204NoContent);
 
         var tenant = endpoints.MapTenantGroup();

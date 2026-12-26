@@ -24,26 +24,29 @@ function isFullWildcard(value: unknown): boolean {
 describe("No unscoped IAM wildcard permissions (LLD section 30/35/36)", () => {
   const stacks = dev.node.findAll().filter(Stack.isStack);
 
-  it.each(stacks.map((s) => [s.node.id, s] as const))("%s has no bare Action:*/Resource:* IAM statement", (id, stack) => {
-    const template = Template.fromStack(stack);
-    const policies = {
-      ...template.findResources("AWS::IAM::Policy"),
-      ...template.findResources("AWS::IAM::ManagedPolicy")
-    };
+  it.each(stacks.map((s) => [s.node.id, s] as const))(
+    "%s has no bare Action:*/Resource:* IAM statement",
+    (id, stack) => {
+      const template = Template.fromStack(stack);
+      const policies = {
+        ...template.findResources("AWS::IAM::Policy"),
+        ...template.findResources("AWS::IAM::ManagedPolicy"),
+      };
 
-    for (const [logicalId, policy] of Object.entries(policies)) {
-      if (ALLOWLISTED_LOGICAL_ID_SUBSTRINGS.some((allowed) => logicalId.includes(allowed))) {
-        continue;
-      }
+      for (const [logicalId, policy] of Object.entries(policies)) {
+        if (ALLOWLISTED_LOGICAL_ID_SUBSTRINGS.some((allowed) => logicalId.includes(allowed))) {
+          continue;
+        }
 
-      const statements = policy.Properties?.PolicyDocument?.Statement ?? [];
-      for (const statement of statements) {
-        const isFullyWildcarded = isFullWildcard(statement.Action) && isFullWildcard(statement.Resource);
-        expect(
-          isFullyWildcarded,
-          `${id}/${logicalId} has an unscoped Action:* + Resource:* statement: ${JSON.stringify(statement)}`
-        ).toBe(false);
+        const statements = policy.Properties?.PolicyDocument?.Statement ?? [];
+        for (const statement of statements) {
+          const isFullyWildcarded = isFullWildcard(statement.Action) && isFullWildcard(statement.Resource);
+          expect(
+            isFullyWildcarded,
+            `${id}/${logicalId} has an unscoped Action:* + Resource:* statement: ${JSON.stringify(statement)}`,
+          ).toBe(false);
+        }
       }
-    }
-  });
+    },
+  );
 });

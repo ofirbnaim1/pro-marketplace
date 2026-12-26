@@ -37,9 +37,9 @@ function validate(): { violations: Violation[]; unmatched: string[]; stacks: str
   const devWithEdge = new ProMarketStage(app, "NagProMarketDev", {
     config: {
       ...developmentConfig,
-      featureFlags: { ...developmentConfig.featureFlags, enableFrontendHosting: true, enableWaf: true }
+      featureFlags: { ...developmentConfig.featureFlags, enableFrontendHosting: true, enableWaf: true },
     },
-    buildVersion: "test-sha"
+    buildVersion: "test-sha",
   });
   // Dev as deployed (no edge): the dev canary exists only there (#122).
   const dev = new ProMarketStage(app, "NagProMarketDevPlain", { config: developmentConfig, buildVersion: "test-sha" });
@@ -78,7 +78,9 @@ const result = validate();
 describe("cdk-nag AwsSolutions (ADR-0025)", () => {
   it("dev and prod have no unacknowledged finding", () => {
     const findings = new Set(
-      result.violations.flatMap((v) => v.violatingResources.map((r) => `${v.ruleName} at ${r.constructPath ?? r.resourceLogicalId}`))
+      result.violations.flatMap((v) =>
+        v.violatingResources.map((r) => `${v.ruleName} at ${r.constructPath ?? r.resourceLogicalId}`),
+      ),
     );
 
     expect([...findings].filter((finding) => !finding.includes(`/${COVERAGE_PROBE}/`))).toEqual([]);
@@ -91,8 +93,8 @@ describe("cdk-nag AwsSolutions (ADR-0025)", () => {
         v.violatingResources
           .map((r) => r.constructPath ?? "")
           .filter((path) => path.includes(probe))
-          .map((path) => path.slice(0, path.indexOf(probe)))
-      )
+          .map((path) => path.slice(0, path.indexOf(probe))),
+      ),
     );
 
     expect(result.stacks).toContain("NagProMarketDevPlain/Canary");

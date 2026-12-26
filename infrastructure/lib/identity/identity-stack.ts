@@ -9,7 +9,7 @@ import {
   PasskeyUserVerification,
   UserPool,
   UserPoolClient,
-  UserPoolOperation
+  UserPoolOperation,
 } from "aws-cdk-lib/aws-cognito";
 import { Architecture, Code, Function as LambdaFunction, LoggingFormat, Runtime } from "aws-cdk-lib/aws-lambda";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
@@ -80,14 +80,14 @@ export class IdentityStack extends Stack {
       // A changed email takes effect only after the user verifies it (#124); until then they sign in with the old one.
       keepOriginal: { email: true },
       standardAttributes: {
-        email: { required: true, mutable: true }
+        email: { required: true, mutable: true },
       },
       passwordPolicy: {
         minLength: 12,
         requireLowercase: true,
         requireUppercase: true,
         requireDigits: true,
-        requireSymbols: true
+        requireSymbols: true,
       },
       mfa: Mfa.OPTIONAL,
       mfaSecondFactor: { otp: true, sms: false },
@@ -100,7 +100,7 @@ export class IdentityStack extends Stack {
       passkeyRelyingPartyId: passkeyRelyingPartyId(config),
       passkeyUserVerification: PasskeyUserVerification.PREFERRED,
       deletionProtection: config.enableDeletionProtection,
-      removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+      removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     if (config.featureFlags.enableSignUpAllowList) {
@@ -110,7 +110,7 @@ export class IdentityStack extends Stack {
     // Domain prefix is globally unique across all AWS accounts; the account
     // id suffix avoids collisions with any other Cognito user in the world.
     this.userPool.addDomain("Domain", {
-      cognitoDomain: { domainPrefix: `promarket-${config.environmentName}-${config.accountId}` }
+      cognitoDomain: { domainPrefix: `promarket-${config.environmentName}-${config.accountId}` },
     });
 
     this.adminWebClient = this.addBrowserClient(this.userPool, "AdminWebClient", {
@@ -123,7 +123,7 @@ export class IdentityStack extends Stack {
       // change needs re-verification) and read only email and its verification.
       extraScopes: [OAuthScope.COGNITO_ADMIN],
       readAttributes: new ClientAttributes().withStandardAttributes({ email: true, emailVerified: true }),
-      writeAttributes: new ClientAttributes().withStandardAttributes({ email: true })
+      writeAttributes: new ClientAttributes().withStandardAttributes({ email: true }),
     });
 
     this.clientWebClient = this.addBrowserClient(this.userPool, "ClientWebClient", {
@@ -137,7 +137,7 @@ export class IdentityStack extends Stack {
       // Tokens from USER_AUTH carry the user-admin scope (docs/36 F-7), so this client may write only email (a change
       // needs verification) and read only email and its verification, like admin-web.
       readAttributes: new ClientAttributes().withStandardAttributes({ email: true, emailVerified: true }),
-      writeAttributes: new ClientAttributes().withStandardAttributes({ email: true })
+      writeAttributes: new ClientAttributes().withStandardAttributes({ email: true }),
     });
 
     // Read by tools/scripts/smoke-test.mjs from cdk-outputs.json. Ids, not secrets.
@@ -157,7 +157,7 @@ export class IdentityStack extends Stack {
       // A changed email takes effect only after the user verifies it (#124); until then they sign in with the old one.
       keepOriginal: { email: true },
       standardAttributes: {
-        email: { required: true, mutable: true }
+        email: { required: true, mutable: true },
       },
       passwordPolicy: {
         minLength: 14,
@@ -165,17 +165,17 @@ export class IdentityStack extends Stack {
         requireUppercase: true,
         requireDigits: true,
         requireSymbols: true,
-        tempPasswordValidity: Duration.days(1)
+        tempPasswordValidity: Duration.days(1),
       },
       mfa: config.operatorMfa === "required" ? Mfa.REQUIRED : Mfa.OPTIONAL,
       mfaSecondFactor: { otp: true, sms: false },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
       deletionProtection: config.enableDeletionProtection,
-      removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+      removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     this.operatorPool.addDomain("OperatorDomain", {
-      cognitoDomain: { domainPrefix: `promarket-${config.environmentName}-ops-${config.accountId}` }
+      cognitoDomain: { domainPrefix: `promarket-${config.environmentName}-ops-${config.accountId}` },
     });
 
     // The console's /operator screens sign in with this client (task OPS-1); the name is Tempo's and stays, since a new
@@ -185,7 +185,7 @@ export class IdentityStack extends Stack {
       callbackUrls: config.cognitoCallbackUrls.platformAdminWeb,
       logoutUrls: config.cognitoLogoutUrls.platformAdminWeb,
       accessTokenValidity: Duration.minutes(15),
-      refreshTokenValidity: Duration.hours(12)
+      refreshTokenValidity: Duration.hours(12),
     });
 
     // Read by the deploy workflow to build admin-web's operator sign-in (VITE_OPERATOR_COGNITO_CLIENT_ID). An id.
@@ -202,7 +202,9 @@ export class IdentityStack extends Stack {
   private addSignUpAllowList(config: ProMarketEnvironmentConfig): void {
     const functionName = resourceName(config, "sign-up-allow-list");
     const parameterName = signUpAllowListParameterName(config);
-    const logGroup = createLogGroup(this, "SignUpAllowListLogGroup", config, { logGroupName: `/aws/lambda/${functionName}` });
+    const logGroup = createLogGroup(this, "SignUpAllowListLogGroup", config, {
+      logGroupName: `/aws/lambda/${functionName}`,
+    });
     const trigger = new LambdaFunction(this, "SignUpAllowListFunction", {
       functionName,
       description: "Dev pre-sign-up trigger: self sign-up only for addresses on the SSM allow list (#97)",
@@ -215,7 +217,7 @@ export class IdentityStack extends Stack {
       logGroup,
       handler: "index.handler",
       code: Code.fromAsset(path.join(__dirname, "../../lambda/sign-up-allow-list"), { exclude: ["*.d.ts"] }),
-      environment: { ALLOW_LIST_PARAMETER: parameterName }
+      environment: { ALLOW_LIST_PARAMETER: parameterName },
     });
     StringParameter.fromStringParameterName(this, "SignUpAllowList", parameterName).grantRead(trigger);
     // The pool's only trigger: packages/api-client/src/auth/cognitoSignIn.ts reads any UserLambdaValidationException
@@ -237,7 +239,7 @@ export class IdentityStack extends Stack {
       extraScopes?: readonly OAuthScope[];
       readAttributes?: ClientAttributes;
       writeAttributes?: ClientAttributes;
-    }
+    },
   ): UserPoolClient {
     return new UserPoolClient(this, id, {
       userPool,
@@ -253,13 +255,13 @@ export class IdentityStack extends Stack {
         flows: { authorizationCodeGrant: true },
         scopes: [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE, ...(props.extraScopes ?? [])],
         callbackUrls: [...props.callbackUrls],
-        logoutUrls: [...props.logoutUrls]
+        logoutUrls: [...props.logoutUrls],
       },
       readAttributes: props.readAttributes,
       writeAttributes: props.writeAttributes,
       accessTokenValidity: props.accessTokenValidity ?? Duration.hours(1),
       idTokenValidity: props.accessTokenValidity ?? Duration.hours(1),
-      refreshTokenValidity: props.refreshTokenValidity ?? Duration.days(30)
+      refreshTokenValidity: props.refreshTokenValidity ?? Duration.days(30),
     });
   }
 }

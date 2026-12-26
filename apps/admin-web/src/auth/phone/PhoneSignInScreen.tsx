@@ -8,6 +8,7 @@ import {
   type PhoneSignInErrorCode,
   type PhoneTokens,
 } from "@promarket/api-client/auth";
+import { TurnstileError } from "@promarket/api-client";
 import {
   useEffect,
   useRef,
@@ -18,6 +19,7 @@ import {
   type ReactNode,
 } from "react";
 import { Banner, Button, Field, Input } from "../../shared/design-system";
+import { turnstileToken } from "../../api/turnstile";
 import styles from "./phone.module.css";
 
 /** The two calls the screen makes, so a test can hand it a fake API. */
@@ -56,6 +58,10 @@ export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: nu
       return "נשלחו יותר מדי קודים למספר הזה היום. נסו שוב מחר.";
     case "unavailable":
       return "הכניסה עם הטלפון לא זמינה כרגע. נסו שוב מאוחר יותר.";
+    case "captcha_failed":
+      return "בדיקת האבטחה נכשלה. רעננו את הדף ונסו שוב.";
+    case "captcha_unavailable":
+      return "בדיקת האבטחה לא זמינה כרגע. נסו שוב בעוד כמה דקות.";
     case "delivery_failed":
       return "לא הצלחנו לשלוח את הקוד ב־WhatsApp. נסו שוב.";
     case "account_disabled":
@@ -85,7 +91,7 @@ export function PhoneSignInScreen({ api, title, subtitle, onSignedIn, other, tic
     setBusy(true);
     setNotice(null);
     try {
-      const challenge = await api.start(number);
+      const challenge = await api.start(number, await turnstileToken());
       setStep({ name: "code", challenge, phone: number });
       if (resend) setNotice({ tone: "success", text: "שלחנו קוד חדש." });
     } catch (error) {
@@ -317,5 +323,10 @@ function formatWait(seconds: number): string {
 }
 
 function asError(error: unknown): PhoneSignInError {
+  if (error instanceof TurnstileError) {
+    return new PhoneSignInError(
+      error.code === "load" || error.code === "unconfigured" ? "captcha_unavailable" : "captcha_failed",
+    );
+  }
   return error instanceof PhoneSignInError ? error : new PhoneSignInError("failed");
 }

@@ -3,6 +3,7 @@ using Amazon.Lambda.AspNetCoreServer.Hosting;
 using Serilog;
 using Serilog.Events;
 using Serilog.Formatting.Compact;
+using ProMarket.Api.Abuse;
 using ProMarket.Api.DependencyInjection;
 using ProMarket.Api.Endpoints;
 using ProMarket.Api.LocalDevelopment;
@@ -58,6 +59,8 @@ try
     builder.Services.AddReviewTrust(builder.Configuration);
     // WhatsApp notifications (docs/56 section 2.1, M-7): the opt-in and Meta's webhook; off unless configured.
     builder.Services.AddWhatsAppChannel(builder.Configuration);
+    // Cloudflare Turnstile on the abuse-prone forms (OPS-1): fails closed when deployed without a secret.
+    builder.Services.AddTurnstile(builder.Configuration);
     // Pictures (docs/33 section 6, D17): the environment's bucket when deployed; locally a folder when
     // MEDIA_LOCAL_DIRECTORY is set (PROMARKET_ENVIRONMENT=local only), otherwise none.
     IMediaStore mediaStore = new UnavailableMediaStore();

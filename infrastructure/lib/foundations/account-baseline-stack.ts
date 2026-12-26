@@ -42,8 +42,8 @@ export class AccountBaselineStack extends Stack {
         timeUnit: "MONTHLY",
         budgetLimit: {
           amount: config.cost.monthlyBudgetUsd,
-          unit: "USD"
-        }
+          unit: "USD",
+        },
       },
       notificationsWithSubscribers: [
         {
@@ -52,20 +52,20 @@ export class AccountBaselineStack extends Stack {
             comparisonOperator: "GREATER_THAN",
             // $0.01 as a percent of the budget: CloudFormation rejects absolute thresholds below 0.1.
             threshold: firstCentAlertPercent(config.cost.monthlyBudgetUsd),
-            thresholdType: "PERCENTAGE"
+            thresholdType: "PERCENTAGE",
           },
-          subscribers: alertSubscribers
+          subscribers: alertSubscribers,
         },
         {
           notification: {
             notificationType: "FORECASTED",
             comparisonOperator: "GREATER_THAN",
             threshold: 100,
-            thresholdType: "PERCENTAGE"
+            thresholdType: "PERCENTAGE",
           },
-          subscribers: alertSubscribers
-        }
-      ]
+          subscribers: alertSubscribers,
+        },
+      ],
     });
 
     // One AWS services monitor per account: reuse the account's own when it has one.
@@ -74,7 +74,7 @@ export class AccountBaselineStack extends Stack {
       new CfnAnomalyMonitor(this, "CostAnomalyMonitor", {
         monitorName: resourceName(config, "cost-anomaly-monitor"),
         monitorType: "DIMENSIONAL",
-        monitorDimension: "SERVICE"
+        monitorDimension: "SERVICE",
       }).attrMonitorArn;
 
     new CfnAnomalySubscription(this, "CostAnomalySubscription", {
@@ -87,9 +87,9 @@ export class AccountBaselineStack extends Stack {
         Dimensions: {
           Key: "ANOMALY_TOTAL_IMPACT_ABSOLUTE",
           Values: ["1"],
-          MatchOptions: ["GREATER_THAN_OR_EQUAL"]
-        }
-      })
+          MatchOptions: ["GREATER_THAN_OR_EQUAL"],
+        },
+      }),
     });
 
     // SR-28: all four settings on for the whole account. Presigned uploads and the
@@ -103,23 +103,23 @@ export class AccountBaselineStack extends Stack {
           BlockPublicAcls: true,
           IgnorePublicAcls: true,
           BlockPublicPolicy: true,
-          RestrictPublicBuckets: true
-        }
+          RestrictPublicBuckets: true,
+        },
       },
-      physicalResourceId: PhysicalResourceId.of(`${this.account}-s3-account-public-access-block`)
+      physicalResourceId: PhysicalResourceId.of(`${this.account}-s3-account-public-access-block`),
     };
     new AwsCustomResource(this, "S3AccountPublicAccessBlock", {
       onCreate: publicAccessBlockCall,
       onUpdate: publicAccessBlockCall,
       // The action has no resource-level permissions: "*" is the account itself.
       policy: AwsCustomResourcePolicy.fromStatements([
-        new PolicyStatement({ actions: ["s3:PutAccountPublicAccessBlock"], resources: ["*"] })
+        new PolicyStatement({ actions: ["s3:PutAccountPublicAccessBlock"], resources: ["*"] }),
       ]),
       installLatestAwsSdk: false,
       logGroup: new LogGroup(this, "S3AccountPublicAccessBlockLogs", {
         retention: RetentionDays.ONE_WEEK,
-        removalPolicy: RemovalPolicy.DESTROY
-      })
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
     });
 
     applyStandardTags(this, config, "account-baseline");

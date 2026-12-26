@@ -11,7 +11,7 @@ function stackTemplate(childId: string) {
 
 function functionNamed(template: Template, suffix: string) {
   const match = Object.values(template.findResources("AWS::Lambda::Function")).find((fn) =>
-    String(fn.Properties.FunctionName).endsWith(suffix)
+    String(fn.Properties.FunctionName).endsWith(suffix),
   );
   if (match === undefined) throw new Error(`no function ending ${suffix}`);
   return match.Properties.Environment.Variables as Record<string, unknown>;
@@ -19,7 +19,7 @@ function functionNamed(template: Template, suffix: string) {
 
 function statements(template: Template) {
   return Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-    (policy) => policy.Properties.PolicyDocument.Statement as { Action: string | string[]; Resource: unknown }[]
+    (policy) => policy.Properties.PolicyDocument.Statement as { Action: string | string[]; Resource: unknown }[],
   );
 }
 
@@ -54,7 +54,7 @@ describe("web push and reminders (docs/30 section 8)", () => {
 
   it("sends reminders hourly in the daytime only, without retries", () => {
     const schedules = Object.values(messaging.findResources("AWS::Scheduler::Schedule")).filter((schedule) =>
-      asText(schedule.Properties.Target.Input).includes("notifications.reminders_hourly")
+      asText(schedule.Properties.Target.Input).includes("notifications.reminders_hourly"),
     );
     expect(schedules).toHaveLength(1);
     expect(schedules[0].Properties.ScheduleExpression).toBe("cron(0 7-21 * * ? *)");

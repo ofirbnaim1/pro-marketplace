@@ -19,7 +19,7 @@ describe("Cloudflare Pages headers (ADR-0027)", () => {
       "connect-src 'self' https://placeholder.execute-api.eu-central-1.amazonaws.com " +
         "https://promarket-dev-111111111111.auth.eu-central-1.amazoncognito.com " +
         "https://promarket-dev-ops-111111111111.auth.eu-central-1.amazoncognito.com https://cognito-idp.eu-central-1.amazonaws.com " +
-        "https://promarket-dev-media-111111111111.s3.eu-central-1.amazonaws.com;"
+        "https://promarket-dev-media-111111111111.s3.eu-central-1.amazonaws.com;",
     );
     expect(csp).toContain("script-src 'self'");
     expect(csp).toContain("frame-ancestors 'none'");
@@ -30,7 +30,7 @@ describe("Cloudflare Pages headers (ADR-0027)", () => {
     const csp = file.split("\n").find((line) => line.includes("Content-Security-Policy"));
     expect(csp).toContain(
       "img-src 'self' data: blob: https://promarket-dev-media-111111111111.s3.eu-central-1.amazonaws.com " +
-        "https://placeholder.execute-api.eu-central-1.amazonaws.com;"
+        "https://placeholder.execute-api.eu-central-1.amazonaws.com;",
     );
   });
 
@@ -57,7 +57,7 @@ describe("Cloudflare Pages headers (ADR-0027)", () => {
 
   it("turns off the camera and every other device API ProMarket doesn't use (#541 SR-35, SEC-2)", () => {
     expect(file).toContain(
-      "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()"
+      "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()",
     );
   });
 

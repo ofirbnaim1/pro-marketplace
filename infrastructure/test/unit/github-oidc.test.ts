@@ -11,7 +11,7 @@ describe("GitHub OIDC deployment role trust (ADR-0011)", () => {
   it("restricts sts:AssumeRoleWithWebIdentity to the exact repository and branch", () => {
     const roles = template.findResources("AWS::IAM::Role");
     const deploymentRole = Object.values(roles).find((r) =>
-      JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("AssumeRoleWithWebIdentity")
+      JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("AssumeRoleWithWebIdentity"),
     );
 
     expect(deploymentRole).toBeDefined();
@@ -19,18 +19,19 @@ describe("GitHub OIDC deployment role trust (ADR-0011)", () => {
     const statement = deploymentRole!.Properties.AssumeRolePolicyDocument.Statement[0];
     expect(statement.Condition.StringEquals["token.actions.githubusercontent.com:aud"]).toBe("sts.amazonaws.com");
     expect(statement.Condition.StringLike["token.actions.githubusercontent.com:sub"]).toBe(
-      "repo:ofirbnaim1@238946999/pro-marketplace@1509686202:ref:refs/heads/main"
+      "repo:ofirbnaim1@238946999/pro-marketplace@1509686202:ref:refs/heads/main",
     );
   });
 
   it("never trusts every branch or repository with a bare wildcard", () => {
     const roles = template.findResources("AWS::IAM::Role");
     const deploymentRole = Object.values(roles).find((r) =>
-      JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("AssumeRoleWithWebIdentity")
+      JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("AssumeRoleWithWebIdentity"),
     );
-    const sub = deploymentRole!.Properties.AssumeRolePolicyDocument.Statement[0].Condition.StringLike[
-      "token.actions.githubusercontent.com:sub"
-    ];
+    const sub =
+      deploymentRole!.Properties.AssumeRolePolicyDocument.Statement[0].Condition.StringLike[
+        "token.actions.githubusercontent.com:sub"
+      ];
 
     expect(sub).not.toBe("*");
     expect(sub).not.toMatch(/^repo:\*/);
@@ -44,11 +45,11 @@ describe("GitHub OIDC deployment role trust (ADR-0011)", () => {
           Statement: Match.arrayWith([
             Match.objectLike({
               Action: "sts:AssumeRole",
-              Resource: Match.stringLikeRegexp("role/cdk-\\*")
-            })
-          ])
-        })
-      })
+              Resource: Match.stringLikeRegexp("role/cdk-\\*"),
+            }),
+          ]),
+        }),
+      }),
     );
   });
 
@@ -61,7 +62,9 @@ describe("GitHub OIDC deployment role trust (ADR-0011)", () => {
     const invoke = deploymentRoleStatements().filter((s) => [s.Action].flat().includes("lambda:InvokeFunction"));
 
     expect(invoke).toHaveLength(1);
-    expect(invoke[0].Resource).toBe("arn:aws:lambda:eu-central-1:111111111111:function:promarket-dev-database-migrator");
+    expect(invoke[0].Resource).toBe(
+      "arn:aws:lambda:eu-central-1:111111111111:function:promarket-dev-database-migrator",
+    );
   });
 
   it("may send to and inspect the work queue, and only inspect its DLQ", () => {
@@ -69,8 +72,12 @@ describe("GitHub OIDC deployment role trust (ADR-0011)", () => {
     const byResource = Object.fromEntries(sqs.map((s) => [s.Resource as string, [s.Action].flat().sort()]));
 
     expect(byResource).toEqual({
-      "arn:aws:sqs:eu-central-1:111111111111:promarket-dev-work": ["sqs:GetQueueAttributes", "sqs:GetQueueUrl", "sqs:SendMessage"],
-      "arn:aws:sqs:eu-central-1:111111111111:promarket-dev-work-dlq": ["sqs:GetQueueAttributes", "sqs:GetQueueUrl"]
+      "arn:aws:sqs:eu-central-1:111111111111:promarket-dev-work": [
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:SendMessage",
+      ],
+      "arn:aws:sqs:eu-central-1:111111111111:promarket-dev-work-dlq": ["sqs:GetQueueAttributes", "sqs:GetQueueUrl"],
     });
   });
 });

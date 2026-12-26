@@ -6,7 +6,7 @@ import {
   HttpApi,
   HttpMethod,
   HttpStage,
-  LogGroupLogDestination
+  LogGroupLogDestination,
 } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
@@ -26,10 +26,11 @@ import {
   phoneSignInKeyParameterName,
   VERIFICATION_DATA_KEY_CURRENT_VERSION,
   VERIFICATION_DATA_KEY_READABLE_VERSIONS,
-  verificationDataKeyPrefix
+  verificationDataKeyPrefix,
 } from "./marketplace-parameters";
 import { databaseParameterName } from "../data/database-stack";
 import { reviewPhonePepperParameterName, supportContactParameterName } from "./support-parameters";
+import { turnstileSecretParameterName } from "./turnstile-parameters";
 
 export interface ApiStackProps extends StackProps {
   readonly config: ProMarketEnvironmentConfig;
@@ -52,8 +53,8 @@ const ACCESS_LOG_FORMAT = AccessLogFormat.custom(
     sourceIp: "$context.identity.sourceIp",
     userAgent: "$context.identity.userAgent",
     authorizerPrincipal: "$context.authorizer.principalId",
-    errorMessage: "$context.error.message"
-  })
+    errorMessage: "$context.error.message",
+  }),
 );
 
 /**
@@ -114,23 +115,23 @@ export class ApiStack extends Stack {
       autoDeleteObjects: false,
       lifecycleRules: [
         { id: "abort-incomplete-uploads", abortIncompleteMultipartUploadAfter: Duration.days(1) },
-        { id: "expire-unfinished-uploads", prefix: "incoming/", expiration: Duration.days(1) }
+        { id: "expire-unfinished-uploads", prefix: "incoming/", expiration: Duration.days(1) },
       ],
       cors: [
         {
           allowedMethods: [HttpMethods.POST],
           allowedOrigins: [...config.corsAllowedOrigins],
           allowedHeaders: ["content-type"],
-          maxAge: 3600
+          maxAge: 3600,
         },
         // The console draws stories on a canvas from the presigned GETs (docs/37 section 7.3): without CORS the canvas
         // is tainted and can't be exported. An <img> needs none, so nothing else changes. Same origins, no headers.
         {
           allowedMethods: [HttpMethods.GET],
           allowedOrigins: [...config.corsAllowedOrigins],
-          maxAge: 3600
-        }
-      ]
+          maxAge: 3600,
+        },
+      ],
     });
 
     this.apiFunction = new ProMarketFunction(this, "ApiFunction", config, {
@@ -175,8 +176,10 @@ export class ApiStack extends Stack {
         // The review requests' phone-hash pepper (docs/55 section 8, SEC-1 F-7): a SecureString a person writes before
         // review links work (docs/58 E-1); missing means review links by phone answer 503.
         REVIEW_PHONE_PEPPER_PARAMETER: reviewPhonePepperParameterName(config),
-        ...database.environment
-      }
+        // Cloudflare Turnstile on the abuse-prone forms (OPS-1): the secret key's name; a person writes the value.
+        TURNSTILE_SECRET_PARAMETER: turnstileSecretParameterName(config),
+        ...database.environment,
+      },
     });
 
     for (const parameter of database.passwords) {
@@ -187,19 +190,23 @@ export class ApiStack extends Stack {
     // would fail until someone had written the key (tools/scripts/vapid-keys.mjs).
     StringParameter.fromStringParameterAttributes(this, "VapidPublicKeyParameter", {
       parameterName: pushParameterName(config, "publicKey"),
-      forceDynamicReference: true
-    }).grantRead(
-      this.apiFunction.function
-    );
+      forceDynamicReference: true,
+    }).grantRead(this.apiFunction.function);
     // The support contact: by name only, like the VAPID key, so the deploy never waits for it to be written.
     StringParameter.fromStringParameterAttributes(this, "SupportContactParameter", {
       parameterName: supportContactParameterName(config),
-      forceDynamicReference: true
+      forceDynamicReference: true,
     }).grantRead(this.apiFunction.function);
     // The review phone pepper: by name only, like the support contact, so the deploy never waits for it.
     StringParameter.fromStringParameterAttributes(this, "ReviewPhonePepperParameter", {
       parameterName: reviewPhonePepperParameterName(config),
-      forceDynamicReference: true
+      forceDynamicReference: true,
+    }).grantRead(this.apiFunction.function);
+    // The Turnstile secret key: by name only, like the support contact. It is a SecureString under the default aws/ssm
+    // key, which the account's principals can decrypt through SSM, so no kms statement is added (ADR-0026).
+    StringParameter.fromStringParameterAttributes(this, "TurnstileSecretParameter", {
+      parameterName: turnstileSecretParameterName(config),
+      forceDynamicReference: true,
     }).grantRead(this.apiFunction.function);
     // The verification data key and the phone sign-in key: GetParameter on exact parameters only. The aws/ssm
     // key policy lets the account's principals decrypt through SSM, so no kms:* statement is added (ADR-0026).
@@ -208,24 +215,25 @@ export class ApiStack extends Stack {
         actions: ["ssm:GetParameter"],
         resources: [
           ...VERIFICATION_DATA_KEY_READABLE_VERSIONS.map(
-            (version) => `arn:aws:ssm:${config.region}:${config.accountId}:parameter${verificationDataKeyPrefix(config)}${version}`
+            (version) =>
+              `arn:aws:ssm:${config.region}:${config.accountId}:parameter${verificationDataKeyPrefix(config)}${version}`,
           ),
-          `arn:aws:ssm:${config.region}:${config.accountId}:parameter${phoneSignInKeyParameterName(config)}`
-        ]
-      })
+          `arn:aws:ssm:${config.region}:${config.accountId}:parameter${phoneSignInKeyParameterName(config)}`,
+        ],
+      }),
     );
     // Presign uploads to incoming/, read them back, write and delete pictures under media/. No list, no ACLs.
     this.apiFunction.function.addToRolePolicy(
       new PolicyStatement({
         actions: ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
-        resources: [this.mediaBucket.arnForObjects("incoming/*"), this.mediaBucket.arnForObjects("media/*")]
-      })
+        resources: [this.mediaBucket.arnForObjects("incoming/*"), this.mediaBucket.arnForObjects("media/*")],
+      }),
     );
     this.apiFunction.function.addToRolePolicy(
       new PolicyStatement({
         actions: ["sqs:SendMessage"],
-        resources: [`arn:aws:sqs:${config.region}:${config.accountId}:${resourceName(config, "work")}`]
-      })
+        resources: [`arn:aws:sqs:${config.region}:${config.accountId}:${resourceName(config, "work")}`],
+      }),
     );
 
     // Account provisioning reads the caller's email from Cognito, because
@@ -235,19 +243,19 @@ export class ApiStack extends Stack {
     this.apiFunction.function.addToRolePolicy(
       new PolicyStatement({
         actions: ["cognito-idp:AdminGetUser", "cognito-idp:AdminDeleteUser"],
-        resources: [props.userPool.userPoolArn]
-      })
+        resources: [props.userPool.userPoolArn],
+      }),
     );
 
     const authorizer = new HttpUserPoolAuthorizer("CognitoAuthorizer", props.userPool, {
       userPoolClients: props.userPoolClients,
-      authorizerName: resourceName(config, "cognito-jwt-authorizer")
+      authorizerName: resourceName(config, "cognito-jwt-authorizer"),
     });
 
     // ADR-0023: operator tokens are accepted only on /api/v1/platform/*, so that route has its own authorizer.
     const operatorAuthorizer = new HttpUserPoolAuthorizer("OperatorJwtAuthorizer", props.operatorPool, {
       userPoolClients: props.operatorPoolClients,
-      authorizerName: resourceName(config, "operator-jwt-authorizer")
+      authorizerName: resourceName(config, "operator-jwt-authorizer"),
     });
 
     this.httpApi = new HttpApi(this, "HttpApi", {
@@ -266,15 +274,15 @@ export class ApiStack extends Stack {
           CorsHttpMethod.PUT,
           CorsHttpMethod.PATCH,
           CorsHttpMethod.DELETE,
-          CorsHttpMethod.OPTIONS
+          CorsHttpMethod.OPTIONS,
         ],
         // If-Match carries the version on PATCH (concurrency.conflict); the
         // apps read Location after a create and Retry-After after a 429.
         allowHeaders: ["Content-Type", "Authorization", "X-ProMarket-Authorization", "X-Correlation-Id", "If-Match"],
         exposeHeaders: ["Location", "Retry-After", "X-Correlation-Id"],
         allowCredentials: false,
-        maxAge: Duration.hours(2)
-      }
+        maxAge: Duration.hours(2),
+      },
     });
 
     const integration = new HttpLambdaIntegration("ApiIntegration", this.apiFunction.function);
@@ -282,7 +290,7 @@ export class ApiStack extends Stack {
     this.httpApi.addRoutes({
       path: "/api/v1/health",
       methods: [HttpMethod.GET],
-      integration
+      integration,
     });
 
     // Account and tenant routes: the customer pool's authorizer, unless phone sign-in's second issuer must reach them
@@ -292,7 +300,7 @@ export class ApiStack extends Stack {
       path: "/api/v1/me",
       methods: [HttpMethod.GET],
       integration,
-      authorizer: accountAuthorizer
+      authorizer: accountAuthorizer,
     });
 
     // Explicit methods, never ANY: ANY includes OPTIONS, which would send CORS
@@ -302,13 +310,13 @@ export class ApiStack extends Stack {
       path: "/api/v1/{proxy+}",
       methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE],
       integration,
-      authorizer: accountAuthorizer
+      authorizer: accountAuthorizer,
     });
     this.httpApi.addRoutes({
       path: "/api/v1/platform/{proxy+}",
       methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE],
       integration,
-      authorizer: operatorAuthorizer
+      authorizer: operatorAuthorizer,
     });
 
     // The anonymous routes get route keys of their own, without an authorizer (F-9), so the stage can throttle them
@@ -321,17 +329,25 @@ export class ApiStack extends Stack {
       // Review-link preview, the fake payment page's completion (local and dev only) and the public join (checked by the API).
       ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.POST], integration }),
       // Phone sign-in's start, verify and refresh (docs/56 section 3); 503 where phone sign-in is not on.
-      ...this.httpApi.addRoutes({ path: "/api/v1/auth/phone/{proxy+}", methods: [HttpMethod.POST], integration })
+      ...this.httpApi.addRoutes({ path: "/api/v1/auth/phone/{proxy+}", methods: [HttpMethod.POST], integration }),
+      // OPS-1: the signed-in writes worth abusing; the catch-all route below keeps their authorizer.
+      ...this.httpApi.addRoutes({ path: "/api/v1/me/inquiries", methods: [HttpMethod.POST], integration, authorizer }),
+      ...this.httpApi.addRoutes({ path: "/api/v1/reviews", methods: [HttpMethod.POST], integration, authorizer }),
+      ...this.httpApi.addRoutes({ path: "/api/v1/organizations", methods: [HttpMethod.POST], integration, authorizer }),
     ];
     // The payment providers' webhooks (docs/53 section 8): signed, checked by the API; the stage's default throttle,
     // so a provider's retries are never refused for a visitor's burst.
     this.httpApi.addRoutes({ path: "/api/v1/webhooks/billing/{provider}", methods: [HttpMethod.POST], integration });
     // Meta's WhatsApp webhook (docs/56 section 2.1, M-7): GET once to register (the verify token), POST for delivery
     // statuses (the app secret's X-Hub-Signature-256), both checked by the API; 404 until WhatsApp is connected.
-    this.httpApi.addRoutes({ path: "/api/v1/webhooks/whatsapp", methods: [HttpMethod.GET, HttpMethod.POST], integration });
+    this.httpApi.addRoutes({
+      path: "/api/v1/webhooks/whatsapp",
+      methods: [HttpMethod.GET, HttpMethod.POST],
+      integration,
+    });
 
     const accessLogGroup = createLogGroup(this, "AccessLogGroup", config, {
-      logGroupName: `/aws/apigateway/${config.apiName}`
+      logGroupName: `/aws/apigateway/${config.apiName}`,
     });
 
     const stage = new HttpStage(this, "DefaultStage", {
@@ -344,14 +360,22 @@ export class ApiStack extends Stack {
       detailedMetricsEnabled: false,
       accessLogSettings: {
         destination: new LogGroupLogDestination(accessLogGroup),
-        format: ACCESS_LOG_FORMAT
-      }
+        format: ACCESS_LOG_FORMAT,
+      },
     });
     const { reads, join, signIn } = config.publicThrottle;
+    const { writes } = config.abuseThrottle;
+    const throttle = (limits: { rateLimit: number; burstLimit: number }) => ({
+      ThrottlingRateLimit: limits.rateLimit,
+      ThrottlingBurstLimit: limits.burstLimit,
+    });
     (stage.node.defaultChild as CfnStage).routeSettings = {
-      "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: reads.rateLimit, ThrottlingBurstLimit: reads.burstLimit },
-      "POST /api/v1/public/{proxy+}": { ThrottlingRateLimit: join.rateLimit, ThrottlingBurstLimit: join.burstLimit },
-      "POST /api/v1/auth/phone/{proxy+}": { ThrottlingRateLimit: signIn.rateLimit, ThrottlingBurstLimit: signIn.burstLimit }
+      "GET /api/v1/public/{proxy+}": throttle(reads),
+      "POST /api/v1/public/{proxy+}": throttle(join),
+      "POST /api/v1/auth/phone/{proxy+}": throttle(signIn),
+      "POST /api/v1/me/inquiries": throttle(writes),
+      "POST /api/v1/reviews": throttle(writes),
+      "POST /api/v1/organizations": throttle(writes),
     };
     // A stage's route settings must name routes that already exist.
     for (const route of throttledRoutes) stage.node.addDependency(route);
@@ -372,19 +396,19 @@ export class ApiStack extends Stack {
       functionName: this.apiFunction.function.functionName,
       principal: "cloudfront.amazonaws.com",
       sourceArn: distributions,
-      functionUrlAuthType: "AWS_IAM"
+      functionUrlAuthType: "AWS_IAM",
     });
     // Lambda also checks lambda:InvokeFunction for requests signed by an OAC.
     new CfnPermission(this, "AllowCloudFrontInvokeFunction", {
       action: "lambda:InvokeFunction",
       functionName: this.apiFunction.function.functionName,
       principal: "cloudfront.amazonaws.com",
-      sourceArn: distributions
+      sourceArn: distributions,
     });
 
     new CfnOutput(this, "FunctionUrlDomain", {
       description: "The API function's Function URL domain - the edge stack reads it across Regions",
-      value: this.functionUrlDomain
+      value: this.functionUrlDomain,
     });
 
     // Behind an edge the execute-api URL is off (#122) and the API's base URL
@@ -392,7 +416,7 @@ export class ApiStack extends Stack {
     if (!config.featureFlags.enableFrontendHosting) {
       new CfnOutput(this, "HttpApiUrl", {
         description: "Base URL for the ProMarket HTTP API - read by the deployment smoke test",
-        value: this.httpApi.apiEndpoint
+        value: this.httpApi.apiEndpoint,
       });
     }
 
@@ -413,8 +437,8 @@ export class ApiStack extends Stack {
 
     const [application, platform] = (["applicationPassword", "platformPassword"] as const).map((key) =>
       StringParameter.fromSecureStringParameterAttributes(this, `${key}Parameter`, {
-        parameterName: databaseParameterName(config, key)
-      })
+        parameterName: databaseParameterName(config, key),
+      }),
     );
 
     return {
@@ -422,9 +446,9 @@ export class ApiStack extends Stack {
         DATABASE_HOST: config.neon.pooledHost,
         DATABASE_NAME: config.neon.databaseName,
         DATABASE_APP_PASSWORD_PARAMETER: application.parameterName,
-        DATABASE_PLATFORM_PASSWORD_PARAMETER: platform.parameterName
+        DATABASE_PLATFORM_PASSWORD_PARAMETER: platform.parameterName,
       },
-      passwords: [application, platform]
+      passwords: [application, platform],
     };
   }
 }

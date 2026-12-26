@@ -21,13 +21,13 @@ describe("Development canary (Wave Q, Q10)", () => {
   it("checks health every 5 minutes and signs in every hour", () => {
     const schedules = Object.values(template.findResources("AWS::Scheduler::Schedule")).map((s) => ({
       expression: s.Properties.ScheduleExpression,
-      input: JSON.parse(s.Properties.Target.Input)
+      input: JSON.parse(s.Properties.Target.Input),
     }));
     expect(schedules).toEqual(
       expect.arrayContaining([
         { expression: "rate(5 minutes)", input: { mode: "health" } },
-        { expression: "rate(1 hour)", input: { mode: "deep" } }
-      ])
+        { expression: "rate(1 hour)", input: { mode: "deep" } },
+      ]),
     );
     expect(schedules).toHaveLength(2);
   });
@@ -41,7 +41,7 @@ describe("Development canary (Wave Q, Q10)", () => {
 
   it("grants only what the checks use, never on every resource", () => {
     const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
-      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>,
     );
     const actions = statements.flatMap((s) => (Array.isArray(s.Action) ? s.Action : [s.Action]));
     expect(actions).toContain("cognito-idp:AdminInitiateAuth");
@@ -54,9 +54,12 @@ describe("Development canary (Wave Q, Q10)", () => {
     template.hasResourceProperties("AWS::IAM::Policy", {
       PolicyDocument: {
         Statement: Match.arrayWith([
-          Match.objectLike({ Action: "cognito-idp:AdminInitiateAuth", Resource: Match.objectLike({ "Fn::ImportValue": Match.anyValue() }) })
-        ])
-      }
+          Match.objectLike({
+            Action: "cognito-idp:AdminInitiateAuth",
+            Resource: Match.objectLike({ "Fn::ImportValue": Match.anyValue() }),
+          }),
+        ]),
+      },
     });
   });
 });
@@ -73,7 +76,11 @@ describe("Two of three failures (canary state)", () => {
     const one = nextState(undefined, false, at).state;
     const two = nextState(one, true, at).state;
     const three = nextState(two, false, at);
-    expect(three).toMatchObject({ changed: true, failures: 2, state: { alerting: true, results: [false, true, false] } });
+    expect(three).toMatchObject({
+      changed: true,
+      failures: 2,
+      state: { alerting: true, results: [false, true, false] },
+    });
     expect(nextState(three.state, false, at)).toMatchObject({ changed: false, state: { alerting: true } });
   });
 
@@ -81,6 +88,10 @@ describe("Two of three failures (canary state)", () => {
     let state = nextState(nextState(undefined, false, at).state, false, at).state;
     state = nextState(state, true, at).state;
     const recovered = nextState(state, true, "2026-10-15T15:10:00.000Z");
-    expect(recovered).toMatchObject({ changed: true, failures: 1, state: { alerting: false, since: "2026-10-15T15:10:00.000Z" } });
+    expect(recovered).toMatchObject({
+      changed: true,
+      failures: 1,
+      state: { alerting: false, since: "2026-10-15T15:10:00.000Z" },
+    });
   });
 });
