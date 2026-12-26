@@ -268,10 +268,10 @@ console.log(`
   API:                        ${apiUrl}/api/v1/health   (OpenAPI: ${apiUrl}/openapi/v1.json)
 
   Sign in: the "התחברות" button opens a local page; pick a demo person (no password):
-    דנה – לקוחה                 dana.demo@example.com     customer: inquiries, reviews
-    אבי – בעל מקצוע             avi.demo@example.com      owns "קור השרון מיזוג אוויר" (console)
-    צוות ProMarket – מפעיל      operator.demo@example.com operator queues: sign in at /operator/login
-    יוסי – לקוח נוסף            yossi.demo@example.com    a second customer
+    דנה, לקוחה                  dana.demo@example.com     customer: inquiries, reviews
+    אבי, בעל מקצוע              avi.demo@example.com      owns "קור השרון מיזוג אוויר" (console)
+    צוות ProMarket, מפעיל      operator.demo@example.com operator queues: sign in at /operator/login
+    יוסי, לקוח נוסף             yossi.demo@example.com    a second customer
   ${reviewLink ? `Open review link: ${reviewLink.replace("http://localhost:5174", clientUrl)}  (phone 050-000-0103)` : ""}
 `);
 if (!existsSync(join(root, "node_modules"))) say("Tip: run pnpm install first if the apps fail to start.");

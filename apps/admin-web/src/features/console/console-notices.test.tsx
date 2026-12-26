@@ -48,7 +48,7 @@ describe("console notices", () => {
     const link = await screen.findByRole("link", { name: "הפעלת אימות דו־שלבי" }, { timeout: 3000 });
     expect(link).toHaveAttribute("href", "/account/security");
     expect(warnings()).toHaveLength(1);
-    expect(warnings()[0]).toHaveTextContent("כדי לנהל את העסק צריך להפעיל בחשבון אימות דו־שלבי.");
+    expect(warnings()[0]).toHaveTextContent("ניהול העסק מחייב אימות דו־שלבי בחשבון.");
   });
 
   it("says when the studio's subscription is restricted, and still lists the members", async () => {

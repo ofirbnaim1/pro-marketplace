@@ -246,11 +246,11 @@ export interface GapText {
 export const gapText: Record<ListingGap, GapText> = {
   verification: {
     title: "העסק עוד לא אומת",
-    hint: "שלחו מספר עוסק (ורישיון, לתחום שדורש) וצוות ProMarket יאשר, בדרך כלל תוך יומיים.",
+    hint: "שלחו מספר עוסק, ובתחום שדורש רישיון גם את פרטי הרישיון. צוות ProMarket מאמת בדרך כלל תוך יומיים.",
   },
   licence: {
-    title: "חסר רישיון מאושר",
-    hint: "התחום שלכם דורש רישיון. שלחו את פרטי הרישיון ותאריך התפוגה, וצוות ProMarket יאשר, בדרך כלל תוך יומיים.",
+    title: "אין רישיון מאומת",
+    hint: "התחום שלכם דורש רישיון. שלחו את פרטי הרישיון ותאריך התפוגה. צוות ProMarket מאמת בדרך כלל תוך יומיים.",
   },
   subscription: {
     title: "אין מנוי פעיל",
@@ -319,7 +319,7 @@ export function onboardingSteps(
     {
       key: "verification",
       title: "אימות העסק",
-      hint: sent ? "הפרטים נשלחו וממתינים לאישור" : "מספר עוסק, ורישיון לתחום שדורש",
+      hint: sent ? "הפרטים נשלחו וממתינים לאימות" : "מספר עוסק, ורישיון לתחום שדורש",
       done: verified,
       waiting: sent,
     },

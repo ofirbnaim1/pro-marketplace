@@ -95,7 +95,7 @@ export function VerificationPage() {
           </p>
         )}
         {!v.submittedAt && v.status === "pending" && (
-          <p className="tp-muted">עוד לא נשלחו פרטים. הדף יופיע בחיפוש רק אחרי האימות.</p>
+          <p className="tp-muted">עוד לא נשלחו פרטים. דף העסק יופיע בחיפוש רק אחרי האימות.</p>
         )}
         {v.note && (v.status === "rejected" || v.status === "suspended") && (
           <Banner tone="warning" icon="info">
@@ -173,7 +173,7 @@ function fieldError(error: unknown, field: "registration" | "licence"): string |
     hasCode(error, "verification.registration_invalid", "verification.registration_required")
   )
     return "כתבו 8 או 9 ספרות.";
-  if (field === "licence" && hasCode(error, "verification.licence_required")) return "לתחום שלכם צריך מספר רישיון.";
+  if (field === "licence" && hasCode(error, "verification.licence_required")) return "התחום שלכם דורש מספר רישיון.";
   if (field === "licence" && hasCode(error, "verification.licence_invalid")) return "כתבו 4 עד 12 ספרות.";
   return undefined;
 }

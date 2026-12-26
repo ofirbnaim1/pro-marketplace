@@ -85,7 +85,7 @@ export async function phoneCode(phone: string, mark: number): Promise<string> {
  * who is not asked (already accepted, or the gate stays out of the way) costs a short wait, not a failure.
  */
 export async function acceptTermsIfAsked(page: Page): Promise<void> {
-  const box = page.getByRole("checkbox", { name: "קראתי ואני מסכים/ה לתקנון ולמדיניות הפרטיות" });
+  const box = page.getByRole("checkbox", { name: "קראתי את התקנון ואת מדיניות הפרטיות, והם מקובלים עליי" });
   try {
     await box.waitFor({ state: "visible", timeout: 7_000 });
   } catch {

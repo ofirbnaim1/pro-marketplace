@@ -51,7 +51,7 @@ describe("notification preferences", () => {
     // Two groups only: the person's inquiries and the business's messages.
     expect(screen.getAllByRole("switch")).toHaveLength(2);
     expect(document.body).not.toHaveTextContent(/שיעור|כרטיסייה/);
-    expect(screen.getByRole("radio", { name: /כמו שהעסק קבע/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /לפי הגדרת העסק/ })).toBeChecked();
     expect(screen.getByText("22:00–08:00")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "שמירה" })).toBeDisabled();
   });

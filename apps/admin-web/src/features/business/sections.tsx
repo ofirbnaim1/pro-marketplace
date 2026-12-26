@@ -136,7 +136,7 @@ export function DetailsSection({ page, onSaved, bare }: SectionProps) {
   return (
     <Card as="section" aria-labelledby={bare ? undefined : headingId} aria-label={bare ? "פרטי העסק" : undefined}>
       <form className="tp-stack" onSubmit={(event) => void submit(event)} noValidate>
-        <SectionHead id={headingId} title="פרטי העסק" hint="מה שהלקוחות קוראים בראש הדף" bare={bare} />
+        <SectionHead id={headingId} title="פרטי העסק" hint="מה שלקוחות קוראים בראש הדף" bare={bare} />
         <Field label="שם העסק" required error={submitted ? nameError : undefined}>
           <Input
             value={name}
@@ -387,7 +387,7 @@ export function PricesSection({ page, onSaved, bare }: SectionProps) {
           bare={bare}
         />
         {lines.length === 0 ? (
-          <p className="tp-muted">עוד אין שורות מחיר. לקוחות פונים יותר כשיש מושג על המחיר.</p>
+          <p className="tp-muted">עוד אין שורות מחיר. לקוחות פונים יותר כשהמחיר ידוע מראש.</p>
         ) : (
           <ol ref={list} className={styles.lines} aria-label="שורות המחיר">
             {lines.map((line, index) => {
@@ -403,7 +403,7 @@ export function PricesSection({ page, onSaved, bare }: SectionProps) {
                       placeholder="למשל: התקנת מזגן עילי"
                     />
                   </Field>
-                  <Field label="מ־ (₪)" error={errors.from} className={styles.linePrice}>
+                  <Field label="מחיר התחלתי (₪)" error={errors.from} className={styles.linePrice}>
                     <Input
                       value={line.from}
                       onChange={(event) => update(line.key, { from: event.target.value })}
@@ -411,7 +411,7 @@ export function PricesSection({ page, onSaved, bare }: SectionProps) {
                       dir="ltr"
                     />
                   </Field>
-                  <Field label="עד (₪)" error={errors.to} className={styles.linePrice}>
+                  <Field label="מחיר עד (₪)" error={errors.to} className={styles.linePrice}>
                     <Input
                       value={line.to}
                       onChange={(event) => update(line.key, { to: event.target.value })}
@@ -589,7 +589,7 @@ export function PicturesSection({ onSaved, bare }: Omit<SectionProps, "page"> & 
         />
         {items.length === 0 ? (
           <EmptyState title="עוד אין תמונות" icon="camera">
-            תמונה אחת לפחות נדרשת כדי שהדף יופיע בחיפוש. צלמו עבודות שעשיתם, לפני ואחרי.
+            נדרשת לפחות תמונה אחת כדי שהדף יופיע בחיפוש. כדאי לצלם עבודות לפני ואחרי.
           </EmptyState>
         ) : (
           <ol className={styles.pictures} aria-label="התמונות לפי הסדר">
@@ -708,7 +708,7 @@ export function PicturesSection({ onSaved, bare }: Omit<SectionProps, "page"> & 
         open={removing !== null}
         onClose={() => setRemoving(null)}
         title="למחוק את התמונה?"
-        description="התמונה תימחק מהדף ולא תהיה אפשרות לשחזר אותה."
+        description="התמונה תימחק מהדף ואי אפשר יהיה לשחזר אותה."
         actions={
           <>
             <Button variant="ghost" onClick={() => setRemoving(null)}>
@@ -876,7 +876,7 @@ export function PublishSwitch({ page }: { page: BusinessPage }) {
       />
       <p className="tp-caption tp-muted">
         {page.published
-          ? "כשהכול מוכן הדף מופיע בחיפוש מעצמו. אפשר להסתיר אותו בכל רגע, למשל בחופשה."
+          ? "כשהכול מוכן, הדף מופיע בחיפוש מעצמו. אפשר להסתיר אותו בכל רגע, למשל בחופשה."
           : "הדף מוסתר: הוא לא מופיע בחיפוש והקישור אליו לא נפתח."}
       </p>
       {setPublished.error && (

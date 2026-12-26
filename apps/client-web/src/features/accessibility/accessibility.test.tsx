@@ -28,14 +28,14 @@ describe("accessibility statement and site chrome", () => {
     expect(screen.getByRole("contentinfo")).toContainElement(screen.getByRole("link", { name: "הצהרת נגישות" }));
     expect(screen.getByRole("link", { name: "הצהרת נגישות" })).toHaveAttribute("href", "/accessibility");
     const links = screen.getAllByRole("link");
-    expect(links[0]).toHaveTextContent("דלג לתוכן הראשי");
+    expect(links[0]).toHaveTextContent("דילוג לתוכן הראשי");
   });
 
   it("moves focus to the main content from the skip link", async () => {
     renderAt("/accessibility");
     const main = (await screen.findByRole("heading", { level: 1 })).closest("main")!;
     expect(main).toHaveAttribute("id", "main");
-    fireEvent.click(screen.getByRole("link", { name: "דלג לתוכן הראשי" }));
+    fireEvent.click(screen.getByRole("link", { name: "דילוג לתוכן הראשי" }));
     expect(main).toHaveFocus();
   });
 });

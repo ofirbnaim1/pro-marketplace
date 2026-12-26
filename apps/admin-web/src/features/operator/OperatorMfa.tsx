@@ -74,7 +74,7 @@ export function VerifyForm({ onDone, submitLabel = "אימות" }: { onDone?: ()
       <Field
         label="הקוד מהאפליקציה"
         required
-        help="הקוד מתחלף כל 30 שניות. אם אין לכם גישה לטלפון, הקלידו קוד שחזור (כל קוד עובד פעם אחת)."
+        help="הקוד מתחלף כל 30 שניות. אם אין לכם גישה לטלפון, הקלידו קוד שחזור. כל קוד שחזור תקף פעם אחת בלבד."
         error={
           verify.isError
             ? errorMessage(verify.error, "לא הצלחנו לאמת. נסו שוב.")
@@ -105,7 +105,7 @@ function MfaVerify() {
   return (
     <Card as="section" aria-labelledby="op-mfa-verify" className={cx("tp-stack", styles.page)}>
       <h1 id="op-mfa-verify">אימות דו־שלבי</h1>
-      <p className="tp-muted">כדי להיכנס למסך הצוות, הזינו קוד מאפליקציית האימות שלכם.</p>
+      <p className="tp-muted">כדי לפתוח את מסך הצוות, הזינו קוד מאפליקציית האימות שלכם.</p>
       <VerifyForm />
     </Card>
   );
@@ -118,7 +118,7 @@ export function StepUpDialog({ open, onClose }: { open: boolean; onClose: () => 
       open={open}
       onClose={onClose}
       title="אימות מחדש"
-      description="לשינוי או לייצוא צריך קוד טרי מהאפליקציה. האימות תקף ל־10 דקות."
+      description="לשינוי או לייצוא נדרש קוד חדש מהאפליקציה. האימות תקף ל־10 דקות."
       actions={
         <Button variant="secondary" onClick={onClose}>
           סגירה
@@ -174,7 +174,7 @@ export function MfaEnroll({ first = false, onFinished }: { first?: boolean; onFi
       <h1 id="op-mfa-enroll">{first ? "הפעלת אימות דו־שלבי" : "החלפת מכשיר האימות"}</h1>
       {first && (
         <p className="tp-muted">
-          מסך הצוות נפתח רק אחרי שמחברים אפליקציית אימות (Google Authenticator, Microsoft Authenticator ודומות).
+          מסך הצוות נפתח רק לאחר חיבור של אפליקציית אימות, כמו Google Authenticator או Microsoft Authenticator.
         </p>
       )}
       {!enrollment ? (
@@ -201,12 +201,12 @@ export function MfaEnroll({ first = false, onFinished }: { first?: boolean; onFi
             <QrCode value={enrollment.provisioningUri} label="קוד QR להוספת החשבון לאפליקציית האימות" />
             <div className="tp-stack" style={{ gap: 6 }}>
               <span className="tp-label" id="op-mfa-secret-label">
-                אי אפשר לסרוק? המפתח להקלדה:
+                אי אפשר לסרוק? הקלידו את המפתח:
               </span>
               <code className={styles.secret} dir="ltr" aria-labelledby="op-mfa-secret-label">
                 {enrollment.secret.replace(/(.{4})/g, "$1 ").trim()}
               </code>
-              <span className="tp-caption tp-muted">אל תשתפו את המפתח עם אף אחד. הוא מוצג פעם אחת.</span>
+              <span className="tp-caption tp-muted">אל תשתפו את המפתח עם אף אחד. הוא מוצג פעם אחת בלבד.</span>
             </div>
           </div>
           <form className="tp-stack" onSubmit={submit} noValidate>
@@ -249,7 +249,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
     <Card as="section" aria-labelledby="op-mfa-codes" className={cx("tp-stack", styles.page)}>
       <h1 id="op-mfa-codes">קודי שחזור</h1>
       <Banner tone="warning" icon="info">
-        שמרו את הקודים במקום בטוח (מנהל סיסמאות או כספת), לא בטלפון עצמו. כל קוד עובד פעם אחת, והם לא יוצגו שוב.
+        שמרו את הקודים במקום בטוח, כמו מנהל סיסמאות או כספת, ולא בטלפון עצמו. כל קוד תקף פעם אחת, והקודים לא יוצגו שוב.
       </Banner>
       <ul
         className="tp-stack"

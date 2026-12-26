@@ -33,7 +33,7 @@ const statusLabel: Record<Invitation["status"], { text: string; tone: ChipTone }
   pending: { text: "ממתינה", tone: "info" },
   accepted: { text: "התקבלה", tone: "success" },
   revoked: { text: "בוטלה", tone: "danger" },
-  expired: { text: "פג תוקף", tone: "warning" },
+  expired: { text: "פג תוקפה", tone: "warning" },
 };
 
 const day = (iso: string) => formatDate(toIsoDate(new Date(iso)));
@@ -64,7 +64,7 @@ export function InvitationsPage() {
 
       <section className="tp-stack" aria-labelledby="sent">
         <div className="tp-row" style={{ justifyContent: "space-between" }}>
-          <h2 id="sent">הזמנות במייל</h2>
+          <h2 id="sent">הזמנות באימייל</h2>
           <Segmented
             label="אילו הזמנות"
             value={filter}
@@ -89,12 +89,12 @@ export function InvitationsPage() {
         ) : rows.length === 0 ? (
           <p className="tp-muted">{filter === "pending" ? "אין הזמנות שממתינות לתשובה." : "עוד לא נשלחו הזמנות."}</p>
         ) : (
-          <TableScroll label="הזמנות במייל">
+          <TableScroll label="הזמנות באימייל">
             <table className="tp-table tp-table--stack">
-              <caption className="tp-sr-only">הזמנות במייל</caption>
+              <caption className="tp-sr-only">הזמנות באימייל</caption>
               <thead>
                 <tr>
-                  <th scope="col">מייל</th>
+                  <th scope="col">אימייל</th>
                   <th scope="col">תפקיד</th>
                   <th scope="col">מצב</th>
                   <th scope="col">בתוקף עד</th>
@@ -231,7 +231,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   });
 
   const address = email.trim();
-  const invalid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? null : "כתובת מייל לא תקינה";
+  const invalid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? null : "כתובת אימייל לא תקינה";
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -258,7 +258,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="הזמנה חדשה"
-      description="ProMarket עוד לא שולחת מיילים: אחרי היצירה תקבלו קישור לשלוח בעצמכם."
+      description="ProMarket עדיין לא שולחת הזמנות באימייל. אחרי היצירה יתקבל קישור, ושולחים אותו בעצמכם."
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -271,7 +271,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <form id="invite" className="tp-stack" onSubmit={submit} noValidate>
-        <Field label="מייל" required error={submitted ? invalid : undefined}>
+        <Field label="אימייל" required error={submitted ? invalid : undefined}>
           <Input
             type="email"
             dir="ltr"
@@ -343,7 +343,9 @@ function JoinLinkCard() {
   return (
     <Card as="section" aria-labelledby="join-link" className="tp-stack">
       <h2 id="join-link">קישור הצטרפות ללקוחות</h2>
-      <p className="tp-muted">מי שפותח את הקישור מצטרף לעסק כלקוח, בלי הזמנה אישית. החלפת הקישור מבטלת את הקודם מיד.</p>
+      <p className="tp-muted">
+        מי שפותח את הקישור מצטרף לעסק כלקוח, בלי הזמנה אישית. החלפת הקישור מבטלת את הקודם מייד.
+      </p>
       {!organization.data && !organization.isError ? (
         <Skeleton height={40} />
       ) : (
@@ -378,7 +380,7 @@ function JoinLinkCard() {
           ) : (
             enabled && (
               <p className="tp-caption tp-muted">
-                הקישור מוצג רק כשהוא נוצר. כדי לשלוח אותו שוב, מחליפים אותו ושולחים את החדש.
+                הקישור מוצג רק ברגע היצירה. כדי לשלוח אותו שוב, החליפו אותו ושלחו את הקישור החדש.
               </p>
             )
           )}
@@ -407,7 +409,7 @@ function JoinLinkCard() {
         open={confirming}
         onClose={() => setConfirming(false)}
         title="להחליף את קישור ההצטרפות?"
-        description="הקישור הנוכחי יפסיק לעבוד מיד, גם אצל מי שכבר קיבל אותו. מי שכבר הצטרף נשאר בעסק."
+        description="הקישור הנוכחי יפסיק לעבוד מייד, גם אצל מי שכבר קיבל אותו. מי שכבר הצטרף נשאר בעסק."
         actions={
           <>
             <Button variant="secondary" onClick={() => setConfirming(false)}>

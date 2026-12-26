@@ -155,7 +155,7 @@ describe("relationships on the person card", () => {
 
     await userEvent.click(within(section).getByRole("button", { name: "הוספת קשר" }));
     const dialog = screen.getByRole("dialog", { name: "הוספת קשר" });
-    await userEvent.type(within(dialog).getByRole("searchbox", { name: /חיפוש אדם/ }), "מיכ");
+    await userEvent.type(within(dialog).getByRole("searchbox", { name: /חיפוש לקוח/ }), "מיכ");
     const results = await within(dialog).findByRole("listbox", { name: "תוצאות" });
     // The search waits until the typing pauses.
     await within(results).findByRole("option", { name: "מיכל" });

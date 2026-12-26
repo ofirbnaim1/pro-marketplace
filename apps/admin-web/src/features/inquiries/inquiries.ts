@@ -23,7 +23,7 @@ export const statusLabels: Record<InquiryStatus, string> = {
   contacted: "בשיחה",
   quoted: "נשלחה הצעת מחיר",
   won: "העבודה בוצעה",
-  lost: "לא נסגר",
+  lost: "לא נסגרה עסקה",
   closed: "סגורה",
 };
 
@@ -180,18 +180,18 @@ export function useSetStatus(organizationId: string, id: string) {
 }
 
 const messages: Record<string, string> = {
-  "inquiry.closed": "הפנייה סגורה. כדי לכתוב בה, שנו קודם את הסטטוס.",
+  "inquiry.closed": "הפנייה סגורה. כדי לכתוב בה, שנו קודם את מצב הפנייה.",
   "inquiry.not_found": "הפנייה לא נמצאה.",
-  "message.body_too_long": "הודעה יכולה להכיל עד 2000 תווים.",
+  "message.body_too_long": "ההודעה ארוכה מדי. אפשר לכתוב עד 2000 תווים.",
   "message.too_many_photos": "אפשר לצרף עד 5 תמונות בכל שליחה.",
-  "message.photo_invalid": "אחת התמונות לא הועלתה כמו שצריך. בחרו אותה שוב.",
+  "message.photo_invalid": "אחת התמונות לא הועלתה. בחרו אותה שוב.",
   "inquiry.too_many_photos": "הגעתם למספר התמונות המרבי בפנייה הזו.",
   "media.type": "אפשר לצרף תמונות JPEG, PNG או WebP בלבד.",
-  "media.too_large": "תמונה יכולה להיות עד 8MB.",
+  "media.too_large": "התמונה גדולה מדי. הגודל המרבי הוא 8MB.",
   "media.empty": "הקובץ ריק. בחרו תמונה אחרת.",
-  "media.not_an_image": "הקובץ הזה לא תמונה שאפשר להשתמש בה. בחרו תמונה אחרת.",
+  "media.not_an_image": "הקובץ אינו תמונה תקינה. בחרו תמונה אחרת.",
   "media.unavailable": "אי אפשר לשלוח תמונות כרגע. אפשר לשלוח הודעה בלי תמונה.",
-  "media.storage_refused": "שליחת התמונה נכשלה. נסו שוב.",
+  "media.storage_refused": "לא הצלחנו לשלוח את התמונה. נסו שוב.",
 };
 
 export function inquiryError(error: unknown, fallback = "לא הצלחנו לשמור. נסו שוב."): string {

@@ -68,7 +68,11 @@ function Join({ code, onUsed }: { code: string; onUsed: () => void }) {
       // The generic app opens on the studio just joined (docs/35 W-5).
       chooseStudio(membership.organization.id);
       await queryClient.invalidateQueries({ queryKey: meKey });
-      toast.show({ tone: "success", icon: "check", message: `הצטרפת ל${membership.organization.displayName}` });
+      toast.show({
+        tone: "success",
+        icon: "check",
+        message: `ההצטרפות ל${membership.organization.displayName} הושלמה`,
+      });
       void navigate("/", { replace: true });
     },
   });
@@ -120,7 +124,7 @@ function Join({ code, onUsed }: { code: string; onUsed: () => void }) {
         )}
         {join.isError && (
           <Banner tone="danger" icon="info">
-            {isNotFound(join.error) ? notFound : errorMessage(join.error, "לא הצלחנו לצרף אותך. נסו שוב.")}
+            {isNotFound(join.error) ? notFound : errorMessage(join.error, "לא הצלחנו להשלים את ההצטרפות. נסו שוב.")}
           </Banner>
         )}
         {!gone && (

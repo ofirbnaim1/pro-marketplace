@@ -28,7 +28,7 @@ export function WhatsAppCard() {
       toast.show({
         tone: "success",
         icon: "check",
-        message: saved.granted ? "הודעות וואטסאפ על פניות חדשות הופעלו" : "הודעות וואטסאפ הופסקו",
+        message: saved.granted ? "הודעות ב־WhatsApp על פניות חדשות הופעלו" : "הודעות ב־WhatsApp הופסקו",
       });
     },
     onError: (error) =>
@@ -41,25 +41,23 @@ export function WhatsAppCard() {
   return (
     <Card as="section" aria-labelledby="whatsapp-title">
       <div className="tp-stack">
-        <h2 id="whatsapp-title">וואטסאפ</h2>
+        <h2 id="whatsapp-title">WhatsApp</h2>
         {phoneVerified ? (
           <>
             <Toggle
-              label="הודעה בוואטסאפ על כל פנייה חדשה"
+              label="הודעה ב־WhatsApp על כל פנייה חדשה"
               aria-describedby="whatsapp-hint"
               checked={granted}
               disabled={save.isPending}
               onChange={(event) => save.mutate(event.target.checked)}
             />
             <p id="whatsapp-hint" className="tp-caption tp-muted">
-              למספר <bdi className="tp-ltr">{phone}</bdi>, עם קישור לפנייה. ההגדרה אישית שלך ולא של העסק. אפשר להפסיק
-              בכל רגע, גם בתשובה „הסר” בוואטסאפ. בשעות השקטות ההודעה מחכה לבוקר.
+              ההודעה נשלחת למספר <bdi className="tp-ltr">{phone}</bdi>, עם קישור לפנייה. ההגדרה אישית ולא של העסק כולו.
+              אפשר להפסיק בכל רגע, גם בתשובה ״הסר״ בהודעה. בשעות השקטות ההודעה נשלחת רק בבוקר.
             </p>
           </>
         ) : (
-          <p className="tp-caption tp-muted">
-            כדי לקבל הודעות על פניות חדשות בוואטסאפ, צריך להתחבר עם מספר נייד מאומת.
-          </p>
+          <p className="tp-caption tp-muted">התחברו עם מספר נייד מאומת כדי לקבל ב־WhatsApp הודעות על פניות חדשות.</p>
         )}
       </div>
     </Card>

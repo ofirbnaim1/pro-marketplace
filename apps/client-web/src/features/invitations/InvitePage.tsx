@@ -28,8 +28,8 @@ export function InvitePage() {
     return (
       <main className="tp-page tp-page--center">
         <div className="tp-card tp-stack">
-          <h1>הוזמנת לעסק</h1>
-          <p className="tp-muted">כדי לראות את ההזמנה ולאשר אותה, התחברו או הירשמו עם כתובת המייל שאליה נשלחה.</p>
+          <h1>הוזמנתם לעסק</h1>
+          <p className="tp-muted">כדי לראות את ההזמנה ולאשר אותה, התחברו או הירשמו עם כתובת האימייל שאליה נשלחה.</p>
           <SignInButtons returnTo="/invite" />
         </div>
       </main>
@@ -69,7 +69,11 @@ function Invitation({ token, onUsed }: { token: string; onUsed: () => void }) {
       // The generic app opens on the studio just joined (docs/35 W-5).
       chooseStudio(membership.organization.id);
       await queryClient.invalidateQueries({ queryKey: meKey });
-      toast.show({ tone: "success", icon: "check", message: `הצטרפת ל${membership.organization.displayName}` });
+      toast.show({
+        tone: "success",
+        icon: "check",
+        message: `ההצטרפות ל${membership.organization.displayName} הושלמה`,
+      });
       void navigate("/", { replace: true });
     },
   });
@@ -108,7 +112,7 @@ function Invitation({ token, onUsed }: { token: string; onUsed: () => void }) {
     <main className="tp-page tp-page--center">
       <div className="tp-card tp-stack">
         <span className="tp-eyebrow">הזמנה</span>
-        <h1>הוזמנת ל{organization.displayName}</h1>
+        <h1>הוזמנתם ל{organization.displayName}</h1>
         <p className="tp-muted">
           {invitedByDisplayName && <>הזמנה מאת {invitedByDisplayName} · </>}
           תפקיד: {roleName(role)} · בתוקף עד {formatDate(toIsoDate(new Date(expiresAt)))}

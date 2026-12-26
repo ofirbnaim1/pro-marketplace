@@ -45,7 +45,7 @@ export function MyInquiriesScreen() {
             </ButtonLink>
           }
         >
-          בחרו בעל מקצוע ושלחו לו פנייה מהעמוד שלו. התשובה תופיע כאן.
+          בחרו בעל מקצוע ושלחו לו פנייה מדף העסק. התשובה תופיע כאן.
         </EmptyState>
       ) : (
         <ul className={styles.rows} aria-label="הפניות שלי">

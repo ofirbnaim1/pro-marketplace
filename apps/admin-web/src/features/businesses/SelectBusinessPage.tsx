@@ -22,7 +22,7 @@ export function SelectBusinessPage() {
   return (
     <main className="tp-page tp-page--narrow tp-stack">
       <header className="tp-row" style={{ justifyContent: "space-between" }}>
-        <h1>העסקים שלך</h1>
+        <h1>העסקים שלכם</h1>
         <div className="tp-row">
           <ButtonLink to={securityPath} variant="ghost" icon="shield">
             אבטחת החשבון
@@ -34,8 +34,8 @@ export function SelectBusinessPage() {
       </header>
 
       {studios.length === 0 ? (
-        <EmptyState title="עוד אין לך עסק ב־ProMarket" icon="home">
-          פתחו את העסק שלכם למטה ותוך כמה דקות יהיה לכם דף עסק, או בקשו מבעלי עסק הזמנה לצוות.
+        <EmptyState title="עוד אין לכם עסק ב־ProMarket" icon="home">
+          פתחו עסק למטה וקבלו דף עסק תוך כמה דקות, או בקשו מבעלי עסק הזמנה לצוות.
         </EmptyState>
       ) : (
         <nav aria-label="בחירת עסק" className="tp-stack">
@@ -105,7 +105,7 @@ function CreateStudio() {
       <form className="tp-stack" onSubmit={submit} noValidate>
         <h2 id="new-studio">פתיחת עסק חדש</h2>
         <p className="tp-muted">
-          החשבון שלך יהיה הבעלים של העסק. אחר כך נעבור יחד על דף העסק: תחומים, ערים, מחירים, תמונות ואימות. החודש הראשון
+          החשבון שלכם יהיה הבעלים של העסק. אחר כך תמלאו את דף העסק: תחומים, ערים, מחירים, תמונות ואימות. החודש הראשון
           חינם.
         </p>
         <Field label="שם העסק" required error={submitted ? nameError : undefined}>

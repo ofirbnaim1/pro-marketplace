@@ -88,7 +88,7 @@ describe("the business's reviews (M-8)", () => {
       expect(screen.getByRole("region", { name: "הדירוג של העסק" })).toHaveTextContent("איכות העבודה");
 
       await userEvent.click(within(card).getByRole("button", { name: "תגובה" }));
-      await userEvent.type(within(card).getByLabelText(/התגובה שלך/), "תודה!");
+      await userEvent.type(within(card).getByLabelText(/התגובה שלכם/), "תודה!");
       await userEvent.click(within(card).getByRole("button", { name: "פרסום התגובה" }));
       expect(await within(card).findByText("תודה!")).toBeInTheDocument();
       expect(within(card).queryByRole("button", { name: "תגובה" })).not.toBeInTheDocument();
@@ -104,7 +104,7 @@ describe("the business's reviews (M-8)", () => {
       [`POST ${base}/reviews/${review.id}/reports`]: { ...review, reportedByBusiness: true, openReports: 1 },
     });
     await userEvent.click(await screen.findByRole("button", { name: "דיווח" }));
-    await chooseOption(userEvent, await screen.findByLabelText(/מה הבעיה/), "not_a_customer");
+    await chooseOption(userEvent, await screen.findByLabelText(/סיבת הדיווח/), "not_a_customer");
     await userEvent.click(screen.getByRole("button", { name: "שליחת הדיווח" }));
     await waitFor(() => expect(api.requests.some((r) => r.url.endsWith("/reports"))).toBe(true));
     const sent = api.requests.findIndex((r) => r.url.endsWith("/reports"));
@@ -173,7 +173,7 @@ describe("the business's reviews (M-8)", () => {
     expect(whatsAppNumber("+972 50 111 2233")).toBe("972501112233");
     expect(whatsAppNumber("12")).toBeNull();
     expect(requestMessage("מיזוג השרון", "רון", "https://x.test/r#a")).toBe(
-      "היי רון, תודה שבחרת במיזוג השרון! נשמח אם תכתבו לנו ביקורת קצרה. זה לוקח דקה: https://x.test/r#a",
+      "שלום רון, תודה שבחרתם במיזוג השרון. נשמח אם תכתבו ביקורת קצרה, זה ייקח דקה: https://x.test/r#a",
     );
   }, 20_000);
 });
@@ -204,7 +204,7 @@ describe("the business's verification (M-8)", () => {
         },
         width,
       );
-      expect(await screen.findByText("עוד לא נשלחו פרטים. הדף יופיע בחיפוש רק אחרי האימות.")).toBeInTheDocument();
+      expect(await screen.findByText("עוד לא נשלחו פרטים. דף העסק יופיע בחיפוש רק אחרי האימות.")).toBeInTheDocument();
       await userEvent.type(screen.getByLabelText(/מספר עוסק/), "512345678");
       await userEvent.type(screen.getByLabelText(/מספר רישיון/), "40123");
       await userEvent.click(screen.getByRole("button", { name: "שליחה לאימות" }));

@@ -103,7 +103,7 @@ describe("the billing page", () => {
     expect(screen.getByText("עוד אין תשלומים.")).toBeInTheDocument();
     // Two paid plans and no seat limit (decision P-9): every user of the business is included.
     expect(screen.getAllByRole("article")).toHaveLength(2);
-    expect(screen.getByRole("article", { name: "מקצועי" })).toHaveTextContent("בלי הגבלת משתמשים");
+    expect(screen.getByRole("article", { name: "מקצועי" })).toHaveTextContent("בלי הגבלה על מספר החברים");
     expect(screen.queryByText(/אנשי צוות/)).not.toBeInTheDocument();
 
     await userEvent.click(

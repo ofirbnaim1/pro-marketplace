@@ -76,7 +76,7 @@ function Results({ search }: { search: DirectorySearch }) {
           <h1 className={styles.resultsTitle}>{title}</h1>
           {search.q.trim() && (
             <p className="tp-muted">
-              תוצאות עבור „<bdi>{search.q.trim()}</bdi>”
+              תוצאות עבור ״<bdi>{search.q.trim()}</bdi>״
             </p>
           )}
           {prices && <p className={`tp-muted ${styles.priceSummary}`}>{prices}</p>}

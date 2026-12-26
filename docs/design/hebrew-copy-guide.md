@@ -1,8 +1,71 @@
-# Hebrew copy guide (customer app)
+# Hebrew copy guide
 
 For everyone who writes screen text, error messages, notifications and the SEO worker's visible text
 (`apps/client-web/public/_worker.js`). Code, comments and docs stay in English; only the UI text is Hebrew.
 Model: Wolt, Midrag, Israeli bank apps. Short, direct, everyday.
+
+## Unified rules for both apps (2026-12-26, owner: "polish every Hebrew text, correct and not AI-sounding")
+
+These rules win over anything below and over `hebrew-copy-guide-console.md`, which keeps only console terms.
+
+**Language and spelling**
+
+- Standard modern Hebrew, full spelling (כתיב מלא) as the Academy rules it: פנייה, ביקורת, אימות, תוכנית, מספר,
+  שיחה, קישור, עדכון, היום, מייד. No colloquial errors ("תעשו", "מה שנקרא", "בכל מקרה" as filler).
+- Correct agreement in gender and number everywhere, including with counts ("פנייה אחת", "2 פניות", "עסק אחד").
+- Typography: the Hebrew maqaf `־` joins a prefix to digits, Latin or a symbol (ב־WhatsApp, מ־₪49, ל־30 יום);
+  gershayim `״` and geresh `׳` in abbreviations (מע״מ, ש״ח, ת״ז, א׳); no ASCII `"` or `'` inside Hebrew words; a
+  plain hyphen only in ranges (09:00-17:00) and phone numbers. No em dash `—` inside a sentence: use a period, comma
+  or colon. A sentence ends with a period; a button, tab, title, label and toast do not.
+- Quotation marks around a name of a screen, button or term are gershayim on both sides: ״הפניות שלי״. Not „…”
+  or ASCII quotes.
+- Ellipsis only for progress ("שומרים…" with the single `…` character), never for suspense.
+
+**Voice**
+
+- ProMarket is feminine (a company): ״ProMarket לא לוקחת עמלה״, ״ProMarket היא מדריך…״. A business is addressed and
+  described in the plural (״השיבו לפנייה״).
+- A first-person statement the user signs is worded without gender: ״קראתי את התקנון ואת מדיניות הפרטיות, והם
+  מקובלים עליי״, never ״מסכים/ה״.
+
+- Plural imperative for instructions (בחרו, שלחו, נסו שוב); no singular address, no slashes.
+- Buttons are verbal nouns (שמירה, שליחה, ביטול, מחיקה), or an infinitive in a confirm dialog ("כן, למחוק").
+- Errors: one pattern, "לא הצלחנו ל… . נסו שוב." for a failed action, and a plain fact for a state ("הקישור לא
+  תקין"). Never "אופס", "משהו השתבש", "שגיאה!", a status code or a raw key.
+- Success toasts: a past-tense fact ("ההגדרות נשמרו"). No "תודה!", no "בהצלחה", no exclamation marks anywhere.
+- Banned as AI tells or translationese: "בואו נ…", "חוויה", "מושלם", "בקלות", "במהירות ובקלות", "מזמינים אתכם",
+  "שימו לב", "ניתן ל…" (write "אפשר ל…"), "על מנת" (write "כדי"), "במידה ו…" (write "אם"), "להלן", "זהו",
+  "עשו זאת", "בצורה + adjective" where an adverb or a verb says it, stacked adjectives, rhetorical questions,
+  "פשוט", "מהיום", "כל מה שצריך".
+
+**One term for one thing (both apps)**
+
+| Say | Not |
+|---|---|
+| דף העסק | עמוד העסק, הפרופיל |
+| אימייל, כתובת האימייל | מייל, דוא״ל, דואר אלקטרוני (legal documents may keep "דואר אלקטרוני") |
+| התחברות, התנתקות, התחברו | כניסה, יציאה (as action names) |
+| פנייה, פניות מלקוחות (console), הפניות שלי (customer) | ליד, בקשה, הודעה נכנסת |
+| ביקורת; דירוג only for the stars | חוות דעת, ציון |
+| בעל מקצוע / בעלי מקצוע (customer side); העסק (a specific one) | מקצוען, ספק, איש מקצוע |
+| לקוח, לקוחות | אדם, אנשים, משתמשים (for customers) |
+| התראות | נוטיפיקציות, הודעות מערכת |
+| מאומת, אימות העסק | מאושר, מוסמך |
+| המנוי שלי, מסלול | חבילה, תוכנית (for a plan) |
+| הצוות, חבר צוות | עובדים, משתמשים |
+| צוות ProMarket | אדמין, מנהל מערכת |
+| קוד אימות | קוד, סיסמה חד־פעמית, OTP |
+| חזרה | חזור, אחורה |
+| מסך (a place in the app: ״במסך ״החשבון שלי״״) | עמוד (except a printed or legal document) |
+| מצב הפנייה | סטטוס |
+| התראה בטלפון | פוש, התראת פוש |
+| WhatsApp, ב־WhatsApp (Latin, with a maqaf) | וואטסאפ |
+| קוד אימות, שליחה חוזרת (resend) | קוד כניסה, OTP |
+| לקוח מאומת (a review without a name, also after the account is deleted) | לקוח לשעבר |
+| דילוג לתוכן הראשי (skip link) | דלגו לתוכן |
+| טוענים… / טוענים את… (screen-reader progress) | טוען את… |
+| לא הצלחנו להשלים את הפעולה. נסו שוב. (the generic fallback error in both apps) | משהו השתבש, הפעולה לא הושלמה |
+| אפליקציית ניהול העסק (the console, when the customer app mentions it) | הקונסולה, מסוף הניהול |
 
 ## Rules
 
@@ -13,8 +76,8 @@ Model: Wolt, Midrag, Israeli bank apps. Short, direct, everyday.
 3. **One word for one thing** (glossary below). Never swap synonyms for variety.
 4. **No AI tells**: no "בואו נ...", no stacked adjectives, no em dashes in sentences, no exclamation marks, no
    "חוויה", "מושלם", "בקלות ובמהירות", "מזמינים אתכם", no "ייתכן ש..." when the cause is known.
-5. **Errors say what happened and what to do**, without apology or blame: "התוצאות לא נטענו. בדקו שיש חיבור
-   לאינטרנט ונסו שוב." Not "לא הצלחנו לטעון...".
+5. **Errors say what happened and what to do**, without apology or blame. A failed action: "לא הצלחנו לשמור. נסו שוב."; a state: "התוצאות לא נטענו. בדקו שיש חיבור
+   לאינטרנט ונסו שוב."
 6. **Empty states** say what is missing and give one action: "אין עדיין ביקורות".
 7. **Success** is a plain fact: "הביקורת פורסמה", "ההעדפות נשמרו". No "תודה!".
 8. **Numbers**: use the singular form for one ("ביקורת אחת", "בעל מקצוע אחד"), digits for more. Prices as
@@ -42,7 +105,7 @@ Model: Wolt, Midrag, Israeli bank apps. Short, direct, everyday.
 | Switch of layout | כרטיסיות / רשימה | גריד, תצוגת כרטיסים | Group label "תצוגה" |
 | Go back | חזרה | אחורה, חזור | Accessible label of the arrow |
 | Try again | נסו שוב | לחצו כאן לניסיון חוזר | |
-| Not signed in | התחברות (button), "התחברו" | כניסה למערכת | The header link "כניסה" stays |
+| Not signed in | התחברות (button and header link), "התחברו" | כניסה, כניסה למערכת | |
 
 ## Before and after
 

@@ -5033,7 +5033,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         slug: { $ref: "#/components/schemas/Slug" }
-        displayName: { type: string, examples: [סטודיו נשימה] }
+        displayName: { type: string, examples: [מיזוג השרון] }
         status: { $ref: "#/components/schemas/OrganizationStatus" }
         countryCode: { type: string, examples: [IL] }
         defaultLocale: { type: string, examples: [he-IL] }

@@ -27,7 +27,7 @@ export function RequireAccount() {
         </Banner>
         <div className="tp-row">
           <Button variant="secondary" onClick={() => void me.refetch()}>
-            ניסיון נוסף
+            ניסיון חוזר
           </Button>
           <Button variant="ghost" onClick={() => void signOut()}>
             התנתקות
@@ -39,7 +39,7 @@ export function RequireAccount() {
 
   return (
     <main className="tp-page tp-stack" aria-busy="true">
-      <span className="tp-sr-only">טוען את החשבון…</span>
+      <span className="tp-sr-only">טוענים את החשבון…</span>
       <Skeleton height={56} />
       <Skeleton height={240} />
     </main>

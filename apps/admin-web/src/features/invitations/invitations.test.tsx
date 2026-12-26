@@ -65,7 +65,7 @@ describe("invitations", () => {
               nextBefore: null,
             }),
     });
-    const table = await screen.findByRole("table", { name: "הזמנות במייל" });
+    const table = await screen.findByRole("table", { name: "הזמנות באימייל" });
     const row = within(table).getAllByRole("row")[1]!;
     expect(row).toHaveTextContent("new.coach@example.com");
     expect(row).toHaveTextContent("צוות");
@@ -95,7 +95,7 @@ describe("invitations", () => {
     await userEvent.click(await screen.findByRole("button", { name: "הזמנה חדשה" }));
     const dialog = screen.getByRole("dialog", { name: "הזמנה חדשה" });
     await userEvent.click(within(dialog).getByRole("button", { name: "יצירת הזמנה" }));
-    expect(within(dialog).getByText("כתובת מייל לא תקינה")).toBeInTheDocument();
+    expect(within(dialog).getByText("כתובת אימייל לא תקינה")).toBeInTheDocument();
 
     await userEvent.type(within(dialog).getByRole("textbox", { name: /מייל/ }), " yoga@example.com ");
     await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "תפקיד" }), "admin");
@@ -162,7 +162,7 @@ describe("invitations", () => {
         json({ link: "http://localhost:5174/join#new", createdAt: "2026-10-15T08:00:00Z" }),
     });
     const card = await screen.findByRole("region", { name: "קישור הצטרפות ללקוחות" });
-    expect(await within(card).findByText(/הקישור מוצג רק כשהוא נוצר/)).toBeInTheDocument();
+    expect(await within(card).findByText(/הקישור מוצג רק ברגע היצירה/)).toBeInTheDocument();
 
     await userEvent.click(within(card).getByRole("button", { name: "החלפת הקישור" }));
     const dialog = screen.getByRole("dialog", { name: "להחליף את קישור ההצטרפות?" });

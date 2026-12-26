@@ -101,7 +101,7 @@ describe("studio settings", () => {
     const name = await screen.findByRole("textbox", { name: /שם העסק/ });
     await userEvent.type(name, "!");
     await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("מישהו אחר שינה את הנתונים בינתיים");
+    expect(await screen.findByRole("alert")).toHaveTextContent("מישהו אחר עדכן את הנתונים בינתיים");
   });
 
   it("is not in the navigation for staff", async () => {

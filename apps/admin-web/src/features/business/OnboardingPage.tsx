@@ -47,7 +47,7 @@ export function OnboardingPage() {
         title="הקמת העסק ב־ProMarket"
       />
       <p className="tp-caption tp-muted">
-        לפני שמתחילים, כדאי לקרוא את <Link to={`/o/${studio.slug}/rules`}>הכללים שלך</Link>: איך העמוד מופיע, מענה
+        לפני שמתחילים, כדאי לקרוא את <Link to={`/o/${studio.slug}/rules`}>הכללים שלכם</Link>: איך דף העסק מופיע, מענה
         לפניות, ביקורות ותשלום.
       </p>
     </>
@@ -139,7 +139,7 @@ export function OnboardingPage() {
           {current.key !== "publish" && (
             <div>
               <Button variant="ghost" onClick={next}>
-                {current.optional ? "דילוג, אמלא אחר כך" : "לשלב הבא"}
+                {current.optional ? "דילוג והשלמה אחר כך" : "לשלב הבא"}
               </Button>
             </div>
           )}
@@ -179,7 +179,7 @@ function CurrentStep({
       return (
         <Card className="tp-stack">
           <p>
-            לפני שהדף עולה לחיפוש צוות ProMarket מוודא שהעסק רשום: מספר עוסק או ח.פ., ולתחום שדורש רישיון (כמו חשמל) גם
+            לפני שהדף עולה לחיפוש, צוות ProMarket מוודא שהעסק רשום: מספר עוסק או ח.פ., ולתחום שדורש רישיון (כמו חשמל) גם
             מספר רישיון. המספרים נשמרים מוצפנים ולא מוצגים ללקוחות.
           </p>
           {step.done ? (
@@ -188,7 +188,7 @@ function CurrentStep({
             </Banner>
           ) : step.waiting ? (
             <Banner tone="info" icon="info">
-              הפרטים נשלחו וממתינים לאישור, בדרך כלל תוך יומיים. אפשר להמשיך בינתיים.
+              הפרטים נשלחו וממתינים לאימות, בדרך כלל תוך יומיים. אפשר להמשיך בינתיים.
             </Banner>
           ) : null}
           <div className="tp-row">

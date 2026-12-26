@@ -51,7 +51,7 @@ export function ProfileScreen() {
                 event.target.value = "";
                 if (!file || !myProfile.data) return;
                 if (file.size > 8 * 1024 * 1024) {
-                  toast.show({ tone: "danger", message: "התמונה גדולה מ-8 מגה. נסו תמונה קטנה יותר." });
+                  toast.show({ tone: "danger", message: "התמונה גדולה מ־8MB. נסו תמונה קטנה יותר." });
                   return;
                 }
                 upload.mutate(
@@ -63,10 +63,10 @@ export function ProfileScreen() {
                         tone: "danger",
                         // Storage itself refuses a file over the ticket's size (H-1).
                         message: hasCode(error, "media.too_large")
-                          ? "התמונה גדולה מ-8 מגה. נסו תמונה קטנה יותר."
+                          ? "התמונה גדולה מ־8MB. נסו תמונה קטנה יותר."
                           : hasCode(error, "media.empty")
                             ? "הקובץ ריק. בחרו תמונה אחרת."
-                            : "עדכון התמונה נכשל. נסו שוב.",
+                            : "לא הצלחנו לעדכן את התמונה. נסו שוב.",
                       }),
                   },
                 );
@@ -89,7 +89,7 @@ export function ProfileScreen() {
       <div className={styles.aside}>
         {/* A business's team member signed in to the customer app; a customer belongs to no business (ProMarket). */}
         {studio && (
-          <Card as="section" small className={styles.studio} aria-label="העסק שלך">
+          <Card as="section" small className={styles.studio} aria-label="העסק שלכם">
             <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
               {studio.organization.displayName.charAt(0)}
             </span>

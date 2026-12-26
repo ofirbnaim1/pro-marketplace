@@ -21,7 +21,7 @@ async function confirmWith(email: string) {
   const card = await screen.findByRole("region", { name: "מחיקת החשבון" });
   await userEvent.click(within(card).getByRole("button", { name: "מחיקת החשבון" }));
   const dialog = await screen.findByRole("dialog", { name: "מחיקת החשבון" });
-  await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת המייל של החשבון/ }), email);
+  await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת האימייל של החשבון/ }), email);
   await userEvent.click(within(dialog).getByRole("button", { name: "מחיקת החשבון" }));
   return dialog;
 }
@@ -36,7 +36,7 @@ describe("deleting my account from the console's account page", () => {
     const { api, redirect } = renderPage();
     const dialog = await confirmWith("dana@example.com");
     expect(dialog).toHaveTextContent("נמחקים: ההתחברות, הגישה לכל העסקים וההתראות בטלפון.");
-    expect(dialog).toHaveTextContent("נשארים בעסק: הרשומה שלך, הפניות וההודעות");
+    expect(dialog).toHaveTextContent("נשארים בעסק: הרשומה שלכם, הפניות וההודעות");
     await waitFor(() => expect(deleteBodies(api)).toEqual([{ confirmEmail: "dana@example.com" }]));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(expect.stringMatching(/\/logout\?/)));
   });
@@ -44,7 +44,7 @@ describe("deleting my account from the console's account page", () => {
   it("sends nothing while the email doesn't match", async () => {
     const { api } = renderPage();
     const dialog = await confirmWith("someone@example.com");
-    expect(within(dialog).getByText("כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה.")).toBeInTheDocument();
+    expect(within(dialog).getByText("כתבו את כתובת האימייל של החשבון, בדיוק כפי שהיא מופיעה.")).toBeInTheDocument();
     expect(deleteBodies(api)).toHaveLength(0);
   });
 

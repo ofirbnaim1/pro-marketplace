@@ -135,7 +135,7 @@ function TemplateForm({ template }: { template: NotificationTemplate }) {
       toast.show({
         tone: "success",
         icon: "check",
-        message: reset || resetPush ? "הנוסח חזר לנוסח של ProMarket" : "הנוסח נשמר",
+        message: reset || resetPush ? "הנוסח הוחזר לנוסח של ProMarket" : "הנוסח נשמר",
       });
     },
   });
@@ -154,7 +154,7 @@ function TemplateForm({ template }: { template: NotificationTemplate }) {
   const localError = (field: TemplateField): string | undefined => {
     const [name, part] = field.split(".") as [TemplateChannelName, "subject" | "body"];
     const text = drafts[name][part];
-    if (!text.trim()) return part === "subject" ? "צריך כותרת." : "צריך גוף הודעה.";
+    if (!text.trim()) return part === "subject" ? "כתבו כותרת." : "כתבו את גוף ההודעה.";
     const unknown = unknownVariables(text, template.variables);
     if (unknown.length > 0) return `המשתנה {{${unknown[0]}}} לא קיים בהודעה הזו. בחרו מהרשימה.`;
     return undefined;
@@ -239,7 +239,7 @@ function TemplateForm({ template }: { template: NotificationTemplate }) {
                 required
                 help={
                   channel === "push"
-                    ? `בפוש נשלחת רק הפסקה הראשונה, בלי עיצוב, עד ${PUSH_BODY_LIMIT} תווים.`
+                    ? `בהתראה בטלפון נשלחת רק הפסקה הראשונה, בלי עיצוב, עד ${PUSH_BODY_LIMIT} תווים.`
                     : "שורה ריקה מתחילה פסקה. **מודגש**, [טקסט](https://…) לקישור."
                 }
                 error={fieldError(`${channel}.body`)}
@@ -283,7 +283,7 @@ function TemplateForm({ template }: { template: NotificationTemplate }) {
             />
             {channel === "push" && pushCut && (
               <p className="tp-caption tp-muted" aria-live="polite">
-                הגוף ארוך מ־{PUSH_BODY_LIMIT} תווים ונחתך בפוש ({Array.from(pushPreview).length} תווים מוצגים).
+                הגוף ארוך מ־{PUSH_BODY_LIMIT} תווים ונחתך בהתראה בטלפון ({Array.from(pushPreview).length} תווים מוצגים).
               </p>
             )}
           </section>
@@ -295,7 +295,7 @@ function TemplateForm({ template }: { template: NotificationTemplate }) {
           {hasCode(save.error, "template.invalid")
             ? "הכותרת או הגוף ריקים או ארוכים מדי."
             : hasCode(save.error, "concurrency.conflict")
-              ? "מישהו אחר שינה את הנוסח בינתיים. רעננו ונסו שוב."
+              ? "הנוסח עודכן בינתיים על ידי מישהו אחר. רעננו ונסו שוב."
               : errorMessage(save.error, "לא הצלחנו לשמור את הנוסח. נסו שוב.")}
         </Banner>
       )}

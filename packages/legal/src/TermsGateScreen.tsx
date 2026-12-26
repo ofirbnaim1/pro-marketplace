@@ -3,7 +3,7 @@ import { formatLegalDate } from "./version";
 
 /**
  * The screen between a signed-in person and the app until they accept the current terms and privacy policy: the first
- * time (an unticked box, never pre-ticked, worded "קראתי ואני מסכים/ה לתקנון ולמדיניות הפרטיות"), and again when a newer version exists. Presentational: each app wires its
+ * time (an unticked box, never pre-ticked, worded "קראתי את התקנון ואת מדיניות הפרטיות, והם מקובלים עליי"), and again when a newer version exists. Presentational: each app wires its
  * own API call and sign-out. The two texts open in a new tab so what was typed or chosen here is not lost.
  */
 export function TermsGateScreen({
@@ -53,7 +53,7 @@ export function TermsGateScreen({
         noValidate
       >
         <span className="tp-eyebrow">ProMarket</span>
-        <h1>{update ? "עדכנו את התקנון" : "לפני שממשיכים"}</h1>
+        <h1>{update ? "התקנון עודכן" : "לפני שממשיכים"}</h1>
         {update ? (
           <p>
             התקנון ומדיניות הפרטיות עודכנו (גרסה <bdi>{version}</bdi>, בתוקף מ־{formatLegalDate(effectiveDate)}). כדי
@@ -64,7 +64,8 @@ export function TermsGateScreen({
         )}
         {audience === "business" && (
           <p className="tp-muted">
-            לבעלי עסקים: בתקנון יש פרקים על המנוי, על הביקורות ועל המענה לפניות. בתפריט יש גם מסך „הכללים שלך” עם תקציר.
+            לבעלי עסקים: התקנון כולל פרקים על המנוי, על הביקורות ועל המענה לפניות. בתפריט יש גם מסך „הכללים שלכם” עם
+            תקציר.
           </p>
         )}
         <div className={missing ? "tp-field tp-field--invalid" : "tp-field"}>
@@ -81,14 +82,15 @@ export function TermsGateScreen({
               }}
             />
             <span>
-              קראתי ואני מסכים/ה ל
+              קראתי את{" "}
               <a href="/terms" target="_blank" rel="noopener">
-                תקנון
+                התקנון
               </a>{" "}
-              ול
+              ואת{" "}
               <a href="/privacy" target="_blank" rel="noopener">
                 מדיניות הפרטיות
               </a>
+              , והם מקובלים עליי
             </span>
           </label>
           {missing && (

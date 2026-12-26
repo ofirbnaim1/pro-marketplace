@@ -25,7 +25,7 @@ type Status = Item["status"];
 
 const statusText: Record<Status, string> = {
   pending: "ממתין",
-  approved: "מאושר",
+  approved: "מאומת",
   rejected: "נדחה",
   suspended: "מושעה",
 };
@@ -96,7 +96,11 @@ export function OperatorVerificationsPage() {
         <Skeleton height={160} />
       ) : items.length === 0 ? (
         <EmptyState icon={needle ? "search" : "check"} title={needle ? "לא נמצא עסק שמתאים" : "אין עסקים במצב הזה"}>
-          {needle ? "נסו חיפוש אחר או נקו אותו." : status === "pending" ? "כל מי ששלח מספרים כבר נבדק." : undefined}
+          {needle
+            ? "נסו חיפוש אחר או נקו אותו."
+            : status === "pending"
+              ? "כל העסקים ששלחו מספרים כבר נבדקו."
+              : undefined}
         </EmptyState>
       ) : (
         <table className={styles.table} aria-label="עסקים לאימות">
@@ -131,7 +135,9 @@ export function OperatorVerificationsPage() {
                     ))}
                     {item.licenceRequired && !item.hasLicence && <Chip tone="danger">חסר מספר רישיון</Chip>}
                     {(item.pendingLicences ?? 0) > 0 && (
-                      <Chip tone="warning">{item.pendingLicences} רישיונות לבדיקה</Chip>
+                      <Chip tone="warning">
+                        {item.pendingLicences === 1 ? "רישיון אחד לבדיקה" : `${item.pendingLicences} רישיונות לבדיקה`}
+                      </Chip>
                     )}
                   </span>
                 </td>
@@ -215,7 +221,7 @@ function CaseDialog({ item, onClose }: { item: Item; onClose: () => void }) {
     >
       {opened.isError ? (
         <Banner tone="danger" icon="info">
-          {operatorError(opened.error, "לא הצלחנו לפתוח את התיק.")}
+          {operatorError(opened.error, "לא הצלחנו לפתוח את התיק. נסו שוב.")}
         </Banner>
       ) : !opened.data ? (
         <Skeleton height={80} />
@@ -241,7 +247,7 @@ function CaseDialog({ item, onClose }: { item: Item; onClose: () => void }) {
       </Field>
       {decide.isError && (
         <Banner tone="danger" icon="info">
-          {operatorError(decide.error, "לא הצלחנו לשמור את ההחלטה.")}
+          {operatorError(decide.error, "לא הצלחנו לשמור את ההחלטה. נסו שוב.")}
         </Banner>
       )}
     </Dialog>
@@ -278,7 +284,7 @@ function LicenceCases({ organizationId }: { organizationId: string }) {
   if (cases.isError)
     return (
       <Banner tone="danger" icon="info">
-        {operatorError(cases.error, "לא הצלחנו לטעון את הרישיונות.")}
+        {operatorError(cases.error, "לא הצלחנו לטעון את הרישיונות. נסו שוב.")}
       </Banner>
     );
   if (!cases.data) return <Skeleton height={48} />;
@@ -370,7 +376,7 @@ function LicenceCaseCard({ item, organizationId }: { item: LicenceCase; organiza
           </Field>
           {decide.isError && (
             <Banner tone="danger" icon="info">
-              {operatorError(decide.error, "לא הצלחנו לשמור את ההחלטה.")}
+              {operatorError(decide.error, "לא הצלחנו לשמור את ההחלטה. נסו שוב.")}
             </Banner>
           )}
           <div className="tp-row">

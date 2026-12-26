@@ -39,10 +39,10 @@ describe("deleting my account (A-1, A-2)", () => {
   it("says what goes and what the studio keeps before anything happens", async () => {
     renderProfile();
     const dialog = await openDialog();
-    expect(dialog).toHaveTextContent("ההתחברות שלך: לא תוכלו להיכנס עם החשבון הזה.");
-    expect(dialog).toHaveTextContent("ההתראות בטלפון: המכשירים שלך לא יקבלו עוד התראות.");
+    expect(dialog).toHaveTextContent("ההתחברות שלכם: לא תוכלו להתחבר עוד עם החשבון הזה.");
+    expect(dialog).toHaveTextContent("ההתראות בטלפון: המכשירים שלכם לא יקבלו עוד התראות.");
     // A-2 as A1 built it (docs/32 section 9): the inbox and the preferences stay with the studio's record.
-    expect(dialog).toHaveTextContent("הרשומה שלך בעסק: השם, הפניות וההודעות שהעסק שלח.");
+    expect(dialog).toHaveTextContent("הרשומה שלכם בעסק: השם, הפניות וההודעות שהעסק שלח.");
     expect(dialog).not.toHaveTextContent("העדפות ההתראות");
     expect(dialog).toHaveTextContent("כדי לאשר, כתבו noga@example.com");
   });
@@ -50,9 +50,9 @@ describe("deleting my account (A-1, A-2)", () => {
   it("asks for the account's email typed and sends nothing until it matches", async () => {
     const { api } = renderProfile();
     const dialog = await openDialog();
-    await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת המייל של החשבון/ }), "other@example.com");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת האימייל של החשבון/ }), "other@example.com");
     await userEvent.click(within(dialog).getByRole("button", { name: "מחיקת החשבון" }));
-    expect(within(dialog).getByText("כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה.")).toBeInTheDocument();
+    expect(within(dialog).getByText("כתבו את כתובת האימייל של החשבון, בדיוק כפי שהיא מופיעה.")).toBeInTheDocument();
     expect(deletes(api)).toHaveLength(0);
   });
 
@@ -60,7 +60,10 @@ describe("deleting my account (A-1, A-2)", () => {
     window.localStorage.setItem(`promarket.client-web.passes.${studioId}`, "1");
     const { api, redirect } = renderProfile();
     const dialog = await openDialog();
-    await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת המייל של החשבון/ }), " Noga@Example.com ");
+    await userEvent.type(
+      within(dialog).getByRole("textbox", { name: /כתובת האימייל של החשבון/ }),
+      " Noga@Example.com ",
+    );
     await userEvent.click(within(dialog).getByRole("button", { name: "מחיקת החשבון" }));
     await waitFor(() => expect(deletes(api)).toEqual([{ confirmEmail: "Noga@Example.com" }]));
     await waitFor(() =>
@@ -83,20 +86,20 @@ describe("deleting my account (A-1, A-2)", () => {
       ),
     );
     const dialog = await openDialog();
-    await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת המייל של החשבון/ }), "noga@example.com");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת האימייל של החשבון/ }), "noga@example.com");
     await userEvent.click(within(dialog).getByRole("button", { name: "מחיקת החשבון" }));
-    const banner = await within(dialog).findByText(/אין בעלים נוסף מלבדך/);
-    expect(banner).toHaveTextContent("לעסק נשימה מיזוג אוויר אין בעלים נוסף מלבדך.");
-    expect(banner).toHaveTextContent('בחרו "העברת הבעלות"');
+    const banner = await within(dialog).findByText(/אין בעלים נוסף מלבדכם/);
+    expect(banner).toHaveTextContent("לעסק נשימה מיזוג אוויר אין בעלים נוסף מלבדכם.");
+    expect(banner).toHaveTextContent("בחרו ״העברת הבעלות״");
     expect(redirect).not.toHaveBeenCalled();
   });
 
   it("offers to sign in again when the API wants a recent sign-in", async () => {
     const { redirect } = renderProfile(problem(401, "auth.step_up_required"));
     const dialog = await openDialog();
-    await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת המייל של החשבון/ }), "noga@example.com");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /כתובת האימייל של החשבון/ }), "noga@example.com");
     await userEvent.click(within(dialog).getByRole("button", { name: "מחיקת החשבון" }));
-    expect(await within(dialog).findByText(/צריך לאמת שוב את הזהות/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/דורשת אימות זהות מחדש/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "התחברות מחדש" }));
     // The Hosted UI's logout leads back to the sign-in with the password asked again. signIn is async (it builds the
     // logout URL first), so the redirect comes after the click resolves.

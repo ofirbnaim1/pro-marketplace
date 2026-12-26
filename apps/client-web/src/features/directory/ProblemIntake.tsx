@@ -50,7 +50,7 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
 
   function read(problem: string) {
     if (problem.trim().length < 3) {
-      setError("ספרו לנו במשפט אחד מה קרה.");
+      setError("תארו במשפט אחד מה קרה.");
       return;
     }
     speech.stop();
@@ -83,7 +83,7 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
           ספרו מה קרה בבית. <em>נמצא מי שיתקן.</em>
         </Title>
         <p className={styles.lead}>
-          לא צריך לדעת איזה בעל מקצוע מחפשים. כתבו, הקליטו או צלמו, ונציג בעלי מקצוע מדורגים שמתאימים, בלי עמלות.
+          לא צריך לדעת איזה בעל מקצוע לחפש. כתבו, הקליטו או צלמו, ונציג בעלי מקצוע מתאימים ומדורגים, בלי עמלות.
         </p>
 
         <form
@@ -113,7 +113,7 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
                 <i />
                 <i />
               </span>
-              מקשיבים... דברו, ולחצו שוב כשסיימתם
+              מקשיבים… דברו ולחצו שוב כשתסיימו
             </p>
           )}
           <div className={styles.tools}>
@@ -131,7 +131,7 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
             )}
             <PhotoPicker files={files} onChange={setFiles} max={maxPhotos} label="צילום" />
             <Button type="submit" variant="rose" className={styles.submit}>
-              מצאו לי בעל מקצוע
+              מציאת בעל מקצוע
             </Button>
           </div>
         </form>
@@ -148,9 +148,9 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
 
       {answer && (
         <section className={styles.result} aria-labelledby={`${titleId}-result`}>
-          <p className={styles.eyebrow}>הבנו ככה</p>
+          <p className={styles.eyebrow}>כך הבנו</p>
           <h2 id={`${titleId}-result`} ref={resultHeading} tabIndex={-1} className={styles.resultTitle}>
-            {trade ? `נשמע שצריך ${tradeAsk[trade.slug] ?? trade.name}` : "לא בטוחים איזה תחום. בחרו אחד:"}
+            {trade ? `נשמע שצריך ${tradeAsk[trade.slug] ?? trade.name}` : "לא הצלחנו לזהות תחום. בחרו אחד:"}
           </h2>
           {answer.safety && (
             <Banner tone={answer.safety === "flood" ? "warning" : "danger"} icon="info">
@@ -160,11 +160,11 @@ export function ProblemIntake({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
 
           <div className={styles.facts}>
             <Chip tone={answer.urgency === "today" ? "warning" : "neutral"}>{urgencyLabels[answer.urgency]}</Chip>
-            <span className="tp-muted">ההערכה לפי המילים שכתבתם. בעל המקצוע יאשר אחרי שיראה.</span>
+            <span className="tp-muted">ההערכה לפי המילים שכתבתם. בעל המקצוע יאשר אותה אחרי שיראה את הפנייה.</span>
           </div>
 
           <Choices
-            label={trade ? "תחום אחר?" : "תחום"}
+            label={trade ? "תחום אחר" : "תחום"}
             items={(trades.data?.items ?? []).map((t) => ({ slug: t.slug, name: t.name }))}
             selected={tradeSlug ?? ""}
             onChoose={setTradeSlug}

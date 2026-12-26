@@ -99,7 +99,7 @@ export async function seedDemoActivity(api = "http://localhost:5080", log = cons
         phone: "050-000-0102",
         name: "יוסי מזרחי",
         scores: [4, 3, 4, 4],
-        text: "עבודה טובה, קצת יקר ממה שציפיתי אבל המזגן עובד מצוין.",
+        text: "עבודה טובה. קצת יקר ממה שציפיתי, אבל המזגן עובד מצוין.",
       },
     ];
     for (const reviewer of reviewers) {
@@ -121,7 +121,7 @@ export async function seedDemoActivity(api = "http://localhost:5080", log = cons
       written.push(review.json.reviewId);
     }
     await call(api, tokens[demo.pro], "POST", `${org}/business/reviews/${written[0]}/reply`, {
-      text: "תודה רבה דנה! שמחנו לעזור, נתראה בניקוי הבא.",
+      text: "תודה דנה, שמחנו לעזור. נתראה בניקוי הבא.",
     });
     await call(api, tokens[demo.pro], "POST", `${org}/business/reviews/${written[1]}/reports`, {
       reason: "other",
@@ -159,7 +159,7 @@ export async function seedDemoActivity(api = "http://localhost:5080", log = cons
         businessSlug: demo.business.slug,
         tradeId: demo.airConditioning,
         cityId: demo.raanana,
-        description: "המזגן בסלון מטפטף מים ולא מקרר. מזגן עילי בן 6 שנים.",
+        description: "המזגן בסלון מטפטף מים ולא מקרר. מזגן עילי בן שש שנים.",
         urgency: "this_week",
         preferredTime: "אחר הצהריים",
         neighbourhood: "מרכז העיר",
@@ -176,7 +176,7 @@ export async function seedDemoActivity(api = "http://localhost:5080", log = cons
         tokens[demo.pro],
         "POST",
         `${org}/inquiries/${id}/messages`,
-        { body: "היי דנה, אפשר להגיע ביום רביעי בין 15:00 ל־17:00. מתאים?" },
+        { body: "שלום דנה, אפשר להגיע ביום רביעי בין 15:00 ל־17:00. מתאים?" },
         { allow: [400, 404, 409] },
       );
       await call(
@@ -184,7 +184,7 @@ export async function seedDemoActivity(api = "http://localhost:5080", log = cons
         tokens[demo.customer],
         "POST",
         `/api/v1/me/inquiries/${id}/messages`,
-        { body: "מעולה, רביעי מתאים. תודה!" },
+        { body: "מעולה, רביעי מתאים. תודה." },
         { allow: [400, 404, 409] },
       );
       await call(
@@ -196,7 +196,7 @@ export async function seedDemoActivity(api = "http://localhost:5080", log = cons
           businessSlug: demo.business.slug,
           tradeId: demo.airConditioning,
           cityId: demo.kfarSaba,
-          description: "צריך התקנה של מזגן עילי חדש בחדר שינה, כולל נקודת חשמל אם אפשר.",
+          description: "דרושה התקנה של מזגן עילי חדש בחדר השינה, כולל נקודת חשמל אם אפשר.",
           urgency: "flexible",
         },
         { allow: [400, 404, 409, 429] },

@@ -29,7 +29,7 @@ export const categories = Object.keys(categoryLabels) as ComplaintCategory[];
 /** What the customer reads about the outcome ProMarket's team chose. */
 export const outcomeLabels: Record<NonNullable<Complaint["outcome"]>, string> = {
   resolved: "הנושא נפתר",
-  unfounded: "הדיווח לא נמצא מוצדק",
+  unfounded: "הדיווח נמצא לא מבוסס",
   referred: "הנושא הועבר לטיפול",
   warning: "העסק קיבל אזהרה",
   suspension: "העסק הושעה",
@@ -83,19 +83,19 @@ const messages: Record<string, string> = {
   "complaint.description_too_short": "תארו את הבעיה בכמה מילים (לפחות 10 תווים).",
   "complaint.description_too_long": "התיאור יכול להכיל עד 1500 תווים.",
   "complaint.too_many_photos": "אפשר לצרף עד 5 תמונות.",
-  "complaint.photo_invalid": "אחת התמונות לא הועלתה כמו שצריך. בחרו אותה שוב.",
+  "complaint.photo_invalid": "אחת התמונות לא הועלתה. בחרו אותה שוב.",
   "complaint.already_open": "כבר יש דיווח פתוח על הפנייה הזו. אפשר לעקוב אחריו כאן.",
-  "complaint.too_many_open": "יש לך כמה דיווחים פתוחים. נחכה לטיפול בהם לפני דיווח נוסף.",
-  "complaint.rate_limited": "שלחת היום את מספר הדיווחים המרבי. אפשר לנסות שוב מחר.",
+  "complaint.too_many_open": "עדיין יש לכם דיווחים פתוחים. אפשר לשלוח דיווח נוסף אחרי שנסיים לטפל בהם.",
+  "complaint.rate_limited": "הגעתם היום למספר הדיווחים המרבי. אפשר לשלוח שוב מחר.",
   "inquiry.not_found": "הפנייה לא נמצאה.",
   "inquiry.closed": "אי אפשר להעלות תמונות לפנייה סגורה. אפשר לשלוח את הדיווח בלי תמונות.",
   "inquiry.too_many_photos": "הגעתם למספר התמונות המרבי בפנייה הזו.",
   "media.type": "אפשר לצרף תמונות JPEG, PNG או WebP בלבד.",
-  "media.too_large": "תמונה יכולה להיות עד 8MB.",
+  "media.too_large": "גודל התמונה המרבי הוא 8MB.",
   "media.empty": "הקובץ ריק. בחרו תמונה אחרת.",
-  "media.not_an_image": "הקובץ הזה לא תמונה שאפשר להשתמש בה. בחרו תמונה אחרת.",
+  "media.not_an_image": "הקובץ שנבחר אינו תמונה תקינה. בחרו תמונה אחרת.",
   "media.unavailable": "אי אפשר לצרף תמונות כרגע. אפשר לשלוח את הדיווח בלי תמונות.",
-  "media.storage_refused": "העלאת התמונה נכשלה. נסו שוב.",
+  "media.storage_refused": "לא הצלחנו להעלות את התמונה. נסו שוב.",
 };
 
 export function complaintError(error: unknown, fallback = "לא הצלחנו לשלוח את הדיווח. נסו שוב."): string {

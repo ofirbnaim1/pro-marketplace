@@ -93,7 +93,7 @@ describe("people list", () => {
     expect(
       new URL(api.requests.find((request) => request.url.includes("/people"))!.url).searchParams.get("status"),
     ).toBe("active");
-    await userEvent.type(screen.getByRole("searchbox", { name: "חיפוש לפי שם, טלפון או מייל" }), "050-123");
+    await userEvent.type(screen.getByRole("searchbox", { name: "חיפוש לפי שם, טלפון או אימייל" }), "050-123");
     await waitFor(() =>
       expect(api.requests.some((request) => new URL(request.url).searchParams.get("query") === "+97250123")).toBe(true),
     );
@@ -113,8 +113,8 @@ describe("people list", () => {
     await userEvent.click(await screen.findByRole("button", { name: "לקוח חדש" }));
     const dialog = screen.getByRole("dialog", { name: "לקוח חדש" });
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));
-    expect(within(dialog).getByText("צריך שם")).toBeInTheDocument();
-    expect(within(dialog).getByText("צריך טלפון או מייל")).toBeInTheDocument();
+    expect(within(dialog).getByText("הזינו שם")).toBeInTheDocument();
+    expect(within(dialog).getByText("הזינו טלפון או אימייל")).toBeInTheDocument();
 
     await userEvent.type(within(dialog).getByRole("textbox", { name: /שם לתצוגה/ }), "נועה לוי");
     await userEvent.type(within(dialog).getByRole("textbox", { name: "טלפון" }), "050-1234567");

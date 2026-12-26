@@ -36,7 +36,7 @@ export interface PhoneSignInScreenProps<T = PhoneTokens> {
   subtitle: ReactNode;
   /** Gets the answer of `verify` once the code is right: the tokens the page adopts, or the account. */
   onSignedIn: (result: T) => void;
-  /** The code step's button: "כניסה" for sign-in, "אימות" when a signed-in account adds its phone. */
+  /** The code step's button: "התחברות" for sign-in, "אימות" when a signed-in account adds its phone. */
   submitLabel?: string;
   /** Another way in (email and password), when this environment has one. */
   other?: ReactNode;
@@ -48,15 +48,15 @@ export interface PhoneSignInScreenProps<T = PhoneTokens> {
 export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: number | null = null): string {
   switch (code) {
     case "phone_invalid":
-      return "זה לא נראה כמו מספר נייד ישראלי. כתבו למשל 050-2345678.";
+      return "מספר הנייד לא תקין. כתבו מספר ישראלי, למשל 050-2345678.";
     case "code_invalid":
-      return "הקוד הוא 6 ספרות.";
+      return "קוד האימות כולל 6 ספרות.";
     case "code_mismatch":
       return "הקוד לא נכון. בדקו את ההודעה ונסו שוב.";
     case "code_expired":
-      return "הקוד כבר לא בתוקף. שלחו קוד חדש.";
+      return "תוקף הקוד פג. בקשו קוד חדש.";
     case "too_many_attempts":
-      return "יותר מדי ניסיונות עם הקוד הזה. שלחו קוד חדש.";
+      return "יותר מדי ניסיונות עם הקוד הזה. בקשו קוד חדש.";
     case "resend_too_soon":
       return retryAfterSeconds ? `אפשר לבקש קוד חדש בעוד ${retryAfterSeconds} שניות.` : "אפשר לבקש קוד חדש בעוד רגע.";
     case "rate_limited":
@@ -64,7 +64,7 @@ export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: nu
     case "daily_limit":
       return "נשלחו יותר מדי קודים למספר הזה היום. נסו שוב מחר.";
     case "unavailable":
-      return "הכניסה עם הטלפון לא זמינה כרגע. נסו שוב מאוחר יותר.";
+      return "ההתחברות עם הטלפון לא זמינה כרגע. נסו שוב מאוחר יותר.";
     case "captcha_failed":
       return "בדיקת האבטחה נכשלה. רעננו את הדף ונסו שוב.";
     case "captcha_unavailable":
@@ -72,11 +72,11 @@ export function phoneErrorText(code: PhoneSignInErrorCode, retryAfterSeconds: nu
     case "delivery_failed":
       return "לא הצלחנו לשלוח את הקוד ב־WhatsApp. נסו שוב.";
     case "account_disabled":
-      return "החשבון הזה מושבת. פנו אלינו ונעזור.";
+      return "החשבון הזה הושבת. לפרטים פנו אלינו.";
     case "phone_in_use":
       return "המספר הזה כבר מחובר לחשבון אחר.";
     case "failed":
-      return "משהו השתבש. בדקו את החיבור ונסו שוב.";
+      return "לא הצלחנו להשלים את הפעולה. בדקו את החיבור ונסו שוב.";
   }
 }
 
@@ -93,7 +93,7 @@ export function PhoneSignInScreen<T = PhoneTokens>({
   subtitle,
   onSignedIn,
   other,
-  submitLabel = "כניסה",
+  submitLabel = "התחברות",
   tickMs = 1000,
 }: PhoneSignInScreenProps<T>) {
   const [step, setStep] = useState<Step>({ name: "phone" });
@@ -276,7 +276,7 @@ function CodeStep({ challenge, notice, busy, tickMs, submitLabel, onBack, onRese
         </Banner>
       )}
       <fieldset className={styles.codeGroup} disabled={checking || spent}>
-        <legend className={styles.legend}>הקוד בן {length} ספרות</legend>
+        <legend className={styles.legend}>קוד אימות בן {length} ספרות</legend>
         <div className={styles.boxes} dir="ltr">
           {digits.map((digit, index) => (
             <input

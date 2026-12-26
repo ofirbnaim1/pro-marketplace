@@ -57,7 +57,7 @@ export function TagDialog({
       onClose();
     },
   });
-  const nameError = submitted && name.trim() === "" ? "צריך שם לתגית." : undefined;
+  const nameError = submitted && name.trim() === "" ? "כתבו שם לתגית." : undefined;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -82,7 +82,7 @@ export function TagDialog({
       }
     >
       <form id="tag-form" className="tp-stack" onSubmit={submit} noValidate>
-        <Field label="שם" required error={nameError} help={`עד ${TAG_NAME_MAX} תווים, למשל "בוקר" או "ייבוא 17.10".`}>
+        <Field label="שם" required error={nameError} help={`עד ${TAG_NAME_MAX} תווים, למשל ״בוקר״ או ״ייבוא 17.10״.`}>
           <Input value={name} maxLength={TAG_NAME_MAX} onChange={(event) => setName(event.target.value)} />
         </Field>
         <Field label="צבע">
@@ -95,7 +95,7 @@ export function TagDialog({
           </Select>
         </Field>
         <div className="tp-row" style={{ gap: 8 }}>
-          <span className="tp-caption tp-muted">כך היא תיראה:</span>
+          <span className="tp-caption tp-muted">כך התגית תיראה:</span>
           <Chip tone={tagTone(color)}>{name.trim() || "תגית"}</Chip>
         </div>
         {save.isError && (

@@ -51,25 +51,25 @@ export function OperatorComplaintsPage() {
   return (
     <>
       <div className="tp-row" style={{ justifyContent: "space-between" }}>
-        <h1>תלונות</h1>
+        <h1>דיווחים על עבודות</h1>
         <Segmented
           label="מצב"
           value={filter}
           onChange={setFilter}
           options={[
-            { value: "open", label: "פתוחות" },
+            { value: "open", label: "פתוחים" },
             { value: "closed", label: "שנסגרו" },
           ]}
         />
       </div>
       {queue.isError ? (
         <Banner tone="danger" icon="info">
-          {operatorError(queue.error, "לא הצלחנו לטעון את התלונות. נסו שוב.")}
+          {operatorError(queue.error, "לא הצלחנו לטעון את הדיווחים. נסו שוב.")}
         </Banner>
       ) : !queue.data ? (
         <Skeleton height={160} />
       ) : queue.data.items.length === 0 ? (
-        <p className="tp-muted">אין תלונות במצב הזה.</p>
+        <p className="tp-muted">אין דיווחים במצב הזה.</p>
       ) : (
         <ul className={styles.list}>
           {queue.data.items.map((item) => (
@@ -87,13 +87,13 @@ export function OperatorComplaintsPage() {
                 </div>
                 <div className={styles.counts}>
                   <Chip plain tone="neutral">
-                    {item.businessOpenCount ?? 0} פתוחות · {item.businessTotalCount ?? 0} בסך הכול לעסק
+                    {item.businessOpenCount ?? 0} פתוחים · {item.businessTotalCount ?? 0} בסך הכול לעסק
                   </Chip>
                   <Chip plain tone={item.businessAnswer ? "success" : "warning"}>
                     {item.businessAnswer ? "העסק הגיב" : `העסק עוד לא הגיב (עד ${dayText(item.businessDueAt)})`}
                   </Chip>
                 </div>
-                <p className={styles.words}>{item.description ?? "הנוסח נמחק."}</p>
+                <p className={styles.words}>{item.description ?? "תוכן הדיווח נמחק."}</p>
                 {item.status === "open" ? (
                   <Button size="sm" variant="secondary" onClick={() => setOpen(item)}>
                     פתיחה והחלטה
@@ -131,7 +131,7 @@ function DecideDialog({ complaint, onClose }: { complaint: Complaint; onClose: (
         }),
       ),
     onSuccess: async () => {
-      toast.show({ tone: "success", icon: "check", message: "התלונה נסגרה והלקוח קיבל הודעה." });
+      toast.show({ tone: "success", icon: "check", message: "הדיווח נסגר והלקוח קיבל הודעה." });
       await queryClient.invalidateQueries({ queryKey: ["operator-complaints"] });
       onClose();
     },
@@ -146,11 +146,11 @@ function DecideDialog({ complaint, onClose }: { complaint: Complaint; onClose: (
       description="קראו את הדיווח ואת תגובת העסק, ובחרו תוצאה. ההסבר הקצר יוצג ללקוח ולעסק."
       actions={
         <Button loading={decide.isPending} disabled={!ready} onClick={() => decide.mutate()}>
-          סגירת התלונה
+          סגירת הדיווח
         </Button>
       }
     >
-      <p className={styles.words}>{complaint.description ?? "הנוסח נמחק."}</p>
+      <p className={styles.words}>{complaint.description ?? "תוכן הדיווח נמחק."}</p>
       {complaint.photos.length > 0 && (
         <ul className={styles.photos} aria-label="תמונות מהלקוח">
           {complaint.photos.map((photo) => (
@@ -184,7 +184,7 @@ function DecideDialog({ complaint, onClose }: { complaint: Complaint; onClose: (
       </Field>
       {outcome === "suspension" && (
         <Banner tone="warning" icon="info">
-          השעיה מוציאה את העסק מהחיפוש מיד.
+          השעיה מסירה את העסק מהחיפוש מייד.
         </Banner>
       )}
       <Field label="הסבר קצר" required help="5 עד 500 תווים. הלקוח והעסק יראו אותו.">
@@ -192,7 +192,7 @@ function DecideDialog({ complaint, onClose }: { complaint: Complaint; onClose: (
       </Field>
       {decide.isError && (
         <Banner tone="danger" icon="info">
-          {complaintError(decide.error, "לא הצלחנו לשמור את ההחלטה.")}
+          {complaintError(decide.error, "לא הצלחנו לשמור את ההחלטה. נסו שוב.")}
         </Banner>
       )}
     </Dialog>

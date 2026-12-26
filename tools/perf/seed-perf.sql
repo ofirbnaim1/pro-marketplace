@@ -156,9 +156,9 @@ INSERT INTO marketplace.reviews (organization_id, id, customer_account_id, revie
     score_price, score_time, score_attitude, text, status, business_reply, business_replied_at, created_at, created_on, updated_at)
 SELECT b.org, r.id, r.account_id, 'לקוח ' || r.k, 'review_request', r.request_id,
        3 + r.k % 3, 2 + r.k % 4, 3 + (r.k / 3) % 3, 4 + r.k % 2,
-       CASE WHEN r.k % 3 = 0 THEN NULL ELSE 'חוות דעת לבדיקת עומס מספר ' || r.k || '. עבודה טובה ומקצועית.' END,
+       CASE WHEN r.k % 3 = 0 THEN NULL ELSE 'ביקורת לבדיקת עומס מספר ' || r.k || '. עבודה טובה ומקצועית.' END,
        CASE WHEN r.k % 50 = 0 THEN 'held' ELSE 'published' END,
-       CASE WHEN r.k % 5 = 0 THEN 'תודה רבה!' END, CASE WHEN r.k % 5 = 0 THEN r.created_at + interval '1 day' END,
+       CASE WHEN r.k % 5 = 0 THEN 'תודה רבה.' END, CASE WHEN r.k % 5 = 0 THEN r.created_at + interval '1 day' END,
        r.created_at, (r.created_at AT TIME ZONE 'Asia/Jerusalem')::date, r.created_at
 FROM perf_review r JOIN perf_business b ON b.n = r.n;
 ANALYZE marketplace.reviews;

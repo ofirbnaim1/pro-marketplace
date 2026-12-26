@@ -102,7 +102,7 @@ describe("the search home / (M-3)", () => {
     expect(
       within(await screen.findByRole("region", { name: "ערים" })).getByRole("link", { name: "הרצליה" }),
     ).toHaveAttribute("href", "/search?city=herzliya");
-    expect(screen.getByRole("link", { name: "כניסה" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "התחברות" })).toBeInTheDocument();
 
     const user = userEvent.setup();
     const form = screen.getByRole("search", { name: "חיפוש בעל מקצוע" });
@@ -145,7 +145,7 @@ describe("what happened? on the home page (design direction A)", () => {
 
       const user = userEvent.setup();
       await user.type(await screen.findByRole("textbox", { name: "מה קרה?" }), "המזגן בסלון מטפטף מים, דחוף");
-      await user.click(screen.getByRole("button", { name: "מצאו לי בעל מקצוע" }));
+      await user.click(screen.getByRole("button", { name: "מציאת בעל מקצוע" }));
 
       expect(await screen.findByRole("heading", { level: 2, name: "נשמע שצריך טכנאי מיזוג אוויר" })).toHaveFocus();
       expect(screen.getByText("דחוף, היום")).toBeInTheDocument();
@@ -171,13 +171,13 @@ describe("what happened? on the home page (design direction A)", () => {
   it("asks for a trade when the words point to none, and asks for a sentence when empty", async () => {
     renderAt("/", {});
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "מצאו לי בעל מקצוע" }));
-    expect(await screen.findByText("ספרו לנו במשפט אחד מה קרה.")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "מציאת בעל מקצוע" }));
+    expect(await screen.findByText("תארו במשפט אחד מה קרה.")).toBeInTheDocument();
 
     await user.type(screen.getByRole("textbox", { name: "מה קרה?" }), "משהו מוזר קורה בבית");
-    await user.click(screen.getByRole("button", { name: "מצאו לי בעל מקצוע" }));
+    await user.click(screen.getByRole("button", { name: "מציאת בעל מקצוע" }));
     expect(
-      await screen.findByRole("heading", { level: 2, name: "לא בטוחים איזה תחום. בחרו אחד:" }),
+      await screen.findByRole("heading", { level: 2, name: "לא הצלחנו לזהות תחום. בחרו אחד:" }),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("group", { name: "תחום" })).getByRole("button", { name: "אינסטלציה" }),
@@ -445,7 +445,7 @@ describe("directory helpers", () => {
     expect(priceSummaryLine(airConditioning, raanana, at(300, null, 250))).toBeNull();
     expect(priceSummaryLine(null, raanana, at(300, 250, 400))).toBeNull();
     expect(priceSummaryLine(airConditioning, raanana, at(400, 250, 1500))).toBe(
-      "כמה עולה מיזוג אוויר ברעננה? לפי המחירונים של 3 בעלי מקצוע כאן, מחיר ההתחלה הוא בין 250\u00a0₪ ל־1,500\u00a0₪, ובדרך כלל סביב 400\u00a0₪.",
+      "מחיר מיזוג אוויר ברעננה: לפי המחירונים של 3 בעלי מקצוע כאן, מחיר ההתחלה נע בין 250\u00a0₪ ל־1,500\u00a0₪, ובדרך כלל כ־400\u00a0₪.",
     );
     expect(priceSummaryLine(plumbing, null, at(200, 300, 400, 500))).toContain("אינסטלציה באזור השרון");
   });
@@ -465,12 +465,12 @@ describe("the price line on a list (MKT-1)", () => {
 
   it("tells how much the trade costs in the city", async () => {
     renderAt("/mizug-avir/raanana", { "GET /api/v1/public/directory": three });
-    expect(await screen.findByText(/^כמה עולה מיזוג אוויר ברעננה\?/)).toBeInTheDocument();
+    expect(await screen.findByText(/^מחיר מיזוג אוויר ברעננה:/)).toBeInTheDocument();
   });
 
   it("leaves it out for a free-text search", async () => {
     renderAt(`/mizug-avir/raanana?q=${encodeURIComponent("מזגן")}`, { "GET /api/v1/public/directory": three });
     expect(await screen.findByRole("link", { name: "עסק א" })).toBeInTheDocument();
-    expect(screen.queryByText(/כמה עולה/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/מחיר מיזוג אוויר/)).not.toBeInTheDocument();
   });
 });

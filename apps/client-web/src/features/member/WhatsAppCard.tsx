@@ -22,28 +22,28 @@ export function WhatsAppCard() {
         toast.show({
           tone: "success",
           icon: "check",
-          message: next ? "עדכונים בוואטסאפ הופעלו" : "עדכונים בוואטסאפ הופסקו",
+          message: next ? "עדכונים ב־WhatsApp הופעלו" : "עדכונים ב־WhatsApp הופסקו",
         }),
       onError: (error) =>
-        toast.show({ tone: "danger", icon: "info", message: errorMessage(error, "השמירה נכשלה. נסו שוב.") }),
+        toast.show({ tone: "danger", icon: "info", message: errorMessage(error, "לא הצלחנו לשמור. נסו שוב.") }),
     });
 
   return (
     <Card as="section" tone="cream" className={styles.settings} aria-labelledby="whatsapp-updates">
       <h2 id="whatsapp-updates" className={`tp-label tp-muted ${styles.settingsTitle}`}>
-        וואטסאפ
+        WhatsApp
       </h2>
       {phoneVerified ? (
         <div className="tp-setting">
           <span className={styles.settingText} aria-hidden="true">
-            <span>עדכונים בוואטסאפ</span>
+            <span>עדכונים ב־WhatsApp</span>
             <span id="whatsapp-hint" className="tp-caption">
-              תשובות מבעלי מקצוע ובקשות לדירוג, למספר <bdi className="tp-ltr">{phone}</bdi>. אפשר להפסיק בכל רגע, גם
-              בתשובה „הסר” בוואטסאפ.
+              תשובות מבעלי מקצוע ובקשות לדירוג יישלחו למספר <bdi className="tp-ltr">{phone}</bdi>. אפשר להפסיק בכל רגע,
+              גם בתשובה ״הסר״ ב־WhatsApp.
             </span>
           </span>
           <Toggle
-            label="עדכונים בוואטסאפ"
+            label="עדכונים ב־WhatsApp"
             hideLabel
             aria-describedby="whatsapp-hint"
             checked={granted}
@@ -52,7 +52,7 @@ export function WhatsAppCard() {
           />
         </div>
       ) : (
-        <p className="tp-caption tp-muted">כדי לקבל עדכונים בוואטסאפ, צריך להתחבר עם מספר נייד מאומת.</p>
+        <p className="tp-caption tp-muted">כדי לקבל עדכונים ב־WhatsApp, צריך להתחבר עם מספר נייד מאומת.</p>
       )}
     </Card>
   );

@@ -23,11 +23,11 @@ export function OperatorLoginPage() {
           P
         </span>
         <h1>
-          כניסת צוות <bdi>ProMarket</bdi>
+          התחברות צוות <bdi>ProMarket</bdi>
         </h1>
         {params.get("expired") === "1" && (
           <Banner tone="warning" icon="info">
-            החיבור הסתיים. התחברו שוב כדי להמשיך.
+            ההתחברות הסתיימה. התחברו שוב כדי להמשיך.
           </Banner>
         )}
         {client ? (
@@ -46,7 +46,7 @@ export function OperatorLoginPage() {
           </>
         ) : (
           <Banner tone="danger" icon="info">
-            כניסת הצוות לא הוגדרה בסביבה הזו.
+            התחברות הצוות לא הוגדרה בסביבה הזו.
           </Banner>
         )}
         <ButtonLink to="/login" variant="ghost" block>

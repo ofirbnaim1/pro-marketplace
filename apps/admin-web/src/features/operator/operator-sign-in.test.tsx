@@ -42,7 +42,7 @@ describe("operator sign-in (OPS-1)", () => {
         const { router, api } = renderAt("/operator/reviews", {
           operatorAuth: signedOutOperatorAuth({ redirect }),
         });
-        expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("כניסת צוות ProMarket");
+        expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("התחברות צוות ProMarket");
         expect(router.state.location.pathname).toBe("/operator/login");
         expect(router.state.location.search).toBe("?returnTo=%2Foperator%2Freviews");
         expect(api.requests).toHaveLength(0);
@@ -86,7 +86,7 @@ describe("operator sign-in (OPS-1)", () => {
       operatorAuth,
       api: apiStub({ "GET /api/v1/platform/marketplace/review-reports": problem(401, "auth.unauthorized") }),
     });
-    expect(await screen.findByText("החיבור הסתיים. התחברו שוב כדי להמשיך.")).toBeInTheDocument();
+    expect(await screen.findByText("ההתחברות הסתיימה. התחברו שוב כדי להמשיך.")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/operator/login");
     expect(new URLSearchParams(router.state.location.search).get("returnTo")).toBe("/operator/reviews");
     expect(operatorAuth.isSignedIn).toBe(false);
@@ -103,7 +103,7 @@ describe("operator sign-in (OPS-1)", () => {
     const cognito = vi.fn(() => Promise.resolve(new Response('{"error":"invalid_grant"}', { status: 400 })));
     const operatorAuth = signedInOperatorAuth({ storage, fetch: cognito });
     const { router, api } = renderAt("/operator/reviews", { operatorAuth });
-    expect(await screen.findByText("החיבור הסתיים. התחברו שוב כדי להמשיך.")).toBeInTheDocument();
+    expect(await screen.findByText("ההתחברות הסתיימה. התחברו שוב כדי להמשיך.")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/operator/login");
     expect(cognito).toHaveBeenCalled();
     for (const request of api.requests) expect(request.headers.get("Authorization")).toBeNull();
@@ -151,7 +151,7 @@ describe("operator sign-in (OPS-1)", () => {
 
   it("says so when the environment has no operator sign-in", async () => {
     renderAt("/operator/reviews", { operatorAuth: null, auth: signedOutAuth() });
-    expect(await screen.findByText("כניסת הצוות לא הוגדרה בסביבה הזו.")).toBeInTheDocument();
+    expect(await screen.findByText("התחברות הצוות לא הוגדרה בסביבה הזו.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "התחברות לצוות" })).not.toBeInTheDocument();
   }, 20_000);
 });

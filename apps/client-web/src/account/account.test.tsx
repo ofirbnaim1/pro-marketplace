@@ -17,7 +17,7 @@ function renderAt(url: string, routesForApi: Record<string, unknown>) {
 describe("the account step after sign-in", () => {
   it("starts the session once with the access token before showing the member screens", async () => {
     const { api } = renderAt("/", { "POST /api/v1/session": sampleMe });
-    expect(screen.getByText("טוען את החשבון…")).toBeInTheDocument();
+    expect(screen.getByText("טוענים את החשבון…")).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { level: 1, name: /^(לילה טוב|בוקר טוב|צהריים טובים|ערב טוב), נגה$/ }),
     ).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe("the account step after sign-in", () => {
   it("explains a disabled account and offers a retry and sign-out", async () => {
     renderAt("/", { "POST /api/v1/session": problem(403, "account.disabled") });
     expect(await screen.findByRole("alert")).toHaveTextContent("החשבון הזה הושבת");
-    expect(screen.getByRole("button", { name: "ניסיון נוסף" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ניסיון חוזר" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "התנתקות" })).toBeInTheDocument();
   });
 });
@@ -55,7 +55,7 @@ describe("profile on the real account", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "דנה כהן" })).toBeInTheDocument();
     expect(screen.getByText("dana@example.com")).toBeInTheDocument();
     // On a device that never showed the passes, the cards below them wait for the passes (board #537, O2).
-    const studio = await screen.findByRole("region", { name: "העסק שלך" });
+    const studio = await screen.findByRole("region", { name: "העסק שלכם" });
     expect(studio).toHaveTextContent("נשימה מיזוג אוויר");
     expect(studio).toHaveTextContent("לקוח");
     expect(within(studio).queryByRole("button", { name: "החלפת עסק" })).not.toBeInTheDocument();
@@ -66,7 +66,7 @@ describe("profile on the real account", () => {
       "POST /api/v1/session": { ...sampleMe, displayName: null, email: "new.member@example.com", memberships: [] },
     });
     expect(await screen.findByRole("heading", { level: 1, name: "new.member" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "העסק שלך" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "העסק שלכם" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "קבלות ותשלומים" })).not.toBeInTheDocument();
   });
 
@@ -98,7 +98,7 @@ describe("profile on the real account", () => {
     await userEvent.clear(within(dialog).getByRole("textbox", { name: /שם לתצוגה/ }));
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));
 
-    expect(within(dialog).getByText("צריך שם לתצוגה")).toBeInTheDocument();
+    expect(within(dialog).getByText("כתבו שם לתצוגה")).toBeInTheDocument();
     await waitFor(() => expect(api.requests.every((request) => request.method !== "PATCH")).toBe(true));
   });
 });

@@ -129,7 +129,7 @@ describe("member actions", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "שינוי תפקיד" }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "שמירה" }));
     expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent(
-      "מישהו אחר שינה את הנתונים בינתיים",
+      "מישהו אחר עדכן את הנתונים בינתיים",
     );
   });
 
@@ -143,7 +143,7 @@ describe("member actions", () => {
     await chooseOption(userEvent, within(dialog).getByRole("combobox", { name: "תפקיד חדש" }), "admin");
     await userEvent.click(within(dialog).getByRole("button", { name: "שמירה" }));
 
-    expect(await within(dialog).findByRole("status")).toHaveTextContent("לפעולה הזו צריך לאמת שוב את הזהות");
+    expect(await within(dialog).findByRole("status")).toHaveTextContent("לפעולה הזו נדרשת התחברות מחדש");
     expect(auth.isSignedIn).toBe(true);
     await userEvent.click(within(dialog).getByRole("button", { name: "התחברות מחדש" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
@@ -154,7 +154,7 @@ describe("member actions", () => {
     const api = renderAs("owner", { [`PATCH ${base}/${staff.id}`]: () => json({ ...staff, status: "suspended" }) });
     await openActions("staff person");
     await userEvent.click(screen.getByRole("menuitem", { name: "השעיה" }));
-    expect(await screen.findByText("השעינו את staff person")).toBeInTheDocument();
+    expect(await screen.findByText("הגישה של staff person הושעתה")).toBeInTheDocument();
     expect(api.bodies[api.requests.findIndex((request) => request.method === "PATCH")]).toEqual({
       status: "suspended",
     });

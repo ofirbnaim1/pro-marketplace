@@ -49,7 +49,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const mismatch = confirmsAccount(typed, me)
     ? null
     : me.email
-      ? "כתבו את כתובת המייל של החשבון, בדיוק כפי שהיא מופיעה."
+      ? "כתבו את כתובת האימייל של החשבון, בדיוק כפי שהיא מופיעה."
       : "כתבו את מספר הטלפון של החשבון.";
   const stepUp = hasCode(remove.error, "auth.step_up_required");
   const owned = soleOwnerStudios(remove.error, me.memberships);
@@ -65,7 +65,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="מחיקת החשבון"
-      description="ההתחברות שלך תימחק לצמיתות. אי אפשר לבטל את זה."
+      description="ההתחברות שלכם תימחק לצמיתות. אי אפשר לבטל את הפעולה."
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -81,19 +81,19 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         <div className="tp-stack" style={{ gap: 4 }}>
           <h3 className="tp-label">מה נמחק</h3>
           <ul className="tp-muted">
-            <li>ההתחברות שלך: לא תוכלו להיכנס עם החשבון הזה.</li>
-            <li>הגישה לכל העסקים שלך.</li>
-            <li>ההתראות בטלפון: המכשירים שלך לא יקבלו עוד התראות.</li>
+            <li>ההתחברות שלכם: לא תוכלו להתחבר עוד עם החשבון הזה.</li>
+            <li>הגישה לכל העסקים שלכם.</li>
+            <li>ההתראות בטלפון: המכשירים שלכם לא יקבלו עוד התראות.</li>
           </ul>
         </div>
         <div className="tp-stack" style={{ gap: 4 }}>
           <h3 className="tp-label">מה נשאר בעסק</h3>
           <p className="tp-muted">
-            הרשומה שלך בעסק: השם, הפניות וההודעות שהעסק שלח. אלה הרשומות של העסק. אפשר לבקש מהעסק למחוק אותן.
+            הרשומה שלכם בעסק: השם, הפניות וההודעות שהעסק שלח. הרשומות האלה שייכות לעסק, ואפשר לבקש ממנו למחוק אותן.
           </p>
         </div>
         <Field
-          label={me.email ? "כתובת המייל של החשבון" : "מספר הטלפון של החשבון"}
+          label={me.email ? "כתובת האימייל של החשבון" : "מספר הטלפון של החשבון"}
           required
           help={
             <>
@@ -114,14 +114,15 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           <Banner tone="warning" icon="info">
             {owned.length === 1 ? (
               <>
-                לעסק <bdi>{owned[0]}</bdi> אין בעלים נוסף מלבדך.
+                לעסק <bdi>{owned[0]}</bdi> אין בעלים נוסף מלבדכם.
               </>
             ) : (
               <>
-                לעסקים <bdi>{owned.join(", ")}</bdi> אין בעלים נוסף מלבדך.
+                לעסקים <bdi>{owned.join(", ")}</bdi> אין בעלים נוסף מלבדכם.
               </>
             )}{" "}
-            לפני המחיקה העבירו את הבעלות לאדם אחר: במסוף הניהול, בעמוד חברי העסק, בתפריט של האדם, בחרו "העברת הבעלות".
+            לפני המחיקה העבירו את הבעלות לחבר צוות אחר: באפליקציית ניהול העסק, במסך ״הצוות״, בתפריט הפעולות של חבר
+            הצוות, בחרו ״העברת הבעלות״.
           </Banner>
         ) : (
           remove.isError && (

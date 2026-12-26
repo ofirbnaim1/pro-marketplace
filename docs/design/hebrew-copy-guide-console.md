@@ -25,7 +25,7 @@ Banned: exclamation marks in product text, "בואו נ...", "בקלות", "מו
 
 | Say | Not | Where |
 |---|---|---|
-| **דף העסק** | עמוד העסק, העמוד, הפרופיל | The console and the operator screens. The customer app still says "עמוד העסק" in 8 places: align it to "דף העסק" (open item for the customer-app session). |
+| **דף העסק** | עמוד העסק, העמוד, הפרופיל | Both apps (aligned 2026-12-26, COPY-1). |
 | **לקוחות** | אנשים, מתאמנים, רשומות | The people list and import. The record is "לקוח", never "אדם". |
 | **פניות מלקוחות** / **פנייה** | הודעות נכנסות, לידים | The inbox. "פנייה מחכה לתשובה" is the measure of waiting. |
 | **ביקורת**, **דיווח**, **בקשת ביקורת** | חוות דעת, תלונה | Reviews. The operator "מחליט": להשאיר מפורסמת / הסתרה. |
@@ -42,7 +42,7 @@ Banned: exclamation marks in product text, "בואו נ...", "בקלות", "מו
   one line that says what the page is for. No second title in the body.
 - **Empty list:** what is empty, then what to do. "עוד אין פניות. כשלקוח ישלח פנייה מדף העסק, היא תופיע כאן."
 - **No results for a search or filter:** "לא נמצאה פנייה שמתאימה" and "נסו חיפוש אחר או נקו אותו."
-- **Error:** what failed in "לא הצלחנו ...", then one action. Never a raw key or status code.
+- **Error:** what failed in "לא הצלחנו ...", then one action. Never a raw key or status code (the unified rules in `hebrew-copy-guide.md` win).
 - **Destructive action:** the dialog title names the object ("להסתיר את הביקורת?"), the body says what changes and what
   stays, the confirm button repeats the verb ("כן, להסתיר"), the cancel button is "ביטול".
 - **Toast:** a past-tense result, no exclamation: "הביקורת הוסתרה".

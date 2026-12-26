@@ -39,7 +39,7 @@ export function InquiryChatScreen() {
 
   if (inquiry.isPending) {
     return (
-      <main className={`tp-page tp-page--tabbar ${styles.chatPage}`} aria-busy="true" aria-label="טוען את השיחה">
+      <main className={`tp-page tp-page--tabbar ${styles.chatPage}`} aria-busy="true" aria-label="טוענים את השיחה">
         <Skeleton height={48} />
         <Skeleton height={80} />
         <Skeleton height={80} />
@@ -158,7 +158,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
               <MessagePhoto
                 url={message.photoUrl}
                 thumbnailUrl={message.photoThumbnailUrl}
-                title={message.author === "customer" ? "תמונה ששלחת" : `תמונה מ${business?.displayName ?? "העסק"}`}
+                title={message.author === "customer" ? "תמונה ששלחתם" : `תמונה מ${business?.displayName ?? "העסק"}`}
               />
             )}
             {message.body && (
@@ -178,7 +178,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
       {inquiry.reviewAvailable && (
         <section className={`tp-card tp-stack ${styles.reviewAsk}`} aria-labelledby="review-ask">
           <h2 id="review-ask">
-            איך היה עם <bdi>{business?.displayName ?? "העסק"}</bdi>?
+            איך הייתה העבודה עם <bdi>{business?.displayName ?? "העסק"}</bdi>?
           </h2>
           <p className="tp-muted">דירוג קצר עוזר ללקוחות אחרים לבחור בעל מקצוע.</p>
           <Button type="button" icon="star" disabled={reviewLink.isPending} onClick={writeReview}>
@@ -191,7 +191,7 @@ function Chat({ inquiry }: { inquiry: Inquiry }) {
 
       {closed ? (
         <Banner tone="info" icon="info">
-          הפנייה סגורה. כדי לחדש אותה, פנו לעסק דרך העמוד שלו.
+          הפנייה סגורה. כדי לחדש אותה, פנו לעסק דרך דף העסק.
         </Banner>
       ) : (
         <form className={`tp-composer ${styles.composer}`} onSubmit={(event) => void submit(event)}>

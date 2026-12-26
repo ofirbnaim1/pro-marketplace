@@ -70,7 +70,7 @@ describe("choosing a studio", () => {
           201,
         ),
     });
-    expect(await screen.findByText("עוד אין לך עסק ב־ProMarket")).toBeInTheDocument();
+    expect(await screen.findByText("עוד אין לכם עסק ב־ProMarket")).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole("textbox", { name: /שם העסק/ }), "עסק עפרי");
     await userEvent.type(screen.getByRole("textbox", { name: /כתובת/ }), "Studio-Ofri");

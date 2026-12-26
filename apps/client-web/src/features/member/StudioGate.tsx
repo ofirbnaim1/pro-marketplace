@@ -9,7 +9,7 @@ export function NoStudio({ title }: { title: string }) {
     <main className={`tp-page tp-page--tabbar ${styles.screen}`}>
       <h1 className={styles.title}>{title}</h1>
       <EmptyState icon="calendar" title="עוד לא הצטרפתם לעסק">
-        בקשו מהעסק קישור הצטרפות או הזמנה במייל.
+        בקשו מהעסק קישור הצטרפות או הזמנה באימייל.
       </EmptyState>
     </main>
   );

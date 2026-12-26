@@ -5,9 +5,9 @@ Use this page as the rules; the code is `packages/design-system` in the ProMarke
 ## Content fundamentals
 
 - **Hebrew first, right to left.** Every screen is `dir="rtl" lang="he"`. Write all CSS with logical properties; never `left`/`right` in app code. English and Latin tokens inside Hebrew (TP, SMS, a product name, an email) sit in `<bdi>` or `.tp-ltr`. IDs, phone numbers, emails, URLs and code are `dir="ltr"`.
-- **Numbers.** Ranges in words: "בין 8 ל-12", "08:30 עד 09:20". Never a dash, an arrow or × between numbers; they flip in RTL. Tabular numerals everywhere (`body` sets them). Currency after the amount: "240 ₪".
-- **Voice.** Plain, short, second person, present tense. Buttons are verbs ("רישום לשיעור", "שמירה", "ביטול השיעור"), never "אישור" alone. Confirmations are past tense ("השיעור נשמר"). Errors say what happened and what to do next, without apology.
-- **Gender.** Mixed forms with a dot where the subject is unknown ("מדריך.ה", "נרשם.ת"); the organization's configured form when known.
+- **Numbers.** Ranges in words: "בין 8 ל־12", "08:30 עד 09:20". Never a dash, an arrow or × between numbers; they flip in RTL. Tabular numerals everywhere (`body` sets them). Currency before the amount, joined by the maqaf where a prefix attaches: "₪240", "החל מ־₪250".
+- **Voice.** Plain, short, the plural imperative for instructions ("בחרו", "נסו שוב"). Buttons are verbal nouns ("שמירה", "ביטול", "מחיקה"), never "אישור" alone. Confirmations are a past-tense fact ("ההגדרות נשמרו"), with no exclamation mark. Errors say what happened and what to do next, without apology.
+- **Gender.** No slash or dot forms ("לקוח/ה", "נרשם.ת"). Address everyone in the plural, or rephrase so that no gender is needed ("הפנייה נשלחה").
 - **No emoji in UI copy.** Line icons carry meaning, words carry the message.
 - **Dates and times.** `13.10.2026`, `08:30`, day names in full ("ראשון"). The week starts on Sunday.
 

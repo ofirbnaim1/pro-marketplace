@@ -49,7 +49,7 @@ export function ReportProblemPage() {
             </ButtonLink>
           }
         >
-          {inquiryError(inquiry.error, "בדקו את החיבור לאינטרנט ונסו שוב.")}
+          {inquiryError(inquiry.error, "בדקו שיש חיבור לאינטרנט ונסו שוב.")}
         </EmptyState>
       </main>
     );
@@ -108,8 +108,7 @@ function ReportForm({
           מה קרה עם <bdi>{businessName}</bdi>?
         </h1>
         <p className="tp-muted">
-          ProMarket עוזרת למצוא בעלי מקצוע, והעבודה עצמה היא בינך לבין העסק. אם משהו השתבש, הדיווח מגיע גם לעסק וגם
-          לצוות שלנו.
+          ProMarket עוזרת למצוא בעלי מקצוע, והעבודה עצמה נעשית ביניכם לבין העסק. הדיווח מגיע גם לעסק וגם לצוות שלנו.
         </p>
       </header>
 
@@ -159,7 +158,7 @@ function ReportForm({
             <ul className={styles.times}>
               <li>העסק מקבל הודעה ויכול להגיב פעם אחת, תוך {businessAnswerDays} ימי עסקים.</li>
               <li>הצוות של ProMarket בוחן את הדיווח ומחליט תוך {platformDecisionDays} ימי עסקים.</li>
-              <li>ההחלטה והסבר קצר יופיעו בשיחה ותקבלו עליהם הודעה.</li>
+              <li>ההחלטה והסבר קצר יופיעו בשיחה, ותקבלו על כך התראה.</li>
             </ul>
             <p className="tp-caption tp-muted">
               הדיווח, התגובה והתמונות נראים לעסק ולצוות של ProMarket. ProMarket אינה צד לעבודה ואינה מתווכת בה, ולכן לא

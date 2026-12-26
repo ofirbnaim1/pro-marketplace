@@ -87,7 +87,7 @@ export function BusinessPageEditor() {
       {fresh && (
         <Banner tone="info" icon="info">
           <span>
-            דף חדש? אפשר למלא אותו שלב אחר שלב.{" "}
+            אפשר למלא את הדף שלב אחר שלב.{" "}
             <ButtonLink to={`/o/${studio.slug}/start`} size="sm" variant="ghost">
               למדריך ההקמה
             </ButtonLink>

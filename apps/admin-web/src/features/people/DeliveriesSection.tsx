@@ -13,7 +13,7 @@ type Delivery = Schemas["Delivery"];
 const channelLabel: Record<Delivery["channel"], string> = {
   inbox: "תיבת ההודעות",
   push: "התראה בטלפון",
-  email: "מייל",
+  email: "אימייל",
 };
 
 const statusLabel: Record<Delivery["status"], { label: string; tone: ChipTone }> = {

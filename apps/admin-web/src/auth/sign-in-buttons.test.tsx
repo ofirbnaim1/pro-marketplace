@@ -11,13 +11,13 @@ describe("SignInButtons with phone sign-in on", () => {
   it("offers the phone screen by default", () => {
     vi.stubEnv("VITE_PHONE_SIGN_IN", "true");
     render(<SignInButtons returnTo="/" />, { wrapper: MemoryRouter });
-    expect(screen.getByRole("button", { name: "כניסה או הרשמה עם הטלפון" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "התחברות או הרשמה עם הטלפון" })).toBeInTheDocument();
   });
 
   it("opens email sign-in when the visitor chose email and password", () => {
     vi.stubEnv("VITE_PHONE_SIGN_IN", "true");
     render(<SignInButtons returnTo="/" email />, { wrapper: MemoryRouter });
     expect(screen.getByRole("button", { name: "התחברות" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "כניסה או הרשמה עם הטלפון" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "התחברות או הרשמה עם הטלפון" })).not.toBeInTheDocument();
   });
 });

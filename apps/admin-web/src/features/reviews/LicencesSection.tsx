@@ -31,7 +31,7 @@ const day = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric",
 const dayText = (isoDate: string) => day.format(new Date(`${isoDate}T12:00:00`));
 
 const errors: Record<string, string> = {
-  "licence.number_invalid": "מספר הרישיון: 3 עד 20 תווים (אותיות, ספרות ומקף).",
+  "licence.number_invalid": "מספר הרישיון צריך להכיל 3 עד 20 תווים: אותיות, ספרות ומקף.",
   "licence.type_invalid": "כתבו את סוג הרישיון (2 עד 60 תווים).",
   "licence.holder_invalid": "כתבו את שם בעל הרישיון (2 עד 80 תווים).",
   "licence.expiry_required": "בחרו את תאריך התפוגה.",
@@ -137,9 +137,7 @@ function LicenceCard({ item, requiredForListing }: { item: LicenceTrade; require
       {!current && (
         <p className="tp-muted">
           התחום הזה דורש רישיון.{" "}
-          {requiredForListing
-            ? "בלי רישיון מאושר העסק לא יופיע בחיפוש."
-            : "אחרי אישור יופיע בעמוד העסק הסימון ״מורשה״."}
+          {requiredForListing ? "בלי רישיון מאושר העסק לא יופיע בחיפוש." : "לאחר האישור יופיע בדף העסק הסימון ״מורשה״."}
         </p>
       )}
       {current && (

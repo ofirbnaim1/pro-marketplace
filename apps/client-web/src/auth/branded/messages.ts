@@ -14,7 +14,7 @@ export function signInErrorText(code: CognitoSignInErrorCode): string {
     case "code_mismatch":
       return "הקוד לא נכון. בדקו ונסו שוב.";
     case "code_expired":
-      return "הקוד פג. שלחנו קוד חדש.";
+      return "תוקף הקוד פג. שלחנו קוד חדש.";
     case "invalid_password":
       return PASSWORD_POLICY;
     case "invalid_parameter":
@@ -24,10 +24,10 @@ export function signInErrorText(code: CognitoSignInErrorCode): string {
     case "delivery_failed":
       return "לא הצלחנו לשלוח קוד. נסו שוב.";
     case "sign_up_refused":
-      return "ההרשמה כאן היא בהזמנה בלבד. בקשו מהעסק להוסיף את המייל שלכם, ונסו שוב.";
+      return "ההרשמה כאן בהזמנה בלבד. בקשו מהעסק להוסיף את האימייל שלכם ונסו שוב.";
     case "passkey_cancelled":
-      return "הכניסה המהירה בוטלה. אפשר לנסות שוב או להיכנס עם סיסמה.";
+      return "ההתחברות המהירה בוטלה. אפשר לנסות שוב או להתחבר עם סיסמה.";
     default:
-      return "משהו השתבש. אפשר להיכנס גם בדרך הרגילה.";
+      return "לא הצלחנו להתחבר. אפשר להתחבר גם בדרך הרגילה.";
   }
 }

@@ -88,7 +88,7 @@ describe("WeeklyBarChart", () => {
     );
     expect(container.querySelector("table")!.parentElement).not.toHaveClass("tp-sr-only");
     rerender(<WeeklyBarChart title="ביקורים" weeks={[]} valueLabel="ביקורים" />);
-    expect(screen.getByText("אין נתונים בתקופה הזאת")).toBeInTheDocument();
+    expect(screen.getByText("אין נתונים לתקופה הזו")).toBeInTheDocument();
     expect(container.querySelector("svg")).toBeNull();
   });
 

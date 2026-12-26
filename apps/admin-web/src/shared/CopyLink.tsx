@@ -39,7 +39,9 @@ export function CopyLink({ link, label, note }: { link: string; label: string; n
         </Button>
       </div>
       <span className="tp-caption tp-muted" role="status">
-        {copied ? "הקישור הועתק. שלחו אותו בהודעה או במייל." : (note ?? "הקישור מוצג פעם אחת בלבד: העתיקו אותו עכשיו.")}
+        {copied
+          ? "הקישור הועתק. שלחו אותו בהודעה או באימייל."
+          : (note ?? "הקישור מוצג פעם אחת בלבד: העתיקו אותו עכשיו.")}
       </span>
     </div>
   );

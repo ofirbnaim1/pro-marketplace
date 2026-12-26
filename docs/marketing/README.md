@@ -42,5 +42,5 @@ domain is written `<הדומיין>` everywhere and is replaced the same way.
 
 ## What the owner fills in
 
-Every blank is in square brackets: `[השם שלך]`, `[הטלפון שלך]`, `[מייל תמיכה]`, `<הדומיין>`. A search for `[` and `<הדומיין>`
+Every blank is in square brackets: `[השם שלך]`, `[הטלפון שלך]`, `[אימייל תמיכה]`, `<הדומיין>`. A search for `[` and `<הדומיין>`
 in this folder lists all of them.

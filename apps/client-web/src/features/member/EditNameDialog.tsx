@@ -21,7 +21,7 @@ function EditNameForm({ onClose, name }: Omit<EditNameDialogProps, "open">) {
   const update = useUpdateMe();
   const toast = useToast();
   const trimmed = value.trim();
-  const invalid = trimmed === "" ? "צריך שם לתצוגה" : trimmed.length > 100 ? "עד 100 תווים" : null;
+  const invalid = trimmed === "" ? "כתבו שם לתצוגה" : trimmed.length > 100 ? "עד 100 תווים" : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -61,7 +61,8 @@ function EditNameForm({ onClose, name }: Omit<EditNameDialogProps, "open">) {
           label="שם לתצוגה"
           required
           error={
-            (touched && invalid) || (update.isError ? errorMessage(update.error, "השמירה נכשלה. נסו שוב.") : undefined)
+            (touched && invalid) ||
+            (update.isError ? errorMessage(update.error, "לא הצלחנו לשמור. נסו שוב.") : undefined)
           }
         >
           <Input value={value} onChange={(event) => setValue(event.target.value)} maxLength={100} autoComplete="name" />

@@ -44,7 +44,7 @@ function ContactForm({ contact }: { contact: BusinessContact }) {
 
   const trimmed = phone.trim();
   const phoneError = trimmed !== "" && !phoneShape.test(trimmed) ? "מספר טלפון ישראלי, למשל 050-1234567" : null;
-  const showError = show && trimmed === "" ? "כדי להציג את הכפתורים צריך מספר" : null;
+  const showError = show && trimmed === "" ? "כדי להציג את הכפתורים, הזינו מספר" : null;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -65,7 +65,7 @@ function ContactForm({ contact }: { contact: BusinessContact }) {
         <div className="tp-stack" style={{ gap: 4 }}>
           <h2 id={headingId}>טלפון ליצירת קשר</h2>
           <p className="tp-caption tp-muted">
-            הטלפון של העסק, לא של הלקוחות. כשהמתג דלוק, בעמוד שלכם יופיעו הכפתורים ״התקשרו״ ו־WhatsApp.
+            הטלפון של העסק, לא של הלקוחות. כשהמתג דלוק, בדף העסק יופיעו הכפתורים ״התקשרו״ ו־WhatsApp.
           </p>
         </div>
         <Field label="מספר הטלפון" error={submitted ? phoneError : undefined}>
@@ -78,7 +78,7 @@ function ContactForm({ contact }: { contact: BusinessContact }) {
             placeholder="050-1234567"
           />
         </Field>
-        <Toggle label="הצג טלפון בעמוד" checked={show} onChange={(event) => setShow(event.target.checked)} />
+        <Toggle label="הצגת הטלפון בדף העסק" checked={show} onChange={(event) => setShow(event.target.checked)} />
         {submitted && showError && <p className={styles.error}>{showError}</p>}
         <p className="tp-caption tp-muted">
           לחיצה על הכפתורים נספרת, אבל היא לא נחשבת פנייה: ההתחייבות לפניות לא תלויה בה.
@@ -192,7 +192,7 @@ function HoursForm({ hours }: { hours: BusinessHours }) {
         <div className="tp-stack" style={{ gap: 4 }}>
           <h2 id={headingId}>שעות פעילות</h2>
           <p className="tp-caption tp-muted">
-            העמוד מציג ״פתוח עכשיו״ לפי השעות שכאן, בשעון ישראל. יום בלי טווחים נחשב סגור. סגירה ב־00:00 היא חצות.
+            דף העסק מציג ״פתוח עכשיו״ לפי השעות שכאן, בשעון ישראל. יום בלי טווחים נחשב סגור. סגירה ב־00:00 היא חצות.
           </p>
         </div>
         <ul className={styles.hoursList} aria-label="שעות לפי יום">

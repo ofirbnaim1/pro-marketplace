@@ -60,7 +60,7 @@ async function open(page: Page, origin: string, path: string, subject: string | 
   await page.goto(origin + path);
   await page.waitForLoadState("networkidle").catch(() => undefined);
   // A demo person who has not accepted the terms yet meets the terms screen first; accepting is stored per account.
-  const terms = page.getByRole("checkbox", { name: "קראתי ואני מסכים/ה לתקנון ולמדיניות הפרטיות" });
+  const terms = page.getByRole("checkbox", { name: "קראתי את התקנון ואת מדיניות הפרטיות, והם מקובלים עליי" });
   if (await terms.isVisible()) {
     await terms.check();
     await page.getByRole("button", { name: "המשך" }).click();

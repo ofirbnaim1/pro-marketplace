@@ -119,7 +119,7 @@ describe("profile", () => {
   it("shows the member and the settings, without the studio's passes, buddies or health declaration", async () => {
     renderAt("/me");
     expect(await screen.findByRole("heading", { level: 1, name: "נגה רוזן" })).toBeInTheDocument();
-    expect(await screen.findByRole("switch", { name: "התראות בדחיפה" })).toBeChecked();
+    expect(await screen.findByRole("switch", { name: "התראות בטלפון" })).toBeChecked();
     expect(screen.getByRole("link", { name: /העדפות התראות/ })).toHaveAttribute("href", "/me/notifications");
     expect(screen.queryByRole("region", { name: "הכרטיסייה שלך" })).toBeNull();
     expect(screen.queryByText("הצהרת בריאות")).toBeNull();

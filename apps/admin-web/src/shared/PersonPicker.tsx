@@ -58,7 +58,7 @@ export function PersonPicker({ value, onChange, excludeId }: PersonPickerProps) 
 
   return (
     <>
-      <Field label="חיפוש אדם" help="לפי שם, טלפון או מייל">
+      <Field label="חיפוש לקוח" help="לפי שם, טלפון או אימייל">
         <Input type="search" value={text} onChange={(event) => setText(event.target.value)} />
       </Field>
       {typed.length >= 2 &&
@@ -70,7 +70,7 @@ export function PersonPicker({ value, onChange, excludeId }: PersonPickerProps) 
           <ul className="tp-menu" role="listbox" aria-label="תוצאות">
             {candidates.length === 0 || typed !== query ? (
               <li className="tp-menu__item" role="option" aria-selected="false" aria-disabled="true">
-                {searching ? "מחפשים…" : "לא נמצא אף אחד"}
+                {searching ? "מחפשים…" : "לא נמצא לקוח"}
               </li>
             ) : (
               candidates.map((candidate) => (

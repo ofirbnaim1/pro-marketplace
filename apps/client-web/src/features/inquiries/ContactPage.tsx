@@ -65,7 +65,7 @@ export function ContactPage() {
             </ButtonLink>
           }
         >
-          הקישור לא תקין, או שהעמוד של העסק לא פעיל כרגע.
+          הקישור לא תקין, או שדף העסק לא פעיל כרגע.
         </EmptyState>
       </main>
     );
@@ -75,7 +75,7 @@ export function ContactPage() {
       <main className={`tp-page ${styles.narrowPage}`}>
         <EmptyState
           icon="info"
-          title="העמוד לא נטען"
+          title="דף העסק לא נטען"
           titleAs="h1"
           action={
             <Button variant="secondary" onClick={() => void business.refetch()}>
@@ -90,7 +90,7 @@ export function ContactPage() {
   }
   if (!business.data) {
     return (
-      <main className={`tp-page ${styles.narrowPage}`} aria-busy="true" aria-label="טוען את הטופס">
+      <main className={`tp-page ${styles.narrowPage}`} aria-busy="true" aria-label="טוענים את הטופס">
         <Skeleton height={36} width={220} />
         <Skeleton height={240} />
       </main>
@@ -308,14 +308,14 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         {offerWhatsApp && (
           <div>
             <Checkbox
-              label="עדכונים על הפנייה בוואטסאפ"
+              label="עדכונים על הפנייה ב־WhatsApp"
               aria-describedby="whatsapp-opt-in-hint"
               checked={whatsAppOptIn}
               onChange={(event) => setWhatsAppOptIn(event.target.checked)}
             />
             <p id="whatsapp-opt-in-hint" className="tp-caption tp-muted">
-              תשובות מבעלי מקצוע ובקשות לדירוג יגיעו גם בוואטסאפ למספר{" "}
-              <bdi className="tp-ltr">{whatsApp.data?.phone}</bdi>. אפשר להפסיק בכל רגע בהגדרות ההתראות או בתשובה „הסר”.
+              תשובות מבעלי מקצוע ובקשות לדירוג יגיעו גם ב־WhatsApp למספר{" "}
+              <bdi className="tp-ltr">{whatsApp.data?.phone}</bdi>. אפשר להפסיק בכל רגע בהגדרות ההתראות או בתשובה ״הסר״.
             </p>
           </div>
         )}
@@ -328,7 +328,7 @@ function ContactForm({ business }: { business: PublicBusiness }) {
             {isSignedIn ? "שליחת הפנייה" : "התחברות ושליחה"}
           </Button>
           <ButtonLink to={`/p/${slug}`} variant="ghost" block>
-            חזרה לעמוד העסק
+            חזרה לדף העסק
           </ButtonLink>
         </div>
         {!isSignedIn && (

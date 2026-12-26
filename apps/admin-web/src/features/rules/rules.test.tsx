@@ -7,7 +7,7 @@ import { apiStub, membershipAs, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
 import { RULES } from "./rules";
 
-// LEGAL-1: "הכללים שלך", the owner's summary of the rules, and the notices that point to it.
+// LEGAL-1: "הכללים שלכם", the owner's summary of the rules, and the notices that point to it.
 afterEach(() => vi.unstubAllEnvs());
 
 const studio = sampleMe.memberships[0]!;
@@ -29,10 +29,10 @@ function renderAt(url: string, routesForApi: Record<string, unknown> = {}, membe
   return api;
 }
 
-describe("הכללים שלך", () => {
+describe("הכללים שלכם", () => {
   it("lists each rule with where to act and the clause of the terms", async () => {
     renderAt("/o/neshima/rules");
-    expect(await screen.findByRole("heading", { level: 1, name: "הכללים שלך" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "הכללים שלכם" })).toBeInTheDocument();
     for (const rule of RULES) {
       const card = screen.getByRole("region", { name: rule.title });
       for (const link of rule.links) {
@@ -47,7 +47,7 @@ describe("הכללים שלך", () => {
 
   it("states the rules the code enforces", async () => {
     renderAt("/o/neshima/rules");
-    await screen.findByRole("heading", { level: 1, name: "הכללים שלך" });
+    await screen.findByRole("heading", { level: 1, name: "הכללים שלכם" });
     expect(screen.getByText(/עונים לכל פנייה בתוך 24 שעות/)).toBeInTheDocument();
     expect(screen.getByText(/שלוש פניות ברצף שלא נענו בזמן משהות/)).toBeInTheDocument();
     expect(screen.getByText(/אי אפשר לערוך או למחוק ביקורת/)).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("הכללים שלך", () => {
   it("leaves the links to the terms out where the build hides them", async () => {
     vi.stubEnv("VITE_LEGAL_PUBLISHED", "false");
     renderAt("/o/neshima/rules");
-    await screen.findByRole("heading", { level: 1, name: "הכללים שלך" });
+    await screen.findByRole("heading", { level: 1, name: "הכללים שלכם" });
     expect(screen.queryByRole("link", { name: /תקנון/ })).toBeNull();
   });
 
@@ -68,7 +68,7 @@ describe("הכללים שלך", () => {
     renderAt("/o/neshima", {}, membershipAs("owner", { subscriptionState: "past_due" }));
     const menu = await screen.findByRole("navigation", { name: "ניהול העסק" });
     expect(menu).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "הכללים שלך" })).toHaveAttribute("href", "/o/neshima/rules");
+    expect(screen.getByRole("link", { name: "הכללים שלכם" })).toHaveAttribute("href", "/o/neshima/rules");
     expect(await screen.findByRole("link", { name: "מה הכלל" })).toHaveAttribute("href", "/o/neshima/rules#billing");
   });
 });

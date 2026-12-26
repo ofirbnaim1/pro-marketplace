@@ -134,7 +134,7 @@ describe("/r: writing a review from a link (M-8)", () => {
     const { api } = renderAt(`/r#${token}`, signedOutAuth({ redirect, flowStorage }), {
       "POST /api/v1/public/review-links/preview": preview,
     });
-    expect(await screen.findByRole("heading", { name: /איך היה עם מיזוג השרון/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /איך הייתה העבודה עם מיזוג השרון/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "התחברות" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
     expect(JSON.parse(flowStorage.getItem("promarket.client-web.signin")!)).toMatchObject({ returnTo: "/r" });

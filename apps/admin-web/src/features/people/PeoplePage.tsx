@@ -73,8 +73,8 @@ export function PeoplePage() {
         <Input
           search
           type="search"
-          aria-label="חיפוש לפי שם, טלפון או מייל"
-          placeholder="חיפוש לפי שם, טלפון או מייל"
+          aria-label="חיפוש לפי שם, טלפון או אימייל"
+          placeholder="חיפוש לפי שם, טלפון או אימייל"
           value={text}
           onChange={(event) => setText(event.target.value)}
           style={{ maxWidth: 360 }}
@@ -120,7 +120,7 @@ export function PeoplePage() {
       ) : rows.length === 0 ? (
         <p className="tp-muted">
           {query.length >= 2 || tag
-            ? "לא נמצא אף אחד."
+            ? "לא נמצאו לקוחות מתאימים."
             : status === "archived"
               ? "אין לקוחות בארכיון."
               : "עוד אין לקוחות בעסק."}
@@ -133,7 +133,7 @@ export function PeoplePage() {
               <tr>
                 <th scope="col">שם</th>
                 <th scope="col">טלפון</th>
-                <th scope="col">מייל</th>
+                <th scope="col">אימייל</th>
                 <th scope="col">מקור</th>
                 <th scope="col">תגיות</th>
                 <th scope="col">מצב</th>
@@ -173,7 +173,7 @@ function PersonRow({ person }: { person: Person }) {
       <td data-label="טלפון" data-empty={!person.primaryPhone || undefined}>
         {person.primaryPhone ? <bdi className="tp-ltr tp-num">{displayPhone(person.primaryPhone)}</bdi> : "—"}
       </td>
-      <td data-label="מייל" data-empty={!person.primaryEmail || undefined}>
+      <td data-label="אימייל" data-empty={!person.primaryEmail || undefined}>
         {person.primaryEmail ? <bdi className="tp-ltr">{person.primaryEmail}</bdi> : "—"}
       </td>
       <td data-label="מקור" className="tp-cell-nowrap">
@@ -238,10 +238,10 @@ function NewPersonDialog({ onClose }: { onClose: () => void }) {
     },
   });
 
-  const nameError = form.displayName.trim() === "" ? "צריך שם" : null;
-  const contactError = form.phone.trim() === "" && form.email.trim() === "" ? "צריך טלפון או מייל" : null;
+  const nameError = form.displayName.trim() === "" ? "הזינו שם" : null;
+  const contactError = form.phone.trim() === "" && form.email.trim() === "" ? "הזינו טלפון או אימייל" : null;
   const phoneError = hasCode(create.error, "contact_point.invalid_phone") ? "מספר הטלפון לא תקין" : null;
-  const emailError = hasCode(create.error, "contact_point.invalid_email") ? "כתובת המייל לא תקינה" : null;
+  const emailError = hasCode(create.error, "contact_point.invalid_email") ? "כתובת האימייל לא תקינה" : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -297,7 +297,7 @@ function NewPersonDialog({ onClose }: { onClose: () => void }) {
             placeholder="050-2345678"
           />
         </Field>
-        <Field label="מייל" error={emailError}>
+        <Field label="אימייל" error={emailError}>
           <Input type="email" dir="ltr" className="tp-ltr" value={form.email} onChange={set("email")} />
         </Field>
         <Field label="תאריך לידה" help="לא חובה. עוזר להבחין בין לקוחות עם אותו שם.">

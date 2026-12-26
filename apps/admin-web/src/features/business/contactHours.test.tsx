@@ -90,7 +90,7 @@ describe("the contact phone and opening hours (CONTACT-1, HOURS-1)", () => {
     );
     const section = await screen.findByRole("region", { name: "טלפון ליצירת קשר" });
     expect(within(section).getByTestId("click-counts")).toHaveTextContent("4 לחיצות על התקשרו, 2 על WhatsApp");
-    await userEvent.click(within(section).getByRole("switch", { name: "הצג טלפון בעמוד" }));
+    await userEvent.click(within(section).getByRole("switch", { name: "הצגת הטלפון בדף העסק" }));
     await userEvent.click(within(section).getByRole("button", { name: "שמירת פרטי הקשר" }));
     await waitFor(() => expect(bodyOf(api, "PUT", `${base}/business/contact`)).toBeDefined());
     expect(bodyOf(api, "PUT", `${base}/business/contact`)).toEqual({ phone: "0501234567", showPhone: true });
@@ -102,9 +102,9 @@ describe("the contact phone and opening hours (CONTACT-1, HOURS-1)", () => {
       [`GET ${base}/business/hours`]: hours,
     });
     const section = await screen.findByRole("region", { name: "טלפון ליצירת קשר" });
-    await userEvent.click(within(section).getByRole("switch", { name: "הצג טלפון בעמוד" }));
+    await userEvent.click(within(section).getByRole("switch", { name: "הצגת הטלפון בדף העסק" }));
     await userEvent.click(within(section).getByRole("button", { name: "שמירת פרטי הקשר" }));
-    expect(within(section).getByText("כדי להציג את הכפתורים צריך מספר")).toBeInTheDocument();
+    expect(within(section).getByText("כדי להציג את הכפתורים, הזינו מספר")).toBeInTheDocument();
     await userEvent.type(within(section).getByRole("textbox", { name: /מספר הטלפון/ }), "abc");
     await userEvent.click(within(section).getByRole("button", { name: "שמירת פרטי הקשר" }));
     expect(within(section).getByText(/מספר טלפון ישראלי/)).toBeInTheDocument();

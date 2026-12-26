@@ -11,7 +11,7 @@ export const maxPhotoBytes = 8 * 1024 * 1024;
 export function photoProblem(file: File): string | null {
   if (!(photoTypes as readonly string[]).includes(file.type)) return "אפשר לצרף תמונות JPEG, PNG או WebP בלבד.";
   if (file.size < 1) return "הקובץ ריק. בחרו תמונה אחרת.";
-  if (file.size > maxPhotoBytes) return "תמונה יכולה להיות עד 8MB.";
+  if (file.size > maxPhotoBytes) return "התמונה גדולה מדי. הגודל המרבי הוא 8MB.";
   return null;
 }
 
@@ -81,7 +81,7 @@ export function PhotoPicker({
         {label}
       </Button>
       <span id={hintId} className="tp-caption tp-muted">
-        עד {max} תמונות (JPEG, PNG, WebP), רק ללקוח של הפנייה.
+        עד {max} תמונות (JPEG, PNG או WebP). הן יוצגו רק ללקוח של הפנייה.
       </span>
       {note && (
         <p className={`tp-caption ${styles.photoNote}`} role="status">

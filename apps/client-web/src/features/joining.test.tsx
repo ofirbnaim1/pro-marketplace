@@ -41,7 +41,7 @@ describe("/invite", () => {
 
     // Back from the Hosted UI: /invite without a fragment, now signed in.
     const second = renderAt("/invite", signedInAuth(), { "POST /api/v1/invitations/preview": invitation });
-    expect(await screen.findByRole("heading", { name: "הוזמנת לנשימה מיזוג אוויר" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "הוזמנתם לנשימה מיזוג אוויר" })).toBeInTheDocument();
     expect(screen.getByText(/הזמנה מאת דנה כהן · תפקיד: לקוח · בתוקף עד 22.10.2026/)).toBeInTheDocument();
     const preview = second.api.requests.findIndex((request) => request.url.endsWith("/invitations/preview"));
     expect(second.api.bodies[preview]).toEqual({ token });
@@ -55,7 +55,7 @@ describe("/invite", () => {
     await userEvent.click(await screen.findByRole("button", { name: "אישור ההצטרפות" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-    expect(await screen.findByText("הצטרפת לנשימה מיזוג אוויר")).toBeInTheDocument();
+    expect(await screen.findByText("ההצטרפות לנשימה מיזוג אוויר הושלמה")).toBeInTheDocument();
     const accept = api.requests.findIndex((request) => request.url.endsWith("/invitations/accept"));
     expect(api.bodies[accept]).toEqual({ token });
     expect(api.requests.filter((request) => request.url.endsWith("/session")).length).toBe(2);
@@ -92,7 +92,7 @@ describe("/invite", () => {
       "POST /api/v1/invitations/accept": problem(403, "invitation.email_mismatch"),
     });
     await userEvent.click(await screen.findByRole("button", { name: "אישור ההצטרפות" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("ההזמנה נשלחה לכתובת מייל אחרת");
+    expect(await screen.findByRole("alert")).toHaveTextContent("ההזמנה נשלחה לכתובת אימייל אחרת");
     expect(screen.getByRole("button", { name: "התחברות עם חשבון אחר" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "אישור ההצטרפות" })).not.toBeInTheDocument();
   });
@@ -138,7 +138,7 @@ describe("/join", () => {
     await userEvent.click(screen.getByRole("button", { name: "הצטרפות" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-    expect(await screen.findByText("הצטרפת לנשימה מיזוג אוויר")).toBeInTheDocument();
+    expect(await screen.findByText("ההצטרפות לנשימה מיזוג אוויר הושלמה")).toBeInTheDocument();
     const join = api.requests.findIndex((request) => new URL(request.url).pathname === "/api/v1/join");
     expect(api.bodies[join]).toEqual({ code });
     expect(window.localStorage.getItem("promarket.client-web.studio")).toBe(membership.organization.id);
@@ -154,7 +154,7 @@ describe("/join", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "הצטרפות" }));
     expect(screen.getByRole("textbox", { name: /השם שלכם/ })).toHaveAccessibleDescription(
-      "כתבו את השם שלכם, כך העסק יידע מי הצטרף.",
+      "כתבו את השם שלכם, כדי שהעסק יידע מי הצטרף.",
     );
     expect(api.requests.some((request) => request.url.endsWith("/api/v1/join"))).toBe(false);
 

@@ -197,7 +197,7 @@ describe("contacting a business (M-5)", () => {
     });
     expect(await screen.findByRole("heading", { level: 1, name: "לפני שממשיכים" })).toBeInTheDocument();
     expect(screen.queryByLabelText(/מה צריך לעשות/)).toBeNull();
-    await userEvent.click(screen.getByRole("checkbox", { name: /קראתי ואני מסכים/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /והם מקובלים עליי/ }));
     await userEvent.click(screen.getByRole("button", { name: "המשך" }));
     expect(await screen.findByLabelText(/מה צריך לעשות/)).toHaveValue("המזגן בסלון מטפטף מים");
   });
@@ -358,13 +358,13 @@ describe("My inquiries and the chat (M-5)", () => {
       await userEvent.type(screen.getByLabelText("הודעה לעסק"), "ככה זה נראה");
       await userEvent.click(screen.getByRole("button", { name: "שליחה עם התמונות" }));
 
-      const photo = await screen.findByRole("button", { name: "פתיחה בגודל מלא: תמונה ששלחת" });
+      const photo = await screen.findByRole("button", { name: "פתיחה בגודל מלא: תמונה ששלחתם" });
       expect(storage).toHaveBeenCalledTimes(1);
       expect(storage.mock.calls[0]![0]).toBe("https://storage.test/media");
       expect(stub.bodies).toContainEqual({ contentType: "image/png", bytes: 4 });
       expect(stub.bodies).toContainEqual({ body: "ככה זה נראה", mediaIds: [mediaId] });
       await userEvent.click(photo);
-      expect(await screen.findByRole("dialog", { name: "תמונה ששלחת" })).toBeInTheDocument();
+      expect(await screen.findByRole("dialog", { name: "תמונה ששלחתם" })).toBeInTheDocument();
     },
   );
 

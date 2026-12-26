@@ -26,7 +26,7 @@ export function SkipLink() {
   };
   return (
     <a href="#main" className="tp-skip-link" onClick={skip}>
-      דלג לתוכן הראשי
+      דילוג לתוכן הראשי
     </a>
   );
 }

@@ -74,7 +74,7 @@ export function OperatorSubscriptionsPage() {
       toast.show({
         tone: "success",
         icon: "check",
-        message: `חודשו ${s.renewed}, זוכו ${s.credited} (${s.guaranteesGranted} בהתחייבות הפניות), נכשלו ${s.failed}, הושהו ${s.restricted}, הסתיימו ${s.canceled}`,
+        message: `חודשו ${s.renewed}, זוכו ${s.credited} (מהם ${s.guaranteesGranted} בהתחייבות הפניות), נכשלו ${s.failed}, הושהו ${s.restricted}, הסתיימו ${s.canceled}`,
       }),
     onError: (error) => toast.show({ tone: "danger", icon: "info", message: errorMessage(error) }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["operator", "subscriptions"] }),
@@ -125,7 +125,7 @@ export function OperatorSubscriptionsPage() {
       </div>
       {list.isError ? (
         <Banner tone="danger" icon="info">
-          {errorMessage(list.error, "לא הצלחנו לטעון את המנויים. המסך הזה פתוח רק לצוות ProMarket.")}
+          {errorMessage(list.error, "לא הצלחנו לטעון את המנויים. המסך פתוח לצוות ProMarket בלבד.")}
         </Banner>
       ) : !list.data ? (
         <Skeleton height={200} />
@@ -196,7 +196,7 @@ function SubscriptionCard({ subscription: s }: { subscription: Subscription }) {
           </div>
           {s.graceEndsAt && (
             <div className={styles.fact}>
-              <dt className="tp-muted">סוף החסד</dt>
+              <dt className="tp-muted">סוף תקופת החסד</dt>
               <dd>{day(s.graceEndsAt)}</dd>
             </div>
           )}
@@ -209,7 +209,9 @@ function SubscriptionCard({ subscription: s }: { subscription: Subscription }) {
           {s.listed ? <Chip tone="success">בחיפוש</Chip> : <Chip tone="neutral">לא בחיפוש</Chip>}
           {s.cancelAtPeriodEnd && <Chip tone="warning">יסתיים בסוף התקופה</Chip>}
           {s.pendingPlanKey && <Chip tone="info">יעבור ל־{s.pendingPlanKey}</Chip>}
-          {s.creditMonths > 0 && <Chip tone="info">{s.creditMonths} חודשים חינם</Chip>}
+          {s.creditMonths > 0 && (
+            <Chip tone="info">{s.creditMonths === 1 ? "חודש חינם אחד" : `${s.creditMonths} חודשים חינם`}</Chip>
+          )}
         </div>
         <div className={`${styles.opsRow} ${styles.opsActions}`}>
           <Button size="sm" onClick={() => setAction("payment")}>
@@ -230,7 +232,7 @@ function SubscriptionCard({ subscription: s }: { subscription: Subscription }) {
             disabled={s.state === "canceled" || simulate.isPending}
             onClick={() => simulate.mutate("renewal_due")}
           >
-            להגיע לחידוש
+            הגעה לחידוש
           </Button>
           <Button
             size="sm"
@@ -238,7 +240,7 @@ function SubscriptionCard({ subscription: s }: { subscription: Subscription }) {
             disabled={s.state === "canceled" || s.state === "trialing" || simulate.isPending}
             onClick={() => simulate.mutate("payment_succeeded")}
           >
-            תשלום עבר
+            תשלום שהצליח
           </Button>
           <Button
             size="sm"
@@ -246,7 +248,7 @@ function SubscriptionCard({ subscription: s }: { subscription: Subscription }) {
             disabled={s.state === "canceled" || s.state === "trialing" || simulate.isPending}
             onClick={() => simulate.mutate("payment_failed")}
           >
-            תשלום נכשל
+            תשלום שנכשל
           </Button>
         </div>
       </Card>
@@ -339,7 +341,7 @@ function PaymentDialog({ subscription: s, open, onClose, onDone, onError }: Acti
         <Field label="אסמכתא" help="לא חובה">
           <Input value={reference} maxLength={100} onChange={(event) => setReference(event.target.value)} />
         </Field>
-        <Field label="סיבה" required help="5 תווים לפחות; נשמרת ביומן">
+        <Field label="סיבה" required help="לפחות 5 תווים. הסיבה נשמרת ביומן">
           <Textarea
             value={reason}
             minLength={5}
@@ -375,7 +377,7 @@ function CreditDialog({ subscription: s, open, onClose, onDone, onError }: Actio
       open={open}
       onClose={onClose}
       title={`חודש חינם · ${s.businessName}`}
-      description="החידוש הבא לא יחויב (התחייבות הפניות, ידנית)."
+      description="החידוש הבא לא יחויב. ההענקה ידנית, במסגרת התחייבות הפניות."
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -387,7 +389,7 @@ function CreditDialog({ subscription: s, open, onClose, onDone, onError }: Actio
         </>
       }
     >
-      <Field label="סיבה" required help="5 תווים לפחות; נשמרת ביומן">
+      <Field label="סיבה" required help="לפחות 5 תווים. הסיבה נשמרת ביומן">
         <Textarea value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
       </Field>
     </Dialog>
@@ -417,7 +419,7 @@ function PlanDialog({ subscription: s, open, onClose, onDone, onError }: ActionD
       open={open}
       onClose={onClose}
       title={`שינוי מסלול · ${s.businessName}`}
-      description="המעבר מיידי ובלי חיוב; המחיר החדש חל מהחידוש הבא."
+      description="המעבר מיידי וללא חיוב. המחיר החדש יחול מהחידוש הבא."
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -439,7 +441,7 @@ function PlanDialog({ subscription: s, open, onClose, onDone, onError }: ActionD
             ))}
           </Select>
         </Field>
-        <Field label="סיבה" required help="5 תווים לפחות; נשמרת ביומן">
+        <Field label="סיבה" required help="לפחות 5 תווים. הסיבה נשמרת ביומן">
           <Textarea value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
         </Field>
       </div>

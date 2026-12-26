@@ -3,8 +3,8 @@
 One command starts the whole app on a developer machine: PostgreSQL 18, the migrations, demo data, the API and both
 web apps, with a local sign-in page instead of Cognito. Development only; nothing here bills or reaches AWS.
 
-פקודה אחת מרימה את כל האפליקציה על המחשב: מסד נתונים, מיגרציות, נתוני דמו, ה-API ושתי האפליקציות, עם דף
-התחברות מקומי במקום Cognito. לפיתוח בלבד; שום דבר כאן לא עולה כסף ולא פונה ל-AWS.
+פקודה אחת מרימה את כל האפליקציה על המחשב: מסד נתונים, מיגרציות, נתוני דמו, ה־API ושתי האפליקציות, עם דף
+התחברות מקומי במקום Cognito. לפיתוח בלבד; שום דבר כאן לא עולה כסף ולא פונה ל־AWS.
 
 ## 1. Prerequisites / דרישות מוקדמות
 
@@ -18,7 +18,7 @@ web apps, with a local sign-in page instead of Cognito. Development only; nothin
 Windows: run everything from the VS Code terminal (PowerShell, cmd or Git Bash all work; WSL is not needed). The
 runner is a Node script, so there is no bash requirement.
 
-ב-Windows: מריצים מהטרמינל של VS Code (PowerShell, cmd או Git Bash). אין צורך ב-WSL.
+ב־Windows מריצים מהטרמינל של VS Code (PowerShell, cmd או Git Bash). אין צורך ב־WSL.
 
 ## 2. The one command / הפקודה
 
@@ -30,14 +30,13 @@ pnpm dev:all
 The first run builds the .NET projects and takes a few minutes. When it is ready it prints the URLs and the demo
 people. Ctrl+C stops everything.
 
-בהרצה הראשונה יש בנייה של פרויקטי ה-.NET וזה לוקח כמה דקות. בסוף מודפסים הכתובות והמשתמשים לדוגמה. Ctrl+C
-עוצר הכול.
+בהרצה הראשונה יש בנייה של פרויקטי ה־‎.NET, וזה לוקח כמה דקות. בסוף מודפסים הכתובות והמשתמשים לדוגמה. Ctrl+C עוצר הכול.
 
 | Option | What it does / מה זה עושה |
 |---|---|
 | `pnpm dev:all --reset` | Fresh database and demo data / מסד נקי ונתוני דמו מחדש |
 | `pnpm dev:all --no-seed` | No demo data / בלי נתוני דמו |
-| `pnpm dev:all --no-apps` | Database and API only / רק מסד ו-API |
+| `pnpm dev:all --no-apps` | Database and API only / רק מסד נתונים ו־API |
 
 ## 3. Addresses / כתובות
 
@@ -45,7 +44,7 @@ people. Ctrl+C stops everything.
 |---|---|
 | Customer app (client-web) / אפליקציית הלקוחות | http://localhost:5174 |
 | Console (admin-web) / קונסולת בעלי המקצוע | http://localhost:5173 |
-| Operator queues / תורי המפעיל | http://localhost:5173/operator/login (the team's own sign-in / כניסת צוות) |
+| Operator queues / תורי המפעיל | http://localhost:5173/operator/login (the team's own sign-in / התחברות צוות) |
 | API health / OpenAPI | http://localhost:5080/api/v1/health · http://localhost:5080/openapi/v1.json |
 | Local sign-in page / דף ההתחברות המקומי | opens from the "התחברות" button in either app |
 
@@ -55,15 +54,15 @@ Each app calls the API through its own Vite dev server (`/api`, `/local-auth`, `
 ## 4. Demo people / משתמשים לדוגמה
 
 All fictional, no password. Press "התחברות" and pick one; or type any email to sign up as a new person.
-כולם בדויים ובלי סיסמה. לוחצים "התחברות" ובוחרים; או מקלידים כל מייל כדי להירשם כמשתמש חדש.
+כולם בדויים, ובלי סיסמה. לוחצים ״התחברות״ ובוחרים, או מקלידים כל אימייל כדי להירשם כמשתמש חדש.
 
 | Person | Email | Use it for / למה |
 |---|---|---|
-| דנה – לקוחה | dana.demo@example.com | Customer: search, business page, review link, (inquiries once M-5 lands) |
-| אבי – בעל מקצוע | avi.demo@example.com | Owner of "קור השרון מיזוג אוויר" in the console: reviews, review requests, verification |
-| רונית – בעלת עסק בהמתנה | ronit.demo@example.com | Owner of "קשר חשמל", waiting for verification |
-| צוות ProMarket – מפעיל | operator.demo@example.com | Sign in at `/operator/login` (the operator pool's stand-in, docs/26 section 9.1): verification queue, review reports, subscriptions. Not offered by the apps' "התחברות" |
-| יוסי – לקוח נוסף | yossi.demo@example.com | A second customer |
+| דנה, לקוחה | dana.demo@example.com | Customer: search, business page, review link, (inquiries once M-5 lands) |
+| אבי, בעל מקצוע | avi.demo@example.com | Owner of "קור השרון מיזוג אוויר" in the console: reviews, review requests, verification |
+| רונית, בעלת עסק בהמתנה | ronit.demo@example.com | Owner of "קשר חשמל", waiting for verification |
+| צוות ProMarket, מפעיל | operator.demo@example.com | Sign in at `/operator/login` (the operator pool's stand-in, docs/26 section 9.1): verification queue, review reports, subscriptions. Not offered by the apps' "התחברות" |
+| יוסי, לקוח נוסף | yossi.demo@example.com | A second customer |
 
 Demo data: 20 fictional businesses in the Sharon (tools/database/seed-local-directory.sql), the accounts above
 (tools/database/seed-local-demo-accounts.sql), and, through the API, two reviews with a reply and a report, one

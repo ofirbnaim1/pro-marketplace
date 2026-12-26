@@ -187,9 +187,10 @@ export function readProblem(input: string): ProblemReading {
 
 /** What the customer should do first, before a professional arrives. */
 export const safetyAdvice: Record<IntakeSafety, string> = {
-  gas: "מריחים גז? אל תדליקו אש או חשמל, פתחו חלונות, צאו מהבית והתקשרו לכבאות ב־102.",
-  electric: "יש ניצוצות, עשן או ריח שרוף? אם זה בטוח, הורידו את המפסק הראשי בלוח החשמל, ואל תגעו במכשיר. בשריפה: 102.",
-  flood: "יש הצפה? סגרו את הברז הראשי של הבית, והרחיקו מכשירי חשמל מהמים.",
+  gas: "ריח גז: אל תדליקו אש ואל תפעילו מכשירי חשמל. פתחו חלונות, צאו מהבית והתקשרו לכבאות ב־102.",
+  electric:
+    "ניצוצות, עשן או ריח שרוף: אם זה בטוח, הורידו את המפסק הראשי בלוח החשמל ואל תיגעו במכשיר. בשריפה התקשרו ל־102.",
+  flood: "הצפה: סגרו את הברז הראשי של הבית והרחיקו מהמים מכשירי חשמל.",
 };
 
 /** The examples under the box: one per launch trade, in the customer's words. */

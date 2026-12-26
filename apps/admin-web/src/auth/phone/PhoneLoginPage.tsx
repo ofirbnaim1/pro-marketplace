@@ -23,7 +23,7 @@ export function PhoneLoginPage({ client, apiUrl, other }: PhoneLoginPageProps) {
           ניהול העסק ב־<bdi>ProMarket</bdi>
         </>
       }
-      subtitle="כתבו את מספר הנייד שלכם ונשלח קוד ב־WhatsApp. בפעם הראשונה ייפתח לכם חשבון, ואחריו תוכלו לפתוח את דף העסק."
+      subtitle="כתבו את מספר הנייד שלכם ונשלח אליו קוד אימות ב־WhatsApp. בהתחברות הראשונה ייפתח חשבון, ואחריו אפשר יהיה לפתוח את דף העסק."
       onSignedIn={(tokens) => client.adoptPhone(tokens)}
       other={other}
     />

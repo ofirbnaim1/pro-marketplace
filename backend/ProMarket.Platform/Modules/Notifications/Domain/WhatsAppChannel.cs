@@ -37,20 +37,20 @@ public static class WhatsAppTemplates
     public const string Language = "he";
 
     /// <summary>Shown under every template; a "STOP" or "הסר" answer withdraws the consent (the webhook).</summary>
-    public const string Footer = "להפסקת ההודעות בוואטסאפ השיבו הסר";
+    public const string Footer = "להפסקת ההודעות ב־WhatsApp השיבו ״הסר״";
 
     public static readonly IReadOnlyList<WhatsAppTemplate> All =
     [
         new("inquiry.new", "promarket_inquiry_new", WhatsAppAudience.Business,
-            "פנייה חדשה ל{{1}}: {{2}} ב{{3}}. הפרטים והצ׳אט עם הלקוח מחכים בתיבת הפניות.",
+            "פנייה חדשה ל{{1}}: {{2}} ב{{3}}. הפרטים והצ׳אט עם הלקוח נמצאים ב״פניות מלקוחות״.",
             ["business.name", "trade.name", "city.name"],
             "לפנייה", "https://<console-host>/o/{{1}}", Footer),
         new("inquiry.reply", "promarket_inquiry_reply", WhatsAppAudience.Customer,
-            "התקבלה תשובה מ{{1}} לפנייה שלך. התשובה מחכה בצ׳אט של הפנייה.",
+            "התקבלה תשובה לפנייה מ{{1}}. אפשר לקרוא אותה בצ׳אט של הפנייה.",
             ["business.name"],
             "לתשובה", "https://<app-host>/me/inquiries/{{1}}", Footer),
         new("review.request", "promarket_review_request", WhatsAppAudience.Customer,
-            "איך הייתה העבודה עם {{1}}? נשמח לדירוג שלך. הדירוג עוזר ללקוחות אחרים לבחור בעל מקצוע.",
+            "נשמח לדירוג העבודה עם {{1}}. הדירוג עוזר ללקוחות אחרים לבחור בעל מקצוע.",
             ["business.name"],
             "לדירוג", "https://<app-host>/me/inquiries/{{1}}", Footer)
     ];

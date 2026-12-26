@@ -61,7 +61,7 @@ function ContactCard() {
         </span>
         <div className="tp-stack" style={{ gap: 4, minWidth: 0 }}>
           <CardTitle id="help-contact">יצירת קשר</CardTitle>
-          <p className="tp-caption tp-muted">שאלה, תקלה או בקשה: כותבים לנו, ונחזור אליכם.</p>
+          <p className="tp-caption tp-muted">שאלה, תקלה או בקשה: כתבו לנו ונחזור אליכם.</p>
         </div>
       </div>
       {kind === "email" ? (

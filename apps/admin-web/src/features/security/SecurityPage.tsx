@@ -76,7 +76,7 @@ function cognitoMessage(error: unknown, fallback: string): string {
     case "code_mismatch":
       return "הקוד לא תואם. הקלידו את הקוד שמוצג עכשיו באפליקציה, ובדקו שהשעה בטלפון מכוונת אוטומטית.";
     case "too_many_requests":
-      return "יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.";
+      return "יותר מדי ניסיונות. המתינו כמה דקות ונסו שוב.";
     case "not_authorized":
     case "signed_out":
       return "כדי לשנות את הגדרות האבטחה צריך להתחבר מחדש.";
@@ -97,15 +97,15 @@ export function SecurityPage() {
     <main className={cx("tp-page tp-stack", styles.page)}>
       <PageHeader
         back="/"
-        eyebrow="החשבון שלך"
+        eyebrow="החשבון שלכם"
         title="אימות דו־שלבי"
-        description="בכל כניסה, אחרי הסיסמה, מקלידים גם קוד מאפליקציית אימות בטלפון. כך אי אפשר להיכנס לעסק שלך רק עם הסיסמה."
+        description="בכל התחברות, אחרי הסיסמה, מקלידים גם קוד מאפליקציית אימות בטלפון. כך אי אפשר להתחבר לעסק רק עם הסיסמה."
       />
 
       {cognito ? (
         <TotpSetup cognito={cognito} />
       ) : (
-        <EmptyState title="ההגדרה עוד לא זמינה כאן" titleAs="h2" icon="shield">
+        <EmptyState title="ההגדרה עדיין לא זמינה כאן" titleAs="h2" icon="shield">
           הגדרת אימות דו־שלבי עדיין לא הופעלה בסביבה הזו. נסו שוב בקרוב, או פנו לצוות ProMarket.
         </EmptyState>
       )}
@@ -191,8 +191,8 @@ function TotpSetup({ cognito }: { cognito: CognitoAccount }) {
       </div>
       <p className="tp-muted">
         {enabled
-          ? "בכל התחברות נבקש קוד מאפליקציית האימות. החלפתם טלפון? הוסיפו את החשבון לאפליקציה החדשה."
-          : "צריך אפליקציית אימות בטלפון, למשל Google Authenticator או Microsoft Authenticator. ההגדרה לוקחת כדקה."}
+          ? "בכל התחברות נבקש קוד מאפליקציית האימות. אם החלפתם טלפון, הוסיפו את החשבון לאפליקציה בטלפון החדש."
+          : "נדרשת אפליקציית אימות בטלפון, למשל Google Authenticator או Microsoft Authenticator. ההגדרה נמשכת כדקה."}
       </p>
       {start.isError && <ProblemBanner error={start.error} fallback="לא הצלחנו להתחיל את ההגדרה. נסו שוב." />}
       <div>
@@ -260,12 +260,12 @@ function Enroll({
         <QrCode value={otpauthUri({ issuer, account, secret })} label="קוד QR להוספת החשבון לאפליקציית האימות" />
         <div className="tp-stack" style={{ gap: 6 }}>
           <span className="tp-label" id="totp-secret-label">
-            אי אפשר לסרוק? המפתח להקלדה:
+            אם אי אפשר לסרוק, הקלידו את המפתח:
           </span>
           <code className={styles.secret} dir="ltr" aria-labelledby="totp-secret-label">
             {secret.replace(/(.{4})/g, "$1 ").trim()}
           </code>
-          <span className="tp-caption tp-muted">סוג: מבוסס זמן. אל תשתפו את המפתח עם אף אחד.</span>
+          <span className="tp-caption tp-muted">סוג: מבוסס זמן. אל תשתפו את המפתח עם אחרים.</span>
         </div>
       </div>
 

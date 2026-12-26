@@ -24,9 +24,9 @@ const permissionLabels: Record<string, string> = {
   "people.view": "צפייה בלקוחות",
   "people.manage": "הוספה ועריכה של לקוחות ופרטי קשר",
   "people.merge": "איחוד רשומות כפולות",
-  "people.export": "ייצוא הנתונים של אדם",
-  "people.erase": "מחיקת הנתונים של אדם",
-  "consent.manage": "רישום הסכמות בשם אחרים",
+  "people.export": "ייצוא הנתונים של לקוח",
+  "people.erase": "מחיקת הנתונים של לקוח",
+  "consent.manage": "רישום הסכמות בשם לקוחות",
   "ownership.transfer": "העברת הבעלות על העסק",
 };
 

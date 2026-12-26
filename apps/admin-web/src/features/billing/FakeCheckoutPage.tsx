@@ -50,7 +50,7 @@ export function FakeCheckoutPage() {
         </Banner>
         {page.isError ? (
           <EmptyState title="דף התשלום לא נמצא" icon="credit-card">
-            {errorMessage(page.error, "ייתכן שפג התוקף שלו. חזרו לדף המנוי ונסו שוב.")}
+            {errorMessage(page.error, "פג תוקפו של הדף או שהקישור לא תקין. חזרו לדף המנוי ונסו שוב.")}
           </EmptyState>
         ) : !page.data ? (
           <Skeleton height={240} />
@@ -71,7 +71,7 @@ export function FakeCheckoutPage() {
             ) : (
               <div className={styles.outcomes}>
                 <Checkbox
-                  label="לשמור כרטיס שהחידושים הבאים שלו ייכשלו"
+                  label="שמירת כרטיס שהחיובים הבאים בו ייכשלו"
                   checked={declineRenewals}
                   onChange={(event) => setDeclineRenewals(event.target.checked)}
                 />
