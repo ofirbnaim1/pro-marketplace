@@ -1,0 +1,332 @@
+/* "What happened?" on the home page (direction A, 2026-12 design study). The band, blobs, buttons and fields come from
+   @promarket/design-system; this file places them. One column at 360 px; the box stays centred and narrow at 1280 px. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  padding-block: var(--space-8) var(--space-6);
+}
+.blobPink {
+  width: 260px;
+  inset-inline-end: -90px;
+  bottom: -110px;
+}
+.blobYellow {
+  width: 150px;
+  inset-inline-start: -50px;
+  top: -60px;
+}
+.area {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.14);
+  font-size: 14px;
+}
+.title {
+  margin: 0;
+  max-width: 16ch;
+  font-size: clamp(32px, 6.4vw, 58px);
+  line-height: 1.05;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.lead {
+  margin: 0;
+  max-width: 56ch;
+  font-size: clamp(16px, 2.2vw, 19px);
+  line-height: 1.55;
+  color: rgb(255 255 255 / 0.86);
+}
+.composer {
+  width: 100%;
+  max-width: 760px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-4);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+  box-shadow: var(--shadow-float);
+}
+.textarea {
+  font-size: 18px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* The photo picker grows so its limits line wraps under its own button, beside "record". */
+.tools > :global(div) {
+  flex: 1 1 120px;
+}
+.submit {
+  margin-inline-start: auto;
+}
+@media (max-width: 480px) {
+  .submit {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+}
+.listening {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--taupe-ink);
+  font-weight: 500;
+}
+.bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+.bars i {
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--taupe);
+  animation: intake-bar 0.8s ease-in-out infinite;
+}
+.bars i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.bars i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.bars i:nth-child(4) {
+  animation-delay: 0.45s;
+}
+@keyframes intake-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+}
+.example {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.1);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.example:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+.example:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+}
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow-raise-sm);
+  animation: intake-rise var(--duration-slow, 0.4s) var(--easing-standard, ease) both;
+}
+@keyframes intake-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.eyebrow {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--taupe-ink);
+}
+.resultTitle {
+  margin: 0;
+  font-size: clamp(22px, 3.6vw, 30px);
+  line-height: 1.25;
+  font-weight: 800;
+}
+.resultTitle {
+  scroll-margin-top: 56px;
+}
+.resultTitle:focus {
+  outline: none;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: 14px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.choicesLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  min-width: 4.5em;
+}
+.choice {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.choice:hover {
+  background: var(--surface-hover);
+}
+.choice[aria-pressed="true"] {
+  border-color: var(--brand-solid);
+  background: var(--brand-solid);
+  color: var(--on-brand);
+  font-weight: 700;
+}
+.choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pro {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--rose);
+  color: var(--on-rose);
+  font-size: 22px;
+  font-weight: 800;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.proBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.proName {
+  margin: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.proName a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.proName a:hover {
+  text-decoration: underline;
+}
+.proRating {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.why {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.why strong {
+  color: var(--ink);
+}
+.none {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.handoff {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 14px;
+  color: var(--success-ink);
+}
+.allLink {
+  align-self: flex-start;
+}
+.again {
+  display: flex;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bars i,
+  .result {
+    animation: none;
+  }
+}
+/* A phone: the name and reasons take the row, and "contact" moves under them, to the end. */
+@media (max-width: 480px) {
+  .pro {
+    flex-wrap: wrap;
+  }
+  .proBody {
+    flex-basis: calc(100% - 56px - var(--space-3));
+  }
+  .pro > button {
+    margin-inline-start: auto;
+  }
+}

@@ -26,6 +26,11 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **MKT (2026-12-25, docs/61):** professionals first, customers second; no paid advertising before 20 paying
   businesses (P-5), each campaign with a budget approval. A trade and city page is offered to search engines only from
   3 listed businesses. Outreach is one personal message per person (anti-spam law), never a broadcast list.
+- **Home "what happened?" (2026-12-26, owner chose direction A of the design study, canvas
+  https://claude.ai/artifact/2vvKpDUq91MrjfosrbEbd8):** the customer home leads with a free-text box (text, voice,
+  photos) that guesses the trade and urgency and shows three pros with why each fits; choosing one fills the contact
+  form. The reading is Hebrew keywords in the browser (`features/directory/intake.ts`), $0. A language-model reading
+  bills per search and waits for the owner's cost approval (P-5).
 
 ## Architecture
 

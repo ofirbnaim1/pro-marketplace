@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { Avatar, IconButtonLink, initials } from "../../shared/design-system";
 import { nameOf, useAccount } from "../../account/account";
+import { ProblemIntake } from "../directory/ProblemIntake";
 import { SearchPanel } from "../directory/SearchPanel";
 import { useNow } from "./clock";
 import { knownNotices } from "./InboxScreen";
@@ -59,6 +60,7 @@ function Home({ studio }: { studio: Studio | null }) {
         {studio && <Bell studio={studio} />}
       </header>
       <StudioNotices />
+      <ProblemIntake headingLevel={2} />
       <SearchPanel />
     </main>
   );

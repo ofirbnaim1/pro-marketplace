@@ -87,7 +87,7 @@ describe("the search home / (M-3)", () => {
     });
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "מוצאים בעל מקצוע מדורג, בלי עמלות" }),
+      await screen.findByRole("heading", { level: 1, name: "ספרו מה קרה בבית. נמצא מי שיתקן." }),
     ).toBeInTheDocument();
     // The trades as tiles with their counts, and the cities as links.
     const trades = await screen.findByRole("region", { name: "תחומים באזור השרון" });
@@ -116,6 +116,69 @@ describe("the search home / (M-3)", () => {
     ]);
     // Public reads only, without a token.
     expect(stub.requests.every((r) => !r.headers.has("Authorization"))).toBe(true);
+  });
+});
+
+describe("what happened? on the home page (design direction A)", () => {
+  it.each([360, 1280])(
+    "reads the problem, shows three matching pros with why, and fills the contact form, at %i px",
+    async (width) => {
+      restoreWidth = screenWidth(width);
+      sessionStorage.clear();
+      localStorage.clear();
+      const { router, stub } = renderAt("/", {
+        "GET /api/v1/public/directory": {
+          trade: airConditioning,
+          city: raanana,
+          items: [
+            entry("mizug-alon", "מיזוג אלון", { responseMinutes: 18, ratingAverage: 4.9, ratingCount: 12 }),
+            entry("kor-plus", "קור פלוס"),
+            entry("ron-aircon", "רון מזגנים"),
+            entry("fourth", "רביעי"),
+          ],
+          nextCursor: null,
+        },
+      });
+
+      const user = userEvent.setup();
+      await user.type(await screen.findByRole("textbox", { name: "מה קרה?" }), "המזגן בסלון מטפטף מים, דחוף");
+      await user.click(screen.getByRole("button", { name: "מצאו לי בעל מקצוע" }));
+
+      expect(await screen.findByRole("heading", { level: 2, name: "נשמע שצריך טכנאי מיזוג אוויר" })).toHaveFocus();
+      expect(screen.getByText("דחוף, היום")).toBeInTheDocument();
+      await user.click(within(screen.getByRole("group", { name: "איפה?" })).getByRole("button", { name: "רעננה" }));
+
+      const pros = await screen.findByRole("list", { name: "בעלי מקצוע במיזוג אוויר ברעננה" });
+      expect(within(pros).getAllByRole("listitem")).toHaveLength(3);
+      expect(within(pros).getByText("עונה בדרך כלל תוך 20 דקות · דירוג 4.9 מ־12 ביקורות")).toBeInTheDocument();
+      expect(directoryCalls(stub.requests)).toContain("?trade=mizug-avir&city=raanana&limit=20");
+      expect(localStorage.getItem("promarket.home-city")).toBe("raanana");
+
+      await user.click(within(pros).getByRole("button", { name: "פנייה למיזוג אלון" }));
+      expect(router.state.location.pathname).toBe("/p/mizug-alon/contact");
+      expect(JSON.parse(sessionStorage.getItem("promarket.inquiry-draft.mizug-alon") ?? "{}")).toEqual({
+        tradeId: airConditioning.id,
+        cityId: raanana.id,
+        description: "המזגן בסלון מטפטף מים, דחוף",
+        urgency: "today",
+      });
+    },
+  );
+
+  it("asks for a trade when the words point to none, and asks for a sentence when empty", async () => {
+    renderAt("/", {});
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "מצאו לי בעל מקצוע" }));
+    expect(await screen.findByText("ספרו לנו במשפט אחד מה קרה.")).toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox", { name: "מה קרה?" }), "משהו מוזר קורה בבית");
+    await user.click(screen.getByRole("button", { name: "מצאו לי בעל מקצוע" }));
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "לא בטוחים איזה תחום. בחרו אחד:" }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "תחום" })).getByRole("button", { name: "אינסטלציה" }),
+    ).toBeInTheDocument();
   });
 });
 
