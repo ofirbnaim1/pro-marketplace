@@ -6,9 +6,9 @@ import { BrandMark } from "../../shared/BrandMark";
 import styles from "./directory.module.css";
 
 /**
- * The public pages' top bar: the name home, the professionals' page (MKT-1) for a visitor, and sign-in for a visitor
- * or the account for a signed-in customer. On every screen under the home page `back` is where the arrow goes when the
- * page was opened directly; with an earlier page of the app the arrow goes there.
+ * The public pages' top bar: the name home, how it works (LEGAL-1), the professionals' page (MKT-1) for a visitor, and
+ * sign-in for a visitor or the account for a signed-in customer. On every screen under the home page `back` is where the
+ * arrow goes when the page was opened directly; with an earlier page of the app the arrow goes there.
  */
 export function DirectoryHeader({ back }: { back?: string }) {
   const { isSignedIn } = useAuth();
@@ -21,20 +21,25 @@ export function DirectoryHeader({ back }: { back?: string }) {
           <span>ProMarket</span>
         </Link>
       </div>
-      {isSignedIn ? (
-        <ButtonLink to="/me" variant="ghost" size="sm" icon="user">
-          החשבון שלי
+      <nav className={styles.topLinks} aria-label="קישורים">
+        <ButtonLink to="/how-it-works" variant="ghost" size="sm" className={styles.howLink}>
+          איך זה עובד
         </ButtonLink>
-      ) : (
-        <nav className={styles.topLinks} aria-label="קישורים">
-          <ButtonLink to="/pros" variant="ghost" size="sm">
-            לבעלי מקצוע
+        {isSignedIn ? (
+          <ButtonLink to="/me" variant="ghost" size="sm" icon="user">
+            החשבון שלי
           </ButtonLink>
-          <ButtonLink to="/login" variant="ghost" size="sm" icon="user">
-            כניסה
-          </ButtonLink>
-        </nav>
-      )}
+        ) : (
+          <>
+            <ButtonLink to="/pros" variant="ghost" size="sm">
+              לבעלי מקצוע
+            </ButtonLink>
+            <ButtonLink to="/login" variant="ghost" size="sm" icon="user">
+              כניסה
+            </ButtonLink>
+          </>
+        )}
+      </nav>
     </header>
   );
 }

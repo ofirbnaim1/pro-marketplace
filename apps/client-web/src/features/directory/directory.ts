@@ -43,18 +43,23 @@ export const isUnknownPlace = (error: unknown) => error instanceof ProMarketApiE
 
 /** The app's own first path segments: never a trade, so never sent to the API (a link's token stays in the app). */
 const reservedSegments = new Set([
+  "accessibility",
+  "app",
   "auth",
+  "how-it-works",
   "inbox",
   "invite",
   "join",
   "login",
   "me",
   "p",
+  "privacy",
   "profile",
   "pros",
   "r",
   "s",
   "search",
+  "terms",
 ]);
 
 /** A trade's or a city's slug as the API writes it: lowercase Latin letters, digits and hyphens. */

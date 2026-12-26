@@ -55,6 +55,11 @@ export const routes: RouteObject[] = [
     path: "/accessibility",
     ...lazyScreen(() => import("../features/accessibility/AccessibilityStatementPage"), "AccessibilityStatementPage"),
   },
+  // The terms of use and the privacy policy (task LEGAL-1): one Hebrew text for both apps; hidden unless the build publishes them.
+  { path: "/terms", ...lazyScreen(() => import("../features/legal/LegalPages"), "TermsPage") },
+  { path: "/privacy", ...lazyScreen(() => import("../features/legal/LegalPages"), "PrivacyPage") },
+  // How it works for a customer (task LEGAL-1): who sees the phone, who may review, disputes, the data.
+  { path: "/how-it-works", ...lazyScreen(() => import("../features/rules/HowItWorksPage"), "HowItWorksPage") },
   // The professionals' landing page (MKT-1, docs/61 section 3): public; its button opens the console's sign-up.
   { path: "/pros", ...lazyScreen(() => import("../features/pros/ProsPage"), "ProsPage") },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.clientWeb).

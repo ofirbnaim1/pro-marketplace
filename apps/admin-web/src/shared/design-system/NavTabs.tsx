@@ -1,10 +1,15 @@
 import { NavLink } from "react-router";
+import { CountBadge } from "./Chip";
 import { cx } from "./cx";
 import { useScrollEdges } from "./scrollEdges";
 
 export interface NavTab {
   to: string;
   label: string;
+  /** A number beside the label (how many wait); hidden at 0. */
+  count?: number;
+  /** What is counted, read instead of the bare number: "3 עסקים ממתינים". */
+  countLabel?: string;
 }
 
 export interface NavTabsProps {
@@ -26,6 +31,9 @@ export function NavTabs({ tabs, label, className }: NavTabsProps) {
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end className="tp-tab">
           {tab.label}
+          {tab.count !== undefined && tab.count > 0 && (
+            <CountBadge count={tab.count} label={tab.countLabel ?? String(tab.count)} />
+          )}
         </NavLink>
       ))}
     </nav>

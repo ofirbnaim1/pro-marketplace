@@ -145,4 +145,6 @@ and `deploy-development.yml` runs by hand only (docs/58 task E-1).
   (`formatInstant`), the team under one menu item, a next-action hero on the console's dashboard.
 
 Studio removal SR-1 to SR-7, then brand (C-3), then phase 1 tasks once the environment exists.
+
+- **2026-12-25 (TERMS-1, PR open, not merged):** `/terms` and `/privacy` in both apps from one source (`packages/legal`, flag `VITE_LEGAL_PUBLISHED`, off by default), acceptance with stored version (migration 0200), console "הכללים שלך" and client `/how-it-works`. Lawyer points: docs/legal/README.md.
 - Integration findings (2026-12-25, branch fix/integration-findings-2026-12-25): IANA zones resolve on Windows through `TimeZones` (TimeZoneConverter, stored value stays IANA); `/openapi/v1.json` generates again (no `default` on `JsonElement` record parameters); reviews keep 400 `review.name_required` (public name), inquiries keep the email fallback.

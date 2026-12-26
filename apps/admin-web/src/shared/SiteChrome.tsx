@@ -1,4 +1,5 @@
 import { useEffect, type MouseEvent } from "react";
+import { buildLegalMode } from "../features/legal/legalMode";
 
 /**
  * "Skip to the main content" (WCAG 2.4.1, IS 5568): the first Tab stop of every page. Every screen draws its own
@@ -31,12 +32,15 @@ export function SkipLink() {
 }
 
 /**
- * The footer at the end of every page with the accessibility statement (A11Y-1). Outside the router, so a plain link
+ * The footer at the end of every page with the terms and privacy pages (LEGAL-1, only where the build shows them) and the accessibility statement (A11Y-1). Outside the router, so a plain link
  * (the statement is a public page of its own).
  */
 export function SiteFooter() {
+  const legal = buildLegalMode() !== "hidden";
   return (
     <footer className="tp-site-footer">
+      {legal && <a href="/terms">תקנון</a>}
+      {legal && <a href="/privacy">מדיניות פרטיות</a>}
       <a href="/accessibility">הצהרת נגישות</a>
       <span>
         © <bdi>ProMarket</bdi>

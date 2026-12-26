@@ -121,7 +121,7 @@ describe("the business page editor (M-2 console)", () => {
         width,
       );
 
-      const status = await screen.findByRole("region", { name: "מצב העמוד" });
+      const status = await screen.findByRole("region", { name: "מצב הדף" });
       expect(within(status).getByText("עוד לא בחיפוש")).toBeInTheDocument();
       const gaps = within(status).getByRole("list", { name: "מה חסר כדי להופיע בחיפוש" });
       expect(within(gaps).getByText("העסק עוד לא אומת")).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe("the business page editor (M-2 console)", () => {
       );
       expect(screen.getByRole("link", { name: "למדריך ההקמה" })).toHaveAttribute("href", "/o/neshima/start");
       expect(await screen.findByText("עוד אין תמונות")).toBeInTheDocument();
-      expect(screen.getByRole("figure", { name: "תצוגה מקדימה של העמוד הציבורי" })).toHaveTextContent(
+      expect(screen.getByRole("figure", { name: "תצוגה מקדימה של הדף הציבורי" })).toHaveTextContent(
         "נשימה מיזוג אוויר",
       );
     },
@@ -340,11 +340,11 @@ describe("the business page editor (M-2 console)", () => {
         listing: { listed: false, missing: ["published"] },
       },
     });
-    const status = await screen.findByRole("region", { name: "מצב העמוד" });
+    const status = await screen.findByRole("region", { name: "מצב הדף" });
     expect(within(status).getByText("מופיע בחיפוש")).toBeInTheDocument();
-    await userEvent.click(within(status).getByRole("switch", { name: "העמוד מפורסם" }));
+    await userEvent.click(within(status).getByRole("switch", { name: "הדף מפורסם" }));
     expect(await within(status).findByText("מוסתר")).toBeInTheDocument();
-    expect(within(status).getByText("העמוד מוסתר")).toBeInTheDocument();
+    expect(within(status).getByText("הדף מוסתר")).toBeInTheDocument();
     expect(bodyOf(api, "PUT", `${base}/business/publication`)).toEqual({ published: false });
   });
 
@@ -397,7 +397,7 @@ describe("onboarding (M-2 console)", () => {
     renderAt("/o/neshima/today", {
       [`GET ${base}/business/page`]: { ...emptyPage, trades: [trades[0]!], cities: [cities[0]!] },
     });
-    const card = await screen.findByRole("region", { name: "מעלים את העסק לאוויר" });
+    const card = await screen.findByRole("region", { name: "השלמת דף העסק" });
     expect(within(card).getByText(/1 מתוך 6 שלבים/)).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: /תמונות עבודה/ })).toHaveAttribute(
       "href",
@@ -421,7 +421,7 @@ describe("onboarding (M-2 console)", () => {
         },
         width,
       );
-      const status = await screen.findByRole("region", { name: "מצב העמוד" });
+      const status = await screen.findByRole("region", { name: "מצב הדף" });
       expect(within(status).getByText("העסק הושהה בחיפוש")).toBeInTheDocument();
       await userEvent.click(within(status).getByRole("button", { name: "חזרה לחיפוש" }));
       expect(await within(status).findByText("מופיע בחיפוש")).toBeInTheDocument();
@@ -433,7 +433,7 @@ describe("onboarding (M-2 console)", () => {
     renderAt("/o/neshima/today", {
       [`GET ${base}/business/page`]: fullPage,
     });
-    expect(await screen.findByRole("region", { name: "מצב העמוד" })).toHaveTextContent("מופיע בחיפוש");
+    expect(await screen.findByRole("region", { name: "מצב הדף" })).toHaveTextContent("מופיע בחיפוש");
   });
 });
 

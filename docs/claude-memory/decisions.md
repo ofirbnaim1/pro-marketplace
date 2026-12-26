@@ -32,6 +32,11 @@ The owner made these. Don't re-open them without a new reason; record any change
   form. The reading is Hebrew keywords in the browser (`features/directory/intake.ts`), $0. A language-model reading
   bills per search and waits for the owner's cost approval (P-5).
 
+- **UX-1 console and operator pass (2026-12-25):** every inner screen starts with `PageHeader` and a back arrow
+  ("חזרה": history-aware, with a parent page as fallback); the business's page is "דף העסק" in the console and the
+  operator screens (the customer app still says "עמוד העסק", to align); the operator lands on `/operator` with the
+  queue counts and works the queues as a table on a computer and cards on a phone. Wording rules:
+  `docs/design/hebrew-copy-guide-console.md`; benchmark: `docs/design/benchmark-console-2026-12.md`.
 - **UX-1 (2026-12-25, owner: "no back arrows, can't see the cards as a list, the wording looks very AI"):** every
   non-root customer screen has a back arrow (`shared/BackButton`: one step back in the app's history, else the parent
   path; label "חזרה"); directory results have a cards/list switch kept in `localStorage` (list first on a phone, cards
@@ -50,6 +55,7 @@ The owner made these. Don't re-open them without a new reason; record any change
 - **D-2 (2026-12-24):** phone sign-in with a six-digit code sent by WhatsApp, for customers and professionals; email
   and passkey stay (docs/56 section 3). The WhatsApp sender stays off until the owner approves its cost (D-5).
 
+- **2026-12-25 (TERMS-1):** terms and privacy come from one Hebrew source in docs/legal (generated into `packages/legal`); acceptance is stored per account and version with a content hash, no IP; a newer version blocks until accepted; pages stay hidden unless `VITE_LEGAL_PUBLISHED` is `true` or `draft`.
 ## UI wording and patterns (2026-12-25)
 
 One term and one pattern for one thing across the whole app:

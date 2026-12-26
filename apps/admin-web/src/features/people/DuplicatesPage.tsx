@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { Banner, Button, Card, Chip, Skeleton, useToast } from "../../shared/design-system";
+import { Banner, Button, Card, Chip, Skeleton, useToast, PageHeader } from "../../shared/design-system";
 import { displayPhone } from "../../shared/utilities/phones";
 import { useStudio } from "../console/studio";
 import { sourceLabel } from "./labels";
@@ -21,7 +21,8 @@ const reasonLabel: Record<Candidate["reason"], string> = {
 /** `/o/:slug/duplicates`: pairs the API flagged as possibly one person (docs/27 section 4.6); nothing merges by itself. */
 export function DuplicatesPage() {
   const api = useApi();
-  const { organizationId } = useStudio();
+  const studio = useStudio();
+  const { organizationId } = studio;
   const candidates = useInfiniteQuery({
     queryKey: ["studio", organizationId, "duplicates"],
     queryFn: ({ pageParam }) =>
@@ -37,13 +38,12 @@ export function DuplicatesPage() {
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">ניהול</span>
-        <h1>כפילויות</h1>
-        <p className="tp-muted">
-          רשומות שאולי שייכות לאותו אדם. איחוד מעביר את פרטי הקשר, ההסכמות והקשרים לרשומה שנשארת.
-        </p>
-      </header>
+      <PageHeader
+        back={`/o/${studio.slug}/people`}
+        eyebrow="לקוחות"
+        title="כפילויות"
+        description="רשומות שאולי שייכות לאותו לקוח. כשמאחדים, פרטי הקשר, ההסכמות והקשרים עוברים לרשומה שנשארת."
+      />
 
       {candidates.isError ? (
         <Banner tone="danger" icon="info">

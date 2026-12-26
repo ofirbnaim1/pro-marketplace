@@ -50,7 +50,7 @@ export function FakeCheckoutPage() {
         </Banner>
         {page.isError ? (
           <EmptyState title="דף התשלום לא נמצא" icon="credit-card">
-            {errorMessage(page.error, "ייתכן שפג התוקף שלו. חזרו לעמוד המנוי ונסו שוב.")}
+            {errorMessage(page.error, "ייתכן שפג התוקף שלו. חזרו לדף המנוי ונסו שוב.")}
           </EmptyState>
         ) : !page.data ? (
           <Skeleton height={240} />

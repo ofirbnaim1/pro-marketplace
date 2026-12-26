@@ -3,7 +3,17 @@ import { unwrap, type Schemas } from "@promarket/api-client";
 import { useState, type FormEvent } from "react";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage, hasCode } from "../../api/errors";
-import { Banner, Button, Card, Chip, type ChipTone, Field, Input, Skeleton } from "../../shared/design-system";
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  type ChipTone,
+  Field,
+  Input,
+  Skeleton,
+  PageHeader,
+} from "../../shared/design-system";
 import { useStudio } from "../console/studio";
 import { shortDay } from "./reviewText";
 
@@ -72,12 +82,7 @@ export function VerificationPage() {
 
   return (
     <>
-      <header>
-        <span className="tp-eyebrow">
-          <bdi>{studio.displayName}</bdi>
-        </span>
-        <h1>אימות העסק</h1>
-      </header>
+      <PageHeader back={`/o/${studio.slug}/today`} eyebrow={<bdi>{studio.displayName}</bdi>} title="אימות העסק" />
       <Card as="section" aria-label="מצב האימות" className="tp-stack">
         <div className="tp-row" style={{ justifyContent: "space-between" }}>
           <strong>מצב</strong>
@@ -89,7 +94,7 @@ export function VerificationPage() {
           </p>
         )}
         {!v.submittedAt && v.status === "pending" && (
-          <p className="tp-muted">עוד לא נשלחו פרטים. העמוד יופיע בחיפוש רק אחרי האימות.</p>
+          <p className="tp-muted">עוד לא נשלחו פרטים. הדף יופיע בחיפוש רק אחרי האימות.</p>
         )}
         {v.note && (v.status === "rejected" || v.status === "suspended") && (
           <Banner tone="warning" icon="info">

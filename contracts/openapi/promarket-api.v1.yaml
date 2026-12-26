@@ -2336,6 +2336,52 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/me/terms:
+    get:
+      tags: [Account]
+      operationId: getMyTerms
+      summary: The current terms of use and privacy policy version, and whether I accepted it
+      description: >-
+        Task LEGAL-1. `version`, `effectiveDate` and `contentHash` come from `docs/legal/terms-version.json`. The apps
+        show a blocking screen while `accepted` is false (a first sign-up, or a newer version than the one in
+        `acceptedVersion`).
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TermsStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/terms/accept:
+    post:
+      tags: [Account]
+      operationId: acceptMyTerms
+      summary: Accept the current terms of use and privacy policy
+      description: >-
+        Records the account, the version, its content hash, the time, the app and why (`sign_up` for the first
+        acceptance, `new_version` after an older one) and audits `terms.accepted`; no IP address. Accepting the version
+        already accepted changes nothing. 409 `terms.version_outdated` when `version` is not the current one (the page
+        shown was out of date).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcceptTermsRequest" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TermsStatus" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /api/v1/me/whatsapp-consent:
     get:
       tags: [Notifications]
@@ -4265,6 +4311,22 @@ components:
       properties:
         granted: { type: boolean }
         source: { type: string, enum: [customer_settings, console_settings] }
+    TermsStatus:
+      type: object
+      required: [version, effectiveDate, contentHash, accepted, acceptedVersion, acceptedAt]
+      properties:
+        version: { type: string, description: The current version id of the terms and the privacy policy. }
+        effectiveDate: { type: string, format: date }
+        contentHash: { type: string, description: "SHA-256 of both Hebrew texts, as hex." }
+        accepted: { type: boolean, description: The account accepted the current version. }
+        acceptedVersion: { type: [string, "null"], description: "The newest version the account accepted (may be an older one)." }
+        acceptedAt: { type: [string, "null"], format: date-time }
+    AcceptTermsRequest:
+      type: object
+      required: [version, app]
+      properties:
+        version: { type: string, description: The version shown to the person. }
+        app: { type: string, enum: [client_web, console] }
     WhatsAppWebhookAck:
       type: object
       required: [result]

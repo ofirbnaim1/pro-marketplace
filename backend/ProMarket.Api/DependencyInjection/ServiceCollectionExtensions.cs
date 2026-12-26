@@ -48,6 +48,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAccountDeletionService, AccountDeletionService>();
         services.AddSingleton<ICustomerDataExport, CustomerDataExport>();
         services.AddSingleton<IBusinessDataExport, BusinessDataExport>();
+        services.AddSingleton<ITermsAcceptanceService>(sp => new TermsAcceptanceService(sp.GetRequiredService<IDataSourceProvider>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IAccountProfiles, AccountProfiles>();
         services.AddSingleton<IOrganizationService, OrganizationService>();
         services.AddSingleton<IMemberService, MemberService>();
