@@ -55,10 +55,10 @@ test("customer: search, business page, contact, phone sign-in, inquiry and chat;
     await expect(customer).toHaveURL(new RegExp(`/p/${business.slug}/contact$`));
     await customer.getByRole("textbox", { name: "מה צריך לעשות?" }).fill(description);
     await customer.getByRole("button", { name: "המשך" }).click();
+    // A tap on an answer moves on by itself: the city, then "when?".
     await customer.getByRole("group", { name: "עיר" }).getByRole("button", { name: "רעננה" }).click();
-    await customer.getByRole("button", { name: "גמיש" }).click();
     await expectFitsWidth(customer);
-    await customer.getByRole("button", { name: "המשך" }).click();
+    await customer.getByRole("group", { name: "מתי?" }).getByRole("button", { name: /^גמיש/ }).click();
     await expect(customer.getByRole("heading", { level: 2, name: "בדיקה ושליחה" })).toBeVisible();
     await customer.getByRole("button", { name: "התחברות ושליחה" }).click();
   });

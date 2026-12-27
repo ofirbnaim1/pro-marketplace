@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { unwrap } from "@promarket/api-client";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { meKey, meQuery, useMe } from "../../account/account";
 import { useApi } from "../../api/ApiProvider";
@@ -15,6 +15,7 @@ import {
   Checkbox,
   EmptyState,
   Field,
+  Icon,
   Input,
   Skeleton,
   Textarea,
@@ -43,10 +44,22 @@ const urgencies: InquiryUrgency[] = ["today", "this_week", "flexible"];
 /** Photos on the contact form (docs/56 section 1.2); the server's own limit comes back on the inquiry. */
 const formPhotos = 5;
 
-/** The form's steps: what is needed, where and when, then a check and send (owner, 2026-12-26: "simple like a booking app"). */
-type Step = 1 | 2 | 3;
-const stepTitles: Record<Step, string> = { 1: "מה קרה?", 2: "איפה ומתי?", 3: "בדיקה ושליחה" };
+/**
+ * The form's steps, one question each, like a booking app (owner, 2026-12-26 and 2026-12-27): what is needed, where,
+ * when, then send. A tap on an answer moves on by itself; the bar on top shows each answer given so far.
+ */
+type Step = 1 | 2 | 3 | 4;
+const steps: Step[] = [1, 2, 3, 4];
+const stepNames: Record<Step, string> = { 1: "מה", 2: "איפה", 3: "מתי", 4: "שליחה" };
+const stepTitles: Record<Step, string> = { 1: "מה קרה?", 2: "איפה?", 3: "מתי?", 4: "בדיקה ושליחה" };
 const minDescription = 10;
+
+/** "When?" as large rows, the soonest first, as a booking app offers its nearest slot. */
+const whenOptions: Record<InquiryUrgency, { title: string; hint: string; short: string }> = {
+  today: { title: "הכי מהר שאפשר", hint: "דחוף, היום", short: "היום" },
+  this_week: { title: "השבוע", hint: "בימים הקרובים", short: "השבוע" },
+  flexible: { title: "גמיש", hint: "מתי שנוח לעסק", short: "גמיש" },
+};
 
 /**
  * `/p/<slug>/contact` (docs/51 journey 2.1 steps 4 and 5, task M-5): a short form to the one business the customer chose
@@ -144,13 +157,32 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         : "",
   );
   const [description, setDescription] = useState(draft?.description ?? "");
-  const [urgency, setUrgency] = useState<InquiryUrgency>(draft?.urgency ?? "this_week");
+  // No answer is chosen for the customer: "when?" waits for a tap, unless the home's "what happened?" already read it.
+  const [urgency, setUrgency] = useState<InquiryUrgency | null>(draft?.urgency ?? null);
+  const [tradePicked, setTradePicked] = useState(
+    business.trades.length <= 1 || Boolean(draft?.tradeId && business.trades.some((t) => t.id === draft.tradeId)),
+  );
   const [preferredTime, setPreferredTime] = useState(draft?.preferredTime ?? "");
   const [neighbourhood, setNeighbourhood] = useState(draft?.neighbourhood ?? "");
   const [files, setFiles] = useState<File[]>(() => takePhotos(slug));
   const [sending, setSending] = useState(false);
-  const [errors, setErrors] = useState<{ city?: string; description?: string; name?: string }>({});
-  const [step, setStep] = useState<Step>(() => (description.trim().length < minDescription ? 1 : cityId ? 3 : 2));
+  const [errors, setErrors] = useState<{ description?: string; name?: string }>({});
+  // Each step is done once it holds an answer; "where?" is asked only when there is a choice to make.
+  const askCity = business.cities.length > 1;
+  const askTrade = business.trades.length > 1;
+  const askWhere = askCity || askTrade;
+  const done = (n: Step) =>
+    n === 1
+      ? description.trim().length >= minDescription
+      : n === 2
+        ? Boolean(cityId) && tradePicked
+        : n === 3
+          ? urgency !== null
+          : false;
+  // The next step still without an answer (the last step once all hold one): going back to change one answer and
+  // tapping a new one returns straight to sending.
+  const openAfter = (from: number): Step => steps.find((n) => n > from && !done(n)) ?? 4;
+  const [step, setStep] = useState<Step>(() => openAfter(0));
   // A new step moves focus to its heading, so a screen reader hears where it is; not on the first render.
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
@@ -170,15 +202,24 @@ function ContactForm({ business }: { business: PublicBusiness }) {
       const description = descriptionError();
       setErrors({ description });
       if (description) return focusFirstInvalid(event.currentTarget as HTMLElement);
-      setStep(cityId ? 3 : 2);
-    } else if (step === 2) {
-      const city = cityId ? undefined : "בחרו עיר.";
-      setErrors({ city });
-      const form = event.currentTarget as HTMLElement;
-      if (city) return requestAnimationFrame(() => form.querySelector<HTMLElement>("[data-invalid] button")?.focus());
-      setStep(3);
     }
+    setStep(openAfter(step));
   };
+  // The answer is set in the same tick as the move, so the next step is worked out from the new answer.
+  const pickCity = (value: string) => {
+    setCityId(value);
+    if (tradePicked) setStep(urgency === null ? 3 : 4);
+  };
+  const pickTrade = (value: string) => {
+    setTradeId(value);
+    setTradePicked(true);
+    if (!askCity && cityId) setStep(urgency === null ? 3 : 4);
+  };
+  const pickWhen = (value: InquiryUrgency) => {
+    setUrgency(value);
+    setStep(4);
+  };
+  const back = () => setStep(step === 3 && !askWhere ? 1 : ((step - 1) as Step));
   const [failure, setFailure] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState(false);
 
@@ -187,12 +228,12 @@ function ContactForm({ business }: { business: PublicBusiness }) {
     setFailure(null);
     setDuplicate(false);
     const found: typeof errors = {};
-    if (!cityId) found.city = "בחרו עיר.";
     found.description = descriptionError();
     if (askName && !name.trim()) found.name = "כתבו את השם שלכם, כדי שהעסק יידע למי לענות.";
     setErrors(found);
     if (found.description) return setStep(1);
-    if (found.city) return setStep(2);
+    if (!cityId) return setStep(2);
+    if (!urgency) return setStep(3);
     if (found.name) {
       focusFirstInvalid(event.currentTarget as HTMLElement);
       return;
@@ -257,6 +298,9 @@ function ContactForm({ business }: { business: PublicBusiness }) {
 
   const tradeName = business.trades.find((t) => t.id === tradeId)?.name ?? "";
   const cityName = business.cities.find((c) => c.id === cityId)?.name ?? "";
+  // What the bar shows for an answered step, as a booking app shows the service and the time picked so far.
+  const stepValue = (n: Step) =>
+    n === 1 ? firstWords(description) : n === 2 ? cityName : n === 3 && urgency ? whenOptions[urgency].short : "";
 
   return (
     <main className={`tp-page ${styles.narrowPage}`}>
@@ -270,21 +314,52 @@ function ContactForm({ business }: { business: PublicBusiness }) {
 
       <form
         className={`tp-card ${styles.form}`}
-        onSubmit={(event) => (step === 3 ? void submit(event) : next(event))}
+        onSubmit={(event) => (step === 4 ? void submit(event) : next(event))}
         noValidate
         aria-labelledby="contact-step-title"
       >
-        <div className={styles.stepHead}>
-          <p className={styles.stepCount}>שלב {step} מתוך 3</p>
-          <div className={styles.stepBar} aria-hidden="true">
-            {([1, 2, 3] as const).map((n) => (
-              <span key={n} className={cx(styles.stepDot, n <= step && styles.stepDotDone)} />
-            ))}
-          </div>
-          <h2 id="contact-step-title" ref={stepHeading} tabIndex={-1} className={styles.stepTitle}>
-            {stepTitles[step]}
-          </h2>
-        </div>
+        <ol className={styles.stepper} aria-label="שלבי הפנייה">
+          {steps.map((n) => {
+            const answered = n !== step && done(n);
+            const value = answered ? stepValue(n) : "";
+            // A step with an answer goes back to it; "where?" only when there is something to choose there.
+            const canOpen = answered && (n !== 2 || askWhere);
+            const inner = (
+              <>
+                <span className={styles.stepMark} aria-hidden="true">
+                  {answered ? <Icon name="check" width={14} height={14} /> : n}
+                </span>
+                <span className={styles.stepLabel}>{value || stepNames[n]}</span>
+              </>
+            );
+            return (
+              <li
+                key={n}
+                className={cx(styles.stepItem, n === step && styles.stepItemCurrent, answered && styles.stepItemDone)}
+                aria-current={n === step ? "step" : undefined}
+              >
+                {canOpen ? (
+                  <button
+                    type="button"
+                    className={styles.stepButton}
+                    onClick={() => setStep(n)}
+                    aria-label={`עריכה: ${stepNames[n]}, ${value}`}
+                  >
+                    {inner}
+                  </button>
+                ) : (
+                  <span className={styles.stepButton}>
+                    {inner}
+                    {value && <span className="tp-sr-only">: {value}</span>}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <h2 id="contact-step-title" ref={stepHeading} tabIndex={-1} className={styles.stepTitle}>
+          {stepTitles[step]}
+        </h2>
 
         {failure && (
           <Banner tone="danger" icon="info">
@@ -317,32 +392,59 @@ function ContactForm({ business }: { business: PublicBusiness }) {
 
         {step === 2 && (
           <>
-            {business.trades.length > 1 && (
+            {askTrade && (
               <Choices
                 label="סוג העבודה"
                 options={business.trades.map((t) => ({ value: t.id, label: t.name }))}
-                value={tradeId}
-                onChange={setTradeId}
+                value={tradePicked ? tradeId : ""}
+                onChange={pickTrade}
               />
             )}
-            <Choices
-              label="עיר"
-              options={business.cities.map((c) => ({ value: c.id, label: c.name }))}
-              value={cityId}
-              onChange={(value) => {
-                setCityId(value);
-                setErrors((current) => ({ ...current, city: undefined }));
-              }}
-              error={errors.city}
-            />
-            <Choices
-              label="כמה דחוף?"
-              options={urgencies.map((value) => ({ value, label: urgencyLabels[value] }))}
-              value={urgency}
-              onChange={(value) => setUrgency(value as InquiryUrgency)}
-            />
+            {askCity && (
+              <Choices
+                label="עיר"
+                options={business.cities.map((c) => ({ value: c.id, label: c.name }))}
+                value={cityId}
+                onChange={pickCity}
+              />
+            )}
+          </>
+        )}
+
+        {step === 3 && (
+          <div className={styles.whenList} role="group" aria-labelledby="contact-step-title">
+            {urgencies.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={cx(styles.when, value === "today" && styles.whenSoonest)}
+                aria-pressed={value === urgency}
+                onClick={() => pickWhen(value)}
+              >
+                <span className={styles.whenTitle}>{whenOptions[value].title}</span>
+                <span className={styles.whenHint}>{whenOptions[value].hint}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {step === 4 && (
+          <>
+            <div className={styles.review}>
+              <p className={styles.reviewText}>{description.trim()}</p>
+              <p className="tp-caption tp-muted">
+                {[
+                  askTrade ? tradeName : "",
+                  cityName,
+                  urgency ? urgencyLabels[urgency] : "",
+                  files.length > 0 ? photosText(files.length) : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
             <details className={styles.more} open={Boolean(preferredTime || neighbourhood)}>
-              <summary>עוד פרטים (לא חובה)</summary>
+              <summary>עוד פרטים לעסק (לא חובה)</summary>
               <div className={styles.twoFields}>
                 <Field label="מתי נוח?" help="למשל: בבקרים.">
                   <Input
@@ -360,28 +462,6 @@ function ContactForm({ business }: { business: PublicBusiness }) {
                 </Field>
               </div>
             </details>
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <dl className={styles.summary}>
-              <SummaryRow label="מה צריך" onEdit={() => setStep(1)}>
-                {description.trim()}
-                {files.length > 0 && <span className="tp-muted"> · {photosText(files.length)}</span>}
-              </SummaryRow>
-              {business.trades.length > 1 && (
-                <SummaryRow label="סוג העבודה" onEdit={() => setStep(2)}>
-                  {tradeName}
-                </SummaryRow>
-              )}
-              <SummaryRow label="איפה" onEdit={() => setStep(2)}>
-                {[cityName, neighbourhood.trim()].filter(Boolean).join(", ")}
-              </SummaryRow>
-              <SummaryRow label="מתי" onEdit={() => setStep(2)}>
-                {[urgencyLabels[urgency], preferredTime.trim()].filter(Boolean).join(" · ")}
-              </SummaryRow>
-            </dl>
             {askName && (
               <Field label="השם שלכם" help="השם שיופיע אצל העסק" required error={errors.name}>
                 <Input
@@ -415,26 +495,29 @@ function ContactForm({ business }: { business: PublicBusiness }) {
         )}
 
         <div className={styles.actions}>
-          {step === 3 ? (
+          {step === 4 ? (
             <Button type="submit" block loading={sending} disabled={create.isPending}>
               {isSignedIn ? "שליחת הפנייה" : "התחברות ושליחה"}
             </Button>
           ) : (
-            <Button type="submit" block>
-              המשך
-            </Button>
+            // A tap on an answer moves on by itself; "continue" shows where there is typing, or an answer already given.
+            (step === 1 || done(step)) && (
+              <Button type="submit" block>
+                המשך
+              </Button>
+            )
           )}
           {step === 1 ? (
             <ButtonLink to={`/p/${slug}`} variant="ghost" block>
               חזרה לעמוד העסק
             </ButtonLink>
           ) : (
-            <Button type="button" variant="ghost" block onClick={() => setStep(step === 3 && cityId ? 2 : 1)}>
+            <Button type="button" variant="ghost" block onClick={back}>
               חזרה
             </Button>
           )}
         </div>
-        {step === 3 && !isSignedIn && (
+        {step === 4 && !isSignedIn && (
           <p className="tp-caption tp-muted">
             לפני השליחה צריך להתחבר בקוד לנייד. מה שכתבתם יישמר
             {files.length > 0 ? "; אם הדף ייטען מחדש, צרפו שוב את התמונות" : ""}.
@@ -445,29 +528,28 @@ function ContactForm({ business }: { business: PublicBusiness }) {
   );
 }
 
+/** The first words of the description, for the bar: enough to recognise it. */
+const firstWords = (text: string) => {
+  const words = text.trim().split(/\s+/);
+  return words.length > 3 ? `${words.slice(0, 3).join(" ")}…` : words.join(" ");
+};
+
 const photosText = (count: number) => (count === 1 ? "תמונה אחת" : `${count} תמונות`);
 
-/** One choice from a few, as large buttons (a city, the urgency): quicker on a phone than a list. */
+/** One choice from a few, as large buttons (the trade, the city): quicker on a phone than a list. */
 function Choices({
   label,
   options,
   value,
   onChange,
-  error,
 }: {
   label: string;
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
-  error?: string;
 }) {
-  const errorId = `${label}-error`;
   return (
-    <fieldset
-      className={cx("tp-field", error && "tp-field--invalid", styles.choices)}
-      aria-describedby={error ? errorId : undefined}
-      data-invalid={error ? "" : undefined}
-    >
+    <fieldset className={cx("tp-field", styles.choices)}>
       <legend className="tp-field__label">{label}</legend>
       <div className={styles.choiceRow}>
         {options.map((option) => (
@@ -482,26 +564,6 @@ function Choices({
           </button>
         ))}
       </div>
-      {error && (
-        <p id={errorId} className="tp-field__help" role="alert">
-          {error}
-        </p>
-      )}
     </fieldset>
-  );
-}
-
-/** A line of the last step's summary, with a way back to the step that holds it. */
-function SummaryRow({ label, onEdit, children }: { label: string; onEdit: () => void; children: ReactNode }) {
-  return (
-    <div className={styles.summaryRow}>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-      <dd className={styles.summaryEdit}>
-        <button type="button" className={styles.editButton} onClick={onEdit} aria-label={`עריכה: ${label}`}>
-          עריכה
-        </button>
-      </dd>
-    </div>
   );
 }

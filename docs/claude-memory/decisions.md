@@ -35,6 +35,11 @@ The owner made these. Don't re-open them without a new reason; record any change
   `#2b2466` stays the one brand colour and soft yellow `#f2c94c` is only the main call to action; pink is gone (the
   `taupe` tokens are now soft lavender), the canvas is `#f6f5f9`, `tp-band` is a light lavender section, and no
   decorative blobs. New screens keep large colour areas out: colour marks actions and state, not decoration.
+- **Contact form like a booking app (2026-12-27, owner):** modelled on an online massage booking the owner found
+  easy. Four steps, one question each: what, where, when, send. A tap on an answer moves on by itself (no "continue"
+  until there is an answer); the bar on top shows each answer given and opens its step again. "Where?" is skipped
+  when the business has one city and one trade; "when?" lists the soonest first and is never pre-chosen. Sign-in
+  stays on send, not first: a new visitor meeting an SMS code up front would leave.
 
 - **UX-1 console and operator pass (2026-12-25):** every inner screen starts with `PageHeader` and a back arrow
   ("חזרה": history-aware, with a parent page as fallback); the business's page is "דף העסק" in the console and the
