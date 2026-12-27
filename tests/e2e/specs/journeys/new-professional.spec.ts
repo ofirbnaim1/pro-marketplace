@@ -129,14 +129,12 @@ test("new professional: onboarding, fake checkout, operator approval, listed; fa
     await customer.getByRole("link", { name: "שליחת פנייה" }).click();
     await customer.getByRole("textbox", { name: "מה צריך לעשות?" }).fill("נזילה מתחת לכיור במטבח.");
     await customer.getByRole("button", { name: "המשך" }).click();
-    // A business in one city skips the "where and when" step; otherwise the city is a button.
-    const lastStep = customer.getByRole("heading", { level: 2, name: "בדיקה ושליחה" });
+    // A business in one city skips "where?"; otherwise the city is a button, and a tap moves on.
+    const when = customer.getByRole("group", { name: "מתי?" });
     const city = customer.getByRole("group", { name: "עיר" });
-    await expect(lastStep.or(city)).toBeVisible();
-    if (await city.isVisible()) {
-      await city.getByRole("button", { name: "רעננה" }).click();
-      await customer.getByRole("button", { name: "המשך" }).click();
-    }
+    await expect(when.or(city)).toBeVisible();
+    if (await city.isVisible()) await city.getByRole("button", { name: "רעננה" }).click();
+    await when.getByRole("button", { name: /^השבוע/ }).click();
     await customer.getByRole("button", { name: "התחברות ושליחה" }).click();
     await signInWithPhone(customer, phoneFor(testInfo, 4), width < 600 ? "אורי" : "דנית");
     await customer.getByRole("button", { name: "שליחת הפנייה" }).click();

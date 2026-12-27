@@ -69,7 +69,7 @@ describe("WhatsApp updates (M-7)", () => {
     async (width) => {
       sessionStorage.setItem(
         "promarket.inquiry-draft.mizug-hasharon",
-        JSON.stringify({ cityId: business.cities[0]!.id, description: "המזגן בסלון מטפטף מים" }),
+        JSON.stringify({ cityId: business.cities[0]!.id, description: "המזגן בסלון מטפטף מים", urgency: "this_week" }),
       );
       const id = "0199e5a1-0000-7000-8000-00000000a001";
       const { stub, router } = renderAt(
@@ -96,7 +96,7 @@ describe("WhatsApp updates (M-7)", () => {
   it("does not offer it where WhatsApp is off, or to an account that already opted in", async () => {
     sessionStorage.setItem(
       "promarket.inquiry-draft.mizug-hasharon",
-      JSON.stringify({ cityId: business.cities[0]!.id, description: "המזגן בסלון מטפטף מים" }),
+      JSON.stringify({ cityId: business.cities[0]!.id, description: "המזגן בסלון מטפטף מים", urgency: "this_week" }),
     );
     const { stub } = renderAt("/p/mizug-hasharon/contact", {
       "GET /api/v1/public/businesses/mizug-hasharon": business,

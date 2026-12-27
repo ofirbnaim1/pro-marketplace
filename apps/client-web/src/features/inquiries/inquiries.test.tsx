@@ -124,7 +124,7 @@ describe("contacting a business (M-5)", () => {
   });
 
   it.each([360, 1280])(
-    "walks a visitor through three steps and asks them to sign in only on send, at %i px",
+    "walks a visitor through one question a step, moving on at a tap, and asks them to sign in only on send, at %i px",
     async (width) => {
       const { router } = renderAt(
         "/p/mizug-hasharon/contact",
@@ -133,7 +133,9 @@ describe("contacting a business (M-5)", () => {
         width,
       );
       expect(await screen.findByRole("heading", { level: 1, name: "מיזוג השרון" })).toBeInTheDocument();
-      expect(screen.getByText("שלב 1 מתוך 3")).toBeInTheDocument();
+      const bar = screen.getByRole("list", { name: "שלבי הפנייה" });
+      expect(within(bar).getAllByRole("listitem")).toHaveLength(4);
+      expect(within(bar).getByText("מה").closest("li")).toHaveAttribute("aria-current", "step");
       expect(screen.getByRole("heading", { level: 2, name: "מה קרה?" })).toBeInTheDocument();
 
       // Step 1: the description.
@@ -142,23 +144,29 @@ describe("contacting a business (M-5)", () => {
       await userEvent.type(screen.getByLabelText(/מה צריך לעשות/), "המזגן בסלון מטפטף מים");
       await userEvent.click(screen.getByRole("button", { name: "המשך" }));
 
-      // Step 2: the city and the urgency as large buttons; the heading takes focus.
-      const where = screen.getByRole("heading", { level: 2, name: "איפה ומתי?" });
+      // Step 2: the city as large buttons, no "continue" until one is picked; a tap moves on.
+      const where = screen.getByRole("heading", { level: 2, name: "איפה?" });
       await waitFor(() => expect(where).toHaveFocus());
-      await userEvent.click(screen.getByRole("button", { name: "המשך" }));
-      expect(screen.getByText("בחרו עיר.")).toBeInTheDocument();
+      expect(within(bar).getByText("המזגן בסלון מטפטף…")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "המשך" })).toBeNull();
       await userEvent.click(screen.getByRole("button", { name: raanana.name }));
-      expect(screen.getByRole("button", { name: raanana.name })).toHaveAttribute("aria-pressed", "true");
-      await userEvent.click(screen.getByRole("button", { name: urgencyLabels.today }));
-      await userEvent.click(screen.getByRole("button", { name: "המשך" }));
 
-      // Step 3: a summary with a way back to each answer, then sign-in and send.
+      // Step 3: "when?", the soonest first; a tap moves on to sending.
+      await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "מתי?" })).toHaveFocus());
+      expect(within(bar).getByText(raanana.name)).toBeInTheDocument();
+      const options = within(screen.getByRole("group", { name: "מתי?" })).getAllByRole("button");
+      expect(options[0]).toHaveTextContent("הכי מהר שאפשר");
+      await userEvent.click(options[0]!);
+
+      // Step 4: what was written, the answers in the bar with a way back to each, then sign-in and send.
       expect(screen.getByRole("heading", { level: 2, name: "בדיקה ושליחה" })).toBeInTheDocument();
       expect(screen.getByText("המזגן בסלון מטפטף מים")).toBeInTheDocument();
-      expect(screen.getByText(raanana.name)).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "עריכה: מה צריך" }));
+      expect(screen.getByText(`${raanana.name} · ${urgencyLabels.today}`)).toBeInTheDocument();
+      await userEvent.click(within(bar).getByRole("button", { name: /^עריכה: מה,/ }));
       expect(screen.getByLabelText(/מה צריך לעשות/)).toHaveValue("המזגן בסלון מטפטף מים");
+      // Every other answer is there, so "continue" goes straight back to sending.
       await userEvent.click(screen.getByRole("button", { name: "המשך" }));
+      expect(screen.getByRole("heading", { level: 2, name: "בדיקה ושליחה" })).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "התחברות ושליחה" }));
       await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
       expect(router.state.location.search).toContain(encodeURIComponent("/p/mizug-hasharon/contact"));
@@ -167,6 +175,17 @@ describe("contacting a business (M-5)", () => {
       expect(JSON.parse(draft)).toMatchObject({ cityId: raanana.id, urgency: "today" });
     },
   );
+
+  it('asks only "when?" when the draft already holds what and where', async () => {
+    sessionStorage.setItem(
+      "promarket.inquiry-draft.mizug-hasharon",
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים" }),
+    );
+    renderAt("/p/mizug-hasharon/contact", { "GET /api/v1/public/businesses/mizug-hasharon": business });
+    expect(await screen.findByRole("heading", { level: 2, name: "מתי?" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /השבוע/ }));
+    expect(screen.getByRole("heading", { level: 2, name: "בדיקה ושליחה" })).toBeInTheDocument();
+  });
 
   it.each([360, 1280])("sends a signed-in customer's inquiry and opens its chat, at %i px", async (width) => {
     sessionStorage.setItem(
@@ -208,7 +227,7 @@ describe("contacting a business (M-5)", () => {
   it("holds a signed-in customer on the terms before the form, keeping the typed draft (LEGAL-1)", async () => {
     sessionStorage.setItem(
       "promarket.inquiry-draft.mizug-hasharon",
-      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים" }),
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים", urgency: "this_week" }),
     );
     const accepted = {
       version: "v",
@@ -234,7 +253,7 @@ describe("contacting a business (M-5)", () => {
   it("asks an account without a name for one before sending, and saves it first", async () => {
     sessionStorage.setItem(
       "promarket.inquiry-draft.mizug-hasharon",
-      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים" }),
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים", urgency: "this_week" }),
     );
     const nameless = { ...sampleMe, displayName: null, email: null, phone: "+972501234567", memberships: [] };
     const { stub, router } = renderAt("/p/mizug-hasharon/contact", {
@@ -267,7 +286,7 @@ describe("contacting a business (M-5)", () => {
   it("says when the weekly limit to one business is reached", async () => {
     sessionStorage.setItem(
       "promarket.inquiry-draft.mizug-hasharon",
-      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים" }),
+      JSON.stringify({ cityId: raanana.id, description: "המזגן בסלון מטפטף מים", urgency: "this_week" }),
     );
     renderAt("/p/mizug-hasharon/contact", {
       "GET /api/v1/public/businesses/mizug-hasharon": business,
